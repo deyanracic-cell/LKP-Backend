@@ -42,6 +42,11 @@ source env/bin/activate
 ```bash
 pip install -r requirements.txt
 ```
+
+Создадим первые записи в БД
+```bash
+python db_create.py
+```
 ## Настройка
 Настройка приложения происходит в файле core/srv/config.py
 - Создать в монго базу с наименованием 'fastapi', к примеру.
