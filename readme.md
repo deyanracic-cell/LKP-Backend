@@ -34,7 +34,9 @@ dnf install python3 -y
 ```bash
  python3 -m venv fastapi
 ```
-
+```bash
+source env/bin/activate
+```
 - Установим все зависимости для приложения
 
 ```bash
