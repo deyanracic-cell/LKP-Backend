@@ -32,7 +32,7 @@ dnf install python3 -y
 
 Создаем окружение
 ```bash
- python3 -m venv fastapi
+ python3 -m venv env
 ```
 ```bash
 source env/bin/activate
