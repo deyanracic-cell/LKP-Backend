@@ -1,0 +1,36 @@
+from fastapi import FastAPI, Depends
+# from starlette.middleware.cors import CORSMiddleware
+# from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
+from core.srv.git.git import router as git_router
+from core.admin import routers as admin_router
+from core.auth import routers as auth_router
+from core.mobile import routers as mobile_router
+from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
+from core.srv.security.dependencies import verify_token_cookie, verify_token_header
+
+
+app = FastAPI(title=PROJECT_NAME)
+
+
+if not ALLOWED_HOSTS:
+    ALLOWED_HOSTS = ["*"]
+
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=ALLOWED_HOSTS,
+#     allow_credentials=True,
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
+
+
+# app.add_exception_handler(HTTPException, http_error_handler)
+# app.add_exception_handler(HTTP_422_UNPROCESSABLE_ENTITY, http_422_error_handler)
+
+app.include_router(auth_router.router)
+app.include_router(admin_router.router, prefix='/admin', tags=["admin"], dependencies=[Depends(verify_token_cookie)])
+app.include_router(mobile_router.router, prefix='/mobile', tags=["mobile"], dependencies=[Depends(verify_token_header)])
+app.include_router(git_router, prefix='/git', tags=["git"])
+
+
+

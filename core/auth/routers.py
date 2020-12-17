@@ -1,0 +1,65 @@
+
+from fastapi import APIRouter, Body, Request, Header
+from starlette.exceptions import HTTPException
+from starlette.status import HTTP_201_CREATED, HTTP_400_BAD_REQUEST
+from core.srv.security.token import decode_token, ExpiredSignatureError
+from ..srv.security.token import create_access_token, create_refresh_token
+from ..srv.db.mongodb import engine
+from .models import User, UserInLogin
+
+router = APIRouter()
+
+
+@router.post("/login", tags=["authentication"])
+async def login(user: UserInLogin = Body(..., embed=True)):
+    dbuser = await engine.find_one(User, User.login == user.login)
+    if dbuser == None or not dbuser.check_password(user.password):
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
+        )
+    dbuser.access_token = create_access_token(data={"username": dbuser.login})
+    dbuser.refresh_token = create_refresh_token(data={"username": dbuser.login})
+    await engine.save(dbuser)
+    data = {'access_token': dbuser.access_token,
+            'refresh_token': dbuser.refresh_token,
+            }
+    return dict({'ResultCode': 1, 'messages': [], 'data': data})
+
+
+@router.delete("/login", tags=["authentication"])
+async def logout(user: UserInLogin = Body(..., embed=True)):
+    '''
+    разлогиниться
+    '''
+
+
+
+@router.post("/tokenrefresh", tags=["authentication"])
+async def refresh(request: Request, token: str = Header(...)):
+    refresh_token = request.headers['token']
+    try:
+        decode_token(token)
+    except ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Токен протух")
+    user = await engine.find_one(User, User.refresh_token == refresh_token)
+    try:
+        user.access_token = create_access_token(data={"username": user.login})
+        user.refresh_token = create_refresh_token(data={"username": user.login})
+        await engine.save(user)
+    except AttributeError:
+        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+    data = {'access_token': user.access_token,
+            'refresh_token': user.refresh_token,
+            }
+    return dict({'ResultCode': 1, 'messages': [], 'data': data})
+
+
+@router.get("/me", tags=["authentication"])
+# Возвращает валидный ли аксес токен возвращает логин, аксес токен
+async def me(request: Request):
+    try:
+        token = request.cookies['token']
+        user = await engine.find_one(User, User.access_token == token)
+        return dict({'login': user.login})
+    except KeyError:
+        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")

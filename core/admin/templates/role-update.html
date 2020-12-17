@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<nav>
+        <ul>
+            <li><a href="/admin/users">Users</a></li>
+            <li><a href="/admin/roles">Roles</a></li>
+            <li><a href="/admin/permissions">Permissions</a></li>
+        </ul>
+    </nav>
+<div class="block1">
+<h3>Edit role</h3>
+<form action="" method="POST">
+    <table>
+        <tr>
+            <td>Name</td>
+            <td>:</td>
+            <td><input type="text" name="name" value="{{ data.name}}" required></td>
+        </tr>
+        <tr>
+            <td>Access</td>
+            <td>:</td>
+            <td>
+                <select size="10" multiple name="permissions[]">
+       {% for item in permissions %}
+        <option value={{item.id}}>  {{item.endpoint}} + {{item.method}}</option>
+       {% endfor %}
+                </select>
+
+            </td>
+        </tr>
+        <tr>
+            <td><button type="submit">Update</button></td>
+        </tr>
+    </table>
+</form>
+</div>
+{% endblock %}
