@@ -11,19 +11,7 @@ API для системы лояльности
 ```bash
 sudo dnf update
 ```
-Перед установкой нужно создать файл 
-```bash
-sudo nano /etc/yum.repos.d/mongodb-org.repo
-```
-со следующим содержимым
-```bash
-[mongodb-org]
-name=MongoDB Repository
-baseurl=https://repo.mongodb.org/yum/redhat/$releasever/mongodb-org/4.4/x86_64/
-gpgcheck=1
-enabled=1
-gpgkey=https://www.mongodb.org/static/pgp/server-4.4.asc
-```
+
 Далее установим Mongo
 ```bash
 sudo dnf -y install mongodb-org
