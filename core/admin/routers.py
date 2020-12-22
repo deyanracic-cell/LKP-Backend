@@ -34,7 +34,6 @@ async def login(request: Request):
             user.access_token = token
             await engine.save(user)
             response = RedirectResponse("/admin/users", status_code=303)
-            response.set_cookie("Se")
             response.set_cookie(key="token", value=user.access_token)
             return response
     return templates.TemplateResponse('login.html', context={'error': error, 'request': request})
