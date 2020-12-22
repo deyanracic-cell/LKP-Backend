@@ -22,7 +22,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     data = {'access_token': dbuser.access_token,
             'refresh_token': dbuser.refresh_token,
             }
-    return dict({'ResultCode': 1, 'messages': [], 'data': data})
+    return dict({'ResultCode': 0, 'messages': [], 'data': data})
 
 '''
 logi
