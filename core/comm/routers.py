@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Body, Request, Header
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 import requests
 
 router = APIRouter()
@@ -19,4 +19,4 @@ async def api_data(request: Request):
     url = 'http://rn-or09.samberi.com/lkp/hs/api/undersupplyTableComposition/224/%D0%9D%D0%B5%D0%B4%D0%BE%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0/'
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
-    return JSONResponse(content=r.content)
+    return Response(content=r.content)
