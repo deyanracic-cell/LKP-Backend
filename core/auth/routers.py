@@ -62,7 +62,8 @@ async def refresh(request: Request, token: str = Header(...)):
 # Возвращает валидный ли аксес токен возвращает логин, аксес токен
 async def me(request: Request):
     try:
-        token = request.headers['token']
+        raw_token = request.headers['Authorization']
+        token = raw_token.split(' ')[1]
         user = await engine.find_one(User, User.access_token == token)
         return dict({'login': user.login, 'access_token': user.access_token})
     except KeyError:
