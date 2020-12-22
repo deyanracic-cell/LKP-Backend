@@ -17,6 +17,7 @@ templates = Jinja2Templates(directory=dir)
 router = APIRouter()
 
 
+#TODO: Сделать через сессии.
 @router.route("/", methods=['GET', 'POST'])
 async def login(request: Request):
     form = await request.form()
@@ -33,6 +34,7 @@ async def login(request: Request):
             user.access_token = token
             await engine.save(user)
             response = RedirectResponse("/admin/users", status_code=303)
+            response.set_cookie("Se")
             response.set_cookie(key="token", value=user.access_token)
             return response
     return templates.TemplateResponse('login.html', context={'error': error, 'request': request})
@@ -77,7 +79,6 @@ async def user_update_get(request: Request):
                                                            })
 
 
-#TODO: Добавить редирект на список юзеров
 @router.post('/user-update/{obj_id}')
 async def user_update_post(request: Request):
     item = await engine.find_one(User, User.id == ObjectId(request.path_params['obj_id']))
@@ -96,6 +97,7 @@ async def user_update_post(request: Request):
     except Exception as e:
         print("Failed to add data.")
         print(e)
+
 
 @router.get('/user-delete/{obj_id}')
 async def user_delete(request: Request):

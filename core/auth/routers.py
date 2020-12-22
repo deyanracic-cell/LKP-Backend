@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Body, Request, Header
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_201_CREATED, HTTP_400_BAD_REQUEST
@@ -25,6 +24,11 @@ async def login(user: UserInLogin = Body(..., embed=True)):
             }
     return dict({'ResultCode': 1, 'messages': [], 'data': data})
 
+'''
+logi
+
+
+'''
 
 @router.delete("/login", tags=["authentication"])
 async def logout(user: UserInLogin = Body(..., embed=True)):
@@ -58,8 +62,8 @@ async def refresh(request: Request, token: str = Header(...)):
 # Возвращает валидный ли аксес токен возвращает логин, аксес токен
 async def me(request: Request):
     try:
-        token = request.cookies['token']
+        token = request.headers['token']
         user = await engine.find_one(User, User.access_token == token)
-        return dict({'login': user.login})
+        return dict({'login': user.login, 'access_token': user.access_token})
     except KeyError:
         raise HTTPException(status_code=401, detail="Не авторизованный пользователь")

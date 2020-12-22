@@ -3,6 +3,7 @@ from starlette.datastructures import CommaSeparatedStrings, Secret
 import pathlib
 
 
+AUTH_SERVER = ''
 JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
