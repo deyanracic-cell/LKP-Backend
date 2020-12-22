@@ -63,7 +63,9 @@ async def refresh(request: Request, token: str = Header(...)):
 async def me(request: Request):
     try:
         raw_token = request.headers['Authorization']
+        print(raw_token)
         token = raw_token.split(' ')[1]
+        print(token)
         user = await engine.find_one(User, User.access_token == token)
         return dict({'login': user.login, 'access_token': user.access_token})
     except KeyError:
