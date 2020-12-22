@@ -3,6 +3,8 @@ from starlette.datastructures import CommaSeparatedStrings, Secret
 import pathlib
 
 
+LKP_LOGIN = 'admin'
+LKP_PASS = '123'
 AUTH_SERVER = ''
 JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
