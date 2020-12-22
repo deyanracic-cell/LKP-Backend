@@ -29,6 +29,6 @@ app.include_router(auth_router.router)
 app.include_router(admin_router.router, prefix='/admin', tags=["admin"], dependencies=[Depends(verify_token_cookie)])
 app.include_router(mobile_router.router, prefix='/mobile', tags=["mobile"], dependencies=[Depends(verify_token_header)])
 app.include_router(git_router, prefix='/git', tags=["git"])
-app.include_router(comm_router, prefix='/comm', tags=["comm"])
+app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
 
 
