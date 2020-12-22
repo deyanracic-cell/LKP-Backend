@@ -24,10 +24,11 @@ async def verify_token_cookie(request: Request):
         raise HTTPException(status_code=403, detail="Нет прав на операцию")
 
 
-async def verify_token_header(request: Request, token: str = Header(...)):
+async def verify_token_header(request: Request):
     '''убрать Bearier '''
     is_secure = False
     try:
+        token = request.headers['token']
         user = await engine.find_one(User, User.access_token == token)
         if user is not None:
             for role_id in user.roles:
