@@ -55,7 +55,7 @@ async def refresh(request: Request, token: str = Header(...)):
     data = {'access_token': user.access_token,
             'refresh_token': user.refresh_token,
             }
-    return dict({'ResultCode': 1, 'messages': [], 'data': data})
+    return dict({'ResultCode': 0, 'messages': [], 'data': data})
 
 
 @router.get("/me", tags=["authentication"])
