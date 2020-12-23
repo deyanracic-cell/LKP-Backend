@@ -8,7 +8,7 @@ cmd = 'git pull origin develop && cd ' + str(ROOT_DIR) +\
       ' && pip install -r requirements.txt && uvicorn core.app:app --reload'
 
 
-@router.post("/release/")
+@router.get("/release/")
 async def release(request: Request):
     print(request.headers)
     try:
