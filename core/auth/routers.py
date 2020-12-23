@@ -58,8 +58,7 @@ async def refresh(request: Request, token: str = Header(...)):
     return dict({'ResultCode': 0, 'messages': [], 'data': data})
 
 
-@router.get("/me", tags=["authentication"])
-# Возвращает валидный ли аксес токен возвращает логин, аксес токен
+@router.get("/me")
 async def me(request: Request):
     try:
         raw_token = request.headers['Authorization']
@@ -67,6 +66,9 @@ async def me(request: Request):
         token = raw_token.split(' ')[1]
         print(token)
         user = await engine.find_one(User, User.access_token == token)
-        return dict({'login': user.login, 'access_token': user.access_token})
+        if user == None:
+            raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+        else:
+            return dict({'login': user.login, 'access_token': user.access_token})
     except KeyError:
         raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
