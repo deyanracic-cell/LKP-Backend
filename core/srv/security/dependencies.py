@@ -25,10 +25,10 @@ async def verify_token_cookie(request: Request):
 
 
 async def verify_token_header(request: Request):
-    '''убрать Bearier '''
     is_secure = False
     try:
-        token = request.headers['token']
+        raw_token = request.headers['Authorization']
+        token = raw_token.split(' ')[1]
         user = await engine.find_one(User, User.access_token == token)
         if user is not None:
             for role_id in user.roles:

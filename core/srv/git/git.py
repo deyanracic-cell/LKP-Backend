@@ -10,9 +10,11 @@ cmd = 'git pull origin develop && cd ' + str(ROOT_DIR) +\
 
 @router.post("/release/")
 async def release(request: Request):
+    print(request.headers)
     try:
         if request.headers['X-Gitlab-Token'] == 'secret-token':
-            os.system(cmd)
+            pass
+            # os.system(cmd)
         else:
             raise HTTPException(status_code=403, detail="Не валидный токен")
     except KeyError:
