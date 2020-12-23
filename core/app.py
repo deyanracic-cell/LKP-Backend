@@ -1,6 +1,4 @@
 from fastapi import FastAPI, Depends
-# from starlette.middleware.cors import CORSMiddleware
-# from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
 from core.srv.git.git import router as git_router
 from core.admin import routers as admin_router
 from core.auth import routers as auth_router
@@ -9,6 +7,7 @@ from core.mobile import routers as mobile_router
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
 from core.srv.security.dependencies import verify_token_cookie, verify_token_header
 from starlette.middleware.sessions import SessionMiddleware
+from fastapi.middleware.cors import CORSMiddleware
 
 
 app = FastAPI(title=PROJECT_NAME)
@@ -19,6 +18,16 @@ if not ALLOWED_HOSTS:
 
 app.add_middleware(
     SessionMiddleware, secret_key="SECRET_KEY"
+)
+
+origins = ["*"]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
