@@ -30,15 +30,27 @@ logi
 
 '''
 
-@router.delete("/login", tags=["authentication"])
-async def logout(user: UserInLogin = Body(..., embed=True)):
-    '''
-    разлогиниться
-    '''
+@router.delete("/login")
+async def logout(request: Request):
+    try:
+        raw_token = request.headers['Authorization']
+        token = raw_token.split(' ')[1]
+        user = await engine.find_one(User, User.access_token == token)
+        user.access_token = None
+        user.refresh_token = None
+        await engine.save(user)
+        if user == None:
+             return dict({'resultCode': 1, 'messages': ['Не верный токен'],
+                          'data': {'login': None, 'access_token': None}})
+        else:
+            return dict({'resultCode': 0, 'messages': ['Токен удален'],
+                         'data': {}})
+    except KeyError:
+        return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
+                     'data': {'login': None, 'access_token': None}})
 
 
-
-@router.post("/tokenrefresh", tags=["authentication"])
+@router.post("/tokenrefresh")
 async def refresh(request: Request, token: str = Header(...)):
     refresh_token = request.headers['token']
     try:
