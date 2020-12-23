@@ -70,7 +70,7 @@ class CustomizeLogger:
             format=format
         )
         logger.add(
-            str(filepath),
+            'logs/log_file.log',
             rotation=rotation,
             retention=retention,
             enqueue=True,
@@ -82,7 +82,6 @@ class CustomizeLogger:
         logging.getLogger("uvicorn.access").handlers = [InterceptHandler()]
         for _log in ['uvicorn',
                      'uvicorn.error',
-                     'fastapi'
                      ]:
             _logger = logging.getLogger(_log)
             _logger.handlers = [InterceptHandler()]

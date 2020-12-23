@@ -10,13 +10,11 @@ from starlette.middleware.sessions import SessionMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from .custom_logging import CustomizeLogger
 from pathlib import Path
-
 import logging
 
 logger = logging.getLogger(__name__)
 
-config_path=Path(__file__).with_name("logging_config.json")
-
+config_path = Path(__file__).with_name("logging_config.json")
 
 def create_app() -> FastAPI:
     app = FastAPI(title=PROJECT_NAME, debug=False)

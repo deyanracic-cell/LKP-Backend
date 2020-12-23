@@ -22,7 +22,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     data = {'access_token': dbuser.access_token,
             'refresh_token': dbuser.refresh_token,
             }
-    return dict({'ResultCode': 0, 'messages': [], 'data': data})
+    return dict({'resultCode': 0, 'messages': [], 'data': data})
 
 '''
 logi
@@ -55,7 +55,7 @@ async def refresh(request: Request, token: str = Header(...)):
     data = {'access_token': user.access_token,
             'refresh_token': user.refresh_token,
             }
-    return dict({'ResultCode': 0, 'messages': [], 'data': data})
+    return dict({'resultCode': 0, 'messages': [], 'data': data})
 
 
 @router.get("/me")
@@ -67,11 +67,11 @@ async def me(request: Request):
         print(token)
         user = await engine.find_one(User, User.access_token == token)
         if user == None:
-             return dict({'ResultCode': 1, 'messages': ['Не верный токен'],
+             return dict({'resultCode': 1, 'messages': ['Не верный токен'],
                           'data': {'login': None, 'access_token': None}})
         else:
-            return dict({'ResultCode': 0, 'messages': [],
+            return dict({'resultCode': 0, 'messages': [],
                          'data': {'login': user.login, 'access_token': user.access_token}})
     except KeyError:
-        return dict({'ResultCode': 1, 'messages': ['Отсутствует токен'],
+        return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
                      'data': {'login': None, 'access_token': None}})

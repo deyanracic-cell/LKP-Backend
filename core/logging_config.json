@@ -1,6 +1,6 @@
 {
   "logger": {
-    "path:": "/var/logs",
+    "path:": "",
     "filename": "access.log",
     "level": "info",
     "rotation": "20 days",
