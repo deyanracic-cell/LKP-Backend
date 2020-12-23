@@ -67,8 +67,11 @@ async def me(request: Request):
         print(token)
         user = await engine.find_one(User, User.access_token == token)
         if user == None:
-            raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+             return dict({'ResultCode': 1, 'messages': ['Не верный токен'],
+                          'data': {'login': None, 'access_token': None}})
         else:
-            return dict({'login': user.login, 'access_token': user.access_token})
+            return dict({'ResultCode': 0, 'messages': [],
+                         'data': {'login': user.login, 'access_token': user.access_token}})
     except KeyError:
-        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+        return dict({'ResultCode': 1, 'messages': ['Отсутствует токен'],
+                     'data': {'login': None, 'access_token': None}})
