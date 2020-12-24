@@ -27,13 +27,8 @@ async def api_segments(request: Request):
     user = await engine.find_one(User, User.access_token == token)
     user.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'
     await engine.save(user)
-    print(user.login)
     # params = str(request.query_params)
     url = 'http://rn-or09.samberi.com/lkp/hs/api/core/user/segments/' + user.UUID
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
-    print(r)
-    content = {'resultCode': 0, 'messages': [], 'data': r.content}
-    return Response(content=content)
-
-# .decode('utf-8')
+    return dict({'resultCode': 0, 'messages': [], 'data': r.content.decode('utf-8')})
