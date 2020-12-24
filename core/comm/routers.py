@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Body, Request, Header
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 import requests
+from ..srv.db.mongodb import engine
+from core.auth.models import User
+
 
 router = APIRouter()
 
@@ -13,10 +16,19 @@ async def get_test(request: Request):
     return response
 
 
-@router.get("/data/")
-async def api_data(request: Request):
+#TODO: Убрать заполнение идентификатора из эндпоинта
+@router.get("/core/user/segments/")
+async def api_segments(request: Request):
+    '''
+    Эндпоинт для доступа к сегментам из 1С
+    '''
+    raw_token = request.headers['Authorization']
+    token = raw_token.split(' ')[1]
+    user = await engine.find_one(User, User.access_token == token)
+    user.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'
+    await engine.save(user)
     # params = str(request.query_params)
-    url = 'http://rn-or09.samberi.com/lkp/hs/api/undersupplyTableComposition/224/%D0%9D%D0%B5%D0%B4%D0%BE%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0/'
+    url = 'http://rn-or09.samberi.com/lkp/hs/api/core/user/segments/' + user.UUID
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
     content = {'resultCode': 0, 'messages': [], 'data': r.content.decode('utf-8')}
