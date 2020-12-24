@@ -33,5 +33,7 @@ async def api_segments(request: Request):
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
     print(r)
-    content = {'resultCode': 0, 'messages': [], 'data': r.content.decode('utf-8')}
+    content = {'resultCode': 0, 'messages': [], 'data': r.content}
     return Response(content=content)
+
+# .decode('utf-8')
