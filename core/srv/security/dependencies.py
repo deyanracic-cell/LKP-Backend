@@ -34,7 +34,7 @@ async def verify_token_header(request: Request):
             for role_id in user.roles:
                 role = await engine.find_one(Role, Role.id == role_id)
                 for access_id in role.access:
-                    permis = engine.find_one(Permission, Permission.id == access_id)
+                    permis = await engine.find_one(Permission, Permission.id == access_id)
                     if request.url.path.split('/')[1] == permis.endpoint and request.method == permis.method:
                         is_secure = True
     except KeyError:
