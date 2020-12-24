@@ -37,6 +37,8 @@ async def verify_token_header(request: Request):
                     permis = await engine.find_one(Permission, Permission.id == access_id)
                     if request.url.path.split('/')[1] == permis.endpoint and request.method == permis.method:
                         is_secure = True
+        else:
+            raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
     except KeyError:
         raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
     try:
