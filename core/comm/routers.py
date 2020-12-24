@@ -31,4 +31,4 @@ async def api_segments(request: Request):
     url = 'http://rn-or09.samberi.com/lkp/hs/api/core/user/segments/' + user.UUID
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
-    return dict({'resultCode': 0, 'messages': [], 'data': r.content.decode('utf-8')})
+    return dict({'resultCode': 0, 'messages': [], 'data': r.content})
