@@ -53,6 +53,7 @@ async def logout(request: Request):
 @router.post("/tokenrefresh")
 async def refresh(request: Request):
     body = await request.body()
+    print(body)
     str_body = body.decode("UTF-8")
     if len(str_body)>1:
         refresh = ast.literal_eval(str_body)['refresh']
