@@ -5,7 +5,7 @@ from core.srv.security.token import decode_token, ExpiredSignatureError
 from ..srv.security.token import create_access_token, create_refresh_token
 from ..srv.db.mongodb import engine
 from .models import User, UserInLogin
-
+import ast
 router = APIRouter()
 
 
@@ -51,8 +51,11 @@ async def logout(request: Request):
 
 
 @router.post("/tokenrefresh")
-async def refresh(request: Request, body = Body(...)):
-    refresh = body['refresh']
+async def refresh(request: Request):
+    body = await request.body()
+    dict_body = body.decode("UTF-8")
+    refresh = ast.literal_eval(dict_body)['refresh']
+    print(refresh)
     try:
         decode_token(refresh)
     except ExpiredSignatureError:
