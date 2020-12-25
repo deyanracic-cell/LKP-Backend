@@ -51,13 +51,12 @@ async def logout(request: Request):
 
 
 @router.post("/tokenrefresh")
-async def refresh(request: Request, token: str = Header(...)):
-    refresh_token = request.headers['token']
+async def refresh(request: Request, refresh: str = Body()):
     try:
-        decode_token(token)
+        decode_token(refresh)
     except ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Токен протух")
-    user = await engine.find_one(User, User.refresh_token == refresh_token)
+    user = await engine.find_one(User, User.refresh_token == refresh)
     try:
         user.access_token = create_access_token(data={"username": user.login})
         user.refresh_token = create_refresh_token(data={"username": user.login})
