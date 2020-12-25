@@ -51,7 +51,10 @@ async def logout(request: Request):
 
 
 @router.post("/tokenrefresh")
-async def refresh(request: Request, refresh: str = Body(...)):
+async def refresh(request: Request):
+    body = request.body()
+    print(body)
+    refresh = body['refresh']
     try:
         decode_token(refresh)
     except ExpiredSignatureError:
