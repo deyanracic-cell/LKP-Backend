@@ -51,9 +51,7 @@ async def logout(request: Request):
 
 
 @router.post("/tokenrefresh")
-async def refresh(request: Request):
-    body = request.body()
-    print(body)
+async def refresh(request: Request, body = Body(...)):
     refresh = body['refresh']
     try:
         decode_token(refresh)
