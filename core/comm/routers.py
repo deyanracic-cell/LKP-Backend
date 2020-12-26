@@ -35,3 +35,21 @@ async def api_segments(request: Request):
     return dict({'resultCode': content['resultCode'],
                  'messages': content['messages'],
                  'data': content['data']})
+
+
+@router.get("/undersupply/supplier/tableComposition/{kontragent_id}/{status}")
+async def api_undersupply_table(request: Request):
+    '''
+    Получить состав таблицы рабочего стола поставщика
+    '''
+    params = request.path_params
+    print(params)
+    url = 'http://rn-or09.samberi.com/lkp/hs/api/undersupply/supplier/tableComposition/'
+    + request.path_params['kontragent_id']
+    + request.path_params['status']
+    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
+    r = requests.get(url, headers=headers)
+    content = dict(r.content)
+    return dict({'resultCode': content['resultCode'],
+                 'messages': content['messages'],
+                 'data': content['data']})
