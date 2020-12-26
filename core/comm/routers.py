@@ -47,11 +47,10 @@ async def api_undersupply_table(request: Request):
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
     r.encoding = 'utf-8'
-    print(r.text)
-    content = r.content.decode('utf-8')
+    print(type(r.text))
     return {'resultCode': 0,
                  'messages': [],
-                 'data': content}
+                 'data': r.text['data']}
     # return dict({'resultCode': content['resultCode'],
     #              'messages': content['messages'],
     #              'data': content['data']})
