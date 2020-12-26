@@ -44,7 +44,7 @@ async def api_undersupply_table(request: Request):
     '''
     params = request.path_params
     url = 'http://rn-or09.samberi.com' \
-          '/lkp/hs/api/undersupply/supplier/tableComposition/' + params['kontragent_id'] + params['status']
+          '/lkp/hs/api/undersupply/supplier/tableComposition/' + params['kontragent_id'] + '/' + params['status']
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
     content = dict(r.content)
