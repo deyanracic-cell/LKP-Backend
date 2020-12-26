@@ -31,7 +31,7 @@ async def api_segments(request: Request):
     url = 'http://rn-or09.samberi.com/lkp/hs/api/core/user/segments/' + user.UUID
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
-    content = dict(r.content)
+    content = dict(r.content.decode('utf-8'))
     return dict({'resultCode': content['resultCode'],
                  'messages': content['messages'],
                  'data': content['data']})
@@ -46,7 +46,7 @@ async def api_undersupply_table(request: Request):
     url = 'http://rn-or09.samberi.com/lkp/hs/api//undersupply/supplier/tableComposition/224/undersupply/'
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
-    content = dict(r.content)
+    content = dict(r.content.decode('utf-8'))
     return {'resultCode': 0,
                  'messages': [],
                  'data': content}
