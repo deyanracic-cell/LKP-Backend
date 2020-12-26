@@ -2,7 +2,7 @@ from fastapi import APIRouter, Body, Request, Header
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_201_CREATED, HTTP_400_BAD_REQUEST
 from core.srv.security.token import decode_token, ExpiredSignatureError
-from ..srv.security.token import create_access_token, create_refresh_token
+from ..srv.security.token import create_access_token, create_refresh_token, ACCESS_TOKEN_EXPIRE_MINUTES
 from ..srv.db.mongodb import engine
 from .models import User, UserInLogin
 import ast
@@ -21,6 +21,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     await engine.save(dbuser)
     data = {'access_token': dbuser.access_token,
             'refresh_token': dbuser.refresh_token,
+            'expires_in': ACCESS_TOKEN_EXPIRE_MINUTES * 60
             }
     return dict({'resultCode': 0, 'messages': [], 'data': data})
 
@@ -72,6 +73,7 @@ async def refresh(request: Request):
         raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
     data = {'access_token': user.access_token,
             'refresh_token': user.refresh_token,
+            'expires_in': ACCESS_TOKEN_EXPIRE_MINUTES * 60
             }
     return dict({'resultCode': 0, 'messages': [], 'data': data})
 
