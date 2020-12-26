@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Resp
 import requests
 from ..srv.db.mongodb import engine
 from core.auth.models import User
-
+import ast
 
 router = APIRouter()
 
@@ -47,10 +47,10 @@ async def api_undersupply_table(request: Request):
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     r = requests.get(url, headers=headers)
     r.encoding = 'utf-8'
-    print(type(r.text))
+    content = ast.literal_eval(r.text)
     return {'resultCode': 0,
-                 'messages': [],
-                 'data': r.text['data']}
+            'messages': content['messages'],
+            'data': content['data']}
     # return dict({'resultCode': content['resultCode'],
     #              'messages': content['messages'],
     #              'data': content['data']})
