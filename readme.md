@@ -32,11 +32,17 @@ dnf install python3 -y
 
 Создаем окружение
 ```bash
- python3 -m venv env
+ python3 -m venv lkp_fa
 ```
 ```bash
 source env/bin/activate
 ```
+
+Склонируем 
+```bash
+git clone -b develop <ссылка с гитлаба>
+```
+
 - Установим все зависимости для приложения
 
 ```bash
