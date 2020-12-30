@@ -97,3 +97,4 @@ async def api_set_status(request: Request):
     return {'resultCode': 0,
             'messages': content['messages'],
             'data': content['data']}
+
