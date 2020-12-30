@@ -245,17 +245,6 @@ async def permissions_delete(request: Request):
                     index = role.access.index(permis)
                     role.access.pop(index)
                     await engine.save(role)
-        # # Дальше костыль для обновления юзеров, у которых была эта роль
-        # roles = await engine.find(Role)
-        # users = await engine.find(User)
-        # for user in users:
-        #     for role in user.roles:
-        #         for new_role in roles:
-        #             if role.id == new_role.id:
-        #                 index = user.roles.index(role)
-        #                 user.roles.pop(index)
-        #                 user.roles.append(new_role)
-        #                 await engine.save(user)
     except Exception as e:
         print("Failed delete")
         print(e)

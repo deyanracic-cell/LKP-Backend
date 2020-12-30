@@ -52,6 +52,48 @@ async def api_undersupply_table(request: Request):
     return {'resultCode': 0,
             'messages': content['messages'],
             'data': content['data']}
-    # return dict({'resultCode': content['resultCode'],
-    #              'messages': content['messages'],
-    #              'data': content['data']})
+
+
+@router.get("/undersupply/operations/batch/parameters/{orderNum}/{orderDate}/{nomCode}/{state}/{arriveDate}/{start}/{end}")
+async def api_undersupply_params(request: Request):
+    '''
+    Получить параметры групповой операции
+    '''
+    orderNum = request.path_params['orderNum']
+    orderDate = request.path_params['orderDate']
+    nomCode = request.path_params['nomCode']
+    state = request.path_params['state']
+    arriveDate = request.path_params['arriveDate']
+    try:
+        start = request.path_params['start']
+        end = request.path_params['end']
+        url = ("http://rn-or09.samberi.com/lkp/hs/api/undersupply/operations/batch/parameters/"
+               + orderNum + '/' + orderDate + '/' + nomCode + '/' + state + '/' + arriveDate + '/'
+               + start + '/' + end + '/')
+    except KeyError:
+        url = ("http://rn-or09.samberi.com/lkp/hs/api/undersupply/operations/batch/parameters/"
+               + orderNum + '/' + orderDate + '/' + nomCode + '/' + state + '/' + arriveDate + '/')
+    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
+    r = requests.get(url, headers=headers)
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
+    return {'resultCode': 0,
+            'messages': content['messages'],
+            'data': content['data']}
+
+
+@router.post("/undersupply/order/status")
+async def api_set_status(request: Request):
+    '''
+    Поменять статус заказа
+    '''
+    url = 'http://rn-or09.samberi.com/lkp/hs/api//undersupply/order/status/'
+    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
+    data = request.body()
+    print(data)
+    r = requests.post(url, headers=headers, data=request.body())
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
+    return {'resultCode': 0,
+            'messages': content['messages'],
+            'data': content['data']}
