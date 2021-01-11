@@ -90,7 +90,6 @@ async def api_set_status(request: Request):
     url = 'http://rn-or09.samberi.com/lkp/hs/api//undersupply/order/status/'
     headers = {'Authorization': 'Basic YWRtaW46MTIz'}
     data = request.body()
-    print(data)
     r = requests.post(url, headers=headers, data=request.body())
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
@@ -98,3 +97,17 @@ async def api_set_status(request: Request):
             'messages': content['messages'],
             'data': content['data']}
 
+
+@router.get("/undersupply/reason/all")
+async def api_reason_all(request: Request):
+    '''
+    Получить причину недопоставки
+    '''
+    url = 'http://rn-or09.samberi.com/lkp/hs/api//undersupply/reason/all/'
+    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
+    r = requests.get(url, headers=headers)
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
+    return {'resultCode': 0,
+            'messages': content['messages'],
+            'data': content['data']}
