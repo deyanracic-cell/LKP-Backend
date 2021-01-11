@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head lang="en">
+    <meta charset="UTF-8">
+    <title>Fastapi</title>
+<style>
+.block1 {
+    margin-left: 10%;
+   }
+ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #333;
+}
+table.view {
+border-collapse: collapse;
+width: 80%;
+}
+table.view th, td {
+  text-align: left;
+  padding: 8px;
+}
+
+ table.view tr:nth-child(even){background-color: #f2f2f2}
+
+ table.view th {
+  background-color: #4CAF50;
+  color: white;
+  text-align: center;
+}
+table.view td {
+	 text-align: center;
+}
+table.display td:nth-of-type(1) {
+	width:200px;
+}
+table.display td:nth-of-type(2) {
+	width:75px;
+}
+table.display td:nth-of-type(3) {
+	width:175px;
+}
+li {
+  float: left;
+}
+
+li a {
+  display: block;
+  color: white;
+  text-align: center;
+  padding: 14px 16px;
+  text-decoration: none;
+}
+li a:hover:not(.active) {
+  background-color: #111;
+}
+
+.active {
+  background-color: #4CAF50;
+}
+</style>
+
+</head>
+<body>
+{% block content %}
+
+
+
+{% endblock %}
+</body>
+</html>

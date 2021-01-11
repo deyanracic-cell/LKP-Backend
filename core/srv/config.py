@@ -1,0 +1,22 @@
+import os
+from starlette.datastructures import CommaSeparatedStrings, Secret
+import pathlib
+
+
+LKP_LOGIN = 'admin'
+LKP_PASS = '123'
+AUTH_SERVER = ''
+JWT_TOKEN_PREFIX = "Token"
+ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
+REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
+
+MAX_CONNECTIONS_COUNT = int(os.getenv("MAX_CONNECTIONS_COUNT", 10))
+MIN_CONNECTIONS_COUNT = int(os.getenv("MIN_CONNECTIONS_COUNT", 10))
+SECRET_KEY = Secret(os.getenv("SECRET_KEY", "secret key for project"))
+
+PROJECT_NAME = os.getenv("LKP_API", "FastAPI application")
+ALLOWED_HOSTS = CommaSeparatedStrings(os.getenv("ALLOWED_HOSTS", ""))
+MONGODB_URL = "mongodb://localhost:27017"
+ROOT_DIR = pathlib.Path(__file__).parent.absolute().parent.parent
+
+DB_NAME = 'fastapi'

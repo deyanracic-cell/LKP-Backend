@@ -1,0 +1,38 @@
+from typing import Optional, List
+from ..srv.security.security import get_password_hash, verify_password
+from odmantic import Model, ObjectId
+
+
+class Permission(Model):
+    endpoint: str
+    method: str
+
+
+class Role(Model):
+    name: str
+    disabled: Optional[bool] = None
+    access: List[ObjectId]
+
+
+class User(Model):
+    login: str
+    disabled: Optional[bool] = None
+    hashed_password: Optional[str] = None
+    access_token: Optional[str] = None
+    refresh_token: Optional[str] = None
+    roles: Optional[List[ObjectId]]
+    UUID: Optional[str] = None
+
+    def check_password(self, password: str):
+        return verify_password(password, self.hashed_password)
+
+
+class UserInLogin(Model):
+    password: str
+    login: str
+
+    def add(self):
+        self.password
+
+
+
