@@ -237,7 +237,6 @@ async def permissions_delete(request: Request):
         if item is None:
             raise HTTPException(404)
         await engine.delete(item)
-        #Ниже полный ахтунг
         roles = await engine.find(Role)
         for role in roles:
             for permis in role.access:
