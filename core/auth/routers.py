@@ -9,7 +9,7 @@ import ast
 router = APIRouter()
 
 
-@router.post("/login", tags=["authentication"])
+@router.post("/login")
 async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser = await engine.find_one(User, User.login == user.login)
     if dbuser is None or not dbuser.check_password(user.password):
@@ -51,9 +51,9 @@ async def refresh(request: Request):
     body = await request.body()
     print(body)
     str_body = body.decode("UTF-8")
-    if len(str_body) > 1:
+    try:
         refresh = ast.literal_eval(str_body).get('refresh')
-    else:
+    except Exception:
         raise HTTPException(status_code=401, detail="Не передан токен")
     try:
         decode_token(refresh)
