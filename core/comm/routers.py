@@ -100,8 +100,9 @@ async def api_reason_all():
     """
     Получить причину недопоставки
     """
-    url = 'http://rn-or09.samberi.com/lkp/hs/api/' + 'undersupply/reason/all/'
+    url = 'http://rn-or09.samberi.com/lkp/hs/api/undersupply/reason/all/'
     r = requests.get(url, headers=HEADERS)
+    print(r)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
     return {'resultCode': 0,

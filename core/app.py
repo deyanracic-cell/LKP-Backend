@@ -18,8 +18,8 @@ config_path = Path(__file__).with_name("logging_config.json")
 
 def create_app() -> FastAPI:
     app = FastAPI(title=PROJECT_NAME, debug=False)
-    logger = CustomizeLogger.make_logger(config_path)
-    app.logger = logger
+    # logger = CustomizeLogger.make_logger(config_path)
+    # app.logger = logger
 
     return app
 
