@@ -52,7 +52,7 @@ async def refresh(request: Request):
     print(body)
     str_body = body.decode("UTF-8")
     if len(str_body) > 1:
-        refresh = ast.literal_eval(str_body)['refresh']
+        refresh = ast.literal_eval(str_body).get('refresh')
     else:
         raise HTTPException(status_code=401, detail="Не передан токен")
     try:
