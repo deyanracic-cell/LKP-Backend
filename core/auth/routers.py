@@ -6,6 +6,7 @@ from ..srv.security.token import create_access_token, create_refresh_token, ACCE
 from ..srv.db.mongodb import engine
 from .models import User, UserInLogin
 import ast
+from datetime import datetime
 router = APIRouter()
 
 
@@ -19,9 +20,10 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser.access_token = create_access_token(data={"username": dbuser.login})
     dbuser.refresh_token = create_refresh_token(data={"username": dbuser.login})
     await engine.save(dbuser)
+    dt = datetime.now().timestamp()
     data = {'access_token': dbuser.access_token,
             'refresh_token': dbuser.refresh_token,
-            'expires_in': ACCESS_TOKEN_EXPIRE_MINUTES * 60
+            'expires_in': (dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000 # время с начала времен в милилсекундах + время жизни токена
             }
     return dict({'resultCode': 0, 'messages': [], 'data': data})
 
@@ -49,7 +51,6 @@ async def logout(request: Request):
 @router.post("/tokenrefresh")
 async def refresh(request: Request):
     body = await request.body()
-    print(body)
     str_body = body.decode("UTF-8")
     try:
         refresh = ast.literal_eval(str_body).get('refresh')
@@ -66,9 +67,10 @@ async def refresh(request: Request):
         await engine.save(user)
     except AttributeError:
         raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+    dt = datetime.now().timestamp()
     data = {'access_token': user.access_token,
             'refresh_token': user.refresh_token,
-            'expires_in': ACCESS_TOKEN_EXPIRE_MINUTES * 60
+            'expires_in': (dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000 # время с начала времен в милилсекундах + время жизни токена
             }
     return dict({'resultCode': 0, 'messages': [], 'data': data})
 
