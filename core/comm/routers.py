@@ -102,9 +102,16 @@ async def api_reason_all():
     """
     url = 'http://rn-or09.samberi.com/lkp/hs/api/undersupply/reason/all/'
     r = requests.get(url, headers=HEADERS)
-    print(r)
     r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
-    return {'resultCode': 0,
+    res_code = 0
+    try:
+        content = ast.literal_eval(r.text)
+    except Exception:
+        res_code = 1
+        return {'resultCode': 1,
+                'messages': 'Упал сервер 1с',
+                'data': content['data']}
+
+    return {'resultCode': res_code,
             'messages': content['messages'],
             'data': content['data']}

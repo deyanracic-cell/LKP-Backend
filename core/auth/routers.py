@@ -80,7 +80,6 @@ async def me(request: Request):
     try:
         raw_token = request.headers['Authorization']
         token = raw_token.split(' ')[1]
-        print(token)
         user = await engine.find_one(User, User.access_token == token)
         if user is None:
              return dict({'resultCode': 1, 'messages': ['Не верный токен'],
@@ -91,3 +90,16 @@ async def me(request: Request):
     except LookupError:
         return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
                      'data': {'login': None, 'access_token': None}})
+
+
+@router.get("/test")
+async def get_test(request: Request):
+    return [{'Test': "", 'Comment': ""}, ]
+
+
+@router.post("/test")
+async def post_test(request: Request):
+    body = await request.body()
+    if len(body) > 0:
+        return [{'Test': "", 'Comment': ""}, body]
+    else: return [{'Test': "", 'Comment': "Пустое тело запроса"}, ]
