@@ -31,7 +31,8 @@ async def api_segments(request: Request):
     # params = str(request.query_params)
     url = LKP_1C_URL + 'core/user/segments/' + user.UUID
     r = requests.get(url, headers=HEADERS)
-    content = dict(r.content.decode('utf-8'))
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
     return dict({'resultCode': content['resultCode'],
                  'messages': content['messages'],
                  'data': content['data']})
@@ -124,7 +125,8 @@ async def get_shops(request: Request):
     """
     url = LKP_1C_URL + 'core/shops'
     r = requests.get(url, headers=HEADERS)
-    content = dict(r.content.decode('utf-8'))
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
     return dict({'resultCode': content['resultCode'],
                  'messages': content['messages'],
                  'data': content['data']})
