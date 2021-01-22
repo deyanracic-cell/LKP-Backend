@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request
 from core.srv.git.git import router as git_router
 from core.admin import routers as admin_router
 from core.auth import routers as auth_router
@@ -53,4 +53,17 @@ app.include_router(mobile_router.router, prefix='/mobile', tags=["mobile"], depe
 app.include_router(git_router, prefix='/git', tags=["git"])
 app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
 
+"""
+Тестовые методы, потом их убрать отсюда
+"""
+@app.get("/test")
+async def get_test(request: Request):
+    return [{'Test': "", 'Comment': ""}, ]
 
+
+@app.post("/test")
+async def post_test(request: Request):
+    body = await request.body()
+    if len(body) > 0:
+        return [{'Test': "", 'Comment': ""}, body]
+    else: return [{'Test': "", 'Comment': "Пустое тело запроса"}, ]

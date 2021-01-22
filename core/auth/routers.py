@@ -91,15 +91,3 @@ async def me(request: Request):
         return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
                      'data': {'login': None, 'access_token': None}})
 
-
-@router.get("/test")
-async def get_test(request: Request):
-    return [{'Test': "", 'Comment': ""}, ]
-
-
-@router.post("/test")
-async def post_test(request: Request):
-    body = await request.body()
-    if len(body) > 0:
-        return [{'Test': "", 'Comment': ""}, body]
-    else: return [{'Test': "", 'Comment': "Пустое тело запроса"}, ]
