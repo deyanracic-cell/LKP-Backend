@@ -72,9 +72,8 @@ async def get_test(request: Request):
 async def post_test(request: Request):
     body = await request.body()
     body = body.decode('utf-8')
-    content = ast.literal_eval(body)
-    print(content)
     try:
+        content = ast.literal_eval(body)
         post = Post(test=content['Test'], comment=content['Comment'])
         print(post)
         await engine.save(post)
@@ -82,5 +81,7 @@ async def post_test(request: Request):
                 'messages': 'Данные успешно добавлены в БД',
                 'data': []}
     except Exception as e:
-        print("Failed to add data.")
-        print(e)
+        return {'resultCode': 1,
+                'messages': ["Отправлены не верные данные.", e],
+                'data': []}
+
