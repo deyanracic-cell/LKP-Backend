@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Optional, List, Any
 from ..srv.security.security import get_password_hash, verify_password
 from odmantic import Model, ObjectId
 
@@ -35,4 +35,6 @@ class UserInLogin(Model):
         self.password
 
 
-
+class Post(Model):
+    test: Any
+    comment: Any

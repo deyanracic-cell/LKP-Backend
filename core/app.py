@@ -1,4 +1,6 @@
 from fastapi import FastAPI, Depends, Request
+from core.auth.models import Post
+from core.srv.db.mongodb import engine
 from core.srv.git.git import router as git_router
 from core.admin import routers as admin_router
 from core.auth import routers as auth_router
@@ -11,6 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from .custom_logging import CustomizeLogger
 from pathlib import Path
 import logging
+import ast
+
 
 logger = logging.getLogger(__name__)
 
@@ -58,12 +62,25 @@ app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Dep
 """
 @app.get("/test")
 async def get_test(request: Request):
-    return [{'Test': "", 'Comment': ""}, ]
+    posts = await engine.find(Post)
+    return {'resultCode': 0,
+            'messages': '',
+            'data': posts}
 
 
 @app.post("/test")
 async def post_test(request: Request):
     body = await request.body()
-    if len(body) > 0:
-        return [{'Test': "", 'Comment': ""}, body]
-    else: return [{'Test': "", 'Comment': "Пустое тело запроса"}, ]
+    body = body.decode('utf-8')
+    content = ast.literal_eval(body)
+    print(content)
+    try:
+        post = Post(test=content['Test'], comment=content['Comment'])
+        print(post)
+        await engine.save(post)
+        return {'resultCode': 0,
+                'messages': 'Данные успешно добавлены в БД',
+                'data': []}
+    except Exception as e:
+        print("Failed to add data.")
+        print(e)
