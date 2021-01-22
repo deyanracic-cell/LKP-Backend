@@ -115,3 +115,16 @@ async def api_reason_all():
     return {'resultCode': res_code,
             'messages': content['messages'],
             'data': content['data']}
+
+
+@router.get("/core/shops")
+async def get_shops(request: Request):
+    """
+    Эндпоинт для получения списка магазинов
+    """
+    url = LKP_1C_URL + 'core/shops'
+    r = requests.get(url, headers=HEADERS)
+    content = dict(r.content.decode('utf-8'))
+    return dict({'resultCode': content['resultCode'],
+                 'messages': content['messages'],
+                 'data': content['data']})

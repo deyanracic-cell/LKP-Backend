@@ -71,10 +71,8 @@ async def get_test(request: Request):
 @app.post("/test")
 async def post_test(request: Request):
     body = await request.body()
-    print(body)
     body = body.decode('utf-8')
     print(body)
-    content = ast.literal_eval(body)
     try:
         content = ast.literal_eval(body)
         post = Post(test=content['Test'], comment=content['Comment'])
