@@ -72,6 +72,7 @@ async def get_test(request: Request):
 async def post_test(request: Request):
     body = await request.body()
     body = body.decode('utf-8')
+    print(body)
     try:
         content = ast.literal_eval(body)
         post = Post(test=content['Test'], comment=content['Comment'])
