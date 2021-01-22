@@ -33,7 +33,7 @@ async def api_segments(request: Request):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
-    return dict({'resultCode': content['resultCode'],
+    return dict({'resultCode': 0,
                  'messages': content['messages'],
                  'data': content['data']})
 
@@ -127,6 +127,6 @@ async def get_shops(request: Request):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
-    return dict({'resultCode': content['resultCode'],
+    return dict({'resultCode': 0,
                  'messages': content['messages'],
                  'data': content['data']})
