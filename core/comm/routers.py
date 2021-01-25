@@ -91,8 +91,8 @@ async def api_set_status(request: Request):
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
     return {'resultCode': 0,
-            'messages': content['messages'],
-            'data': content['data']}
+            'messages': [],
+            'data': []}
 
 
 @router.get("/undersupply/reason/all")
