@@ -54,7 +54,6 @@ async def api_undersupply_table(request: Request):
             'data': content['data']}
 
 
-#TODO: заменить исключение на if
 @router.get("/undersupply/operations/batch/parameters/{orderNum}/{orderDate}/{nomCode}/{state}/{arriveDate}/{start}/{end}")
 async def api_undersupply_params(request: Request):
     """
@@ -88,7 +87,7 @@ async def api_set_status(request: Request):
     Поменять статус заказа
     """
     url = LKP_1C_URL + 'undersupply/order/status/'
-    r = requests.post(url, headers=HEADERS, data=request.body())
+    r = requests.post(url, headers=HEADERS, data= await request.body())
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
     return {'resultCode': 0,
@@ -108,7 +107,6 @@ async def api_reason_all():
     try:
         content = ast.literal_eval(r.text)
     except Exception:
-        res_code = 1
         return {'resultCode': 1,
                 'messages': 'Упал сервер 1с',
                 'data': content['data']}
