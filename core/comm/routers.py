@@ -92,7 +92,7 @@ async def api_set_status(request: Request):
     content = ast.literal_eval(r.text)
     return {'resultCode': dict(content).get('error'),
             'messages': dict(content).get('messages'),
-            'data': dict(content).get('data')}
+            'data': []}
 
 
 @router.get("/undersupply/reason/all")
