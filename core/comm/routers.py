@@ -90,9 +90,9 @@ async def api_set_status(request: Request):
     r = requests.post(url, headers=HEADERS, data= await request.body())
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
-    return {'resultCode': 0,
-            'messages': [],
-            'data': []}
+    return {'resultCode': dict(content).get('error'),
+            'messages': dict(content).get('messages'),
+            'data': dict(content).get('data')}
 
 
 @router.get("/undersupply/reason/all")
