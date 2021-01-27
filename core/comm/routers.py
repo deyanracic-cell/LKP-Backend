@@ -38,6 +38,23 @@ async def api_segments(request: Request):
                  'data': content['data']})
 
 
+@router.get("/core/user/suppliers/")
+async def api_segments(request: Request):
+    """
+    Получить доступных контрагентов
+    """
+    raw_token = request.headers.get('Authorization')
+    token = raw_token.split(' ')[1]
+    user = await engine.find_one(User, User.access_token == token)
+    url = LKP_1C_URL + 'core/user/suppliers/' + user.UUID
+    r = requests.get(url, headers=HEADERS)
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
+    return dict({'resultCode': 0,
+                 'messages': content['messages'],
+                 'data': content['data']})
+
+
 @router.get("/undersupply/supplier/tableComposition/{kontragent_id}/{status}")
 async def api_undersupply_table(request: Request):
     """
