@@ -38,6 +38,7 @@ async def api_segments(request: Request):
                  'data': content['data']})
 
 
+#TODO: Убрать заполнение идентификатора из эндпоинта(нужно для тестирования)
 @router.get("/core/user/suppliers/")
 async def api_segments(request: Request):
     """
@@ -46,6 +47,8 @@ async def api_segments(request: Request):
     raw_token = request.headers.get('Authorization')
     token = raw_token.split(' ')[1]
     user = await engine.find_one(User, User.access_token == token)
+    user.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'
+    await engine.save(user)
     url = LKP_1C_URL + 'core/user/suppliers/' + user.UUID
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
