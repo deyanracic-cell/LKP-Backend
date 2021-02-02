@@ -26,8 +26,6 @@ async def api_segments(request: Request):
     raw_token = request.headers['Authorization']
     token = raw_token.split(' ')[1]
     user = await engine.find_one(User, User.access_token == token)
-    user.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'
-    await engine.save(user)
     # params = str(request.query_params)
     url = LKP_1C_URL + 'core/user/segments/' + user.UUID
     r = requests.get(url, headers=HEADERS)
@@ -47,8 +45,6 @@ async def api_segments(request: Request):
     raw_token = request.headers.get('Authorization')
     token = raw_token.split(' ')[1]
     user = await engine.find_one(User, User.access_token == token)
-    user.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'
-    await engine.save(user)
     url = LKP_1C_URL + 'core/user/suppliers/' + user.UUID
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
@@ -120,7 +116,7 @@ async def api_reason_all():
     """
     Получить причину недопоставки
     """
-    url = 'http://rn-or09.samberi.com/lkp/hs/api/undersupply/reason/all/'
+    url = LKP_1C_URL + '/undersupply/reason/all/'
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     res_code = 0

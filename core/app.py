@@ -10,20 +10,11 @@ from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
 from core.srv.security.dependencies import verify_token_cookie, verify_token_header
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.middleware.cors import CORSMiddleware
-from .custom_logging import CustomizeLogger
-from pathlib import Path
-import logging
 import ast
-
-
-logger = logging.getLogger(__name__)
-
-config_path = Path(__file__).with_name("logging_config.json")
+from main import logger
 
 def create_app() -> FastAPI:
     app = FastAPI(title=PROJECT_NAME, debug=False)
-    # logger = CustomizeLogger.make_logger(config_path)
-    # app.logger = logger
 
     return app
 

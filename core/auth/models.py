@@ -22,6 +22,9 @@ class User(Model):
     refresh_token: Optional[str] = None
     roles: Optional[List[ObjectId]]
     UUID: Optional[str] = None
+    email: Optional[str] = None
+    services: Optional[List[str]]
+
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)

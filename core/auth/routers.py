@@ -6,10 +6,15 @@ from ..srv.security.token import create_access_token, create_refresh_token, ACCE
 from ..srv.db.mongodb import engine
 from .models import User, UserInLogin
 import ast
+from core.srv.config import LKP_1C_URL, HEADERS
 from datetime import datetime
+import requests
+from main import logger
+
 router = APIRouter()
 
 
+@logger.catch()
 @router.post("/login")
 async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser = await engine.find_one(User, User.login == user.login)
@@ -17,6 +22,12 @@ async def login(user: UserInLogin = Body(..., embed=True)):
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )
+    dbuser.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'
+    url = LKP_1C_URL + '/core/services' + user.UUID
+    r = requests.get(url, headers=HEADERS)
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
+    dbuser.services = dict(content).get('data')
     dbuser.access_token = create_access_token(data={"username": dbuser.login})
     dbuser.refresh_token = create_refresh_token(data={"username": dbuser.login})
     await engine.save(dbuser)
@@ -85,8 +96,16 @@ async def me(request: Request):
              return dict({'resultCode': 1, 'messages': ['Не верный токен'],
                           'data': {'login': None, 'access_token': None}})
         else:
-            return dict({'resultCode': 0, 'messages': [],
-                         'data': {'login': user.login, 'access_token': user.access_token}})
+            return dict({
+                'resultCode': 0,
+                'messages': [],
+                'data': {'login': user.login,
+                         'access_token': user.access_token,
+                         'email': user.email,
+                         'roles': user.services
+                         }
+
+                         })
     except LookupError:
         return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
                      'data': {'login': None, 'access_token': None}})
