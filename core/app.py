@@ -11,7 +11,12 @@ from core.srv.security.dependencies import verify_token_cookie, verify_token_hea
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 import ast
-from main import logger
+from loguru import logger
+
+
+logger.add('log.csv', format="{time}; {level}; {message};", rotation="00:00", compression="zip")
+
+logger.debug("That's it, beautiful and simple logging!")
 
 def create_app() -> FastAPI:
     app = FastAPI(title=PROJECT_NAME, debug=False)

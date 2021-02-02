@@ -9,12 +9,10 @@ import ast
 from core.srv.config import LKP_1C_URL, HEADERS
 from datetime import datetime
 import requests
-from main import logger
 
 router = APIRouter()
 
 
-@logger.catch()
 @router.post("/login")
 async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser = await engine.find_one(User, User.login == user.login)
@@ -23,7 +21,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )
     dbuser.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'
-    url = LKP_1C_URL + '/core/services' + user.UUID
+    url = LKP_1C_URL + '/core/services' + dbuser.UUID
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
