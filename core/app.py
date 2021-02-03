@@ -45,11 +45,13 @@ async def add_logs(request: Request, call_next):
     if raw_token:
         token = raw_token.split(' ')[1]
         user = await engine.find_one(User, User.access_token == token)
-        my_logger.bind(user=user.login,
-                       method=request.method,
-                       path=request.url.path,
-                       code=response.status_code).info('message')
-    my_logger.bind(method=request.method,
+        if user:
+            my_logger.bind(user=user.login,
+                           method=request.method,
+                           path=request.url.path,
+                           code=response.status_code).info('message')
+    else:
+        my_logger.bind(method=request.method,
                    path=request.url.path,
                    code=response.status_code).info('message')
     process_time = time.time() - start_time
