@@ -47,6 +47,7 @@ async def add_logs(request: Request, call_next):
         my_logger.bind(method=request.method,
                        path=request.url.path,
                        code=response.status_code).info(e)
+        return response
     if raw_token:
         token = raw_token.split(' ')[1]
         user = await engine.find_one(User, User.access_token == token)
