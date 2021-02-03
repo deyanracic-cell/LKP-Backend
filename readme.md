@@ -66,6 +66,13 @@ source env/bin/activate
 ```bash
 python main.py
 ```
+
+Для начала зайдем в админку и добавим пользователю права на 
+нужную группу эндпоинтов
+
+/admin
+
+
 Модель пользователя
 ```python
 class User(Model):
