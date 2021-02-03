@@ -78,7 +78,7 @@ app.add_middleware(
 # app.add_exception_handler(HTTP_422_UNPROCESSABLE_ENTITY, http_422_error_handler)
 
 app.include_router(auth_router.router, prefix='/auth', tags=['auth'])
-app.include_router(admin_router.router, prefix='/admin', tags=["admin"], dependencies=[Depends(verify_token_header)])
+app.include_router(admin_router.router, prefix='/admin', tags=["admin"])
 app.include_router(mobile_router.router, prefix='/mobile', tags=["mobile"], dependencies=[Depends(verify_token_header)])
 app.include_router(git_router, prefix='/git', tags=["git"])
 app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
