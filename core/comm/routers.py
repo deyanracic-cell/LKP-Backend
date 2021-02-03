@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Request
-# from fastapi.responses import RedirectResponse
-import requests
-from ..srv.db.mongodb import engine
-from core.auth.models import User
-from core.srv.config import LKP_1C_URL, HEADERS
 import ast
+
+import requests
+from fastapi import APIRouter, Request
+
+from core.auth.models import User
+from core.srv.config import HEADERS, LKP_1C_URL
+
+from ..srv.db.mongodb import engine
 
 router = APIRouter()
 

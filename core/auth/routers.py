@@ -1,16 +1,19 @@
+import ast
+from datetime import datetime
+
+import requests
 from fastapi import APIRouter, Body, Request
+from loguru import logger
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
-from core.srv.security.token import decode_token, ExpiredSignatureError
-from ..srv.security.token import create_access_token, create_refresh_token, ACCESS_TOKEN_EXPIRE_MINUTES
-from ..srv.db.mongodb import engine
-from .models import User, UserInLogin
-import ast
-from core.srv.config import LKP_1C_URL, HEADERS
-from datetime import datetime
-import requests
-from loguru import logger
 
+from core.srv.config import HEADERS, LKP_1C_URL
+from core.srv.security.token import ExpiredSignatureError, decode_token
+
+from ..srv.db.mongodb import engine
+from ..srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
+                                  create_access_token, create_refresh_token)
+from .models import User, UserInLogin
 
 router = APIRouter()
 

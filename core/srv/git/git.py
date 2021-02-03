@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException, Request
 import os
-from core.srv.config import ROOT_DIR
 
+from fastapi import APIRouter, HTTPException, Request
+
+from core.srv.config import ROOT_DIR
 
 router = APIRouter()
 cmd = 'git pull origin develop && cd ' + str(ROOT_DIR) +\

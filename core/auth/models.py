@@ -1,6 +1,8 @@
-from typing import Optional, List, Any
-from ..srv.security.security import get_password_hash, verify_password
+from typing import Any, List, Optional
+
 from odmantic import Model, ObjectId
+
+from ..srv.security.security import get_password_hash, verify_password
 
 
 class Permission(Model):

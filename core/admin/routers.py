@@ -1,15 +1,16 @@
-from fastapi import Request, HTTPException, Form, Depends, Cookie
-from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter
-from ..auth.models import User, UserInLogin, Role, Permission
-from ..srv.db.mongodb import engine
-from odmantic import ObjectId
-from ..srv.security.security import get_password_hash, verify_password
-from ..srv.security.token import create_access_token
-from core.srv.config import ROOT_DIR
 import os
 
+from fastapi import APIRouter, Cookie, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from odmantic import ObjectId
+
+from core.srv.config import ROOT_DIR
+
+from ..auth.models import Permission, Role, User, UserInLogin
+from ..srv.db.mongodb import engine
+from ..srv.security.security import get_password_hash, verify_password
+from ..srv.security.token import create_access_token
 
 #TODO: Сделать общую функцию для моделей
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'templates')

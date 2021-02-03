@@ -1,7 +1,7 @@
 import os
-from starlette.datastructures import CommaSeparatedStrings, Secret
 import pathlib
 
+from starlette.datastructures import CommaSeparatedStrings, Secret
 
 LKP_LOGIN = 'admin'
 LKP_PASS = '123'

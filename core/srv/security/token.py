@@ -3,11 +3,12 @@ from typing import Optional
 
 import jwt
 from fastapi import Depends, Header
-from jwt import PyJWTError, ExpiredSignatureError
+from jwt import ExpiredSignatureError, PyJWTError
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND
-from core.srv.config import ACCESS_TOKEN_EXPIRE_MINUTES, REFRESH_TOKEN_EXPIRE_MINUTES
 
+from core.srv.config import (ACCESS_TOKEN_EXPIRE_MINUTES,
+                             REFRESH_TOKEN_EXPIRE_MINUTES)
 
 SECRET_KEY = 'SECRET KEY'
 ALGORITHM = "HS256"

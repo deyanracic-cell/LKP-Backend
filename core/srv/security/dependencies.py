@@ -1,8 +1,9 @@
-from fastapi import Request, Header
-from core.auth.models import User, Role, Permission
-from core.srv.db.mongodb import engine
-from core.srv.security.token import decode_token, ExpiredSignatureError
+from fastapi import Header, Request
 from starlette.exceptions import HTTPException, PlainTextResponse
+
+from core.auth.models import Permission, Role, User
+from core.srv.db.mongodb import engine
+from core.srv.security.token import ExpiredSignatureError, decode_token
 
 
 #TODO: Сделать обновление связанных моделей при изменении
@@ -25,6 +26,9 @@ async def verify_token_cookie(request: Request):
 
 
 async def verify_token_header(request: Request):
+    """
+    Проверка прав доступа по токену. Вернет ошибку или true
+    """
     is_secure = False
     try:
         raw_token = request.headers['Authorization']

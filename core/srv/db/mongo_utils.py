@@ -1,6 +1,7 @@
 from motor.motor_asyncio import AsyncIOMotorClient
 from odmantic import AIOEngine
-from ...auth.models import User, Role, Permission
+
+from ...auth.models import Permission, Role, User
 from ..config import DB_NAME
 from ..security.security import get_password_hash
 
