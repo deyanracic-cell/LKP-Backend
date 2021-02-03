@@ -41,7 +41,12 @@ app = create_app()
 async def add_logs(request: Request, call_next):
     start_time = time.time()
     raw_token = request.headers.get('Authorization')
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as e:
+        my_logger.bind(method=request.method,
+                       path=request.url.path,
+                       code=response.status_code).info(e)
     if raw_token:
         token = raw_token.split(' ')[1]
         user = await engine.find_one(User, User.access_token == token)
