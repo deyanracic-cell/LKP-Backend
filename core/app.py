@@ -17,7 +17,7 @@ from core.srv.git.git import router as git_router
 from core.srv.security.dependencies import (verify_token_cookie,
                                             verify_token_header)
 
-logger.add('log1.csv',
+logger.add('/var/www/lkp_fa/logs/log.csv',
            format="{time}, {level}, {extra[user]}, {extra[method]}, {extra[path]}, {message}, {extra[code]}",
            rotation="00:00",
            compression="zip",
