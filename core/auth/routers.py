@@ -106,7 +106,8 @@ async def me(request: Request):
                 'messages': [],
                 'data': {'login': user.login,
                          'access_token': user.access_token,
-                         'email': user.email,
+                         'email': user.email if user.email else 'test@test.test',
+                         'name': user.name + user.surname if user.name else user.login,
                          'services': user.services
                          }
 

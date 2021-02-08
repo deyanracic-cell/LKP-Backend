@@ -24,7 +24,7 @@ from fastapi_utils.tasks import repeat_every
 """
 Инициализация логера с некоторыми настройками.
 """
-logger.add('/var/www/lkp_fa/logs/log.csv',
+logger.add('log.csv',
            format="{time}, {level}, {extra[user]}, {extra[method]}, {extra[path]}, {message}, {extra[code]}",
            rotation="00:00",
            compression="zip",
