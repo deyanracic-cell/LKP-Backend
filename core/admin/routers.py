@@ -12,13 +12,13 @@ from ..srv.db.mongodb import engine
 from ..srv.security.security import get_password_hash, verify_password
 from ..srv.security.token import create_access_token
 
+
 #TODO: Сделать общую функцию для моделей
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'templates')
 templates = Jinja2Templates(directory=dir)
 router = APIRouter()
 
 
-#TODO: Сделать через сессии.
 @router.route("/", methods=['GET', 'POST'])
 async def login(request: Request):
     form = await request.form()

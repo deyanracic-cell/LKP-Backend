@@ -1,6 +1,6 @@
 from typing import Any, List, Optional, Dict
 
-from odmantic import Model, ObjectId
+from odmantic import Model, ObjectId, Field
 
 from ..srv.security.security import get_password_hash, verify_password
 
@@ -20,7 +20,7 @@ class User(Model):
     """
     Модель юзеров
     """
-    login: str
+    login: str = Field(primary_field=True)
     disabled: Optional[bool] = None
     hashed_password: Optional[str] = None
     access_token: Optional[str] = None
