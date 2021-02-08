@@ -1,4 +1,4 @@
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Dict
 
 from odmantic import Model, ObjectId
 
@@ -28,7 +28,7 @@ class User(Model):
     roles: Optional[List[ObjectId]]
     UUID: Optional[str] = None
     email: Optional[str] = None
-    services: Optional[List[str]] = []# Список сервисов из 1с
+    services: dict = None  # Список сервисов из 1с
     name: Optional[str] = None
     surname: Optional[str] = None
     patronymic: Optional[str] = None  # Отчество(возможно пригодится)
