@@ -1,14 +1,15 @@
-from motor.motor_asyncio import AsyncIOMotorClient
-from odmantic import AIOEngine
-
+"""
+Функции для работы с БД
+"""
+import requests
+from core.srv.db.mongodb import engine
 from ...auth.models import Permission, Role, User
-from ..config import DB_NAME
+from ..config import HEADERS, TRANSFER_URL
 from ..security.security import get_password_hash
+import ast
 
-engine = AIOEngine(motor_client=AsyncIOMotorClient(), database=DB_NAME)
 
-
-async def first_config():
+async def first_config() -> None:
     permissions = [
 Permission(endpoint='admin', method='GET'),
 Permission(endpoint='admin', method='POST'),
@@ -28,3 +29,8 @@ Permission(endpoint='admin', method='DELETE')
 
     await engine.save(user)
 
+
+async def transfer(url=TRANSFER_URL) -> None:
+    r = requests.post(url, headers=HEADERS)
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)

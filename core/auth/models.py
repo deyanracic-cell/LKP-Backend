@@ -17,6 +17,9 @@ class Role(Model):
 
 
 class User(Model):
+    """
+    Модель юзеров
+    """
     login: str
     disabled: Optional[bool] = None
     hashed_password: Optional[str] = None
@@ -25,8 +28,11 @@ class User(Model):
     roles: Optional[List[ObjectId]]
     UUID: Optional[str] = None
     email: Optional[str] = None
-    services: Optional[List[str]]
-
+    services: Optional[List[str]] # Список сервисов из 1с
+    name: Optional[str] = None
+    surname: Optional[str] = None
+    patronymic: Optional[str] = None  # Отчество(возможно пригодится)
+    company: Optional[str] = None
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)

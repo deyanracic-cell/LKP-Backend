@@ -11,15 +11,6 @@ from ..srv.db.mongodb import engine
 router = APIRouter()
 
 
-# @router.get("/test")
-# async def get_test():
-#     response = RedirectResponse(LKP_1C_URL + 'undersupplyTableComposition/224/%D0%9D%D0%B5%D0%B4%D0%BE%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0/')
-#     response.headers['Authorization'] = 'Basic YWRtaW46MTIz'
-#     print(response.headers)
-#     return response
-#
-
-#TODO: Убрать заполнение идентификатора из эндпоинта
 @router.get("/core/user/segments/")
 async def api_segments(request: Request):
     """
@@ -28,7 +19,6 @@ async def api_segments(request: Request):
     raw_token = request.headers['Authorization']
     token = raw_token.split(' ')[1]
     user = await engine.find_one(User, User.access_token == token)
-    # params = str(request.query_params)
     url = LKP_1C_URL + 'core/user/segments/' + user.UUID
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
@@ -56,14 +46,14 @@ async def api_segments(request: Request):
                  'data': content['data']})
 
 
-@router.get("/undersupply/supplier/tableComposition/{kontragent_id}/{status}")
+@router.get("/undersupply/supplier/tableComposition/{contragent_id}/{status}")
 async def api_undersupply_table(request: Request):
     """
     Получить состав таблицы рабочего стола поставщика
     """
-    kontr_id = request.path_params['kontragent_id']
+    contr_id = request.path_params['contragent_id']
     status = request.path_params['status']
-    url = LKP_1C_URL + 'undersupply/supplier/tableComposition/' + kontr_id + '/' + status + '/'
+    url = LKP_1C_URL + 'undersupply/supplier/tableComposition/' + contr_id + '/' + status + '/'
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
@@ -72,25 +62,26 @@ async def api_undersupply_table(request: Request):
             'data': content['data']}
 
 
-@router.get("/undersupply/operations/batch/parameters/{orderNum}/{orderDate}/{nomCode}/{state}/{arriveDate}/{start}/{end}")
+@router.get("/undersupply/operations/batch/parameters/{orderNum}/{orderDate}/{nomCode}/{state}/{arriveDate}/{start}/{"
+            "end}")
 async def api_undersupply_params(request: Request):
     """
     Получить параметры групповой операции
     """
-    orderNum = request.path_params.get('orderNum')
-    orderDate = request.path_params.get('orderDate')
-    nomCode = request.path_params.get('nomCode')
+    order_num = request.path_params.get('orderNum')
+    order_date = request.path_params.get('orderDate')
+    nom_code = request.path_params.get('nomCode')
     state = request.path_params.get('state')
-    arriveDate = request.path_params.get('arriveDate')
+    arrive_date = request.path_params.get('arriveDate')
     start = request.path_params.get('start')
     end = request.path_params.get('end')
     if start is not None and end is not None:
         url = (LKP_1C_URL + "undersupply/operations/batch/parameters/"
-               + orderNum + '/' + orderDate + '/' + nomCode + '/' + state + '/' + arriveDate + '/'
+               + order_num + '/' + order_date + '/' + nom_code + '/' + state + '/' + arrive_date + '/'
                + start + '/' + end + '/')
     else:
         url = (LKP_1C_URL + "undersupply/operations/batch/parameters/"
-               + orderNum + '/' + orderDate + '/' + nomCode + '/' + state + '/' + arriveDate + '/')
+               + order_num + '/' + order_date + '/' + nom_code + '/' + state + '/' + arrive_date + '/')
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
@@ -127,7 +118,7 @@ async def api_reason_all():
     except Exception:
         return {'resultCode': 1,
                 'messages': 'Упал сервер 1с',
-                'data': content['data']}
+                'data': []}
 
     return {'resultCode': res_code,
             'messages': content['messages'],
@@ -146,3 +137,18 @@ async def get_shops(request: Request):
     return dict({'resultCode': 0,
                  'messages': content['messages'],
                  'data': content['data']})
+
+
+# @router.get("/core/transfer")
+# async def get_shops(request: Request):
+#     """
+#     Эндпоинт периодического импорта изменений из 1С
+#     """
+#     url = LKP_1C_URL + 'core/transfer'
+#     r = requests.get(url, headers=HEADERS)
+#     r.encoding = 'utf-8'
+#     content = ast.literal_eval(r.text)
+#
+#     return dict({'resultCode': 0,
+#                  'messages': content['messages'],
+#                  'data': content['data']})

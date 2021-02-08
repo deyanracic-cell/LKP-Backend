@@ -10,9 +10,9 @@ JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
 
-
+TRANSFER_URL = ''
 LKP_1C_URL = 'http://rn-or09.samberi.com/lkp/hs/api//'
-HEADERS = {'Authorization': 'Basic YWRtaW46MTIz'}  #headers for request to 1c
+HEADERS = {'Authorization': 'Basic YWRtaW46MTIz'}  # headers for request to 1c
 MAX_CONNECTIONS_COUNT = int(os.getenv("MAX_CONNECTIONS_COUNT", 10))
 MIN_CONNECTIONS_COUNT = int(os.getenv("MIN_CONNECTIONS_COUNT", 10))
 SECRET_KEY = Secret(os.getenv("SECRET_KEY", "secret key for project"))

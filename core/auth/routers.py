@@ -3,7 +3,6 @@ from datetime import datetime
 
 import requests
 from fastapi import APIRouter, Body, Request
-from loguru import logger
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
 
@@ -30,7 +29,6 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
-    print(content)
     dbuser.services = dict(content).get('data')
     dbuser.access_token = create_access_token(data={"username": dbuser.login})
     dbuser.refresh_token = create_refresh_token(data={"username": dbuser.login})
@@ -38,7 +36,8 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     dt = datetime.now().timestamp()
     data = {'access_token': dbuser.access_token,
             'refresh_token': dbuser.refresh_token,
-            'expires_in': (dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000 # время с начала времен в милилсекундах + время жизни токена
+            'expires_in': (dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000  # время с начала времен в милилсекундах +
+            # время жизни токена
             }
     return dict({'resultCode': 0, 'messages': [], 'data': data})
 
@@ -50,8 +49,8 @@ async def logout(request: Request):
         token = raw_token.split(' ')[1]
         user = await engine.find_one(User, User.access_token == token)
         if user is None:
-             return dict({'resultCode': 1, 'messages': ['Не верный токен'],
-                          'data': {'login': None, 'access_token': None}})
+            return dict({'resultCode': 1, 'messages': ['Не верный токен'],
+                         'data': {'login': None, 'access_token': None}})
         else:
             user.access_token = None
             user.refresh_token = None
@@ -85,7 +84,8 @@ async def refresh(request: Request):
     dt = datetime.now().timestamp()
     data = {'access_token': user.access_token,
             'refresh_token': user.refresh_token,
-            'expires_in': (dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000 # время с начала времен в милилсекундах + время жизни токена
+            'expires_in': (dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000
+            # время с начала времен в милилсекундах + время жизни токена
             }
     return dict({'resultCode': 0, 'messages': [], 'data': data})
 
@@ -97,8 +97,8 @@ async def me(request: Request):
         token = raw_token.split(' ')[1]
         user = await engine.find_one(User, User.access_token == token)
         if user is None:
-             return dict({'resultCode': 1, 'messages': ['Не верный токен'],
-                          'data': {'login': None, 'access_token': None}})
+            return dict({'resultCode': 1, 'messages': ['Не верный токен'],
+                         'data': {'login': None, 'access_token': None}})
         else:
             return dict({
                 'resultCode': 0,
@@ -109,8 +109,7 @@ async def me(request: Request):
                          'services': user.services
                          }
 
-                         })
+            })
     except LookupError:
         return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
                      'data': {'login': None, 'access_token': None}})
-
