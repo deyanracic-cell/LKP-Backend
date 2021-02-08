@@ -28,7 +28,7 @@ class User(Model):
     roles: Optional[List[ObjectId]]
     UUID: Optional[str] = None
     email: Optional[str] = None
-    services: Optional[dict]  # Список сервисов из 1с
+    services: Optional[dict, list]  # Список сервисов из 1с
     name: Optional[str] = None
     surname: Optional[str] = None
     patronymic: Optional[str] = None  # Отчество(возможно пригодится)
