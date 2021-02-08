@@ -29,6 +29,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
+    print(dict(content).get('data'))
     print(content)
     dbuser.services = dict(content).get('data')
     dbuser.access_token = create_access_token(data={"username": dbuser.login})
