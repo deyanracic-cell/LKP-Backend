@@ -30,8 +30,6 @@ class User(Model):
     email: Optional[str] = None
     services: Optional[dict]  # Список сервисов из 1с
     name: Optional[str] = None
-    surname: Optional[str] = None
-    patronymic: Optional[str] = None  # Отчество(возможно пригодится)
     company: Optional[str] = None
 
     def check_password(self, password: str):

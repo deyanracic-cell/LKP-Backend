@@ -3,6 +3,7 @@ from core.auth.models import User, Role
 import pandas as pd
 import asyncio
 
+
 async def to_db():
     df = pd.read_csv("users.csv", delimiter='\t')
     users = df.to_dict('records')
@@ -11,9 +12,7 @@ async def to_db():
         dbuser = User(login=user.get('E-mail'),
                       hashed_password=user.get('Пароль'),
                       roles=[role.id],
-                      name=user.get('Имя'),
-                      surname=user.get('Фамилия'),
-                      patronymic=user.get('Отчество'),
+                      name=str(user.get('Имя'))+' '+str(user.get('Фамилия')) if user.get('Фамилия') else user.get('Имя'),
                       email=user.get('E-mail'),
                       company=user.get('Организация').replace('"', ''),
                       UUID=user.get('UUID'))
