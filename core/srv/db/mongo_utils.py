@@ -46,3 +46,21 @@ async def transfer(url=TRANSFER_URL) -> None:
     r = requests.post(url, headers=HEADERS)
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
+
+
+                #
+                # {'resultCode': 1,
+                # 'messages': 'Упал сервер 1с',
+                # 'data': data}
+
+    # data = {
+    #     users: {
+    #         user1:
+    #
+    #
+    #     },
+    #     products: {
+    #         product1:
+    #
+    #     }
+    # }
