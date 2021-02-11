@@ -29,7 +29,7 @@ class User(Model):
     UUID: Optional[str] = None
     email: Optional[str] = None
     services: Optional[dict] = None  # Список сервисов из 1с
-    suppliers: Optional[dict] = None  # Список поставщиков из 1с
+    suppliers: Optional[list] = None  # Список поставщиков из 1с
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
     name: Optional[str] = None
     company: Optional[str] = None
