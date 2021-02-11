@@ -43,7 +43,9 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
     print(content)
+    print(dict(content).get('data').get('suppliers'))
     dbuser.suppliers = dict(content).get('data').get('suppliers')
+    print(dbuser.suppliers)
     dbuser.current_supplier = dict(content).get('data').get('currentSupplier')
     dbuser.access_token = create_access_token(data={"username": dbuser.login})
     dbuser.refresh_token = create_refresh_token(data={"username": dbuser.login})
