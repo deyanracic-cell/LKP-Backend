@@ -8,8 +8,8 @@ from starlette.status import HTTP_400_BAD_REQUEST
 
 from core.srv.config import HEADERS, LKP_1C_URL
 
-from ..srv.db.mongodb import engine
-from ..srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
+from core.srv.db.mongodb import engine
+from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                   create_access_token, create_refresh_token, decode_token)
 from .models import User, UserInLogin
 router = APIRouter()
@@ -119,7 +119,7 @@ async def me(request: Request):
                          'access_token': user.access_token,  # Зачем его передаем?
                          'email': user.email if user.email else 'test@test.test',
                          'name': user.name + user.surname if user.name else user.login,
-                         'services': user.services,
+                         'roles': user.services,
                          'suppliers': user.suppliers,
                          'current_supplier': user.current_supplier
                          }
