@@ -71,8 +71,7 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     Получить параметры групповой операции
     """
     if start is not None and end is not None:
-        url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/' \
-              f'{arrive_date}/{start}/{end}/'
+        url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/{arrive_date}/{start}/{end}/ '
     else:
         url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/' \
               f'{arrive_date}/'
