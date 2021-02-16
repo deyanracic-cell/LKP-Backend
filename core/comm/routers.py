@@ -15,6 +15,7 @@ def request_to_1c(url):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     res_code = 0
+    print(r.text)
     try:
         content = ast.literal_eval(r.text)
     except Exception:
@@ -75,6 +76,7 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     else:
         url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/' \
               f'{arrive_date}/'
+    print(url)
     return request_to_1c(url)
 
 
