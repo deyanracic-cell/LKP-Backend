@@ -15,7 +15,6 @@ def request_to_1c(url):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     res_code = 0
-    print(r.text)
     try:
         content = ast.literal_eval(r.text)
     except Exception:
@@ -122,6 +121,6 @@ async def api_set_status(request: Request):
     content = ast.literal_eval(r.text)
     print(r.text)
     print(content.get('error'))
-    return {'resultCode': 0,
+    return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
