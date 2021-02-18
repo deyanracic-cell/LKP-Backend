@@ -109,3 +109,17 @@ async def get_shops():
     """
     url = LKP_1C_URL + 'core/shops'
     return request_to_1c(url)
+
+
+@router.post("/undersupply/excel")
+async def api_set_status(request: Request):
+    """
+    Поменять статус заказа
+    """
+    url = LKP_1C_URL + 'undersupply/excel/'
+    r = requests.post(url, headers=HEADERS, data=await request.body())
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
+    return {'resultCode': dict(content).get('error'),
+            'messages': dict(content).get('messages'),
+            'data': []}
