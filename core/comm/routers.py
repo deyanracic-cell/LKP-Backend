@@ -120,6 +120,6 @@ async def api_set_status(request: Request):
     r = requests.post(url, headers=HEADERS, data=await request.body())
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
-    return {'resultCode': dict(content).get('error'),
-            'messages': dict(content).get('messages'),
+    return {'resultCode': content.get('error'),
+            'messages': content.get('messages'),
             'data': []}
