@@ -15,6 +15,7 @@ def request_to_1c(url):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     res_code = 0
+    print(r.text)
     try:
         content = ast.literal_eval(r.text)
     except Exception:
