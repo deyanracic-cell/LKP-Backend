@@ -7,6 +7,7 @@ from core.auth.models import User
 from core.srv.config import HEADERS, LKP_1C_URL
 
 from core.srv.db.mongodb import engine
+import json
 
 router = APIRouter()
 
@@ -17,7 +18,7 @@ def request_to_1c(url):
     res_code = 0
     print(r.text)
     try:
-        content = ast.literal_eval(r.text)
+        content = json.loads(r.text)
     except Exception:
         return {'resultCode': 1,
                 'messages': 'Упал сервер 1с',
