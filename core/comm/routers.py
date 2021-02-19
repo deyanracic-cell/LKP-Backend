@@ -132,4 +132,5 @@ async def get_shops(state, contr_code, shops_code, nom_code, order_code, order_d
     Эндпоинт для получения списка магазинов
     """
     url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
+    print(url)
     return request_to_1c(url)
