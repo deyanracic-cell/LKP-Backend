@@ -13,7 +13,6 @@ from core.admin import routers as admin_router
 from core.auth import routers as auth_router
 from core.auth.models import Post, User
 from core.comm.routers import router as comm_router
-from core.mobile import routers as mobile_router
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
 from core.srv.db.mongo_utils import engine, transfer
 from core.srv.git.git import router as git_router
@@ -91,7 +90,6 @@ app.add_middleware(
 """
 app.include_router(auth_router.router, prefix='/auth', tags=['auth'])
 app.include_router(admin_router.router, prefix='/admin', tags=["admin"])
-app.include_router(mobile_router.router, prefix='/mobile', tags=["mobile"], dependencies=[Depends(verify_token_header)])
 app.include_router(git_router, prefix='/git', tags=["git"])
 app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
 

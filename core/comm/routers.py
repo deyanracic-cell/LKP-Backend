@@ -124,3 +124,12 @@ async def api_set_status(request: Request):
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
+
+
+@router.get("/undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}")
+async def get_shops(state, contr_code, shops_code, nom_code, order_code, order_date):
+    """
+    Эндпоинт для получения списка магазинов
+    """
+    url = LKP_1C_URL + f'/undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
+    return request_to_1c(url)
