@@ -16,7 +16,6 @@ def request_to_1c(url):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     res_code = 0
-    print(r.text)
     try:
         content = json.loads(r.text)
     except Exception:
@@ -135,4 +134,13 @@ async def get_shops(state, contr_code, shops_code, nom_code, order_code, order_d
     """
     url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
     print(url)
+    return request_to_1c(url)
+
+
+@router.get("/undersupply/penalty/information/supplier/{code}")
+async def get_shops(code):
+    """
+    Сформировать уведомление о штрафах поставщику
+    """
+    url = LKP_1C_URL + f'/undersupply/penalty/information/supplier/{code}'
     return request_to_1c(url)
