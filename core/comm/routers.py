@@ -112,9 +112,9 @@ async def get_shops():
 
 
 @router.post("/undersupply/excel")
-async def api_set_status(request: Request):
+async def api_set_excel(request: Request):
     """
-    Поменять статус заказа
+    Загрузить информацию о недопоставках из excel
     """
     url = LKP_1C_URL + 'undersupply/excel/'
     r = requests.post(url, headers=HEADERS, data=await request.body())
@@ -128,9 +128,9 @@ async def api_set_status(request: Request):
 
 
 @router.get("/undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}")
-async def get_shops(state, contr_code, shops_code, nom_code, order_code, order_date):
+async def save_undersupply(state, contr_code, shops_code, nom_code, order_code, order_date):
     """
-    Эндпоинт для получения списка магазинов
+    Сохранить данные рабочего стола недопоставок(Менеджер)
     """
     url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
     print(url)
@@ -138,9 +138,18 @@ async def get_shops(state, contr_code, shops_code, nom_code, order_code, order_d
 
 
 @router.get("/undersupply/penalty/information/supplier/{code}")
-async def get_shops(code):
+async def get_penalty(code):
     """
     Сформировать уведомление о штрафах поставщику
     """
     url = LKP_1C_URL + f'/undersupply/penalty/information/supplier/{code}'
+    return request_to_1c(url)
+
+
+@router.get("/undersupply/penalty/registry/supplier/{contr_code}/{segment_code}/{start}/{end}")
+async def get_shops(contr_code, segment_code, start, end):
+    """
+    Получить состав реестра штрафов поставщика
+    """
+    url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{contr_code}/{segment_code}/{start}/{end}'
     return request_to_1c(url)
