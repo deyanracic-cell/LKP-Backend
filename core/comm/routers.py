@@ -146,10 +146,10 @@ async def get_penalty(code):
     return request_to_1c(url)
 
 
-@router.get("/undersupply/penalty/registry/supplier/{contr_code}/{segment_code}/{start}/{end}")
+@router.get("/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}")
 async def get_shops(contr_code, segment_code, start, end):
     """
     Получить состав реестра штрафов поставщика
     """
-    url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{contr_code}/{segment_code}/{start}/{end}'
+    url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}'
     return request_to_1c(url)
