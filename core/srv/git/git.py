@@ -3,7 +3,7 @@ import os
 from core.srv.config import ROOT_DIR
 
 router = APIRouter()
-cmd = f'git pull && pip3 install -r requirements.txt'
+cmd = f'cd {str(ROOT_DIR)} && pip3 install -r requirements.txt'
 
 
 @router.post("/release/")
