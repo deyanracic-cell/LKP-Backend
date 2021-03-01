@@ -16,6 +16,7 @@ def request_to_1c(url):
     r = requests.get(url, headers=HEADERS)
     r.encoding = 'utf-8'
     res_code = 0
+    print(r.text)
     try:
         content = json.loads(r.text)
     except Exception:
@@ -147,7 +148,7 @@ async def get_penalty(code):
 
 
 @router.get("/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}")
-async def get_shops(contr_code, segment_code, start, end):
+async def get_shops(contr_code, start, end):
     """
     Получить состав реестра штрафов поставщика
     """
