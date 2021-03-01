@@ -75,7 +75,6 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     else:
         url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/' \
               f'{arrive_date}/'
-    print(url)
     return request_to_1c(url)
 
 
@@ -120,8 +119,6 @@ async def api_set_excel(request: Request):
     r = requests.post(url, headers=HEADERS, data=await request.body())
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
-    print(r.text)
-    print(content.get('error'))
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
