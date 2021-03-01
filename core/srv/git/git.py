@@ -11,7 +11,7 @@ cmd = 'git pull origin develop && cd ' + str(ROOT_DIR) +\
 async def release(request: Request):
     print(request.headers)
     try:
-        if request.headers['X-Gitlab-Token'] == 'secret-token':
+        if request.headers['X-Gitlab-Token'] == 'secret':
             os.system(cmd)
         else:
             raise HTTPException(status_code=403, detail="Не валидный токен")
