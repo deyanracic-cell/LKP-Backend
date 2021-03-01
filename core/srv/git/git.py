@@ -9,7 +9,6 @@ cmd = f'cd {str(ROOT_DIR)} && git pull && pip3 install -r requirements.txt'
 @router.post("/release/")
 async def release(request: Request):
     print(str(ROOT_DIR))
-    print(request.headers)
     try:
         if request.headers['X-Gitlab-Token'] == 'secret':
             os.system(cmd)
