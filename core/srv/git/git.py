@@ -3,11 +3,10 @@ import os
 from core.srv.config import ROOT_DIR
 
 router = APIRouter()
-cmd = 'git pull origin develop && cd ' + str(ROOT_DIR) +\
-      ' && pip install -r requirements.txt && uvicorn core.app:app --reload'
+cmd = f'cd {str(ROOT_DIR)} && git pull origin develop && pip install -r requirements.txt'
 
 
-@router.get("/release/")
+@router.post("/release/")
 async def release(request: Request):
     print(request.headers)
     try:
