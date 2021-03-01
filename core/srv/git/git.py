@@ -3,7 +3,7 @@ import os
 from core.srv.config import ROOT_DIR
 
 router = APIRouter()
-cmd = f'cd {str(ROOT_DIR)} && pip3 install -r requirements.txt'
+cmd = f'cd {str(ROOT_DIR)} && git pull && pip3 install -r requirements.txt'
 
 
 @router.post("/release/")
@@ -16,4 +16,3 @@ async def release(request: Request):
             raise HTTPException(status_code=403, detail="Не валидный токен")
     except KeyError:
         raise HTTPException(status_code=403, detail="Отсутствует токен")
-"erfer"
