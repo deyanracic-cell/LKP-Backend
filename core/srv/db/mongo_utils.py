@@ -33,7 +33,7 @@ Permission(endpoint='comm', method='DELETE')
         comm_perms_list.append(i.id)
 
     role = Role(name="admin", access=perms_list)
-    comm_role = Role(name="common", access=perms_list)
+    comm_role = Role(name="common", access=comm_perms_list)
     await engine.save(comm_role)
     admin_role = await engine.save(role)
     user = User(login="admin",

@@ -7,6 +7,7 @@ from core.auth.models import User
 from core.srv.config import HEADERS, LKP_1C_URL
 
 from core.srv.db.mongodb import engine
+import json
 
 router = APIRouter()
 
@@ -16,7 +17,7 @@ def request_to_1c(url):
     r.encoding = 'utf-8'
     res_code = 0
     try:
-        content = ast.literal_eval(r.text)
+        content = json.loads(r.text)
     except Exception:
         return {'resultCode': 1,
                 'messages': 'Упал сервер 1с',
@@ -74,7 +75,6 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     else:
         url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/' \
               f'{arrive_date}/'
-    print(url)
     return request_to_1c(url)
 
 
@@ -111,16 +111,42 @@ async def get_shops():
 
 
 @router.post("/undersupply/excel")
-async def api_set_status(request: Request):
+async def api_set_excel(request: Request):
     """
-    Поменять статус заказа
+    Загрузить информацию о недопоставках из excel
     """
     url = LKP_1C_URL + 'undersupply/excel/'
     r = requests.post(url, headers=HEADERS, data=await request.body())
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
-    print(r.text)
-    print(content.get('error'))
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
+
+
+@router.get("/undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}")
+async def save_undersupply(state, contr_code, shops_code, nom_code, order_code, order_date):
+    """
+    Сохранить данные рабочего стола недопоставок(Менеджер)
+    """
+    url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
+    print(url)
+    return request_to_1c(url)
+
+
+@router.get("/undersupply/penalty/information/supplier/{code}")
+async def get_penalty(code):
+    """
+    Сформировать уведомление о штрафах поставщику
+    """
+    url = LKP_1C_URL + f'/undersupply/penalty/information/supplier/{code}'
+    return request_to_1c(url)
+
+
+@router.get("/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}")
+async def get_shops(contr_code, start, end):
+    """
+    Получить состав реестра штрафов поставщика
+    """
+    url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}'
+    return request_to_1c(url)
