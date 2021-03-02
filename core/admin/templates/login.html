@@ -2,21 +2,37 @@
 
 <style>
 
-  body {
+body {
   background: #eee !important;
 }
 
 .container {
   margin-top: 80px;
   margin-bottom: 80px;
+  padding: 15px
 }
 
 .form-signin {
   max-width: 380px;
   padding: 15px 35px 45px;
   margin: 0 auto;
-  background-color: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+
+  display: flex;
+  flex-flow: column;
+  animation-name: appear;
+  animation-duration: 2s;
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  -webkit-transform: translate(-50%, -50%);
+  -ms-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+
+  /* shadow */
+  -webkit-box-shadow: 17px 13px 80px 2px rgb(195, 195, 197);
+  -moz-box-shadow: 17px 13px 80px 2px rgb(194, 194, 196);
+  box-shadow: 17px 13px 80px 2px rgb(96, 96, 117);
+}
 }
 .form-signin .form-signin-heading,
 .form-signin .checkbox {
@@ -38,32 +54,36 @@
   z-index: 2;
 }
 .form-signin input[type="text"] {
-  margin-bottom: -1px;
+  margin-bottom: 4px;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
 .form-signin input[type="password"] {
-  margin-bottom: 20px;
+  margin-bottom: 8px;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
 </style>
     <title>Admin</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css"/>
+    <link href="https://fonts.googleapis.com/icon?family=Roboto|Material+Icons" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
   </head>
   <body>
     <div class="container">
       <br>
       <form class="form-signin" action="" method="post">
-        <h2 class="form-signin-heading">Please login!!!</h2>
-        <input class="form-control type='text'" placeholder="Username" name="username">
-         <input class="form-control type='password'" placeholder="Password" name="password">
-        <input class="btn btn-lg btn-primary btn-block" type="submit" value="Login">
+        <h4 class="form-signin-heading">Пожалуйста, введите логин и пароль</h4>
+        <input class="form-control" type="text" placeholder="Имя пользователя" name="username">
+        <input class="form-control" type="password" placeholder="Пароль" name="password">
+        <input class="btn btn-small btn-primary btn-block" type="submit" value="Войти">
         {% if error %}
         <p class="error"><strong>Error:</strong> {{ error }}
       {% endif %}
       </form>
     </div>
   </body>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 </html>
 
