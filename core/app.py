@@ -20,11 +20,12 @@ from core.srv.git.git import router as git_router
 from core.srv.security.dependencies import (verify_token_cookie,
                                             verify_token_header)
 from fastapi_utils.tasks import repeat_every
+from core.srv.config import ROOT_DIR
 
 """
 Инициализация логера с некоторыми настройками.
 """
-logger.add('/var/www/lkp_fa/logs/log.csv',
+logger.add(str(ROOT_DIR),
            format="{time}, {level}, {extra[user]}, {extra[method]}, {extra[path]}, {message}, {extra[code]}",
            rotation="00:00",
            compression="zip",
