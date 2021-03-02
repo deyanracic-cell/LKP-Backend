@@ -21,10 +21,11 @@ from core.srv.security.dependencies import (verify_token_cookie,
 from fastapi_utils.tasks import repeat_every
 from core.srv.config import ROOT_DIR
 
+
 """
 Инициализация логера с некоторыми настройками.
 """
-logger.add(str(ROOT_DIR),
+logger.add(str(ROOT_DIR) + 'logs/log.csv',
            format="{time}, {level}, {extra[user]}, {extra[method]}, {extra[path]}, {message}, {extra[code]}",
            rotation="00:00",
            compression="zip",
