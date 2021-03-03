@@ -9,7 +9,7 @@
         </ul>
     </nav>
 <div class="block1">
-<h3>Form Add User</h3>
+<h3>New user</h3>
 <form action="" method="POST">
     <table>
         <tr>
@@ -27,14 +27,14 @@
             <td>:</td>
             <td>
                 <select size="10" multiple name="roles[]">
-       {% for item in roles %}
-        <option value={{item.id}}>  {{item.name}}</option>
-       {% endfor %}
+                   {% for item in roles %}
+                        <option value={{item.id}}>  {{item.name}}</option>
+                   {% endfor %}
                 </select>
             </td>
         </tr>
         <tr>
-            <td><button type="submit">Save</button></td>
+            <td><button class="btn btn-small btn-primary" type="submit">Save</button></td>
         </tr>
     </table>
 </form>
