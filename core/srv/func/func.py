@@ -1,0 +1,28 @@
+from core.auth.models import User
+from core.srv.config import HEADERS, LKP_1C_URL
+import requests
+from core.srv.db.mongodb import engine
+import json
+
+
+def request_to_1c(url):
+    r = requests.get(url, headers=HEADERS)
+    r.encoding = 'utf-8'
+    res_code = 0
+    try:
+        content = json.loads(r.text)
+    except Exception:
+        return {'resultCode': 1,
+                'messages': 'Упал сервер 1с',
+                'data': []}
+
+    return {'resultCode': res_code,
+            'messages': content['messages'],
+            'data': content['data']}
+
+
+async def get_user(request):
+    raw_token = request.headers.get('Authorization')
+    token = raw_token.split(' ')[1]
+    user = await engine.find_one(User, User.access_token == token)
+    return user

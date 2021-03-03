@@ -5,7 +5,7 @@ import requests
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
-
+from core.srv.func.func import get_user, request_to_1c
 from core.srv.config import HEADERS, LKP_1C_URL
 
 from core.srv.db.mongodb import engine
@@ -56,9 +56,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
 @router.delete("/login")
 async def logout(request: Request):
     try:
-        raw_token = request.headers['Authorization']
-        token = raw_token.split(' ')[1]
-        user = await engine.find_one(User, User.access_token == token)
+        user = get_user(request)
         if user is None:
             return dict({'resultCode': 1, 'messages': ['Не верный токен'],
                          'data': {'login': None, 'access_token': None}})
@@ -104,15 +102,12 @@ async def refresh(request: Request):
 @router.get("/me")
 async def me(request: Request):
     try:
-        raw_token = request.headers['Authorization']
-        token = raw_token.split(' ')[1]
-        decode_token(token)
-        user = await engine.find_one(User, User.access_token == token)
+        user = get_user(request)
         if user is None:
             return dict({'resultCode': 1, 'messages': ['Не верный токен'],
                          'data': {'login': None, 'access_token': None}})
         else:
-            return dict({
+            return {
                 'resultCode': 0,
                 'messages': [],
                 'data': {'login': user.login,
@@ -123,8 +118,7 @@ async def me(request: Request):
                          'suppliers': user.suppliers,
                          'current_supplier': user.current_supplier
                          }
-
-            })
+            }
     except LookupError:
         return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
                      'data': {'login': None, 'access_token': None}})
