@@ -39,11 +39,11 @@ app = FastAPI(title=PROJECT_NAME, debug=False)
 
 @app.on_event("startup")
 @repeat_every(seconds=60 * 60, wait_first=True)
-def data_transfer() -> None:
+async def data_transfer() -> None:
     """
     Регламентное задание для трансфера данных из 1С
     """
-    transfer()
+    await transfer()
 
 
 # TODO проверить будет ли работать если хоть один запрос вернет 500
