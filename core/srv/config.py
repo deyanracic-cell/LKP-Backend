@@ -19,7 +19,7 @@ SECRET_KEY = Secret(os.getenv("SECRET_KEY", "secret key for project"))
 
 PROJECT_NAME = os.getenv("LKP_API", "FastAPI application")
 ALLOWED_HOSTS = CommaSeparatedStrings(os.getenv("ALLOWED_HOSTS", ""))
-MONGODB_URL = "mongodb://localhost:27017"
+MONGODB_URL = "mongodb://10.21.11.198:27017"
 ROOT_DIR = pathlib.Path(__file__).parent.absolute().parent.parent
 
 DB_NAME = 'fastapi'
