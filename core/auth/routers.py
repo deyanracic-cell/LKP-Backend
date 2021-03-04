@@ -122,3 +122,5 @@ async def me(request: Request):
     except LookupError:
         return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
                      'data': {'login': None, 'access_token': None}})
+
+
