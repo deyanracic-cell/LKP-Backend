@@ -1,8 +1,9 @@
 from core.auth.models import User
-from core.srv.config import HEADERS, LKP_1C_URL
+from core.srv.config import HEADERS
 import requests
 from core.srv.db.mongodb import engine
 import json
+from starlette.exceptions import HTTPException
 
 
 def request_to_1c(url):
@@ -23,6 +24,9 @@ def request_to_1c(url):
 
 async def get_user(request):
     raw_token = request.headers.get('Authorization')
-    token = raw_token.split(' ')[1]
+    try:
+        token = raw_token.split(' ')[1]
+    except LookupError:
+        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
     user = await engine.find_one(User, User.access_token == token)
     return user

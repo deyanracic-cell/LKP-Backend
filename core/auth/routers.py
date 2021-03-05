@@ -1,7 +1,5 @@
-import ast
 from datetime import datetime
 
-import requests
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
@@ -12,6 +10,7 @@ from core.srv.db.mongodb import engine
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                   create_access_token, create_refresh_token, decode_token)
 from .models import User, UserInLogin
+
 router = APIRouter()
 
 
@@ -28,19 +27,14 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     Заполнение доступных сервисов
     """
     url = LKP_1C_URL + 'core/services/' + dbuser.UUID
-    r = requests.get(url, headers=HEADERS)
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
-    dbuser.services = dict(content).get('data')
+    dbuser.services = request_to_1c(url).get('data')
     """
     Заполнение списка поставщиков
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + dbuser.UUID
-    r = requests.get(url, headers=HEADERS)
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
-    dbuser.suppliers = dict(content).get('data').get('suppliers')
-    dbuser.current_supplier = dict(content).get('data').get('currentSupplier')
+    suppliers = request_to_1c(url)
+    dbuser.suppliers = suppliers.get('data').get('suppliers')
+    dbuser.current_supplier = suppliers.get('data').get('currentSupplier')
     dbuser.access_token = create_access_token(data={"username": dbuser.login})
     dbuser.refresh_token = create_refresh_token(data={"username": dbuser.login})
     await engine.save(dbuser)
@@ -50,64 +44,53 @@ async def login(user: UserInLogin = Body(..., embed=True)):
             'expires_in': (dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000  # время с начала времен в милилсекундах +
             # время жизни токена
             }
-    return dict({'resultCode': 0, 'messages': [], 'data': data})
+    return {'resultCode': 0, 'messages': [], 'data': data}
 
 
 @router.delete("/login")
 async def logout(request: Request):
-    try:
-        user = get_user(request)
-        if user is None:
-            return dict({'resultCode': 1, 'messages': ['Не верный токен'],
-                         'data': {'login': None, 'access_token': None}})
-        else:
-            user.access_token = None
-            user.refresh_token = None
-            await engine.save(user)
-            return dict({'resultCode': 0, 'messages': ['Токен удален'],
+    user = get_user(request)
+    if user is None:
+        return {'resultCode': 1, 'messages': ['Не верный токен'],
+                         'data': {}}
+    else:
+        user.access_token = None
+        user.refresh_token = None
+        await engine.save(user)
+        return dict({'resultCode': 0, 'messages': ['Токен удален'],
                          'data': {}})
-    except LookupError:
-        return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
-                     'data': {'login': None, 'access_token': None}})
 
 
 @router.post("/tokenrefresh")
-async def refresh(request: Request):
+async def refresh(request: Request, body: dict = Body(...)):
     """
     Получение новой пары токенов через refresh token
     """
-    body = await request.body()
-    str_body = body.decode("UTF-8")
-    try:
-        refresh = ast.literal_eval(str_body).get('refresh')
-    except Exception:
-        raise HTTPException(status_code=401, detail="Не передан токен")
-    decode_token(refresh)
-    try:
-        user = await engine.find_one(User, User.refresh_token == refresh)
-        user.access_token = create_access_token(data={"username": user.login})
-        user.refresh_token = create_refresh_token(data={"username": user.login})
-        await engine.save(user)
-    except AttributeError:
+    refresh_token = body.get("refresh")
+    decode_token(refresh_token)
+    user = await engine.find_one(User, User.refresh_token == refresh_token)
+    if user is None:
         raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+    user.access_token = create_access_token(data={"username": user.login})
+    user.refresh_token = create_refresh_token(data={"username": user.login})
+    await engine.save(user)
     dt = datetime.now().timestamp()
     data = {'access_token': user.access_token,
             'refresh_token': user.refresh_token,
             'expires_in': (dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000
             # время с начала времен в милилсекундах + время жизни токена
             }
-    return dict({'resultCode': 0, 'messages': [], 'data': data})
+    return {'resultCode': 0, 'messages': [], 'data': data}
 
 
 @router.get("/me")
 async def me(request: Request):
-    try:
-        user = get_user(request)
-        if user is None:
-            return dict({'resultCode': 1, 'messages': ['Не верный токен'],
-                         'data': {'login': None, 'access_token': None}})
-        else:
-            return {
+    user = get_user(request)
+    if user is None:
+        return {'resultCode': 1, 'messages': ['Не верный токен'],
+                         'data': {}}
+    else:
+        return {
                 'resultCode': 0,
                 'messages': [],
                 'data': {'login': user.login,
@@ -118,9 +101,5 @@ async def me(request: Request):
                          'suppliers': user.suppliers,
                          'current_supplier': user.current_supplier
                          }
-            }
-    except LookupError:
-        return dict({'resultCode': 1, 'messages': ['Отсутствует токен'],
-                     'data': {'login': None, 'access_token': None}})
-
+                }
 
