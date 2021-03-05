@@ -26,7 +26,7 @@ async def get_user(request):
     raw_token = request.headers.get('Authorization')
     try:
         token = raw_token.split(' ')[1]
-    except LookupError:
+    except Exception:
         raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
     user = await engine.find_one(User, User.access_token == token)
     return user
