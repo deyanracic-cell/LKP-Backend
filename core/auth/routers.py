@@ -49,7 +49,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
 
 @router.delete("/login")
 async def logout(request: Request):
-    user = get_user(request)
+    user = await get_user(request)
     if user is None:
         return {'resultCode': 1, 'messages': ['Не верный токен'],
                          'data': {}}
@@ -85,7 +85,7 @@ async def refresh(request: Request, body: dict = Body(...)):
 
 @router.get("/me")
 async def me(request: Request):
-    user = get_user(request)
+    user = await get_user(request)
     if user is None:
         return {'resultCode': 1, 'messages': ['Не верный токен'],
                          'data': {}}
