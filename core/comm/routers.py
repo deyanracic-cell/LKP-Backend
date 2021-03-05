@@ -122,3 +122,12 @@ async def get_shops(contr_code, start, end):
     """
     url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}'
     return request_to_1c(url)
+
+
+@router.get("/undersupply/penalty/supplier/paymentOptions")
+async def get_shops():
+    """
+    Получить значения перечисления "ВариантыОплатыШтрафа"
+    """
+    url = LKP_1C_URL + f'/undersupply/penalty/supplier/paymentOptions'
+    return request_to_1c(url)
