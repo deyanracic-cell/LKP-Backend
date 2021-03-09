@@ -116,7 +116,7 @@ async def get_penalty(code):
 
 
 @router.get("/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}")
-async def get_shops(contr_code, start, end):
+async def get_registry(contr_code, start, end):
     """
     Получить состав реестра штрафов поставщика
     """
@@ -125,9 +125,32 @@ async def get_shops(contr_code, start, end):
 
 
 @router.get("/undersupply/penalty/supplier/paymentOptions")
-async def get_shops():
+async def get_penalty():
     """
     Получить значения перечисления "ВариантыОплатыШтрафа"
     """
     url = LKP_1C_URL + f'/undersupply/penalty/supplier/paymentOptions'
+    return request_to_1c(url)
+
+
+@router.post("/undersupply/penalty/registry/supplier")
+async def api_set_excel(request: Request):
+    """
+    Записать изменения формы реестра штрафов поставщика
+    """
+    url = LKP_1C_URL + 'undersupply/penalty/registry/supplier'
+    r = requests.post(url, headers=HEADERS, data=await request.body())
+    r.encoding = 'utf-8'
+    content = ast.literal_eval(r.text)
+    return {'resultCode': content.get('error'),
+            'messages': content.get('messages'),
+            'data': []}
+
+
+@router.get("/core/segments")
+async def get_segments():
+    """
+    Получить сегменты
+    """
+    url = LKP_1C_URL + 'core/shops'
     return request_to_1c(url)
