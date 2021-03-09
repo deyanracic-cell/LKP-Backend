@@ -133,12 +133,12 @@ async def get_penalty():
     return request_to_1c(url)
 
 
-@router.post("/undersupply/penalty/registry/supplier")
+@router.post("/undersupply/penalty/registry/supplier/save")
 async def api_set_excel(request: Request):
     """
     Записать изменения формы реестра штрафов поставщика
     """
-    url = LKP_1C_URL + 'undersupply/penalty/registry/supplier'
+    url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/save'
     r = requests.post(url, headers=HEADERS, data=await request.body())
     r.encoding = 'utf-8'
     content = ast.literal_eval(r.text)
