@@ -152,5 +152,5 @@ async def get_segments():
     """
     Получить сегменты
     """
-    url = LKP_1C_URL + 'core/shops'
+    url = LKP_1C_URL + '/core/segments'
     return request_to_1c(url)
