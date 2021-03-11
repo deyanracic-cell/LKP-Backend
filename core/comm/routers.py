@@ -27,12 +27,12 @@ async def api_segments(request: Request):
     return request_to_1c(url)
 
 
-@router.get("/undersupply/supplier/tableComposition/{supplier_id}/{status}")
-async def api_undersupply_table(supplier_id, status):
+@router.get("/undersupply/supplier/tableComposition/{supplier_id}/{status}/{start}/{end}")
+async def api_undersupply_table(supplier_id, status, start, end):
     """
     Получить состав таблицы рабочего стола поставщика
     """
-    url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/'
+    url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{start}/{end}/'
     return request_to_1c(url)
 
 
