@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% set active_nav = 'roles' %}
+{% include "includes/navbar.html" %}
+
+{% block content %}
+
+<div class="block1 row mb-3">
+    <h3>Role</h3>
+
+    <form action="" method="POST">
+        <div class="row col-md-4">
+            <label for="nameInput" class="col-sm-2 col-form-label">Name:</label>
+            <input id="nameInput" type="text" name="name" class="form-control" value={{data.name}} required>
+        </div>
+
+        <div class="row col-md-4">
+            <label for="permissionSelect" class="col-sm-2 col-form-label">Permissions:</label>
+            <select id="permissionSelect" class="form-select" aria-label="Permissions" multiple name="permissions[]">
+                {% for item in permissions %}
+                    <option value={{item.id}}>  {{item.endpoint}} + {{item.method}}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-check" style="margin-top: 5">
+            <input class="form-check-input" name="disabled" type="checkbox"  value={{data.disabled}} id="disabledInput">
+            <label class="form-check-label" for="disabledInput">Disabled</label>
+        </div>
+
+        <br>
+        <div class="col-12">
+            <button class="btn btn-small btn-primary" type="submit">Save</button>
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

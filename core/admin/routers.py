@@ -1,9 +1,14 @@
+import inspect
 import os
+from typing import List, Type
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends, Form
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
+from odmantic import Model
+from pydantic.fields import ModelField
+from pydantic.main import BaseModel
 
 from core.srv.config import ROOT_DIR
 
@@ -16,6 +21,15 @@ from ..srv.security.token import create_access_token
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'templates')
 templates = Jinja2Templates(directory=dir)
 router = APIRouter()
+
+
+async def get_item_from_id(request, model):
+    item_id = request.path_params['obj_id']
+    if item_id == 'new':
+        item_id = '000000000000000000000000'
+
+    item = await engine.find_one(model, model.id == ObjectId(item_id))
+    return item
 
 
 @router.route("/", methods=['GET', 'POST'])
@@ -51,7 +65,7 @@ async def users_get(request: Request):
 
 # TODO: Сделать редирект нормально и отображение уже выбранных пермишенов
 @router.get('/users/{login}')
-async def user_update_get(request: Request, login):
+async def user_get(request: Request, login: str):
     item = await engine.find_one(User, User.login == login)
     roles = await engine.find(Role)
     return templates.TemplateResponse("user.html", {"request": request,
@@ -61,7 +75,7 @@ async def user_update_get(request: Request, login):
 
 
 @router.post('/users/{login}')
-async def user_post(request: Request, login):
+async def user_post(request: Request, login: str):
     user = await engine.find_one(User, User.login == login)
     form = await request.form()
 
@@ -112,59 +126,62 @@ async def roles_get(request: Request):
                                                      'permissions': permissions})
 
 
-@router.post('/roles')
-async def roles_post(request: Request):
-    if request.method == 'POST':
-        form = await request.form()
-        try:
-            perms_list = []
-            for i in form._list[1:]:
-                perms = await engine.find_one(Permission, Permission.id == ObjectId(i[1]))
-                perms_list.append(perms.id)
-            role = Role(name=form._dict['name'],
-                        access=perms_list)
-            await engine.save(role)
-
-            return RedirectResponse(request.url.path, status_code=303)
-        except Exception as e:
-            print("Failed to add data.")
-            print(e)
-
-
 # TODO: Сделать отображение уже выбранных пермишенов
-@router.get('/role-update/{obj_id}')
-async def role_update_get(request: Request):
-    item = await engine.find_one(Role, Role.id == ObjectId(request.path_params['obj_id']))
+@router.get('/roles/{obj_id}')
+async def role_get(request: Request):
+    print('ggggggggggggggggggggggggggggggggggggggggggggggggggg', )
+    item = await get_item_from_id(request, Role)
+    print('ggggggggggggggggggggggggggggggggggggggggggggggggggg', item)
+    if not item is None and item.disabled is None:
+        item.disabled = False
+
     permissions = await engine.find(Permission)
-    return templates.TemplateResponse("role-update.html", {"request": request,
+    return templates.TemplateResponse("role.html", {"request": request,
                                                            "data": item,
                                                            'permissions': permissions
                                                            })
 
 
-@router.post('/role-update/{obj_id}')
-async def role_update_post(request: Request):
-    item = await engine.find_one(Role, Role.id == ObjectId(request.path_params['obj_id']))
-    if request.method == 'POST':
+@router.post('/roles/{obj_id}')
+async def role_post(request: Request):
+    item = await get_item_from_id(request, Role)
+
+    if item is None:
+        if request.path_params['obj_id'] == 'new':
+            item = Role(name='', access=[], disabled=False)
+        else:
+            raise HTTPException(404, detail='role not found')
+
+    try:
         form = await request.form()
-        try:
-            perms_list = []
-            for i in form._list[1:]:
+        perms_list = []
+        form_list = form._list[1:]
+        for i in form_list:
+            if i[0] == 'permissions[]':
                 perms = await engine.find_one(Permission, Permission.id == ObjectId(i[1]))
                 perms_list.append(perms.id)
-            item.name = form._dict['name']
-            item.access = perms_list
-            await engine.save(item)
-            return RedirectResponse('/admin/roles', status_code=303)
-        except Exception as e:
-            print("Failed to add data.")
-            print(e)
+
+        form_dict = form._dict
+        item.name = form_dict['name']
+        item.access = perms_list
+
+        if form_dict.__contains__('disabled'):
+            item.disabled = form_dict['disabled']
+
+        await engine.save(item)
+
+        return RedirectResponse('/admin/roles', status_code=303)
+    except Exception as e:
+        print("Failed to add data.")
+        print(e)
 
 
 @router.get('/role-delete/{obj_id}')
 async def role_delete(request: Request):
     try:
-        item = await engine.find_one(Role, Role.id == ObjectId(request.path_params['obj_id']))
+        item = await get_item_from_id(request, Role)
+
+        # item = await engine.find_one(Role, Role.id == ObjectId(request.path_params['obj_id']))
         if item is None:
             raise HTTPException(404)
         await engine.delete(item)
@@ -188,35 +205,50 @@ async def permissions_get(request: Request):
     return templates.TemplateResponse("permissions.html", {"request": request, "items": items})
 
 
-@router.post('/permissions')
+@router.get('/permissions/{obj_id}')
+async def permission_get(request: Request):
+    # permission_id = request.path_params['obj_id']
+    # if permission_id == 'new':
+    #     permission_id = '000000000000000000000000'
+    #
+    # item = await engine.find_one(Permission, Permission.id == ObjectId(permission_id))
+
+    item = await get_item_from_id(request, Permission)
+    return templates.TemplateResponse("permission.html", {"request": request, "data": item})
+
+
+@router.post('/permissions/{obj_id}')
 async def permissions_post(request: Request):
+    # item_id = request.path_params['obj_id']
+    # if item_id == 'new':
+    #     item_id = '000000000000000000000000'
+    #
+    # item = await engine.find_one(Permission, Permission.id == ObjectId(item_id))
+    # if item is None:
+    #     if item_id == '000000000000000000000000':
+    #         item = Permission(endpoint='', method='')
+    #     else:
+    #         raise HTTPException(404, detail='permission not found')
+
+    item = await get_item_from_id(request, Permission)
+
+    print('eeeeeeeeeeeeeeeeeeeeeeeee', request.path_params)
+    if item is None:
+        if request.path_params['obj_id'] == 'new':
+            item = Permission(endpoint='', method='')
+        else:
+            raise HTTPException(404, detail='permission not found')
+    print('jjjjjjjjjjjjjjjj', item)
     if request.method == 'POST':
-        form = await request.form()
         try:
-            permission = Permission(endpoint=form._dict['endpoint'],
-                                    method=form._dict['method'].upper())
-            await engine.save(permission)
-            return RedirectResponse(request.url.path, status_code=303)
-        except Exception as e:
-            print("Failed to add data.")
-            print(e)
+            form = await request.form()
+            print('oooooooooooooooooooooooooo', form._dict)
 
-
-@router.get('/permission-update/{obj_id}')
-async def permissions_update_get(request: Request):
-    item = await engine.find_one(Permission, Permission.id == ObjectId(request.path_params['obj_id']))
-    return templates.TemplateResponse("permission-update.html", {"request": request, "data": item})
-
-
-@router.post('/permission-update/{obj_id}')
-async def permissions_update_post(request: Request):
-    item = await engine.find_one(Permission, Permission.id == ObjectId(request.path_params['obj_id']))
-    if request.method == 'POST':
-        form = await request.form()
-        try:
             item.endpoint = form._dict['endpoint']
             item.method = form._dict['method'].upper()
+
             await engine.save(item)
+
             return RedirectResponse('/admin/permissions', status_code=303)
         except Exception as e:
             print("Failed to add data.")

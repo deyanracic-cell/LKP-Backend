@@ -4,15 +4,15 @@
       <div class="navbar-nav">
         <ul>
         <li><a
-            class = "{% if active_nav == 1 %} active nav-link {% else %} nav-link {% endif %}"
+            class = "{% if active_nav == 'users' %} active nav-link {% else %} nav-link {% endif %}"
                  href="/admin/users">Users</a>
         </li>
         <li><a
-            class = "{% if active_nav == 2 %} active nav-link {% else %} nav-link {% endif %}"
+            class = "{% if active_nav == 'roles' %} active nav-link {% else %} nav-link {% endif %}"
                  href="/admin/roles">Roles</a></li>
         </li>
         <li><a
-            class = "{% if active_nav == 3 %} active nav-link {% else %} nav-link {% endif %}"
+            class = "{% if active_nav == 'permissions' %} active nav-link {% else %} nav-link {% endif %}"
                  href="/admin/permissions">Permissions</a>
         </li>
     </ul>
