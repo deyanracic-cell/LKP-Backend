@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% set active_nav = 1 %}
+{% include "includes/navbar.html" %}
+
+{% block content %}
+
+<div class="block1 row mb-3">
+    <h3>Edit User</h3>
+    <form action="" method="POST" >
+    <div >
+        <div class="row col-md-4">
+            <label for="loginInput" class="col-sm-2 col-form-label">Login:</label>
+            <input id="loginInput" type="text" name="login" class="form-control" value={{data.login}} required>
+        </div>
+
+        <div class="row col-md-4">
+            <label for="passwordInput" class="col-sm-2 col-form-label">Password:</label>
+            <input id="passwordInput" type="text" name="password" class="form-control" required>
+        </div>
+
+        <div class="row col-md-4">
+            <label for="rolesSelect" class="col-sm-2 col-form-label">Roles:</label>
+            <select id="rolesSelect" class="form-select" aria-label="Roles" multiple name="roles[]">
+               {% for item in roles %}
+                <option value={{item.id}}> {{item.name}} </option>
+                {% endfor %}
+            </select>
+        </div>
+        <br>
+        <div class="col-12">
+            <button class="btn btn-small btn-primary" type="submit">Save</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

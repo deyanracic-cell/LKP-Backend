@@ -1,6 +1,6 @@
 import os
 
-from fastapi import APIRouter,  HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
@@ -12,8 +12,7 @@ from ..srv.db.mongodb import engine
 from ..srv.security.security import get_password_hash, verify_password
 from ..srv.security.token import create_access_token
 
-
-#TODO: Сделать общую функцию для моделей
+# TODO: Сделать общую функцию для моделей
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'templates')
 templates = Jinja2Templates(directory=dir)
 router = APIRouter()
@@ -48,51 +47,43 @@ async def users_get(request: Request):
                                                      "users": users,
                                                      'roles': roles
                                                      })
-    
-    
-@router.post('/users')
-async def users_post(request: Request):
-    form = await request.form()
-    try:
-        roles_list = []
-        for i in form._list[2:]:
-            role = await engine.find_one(Role, Role.id == ObjectId(i[1]))
-            roles_list.append(role.id)
-        user = User(login=form._dict['login'],
-                    hashed_password=get_password_hash(form._dict['password']),
-                    roles=roles_list)
-        await engine.save(user)
-        return RedirectResponse(request.url.path, status_code=303)
-    except Exception as e:
-        print("Failed to add data.")
-        print(e)
 
 
-#TODO: Сделать редирект нормально и отображение уже выбранных пермишенов
-@router.get('/user-update/{obj_id}')
-async def user_update_get(request: Request):
-    item = await engine.find_one(User, User.id == ObjectId(request.path_params['obj_id']))
+# TODO: Сделать редирект нормально и отображение уже выбранных пермишенов
+@router.get('/users/{login}')
+async def user_update_get(request: Request, login):
+    item = await engine.find_one(User, User.login == login)
     roles = await engine.find(Role)
-    return templates.TemplateResponse("user-update.html", {"request": request,
-                                                           "data": item,
-                                                           'roles': roles
-                                                           })
+    return templates.TemplateResponse("user.html", {"request": request,
+                                                                            "data": item,
+                                                                            'roles': roles
+                                                                            })
 
 
-@router.post('/user-update/{obj_id}')
-async def user_update_post(request: Request):
-    item = await engine.find_one(User, User.id == ObjectId(request.path_params['obj_id']))
+@router.post('/users/{login}')
+async def user_post(request: Request, login):
+    user = await engine.find_one(User, User.login == login)
     form = await request.form()
+
+    if user is None:
+        if login == 'new':
+            user = User(login=form._dict['login'])
+        else:
+            raise HTTPException(404, detail='user not found')
+
     try:
         roles_list = []
         for i in form._list[2:]:
             role = await engine.find_one(Role, Role.id == ObjectId(i[1]))
             roles_list.append(role.id)
-        item.login = form._dict['login']
-        item.roles = roles_list
+        # item.login = form._dict['login']
+        user.roles = roles_list
+
         if form._dict['password'] is not None:
-            item.hashed_password = get_password_hash(form._dict['password'])
-        await engine.save(item)
+            user.hashed_password = get_password_hash(form._dict['password'])
+
+        await engine.save(user)
+
         return RedirectResponse('/admin/users', status_code=303)
     except Exception as e:
         print("Failed to add data.")
@@ -100,15 +91,15 @@ async def user_update_post(request: Request):
 
 
 @router.get('/user-delete/{obj_id}')
-async def user_delete(request: Request):
+async def user_delete(request: Request, login: str):
     try:
-        item = await engine.find_one(User, User.id == ObjectId(request.path_params['obj_id']))
-        if item is None:
-            raise HTTPException(404)
-        await engine.delete(item)
-    except Exception as e:
+        user = await engine.find_one(User, User.login == login)
+        if user is None:
+            raise HTTPException(404, detail='user not found')
+        await engine.delete(user)
+    except Exception:
         print("Failed delete")
-        print(e)
+
     return RedirectResponse("/admin/users")
 
 
@@ -133,13 +124,14 @@ async def roles_post(request: Request):
             role = Role(name=form._dict['name'],
                         access=perms_list)
             await engine.save(role)
+
             return RedirectResponse(request.url.path, status_code=303)
         except Exception as e:
             print("Failed to add data.")
             print(e)
 
 
-#TODO: Сделать отображение уже выбранных пермишенов
+# TODO: Сделать отображение уже выбранных пермишенов
 @router.get('/role-update/{obj_id}')
 async def role_update_get(request: Request):
     item = await engine.find_one(Role, Role.id == ObjectId(request.path_params['obj_id']))
@@ -249,4 +241,3 @@ async def permissions_delete(request: Request):
         print("Failed delete")
         print(e)
     return RedirectResponse("/admin/permissions")
-

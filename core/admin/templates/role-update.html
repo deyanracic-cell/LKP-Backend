@@ -1,13 +1,10 @@
 {% extends 'base.html' %}
+
+{% set active_nav = 2 %}
+{% include "includes/navbar.html" %}
+
 {% block content %}
 
-<nav>
-        <ul>
-            <li><a href="/admin/users">Users</a></li>
-            <li><a href="/admin/roles">Roles</a></li>
-            <li><a href="/admin/permissions">Permissions</a></li>
-        </ul>
-    </nav>
 <div class="block1">
 <h3>Edit role</h3>
 <form action="" method="POST">
@@ -30,7 +27,7 @@
             </td>
         </tr>
         <tr>
-            <td><button type="submit">Update</button></td>
+            <td><button class="btn btn-small btn-primary" type="submit">Save</button></td>
         </tr>
     </table>
 </form>

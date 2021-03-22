@@ -21,5 +21,6 @@ PROJECT_NAME = os.getenv("LKP_API", "FastAPI application")
 ALLOWED_HOSTS = CommaSeparatedStrings(os.getenv("ALLOWED_HOSTS", ""))
 MONGODB_URL = "mongodb://10.21.11.198:27017"
 ROOT_DIR = pathlib.Path(__file__).parent.absolute().parent.parent
+CONTENT_DIR = '/content/'
 
 DB_NAME = 'fastapi'

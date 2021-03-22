@@ -14,10 +14,10 @@ def request_to_1c(url):
         content = json.loads(r.text)
     except Exception:
         return {'resultCode': 1,
-                'messages': 'Упал сервер 1с',
+                'messages': 'недоступен сервер 1с',
                 'data': []}
 
-    return {'resultCode': res_code,
+    return {'resultCode': content['error'],
             'messages': content['messages'],
             'data': content['data']}
 
@@ -27,6 +27,6 @@ async def get_user(request):
     try:
         token = raw_token.split(' ')[1]
     except Exception:
-        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+        raise HTTPException(status_code=401, detail="неавторизованный пользователь")
     user = await engine.find_one(User, User.access_token == token)
     return user

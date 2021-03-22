@@ -20,6 +20,7 @@ from core.srv.security.dependencies import (verify_token_cookie,
                                             verify_token_header)
 from fastapi_utils.tasks import repeat_every
 from core.srv.config import ROOT_DIR
+from fastapi.staticfiles import StaticFiles
 
 
 """
@@ -36,6 +37,7 @@ my_logger.info("Server started")
 
 app = FastAPI(title=PROJECT_NAME, debug=False)
 
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.on_event("startup")
 @repeat_every(seconds=60 * 60, wait_first=True)
