@@ -26,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 """
 Инициализация логера с некоторыми настройками.
 """
-logger.add(str(ROOT_DIR) + 'logs/log.csv',
+logger.add(str(ROOT_DIR) + '/logs/log.csv',
            format="{time}, {level}, {extra[user]}, {extra[method]}, {extra[path]}, {message}, {extra[code]}",
            rotation="00:00",
            compression="zip",
@@ -37,7 +37,8 @@ my_logger.info("Server started")
 
 app = FastAPI(title=PROJECT_NAME, debug=False)
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# app.mount("/static", StaticFiles(directory="static"), name="static")
+
 
 @app.on_event("startup")
 @repeat_every(seconds=60 * 60, wait_first=True)
