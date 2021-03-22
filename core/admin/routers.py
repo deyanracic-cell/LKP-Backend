@@ -129,9 +129,7 @@ async def roles_get(request: Request):
 # TODO: Сделать отображение уже выбранных пермишенов
 @router.get('/roles/{obj_id}')
 async def role_get(request: Request):
-    print('ggggggggggggggggggggggggggggggggggggggggggggggggggg', )
     item = await get_item_from_id(request, Role)
-    print('ggggggggggggggggggggggggggggggggggggggggggggggggggg', item)
     if not item is None and item.disabled is None:
         item.disabled = False
 
@@ -207,43 +205,23 @@ async def permissions_get(request: Request):
 
 @router.get('/permissions/{obj_id}')
 async def permission_get(request: Request):
-    # permission_id = request.path_params['obj_id']
-    # if permission_id == 'new':
-    #     permission_id = '000000000000000000000000'
-    #
-    # item = await engine.find_one(Permission, Permission.id == ObjectId(permission_id))
-
     item = await get_item_from_id(request, Permission)
     return templates.TemplateResponse("permission.html", {"request": request, "data": item})
 
 
 @router.post('/permissions/{obj_id}')
 async def permissions_post(request: Request):
-    # item_id = request.path_params['obj_id']
-    # if item_id == 'new':
-    #     item_id = '000000000000000000000000'
-    #
-    # item = await engine.find_one(Permission, Permission.id == ObjectId(item_id))
-    # if item is None:
-    #     if item_id == '000000000000000000000000':
-    #         item = Permission(endpoint='', method='')
-    #     else:
-    #         raise HTTPException(404, detail='permission not found')
-
     item = await get_item_from_id(request, Permission)
 
-    print('eeeeeeeeeeeeeeeeeeeeeeeee', request.path_params)
     if item is None:
         if request.path_params['obj_id'] == 'new':
             item = Permission(endpoint='', method='')
         else:
             raise HTTPException(404, detail='permission not found')
-    print('jjjjjjjjjjjjjjjj', item)
+
     if request.method == 'POST':
         try:
             form = await request.form()
-            print('oooooooooooooooooooooooooo', form._dict)
-
             item.endpoint = form._dict['endpoint']
             item.method = form._dict['method'].upper()
 
