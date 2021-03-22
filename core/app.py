@@ -37,7 +37,7 @@ my_logger.info("Server started")
 
 app = FastAPI(title=PROJECT_NAME, debug=False)
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 @app.on_event("startup")
