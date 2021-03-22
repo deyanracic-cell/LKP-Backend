@@ -30,3 +30,4 @@ requests==2.25.1
 loguru==0.5.3
 fastapi-utils==0.2.1
 pandas==1.1.5
+aiofiles==0.6.0
