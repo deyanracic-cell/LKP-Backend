@@ -8,7 +8,7 @@ from core.srv.config import HEADERS, LKP_1C_URL
 
 from core.srv.db.mongodb import engine
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
-                                     create_access_token, create_refresh_token, decode_token)
+                                  create_access_token, create_refresh_token, decode_token)
 from .models import User, UserInLogin
 
 router = APIRouter()
@@ -19,7 +19,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser = await engine.find_one(User, User.login == user.login)
     if dbuser is None or not dbuser.check_password(user.password):
         raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST, detail="некорректный пользователь или пароль"
+            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )
     if not dbuser.UUID:
         dbuser.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'  # Временное решение
@@ -33,9 +33,10 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + dbuser.UUID
     suppliers = request_to_1c(url)
-
     if suppliers['resultCode'] == 1:
-        return suppliers
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST, detail=suppliers['messages']
+        )
 
     dbuser.suppliers = suppliers.get('data').get('suppliers')
     dbuser.current_supplier = suppliers.get('data').get('currentSupplier')
@@ -55,14 +56,14 @@ async def login(user: UserInLogin = Body(..., embed=True)):
 async def logout(request: Request):
     user = await get_user(request)
     if user is None:
-        return {'resultCode': 1, 'messages': ['неверный токен'],
-                'data': {}}
+        return {'resultCode': 1, 'messages': ['Неверный токен'],
+                         'data': {}}
     else:
         user.access_token = None
         user.refresh_token = None
         await engine.save(user)
-        return dict({'resultCode': 0, 'messages': ['токен удален'],
-                     'data': {}})
+        return dict({'resultCode': 0, 'messages': ['Токен удален'],
+                         'data': {}})
 
 
 @router.post("/tokenrefresh")
@@ -74,7 +75,7 @@ async def refresh(request: Request, body: dict = Body(...)):
     decode_token(refresh_token)
     user = await engine.find_one(User, User.refresh_token == refresh_token)
     if user is None:
-        raise HTTPException(status_code=401, detail="неавторизованный пользователь")
+        raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
     user.access_token = create_access_token(data={"username": user.login})
     user.refresh_token = create_refresh_token(data={"username": user.login})
     await engine.save(user)
@@ -91,18 +92,19 @@ async def refresh(request: Request, body: dict = Body(...)):
 async def me(request: Request):
     user = await get_user(request)
     if user is None:
-        return {'resultCode': 1, 'messages': ['неверный токен'],
-                'data': {}}
+        return {'resultCode': 1, 'messages': ['Неверный токен'],
+                         'data': {}}
     else:
         return {
-            'resultCode': 0,
-            'messages': [],
-            'data': {'login': user.login,
-                     'access_token': user.access_token,  # Зачем его передаем?
-                     'email': user.email if user.email else 'test@test.test',
-                     'name': user.name + user.surname if user.name else user.login,
-                     'roles': user.services,
-                     'suppliers': user.suppliers,
-                     'current_supplier': user.current_supplier
-                     }
-        }
+                'resultCode': 0,
+                'messages': [],
+                'data': {'login': user.login,
+                         'access_token': user.access_token,  # Зачем его передаем?
+                         'email': user.email if user.email else 'test@test.test',
+                         'name': user.name + user.surname if user.name else user.login,
+                         'roles': user.services,
+                         'suppliers': user.suppliers,
+                         'current_supplier': user.current_supplier
+                         }
+                }
+
