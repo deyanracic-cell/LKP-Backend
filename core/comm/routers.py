@@ -56,7 +56,7 @@ async def api_set_status(request: Request):
     Поменять статус заказа
     """
     url = LKP_1C_URL + 'undersupply/order/status/'
-    content = request_post_to_1c(url, request)
+    content = await request_post_to_1c(url, request)
 
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
@@ -100,7 +100,6 @@ async def save_undersupply(state, contr_code, shops_code, nom_code, order_code, 
     Сохранить данные рабочего стола недопоставок(Менеджер)
     """
     url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
-    print(url)
     return request_to_1c(url)
 
 
@@ -138,7 +137,7 @@ async def api_set_excel(request: Request):
     Записать изменения формы реестра штрафов поставщика
     """
     url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/save'
-    content = request_post_to_1c(url, request)
+    content = await request_post_to_1c(url, request)
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
