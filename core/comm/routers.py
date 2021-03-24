@@ -2,7 +2,7 @@ import ast
 import requests
 from fastapi import APIRouter, Request
 from core.srv.config import HEADERS, LKP_1C_URL
-from core.srv.func.func import get_user, request_to_1c
+from core.srv.func.func import get_user, request_to_1c, request_post_to_1c
 
 router = APIRouter()
 
@@ -56,11 +56,10 @@ async def api_set_status(request: Request):
     Поменять статус заказа
     """
     url = LKP_1C_URL + 'undersupply/order/status/'
-    r = requests.post(url, headers=HEADERS, data=await request.body())
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
-    return {'resultCode': dict(content).get('error'),
-            'messages': dict(content).get('messages'),
+    content = request_post_to_1c(url, request)
+
+    return {'resultCode': content.get('error'),
+            'messages': content.get('messages'),
             'data': []}
 
 
@@ -88,9 +87,8 @@ async def api_set_excel(request: Request):
     Загрузить информацию о недопоставках из excel
     """
     url = LKP_1C_URL + 'undersupply/excel/'
-    r = requests.post(url, headers=HEADERS, data=await request.body())
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
+    content = request_post_to_1c(url, request)
+
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
@@ -112,6 +110,7 @@ async def get_penalty(code):
     Сформировать уведомление о штрафах поставщику
     """
     url = LKP_1C_URL + f'/undersupply/penalty/information/supplier/{code}'
+
     return request_to_1c(url)
 
 
@@ -139,9 +138,7 @@ async def api_set_excel(request: Request):
     Записать изменения формы реестра штрафов поставщика
     """
     url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/save'
-    r = requests.post(url, headers=HEADERS, data=await request.body())
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
+    content = request_post_to_1c(url, request)
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
