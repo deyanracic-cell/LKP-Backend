@@ -124,7 +124,7 @@ async def get_registry(contr_code, start, end):
     return request_to_1c(url)
 
 
-@router.get("/undersupply/penalty/supplier/paymentOptions")
+@router.get("/undersupply/penalty/supplier/paymentoptions")
 async def get_penalty():
     """
     Получить значения перечисления "ВариантыОплатыШтрафа"
