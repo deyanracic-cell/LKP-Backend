@@ -1,4 +1,4 @@
-from typing import Any, List, Optional, Dict, Union
+from typing import Any, List, Optional, Union
 from odmantic import Model, ObjectId, Field
 from ..srv.security.security import get_password_hash, verify_password
 
@@ -10,7 +10,7 @@ class Permission(Model):
 
 class Role(Model):
     name: str
-    disabled: Optional[bool] = None
+    disabled: Optional[bool] = False
     access: List[ObjectId]
 
 
@@ -19,7 +19,7 @@ class User(Model):
     Модель юзеров
     """
     login: str = Field(primary_field=True)
-    disabled: Optional[bool] = None
+    disabled: Optional[bool] = False
     hashed_password: Optional[str] = None
     access_token: Optional[str] = None
     refresh_token: Optional[str] = None

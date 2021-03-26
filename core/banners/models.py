@@ -5,21 +5,8 @@ from ..srv.security.security import get_password_hash, verify_password
 
 class Banner(Model):
     """
-    Модель баннеров главной страницы
+    Модель баннеров
     """
-
-    file_name: str = Field(max_length=250)
-    title: str = Field(max_length=50)
-    text: Optional[List[str]] = []
-    enabled: Optional[bool] = True
-    order: int = 100
-
-
-class BannerSettings(Model):
-    """
-    Модель настроек баннеров главной страницы
-    """
-
-    speed: int = 2000
-    autoplay_speed: int = 10000
-    dot_position: str = 'right'
+    file_name: str = Field(primary_field=True)
+    text_json: Optional[List[str]] = []
+    enabled: Optional[bool] = False
