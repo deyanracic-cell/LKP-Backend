@@ -27,7 +27,7 @@ async def api_segments(request: Request):
     return request_to_1c(url)
 
 
-@router.get("/undersupply/supplier/tableComposition/{supplier_id}/{status}/{start}/{end}")
+@router.get("/undersupply/supplier/tablecomposition/{supplier_id}/{status}/{start}/{end}")
 async def api_undersupply_table(supplier_id, status, start, end):
     """
     Получить состав таблицы рабочего стола поставщика
