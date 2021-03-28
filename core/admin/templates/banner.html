@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% set active_nav = 'banners' %}
+{% include "includes/navbar.html" %}
+
+{% block content %}
+
+
+<div class="block1 row mb-3">
+    <h3 class="page-header col-md-2">Banner</h3>
+    <form action="" method="POST" >
+
+        <div class="row col-md-1">
+            <label for="idInput" class="col-sm-2 col-form-label">№:</label>
+            <input id="idInput" readonly type="text" name="id" class="form-control" value={{data.id}} >
+        </div>
+
+        <div class="row col-md-4">
+            <label for="nameInput" class="col-sm-2 col-form-label">Name:</label>
+            <input id="nameInput" required type="text" name="name" class="form-control" value={{data.name}} >
+        </div>
+
+        <div class="row col-md-6">
+            <label for="fileNameInput" class="col-sm-2 col-form-label">File:</label>
+            <input id="fileNameInput" required type="text" name="file_name" class="form-control" value={{data.file_name}} >
+        </div>
+
+        <br>
+        <div class="col-12">
+            <button class="btn btn-small btn-primary" type="submit">Save</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

@@ -6,12 +6,11 @@
 {% block content %}
 
 <div class="block1 row mb-3">
-    <h3>Role</h3>
-
+    <h3 class="page-header col-md-2">Role</h3>
     <form action="" method="POST">
         <div class="row col-md-4">
             <label for="nameInput" class="col-sm-2 col-form-label">Name:</label>
-            <input id="nameInput" type="text" name="name" class="form-control" value={{data.name}} required>
+            <input id="nameInput" required type="text" name="name" class="form-control" value={{data.name}} >
         </div>
 
         <div class="row col-md-4">

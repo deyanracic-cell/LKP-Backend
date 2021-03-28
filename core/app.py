@@ -8,20 +8,18 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 from starlette.middleware.sessions import SessionMiddleware
-
-from core.admin import routers as admin_router
 from core.auth import routers as auth_router
 from core.auth.models import Post, User
 from core.comm.routers import router as comm_router
+from core.banners.routers import router as banner_router
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
 from core.srv.db.mongo_utils import engine, transfer
 from core.srv.git.git import router as git_router
-from core.srv.security.dependencies import (verify_token_cookie,
-                                            verify_token_header)
+from core.srv.security.dependencies import (verify_token_header)
 from fastapi_utils.tasks import repeat_every
 from core.srv.config import ROOT_DIR
 from fastapi.staticfiles import StaticFiles
-
+from core.admin import include_admin_routes
 
 """
 Инициализация логера с некоторыми настройками.
@@ -94,10 +92,12 @@ app.add_middleware(
 Подключаем роуты из разных частей к приложению, навешиваем на них проверки, префиксы.
 """
 app.include_router(auth_router.router, prefix='/auth', tags=['auth'])
-app.include_router(admin_router.router, prefix='/admin', tags=["admin"])
+# app.include_router(admin_router.router, prefix='/admin', tags=["admin"])
 app.include_router(git_router, prefix='/git', tags=["git"])
 app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
+app.include_router(banner_router, prefix='/api/banners', tags=['banners'])
 
+include_admin_routes(app)
 
 @app.get("/test")
 async def get_test():
@@ -128,5 +128,5 @@ async def post_test(request: Request):
                 'data': []}
     except Exception as e:
         return {'resultCode': 1,
-                'messages': ["Отправлены не верные данные.", e],
+                'messages': ["Отправлены неверные данные.", e],
                 'data': []}

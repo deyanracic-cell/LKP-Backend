@@ -1,22 +1,22 @@
 {% extends 'base.html' %}
 
-{% set active_nav = 1 %}
+{% set active_nav = 'users' %}
 {% include "includes/navbar.html" %}
 
 {% block content %}
 
 <div class="block1 row mb-3">
-    <h3>User</h3>
+    <h3 class="page-header col-md-2">User</h3>
     <form action="" method="POST" >
 
         <div class="row col-md-4">
             <label for="loginInput" class="col-sm-2 col-form-label">Login:</label>
-            <input id="loginInput" type="text" name="login" class="form-control" value={{data.login}} required>
+            <input id="loginInput" required type="text" name="login" class="form-control" value={{data.login}}>
         </div>
 
         <div class="row col-md-4">
             <label for="passwordInput" class="col-sm-2 col-form-label">Password:</label>
-            <input id="passwordInput" type="text" name="password" class="form-control" required>
+            <input id="passwordInput" required type="text" name="password" class="form-control" >
         </div>
 
         <div class="row col-md-4">

@@ -1,14 +1,12 @@
 from datetime import datetime
-
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
 from core.srv.func.func import get_user, request_to_1c
 from core.srv.config import HEADERS, LKP_1C_URL
-
 from core.srv.db.mongodb import engine
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
-                                  create_access_token, create_refresh_token, decode_token)
+                                     create_access_token, create_refresh_token, decode_token)
 from .models import User, UserInLogin
 
 router = APIRouter()
@@ -57,13 +55,13 @@ async def logout(request: Request):
     user = await get_user(request)
     if user is None:
         return {'resultCode': 1, 'messages': ['Неверный токен'],
-                         'data': {}}
+                'data': {}}
     else:
         user.access_token = None
         user.refresh_token = None
         await engine.save(user)
         return dict({'resultCode': 0, 'messages': ['Токен удален'],
-                         'data': {}})
+                     'data': {}})
 
 
 @router.post("/tokenrefresh")
@@ -93,18 +91,17 @@ async def me(request: Request):
     user = await get_user(request)
     if user is None:
         return {'resultCode': 1, 'messages': ['Неверный токен'],
-                         'data': {}}
+                'data': {}}
     else:
         return {
-                'resultCode': 0,
-                'messages': [],
-                'data': {'login': user.login,
-                         'access_token': user.access_token,  # Зачем его передаем?
-                         'email': user.email if user.email else 'test@test.test',
-                         'name': user.name + user.surname if user.name else user.login,
-                         'roles': user.services,
-                         'suppliers': user.suppliers,
-                         'current_supplier': user.current_supplier
-                         }
-                }
-
+            'resultCode': 0,
+            'messages': [],
+            'data': {'login': user.login,
+                     'access_token': user.access_token,  # Зачем его передаем?
+                     'email': user.email if user.email else 'test@test.test',
+                     'name': user.name + user.surname if user.name else user.login,
+                     'roles': user.services,
+                     'suppliers': user.suppliers,
+                     'current_supplier': user.current_supplier
+                     }
+        }

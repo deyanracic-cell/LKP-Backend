@@ -1,22 +1,31 @@
-<nav class="navbar navbar-dark bg-dark navbar-expand-lg">
+<nav class="navbar navbar-expand-lg navbar-expand-sm navbar-dark bg-dark">
   <div class="container-fluid">
-    <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-      <div class="navbar-nav">
-        <ul>
-        <li><a
-            class = "{% if active_nav == 'users' %} active nav-link {% else %} nav-link {% endif %}"
-                 href="/admin/users">Users</a>
+    <a class="navbar-brand" href="#">
+      <img src="/static/common/images/logo.png" alt="" width="30" height="30">
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent"
+            aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarContent">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+        <li><a class = "{% if active_nav == 'users' %} active nav-link {% else %} nav-link {% endif %}"
+               href="/admin/users">Users</a>
         </li>
-        <li><a
-            class = "{% if active_nav == 'roles' %} active nav-link {% else %} nav-link {% endif %}"
-                 href="/admin/roles">Roles</a></li>
+        <li><a class = "{% if active_nav == 'roles' %} active nav-link {% else %} nav-link {% endif %}"
+               href="/admin/roles">Roles</a></li>
         </li>
-        <li><a
-            class = "{% if active_nav == 'permissions' %} active nav-link {% else %} nav-link {% endif %}"
-                 href="/admin/permissions">Permissions</a>
+        <li><a class = "{% if active_nav == 'permissions' %} active nav-link {% else %} nav-link {% endif %}"
+               href="/admin/permissions">Permissions</a>
         </li>
-    </ul>
-      </div>
+
+        <li><a class = "{% if active_nav == 'banners' %} active nav-link {% else %} nav-link {% endif %}"
+               href="/admin/banners">Banners</a>
+        </li>
+
+      </ul>
     </div>
   </div>
 </nav>

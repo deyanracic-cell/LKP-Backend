@@ -6,18 +6,17 @@
 {% block content %}
 
 <div class="block1 row mb-3">
-    <h3>Permission</h3>
-
+    <h3 class="page-header col-md-2">Permission</h3>
 
     <form action="" method="POST">
         <div class="row col-md-4">
             <label for="endpointInput" class="col-sm-2 col-form-label">Endpoint:</label>
-            <input id="endpointInput" type="text" name="endpoint" class="form-control" value="{{ data.endpoint}}" required>
+            <input id="endpointInput" required type="text" name="endpoint" class="form-control" value="{{ data.endpoint}}">
         </div>
 
         <div class="row col-md-4">
             <label for="methodSelect" class="col-sm-2 col-form-label">Method:</label>
-            <select id="methodSelect" class="form-select" aria-label="Method" name="method" required>
+            <select id="methodSelect" required class="form-select" aria-label="Method" name="method">
                 <option value="GET" {% if data.method=='GET' %} selected {% endif %}>GET</option>
                 <option value="POST" {% if data.method=='POST' %} selected {% endif %} >POST</option>
                 <option value="DELETE" {% if data.method=='DELETE' %} selected {% endif %}>DELETE</option>

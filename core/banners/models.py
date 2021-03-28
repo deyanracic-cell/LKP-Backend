@@ -1,12 +1,24 @@
 from typing import Any, List, Optional, Dict, Union
 from odmantic import Model, ObjectId, Field
-from ..srv.security.security import get_password_hash, verify_password
+
+
+class Banner_Line(Model):
+    """
+    Модель строки баннера
+    """
+    text: str
+    bold: bool = False
+    highlight: bool = False
 
 
 class Banner(Model):
     """
     Модель баннеров
     """
-    file_name: str = Field(primary_field=True)
-    text_json: Optional[List[str]] = []
-    enabled: Optional[bool] = False
+    id: str = Field(primary_field=True, )
+    name: str
+    file_name: str
+    lines: Optional[List[Banner_Line]]
+    enabled: Optional[bool] = True
+    priority: int = 100
+
