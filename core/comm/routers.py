@@ -88,7 +88,7 @@ async def api_set_excel(request: Request):
     Загрузить информацию о недопоставках из excel
     """
     url = LKP_1C_URL + 'undersupply/excel/'
-    content = request_post_to_1c(url, request)
+    content = await request_post_to_1c(url, request)
 
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
