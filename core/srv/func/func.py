@@ -25,7 +25,7 @@ def request_to_1c(url):
 
 async def request_post_to_1c(url: str, request: Request):
     try:
-        r = requests.post(url, headers=HEADERS, data= await request.body())
+        r = requests.post(url, headers=HEADERS, data=await request.body())
         r.encoding = 'utf-8'
         return ast.literal_eval(r.text)
     except Exception:
