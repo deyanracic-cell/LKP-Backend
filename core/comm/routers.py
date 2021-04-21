@@ -153,12 +153,12 @@ async def get_segments():
     return request_to_1c(url)
 
 
-@router.post('undersupply/penalty/registry/supplier/confirm')
+@router.post('/undersupply/penalty/registry/supplier/confirm')
 async def api_set_excel(request: Request):
     """
     Сформировать счет на оплату
     """
-    url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/confirm'
+    url = LKP_1C_URL + '/undersupply/penalty/registry/supplier/confirm'
     content = await request_post_to_1c(url, request)
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
