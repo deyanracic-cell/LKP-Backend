@@ -124,7 +124,7 @@ async def get_registry(contr_code, start, end):
 
 
 @router.get("/undersupply/penalty/supplier/paymentoptions")
-async def get_penalty():
+async def get_payment():
     """
     Получить значения перечисления "ВариантыОплатыШтрафа"
     """
@@ -133,7 +133,7 @@ async def get_penalty():
 
 
 @router.post("/undersupply/penalty/registry/supplier/save")
-async def api_set_excel(request: Request):
+async def api_save_registry(request: Request):
     """
     Записать изменения формы реестра штрафов поставщика
     """
@@ -154,7 +154,7 @@ async def get_segments():
 
 
 @router.post('/undersupply/penalty/registry/supplier/confirm')
-async def api_set_excel(request: Request):
+async def api_confirm_registry(request: Request):
     """
     Сформировать счет на оплату
     """
