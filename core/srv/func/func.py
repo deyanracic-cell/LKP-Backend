@@ -11,7 +11,6 @@ def request_to_1c(url):
     try:
         r = requests.get(url, headers=HEADERS)
         r.encoding = 'utf-8'
-
         content = json.loads(r.text)
     except Exception:
         return {'resultCode': 1,

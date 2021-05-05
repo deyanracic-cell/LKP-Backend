@@ -29,6 +29,7 @@ async def new_id():
         return int(last_banners.id) + 1
 
 
+
 @router.post('/{id}')
 async def banner_post(request: Request, id: str):
     banner = await engine.find_one(Banner, Banner.id == id)
