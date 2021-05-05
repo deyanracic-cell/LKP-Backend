@@ -20,7 +20,7 @@ async def verify_token_cookie(request: Request):
                     if request.url.path.split('/')[1] == permis.endpoint and request.method == permis.method:
                         is_secure = True
     except KeyError:
-        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+        raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
     if not is_secure:
         raise HTTPException(status_code=403, detail="Нет прав на операцию")
 
@@ -42,9 +42,9 @@ async def verify_token_header(request: Request):
                     if request.url.path.split('/')[1] == permis.endpoint and request.method == permis.method:
                         is_secure = True
         else:
-            raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+            raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
     except KeyError:
-        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+        raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
     decode_token(token)
     if not is_secure:
         raise HTTPException(status_code=403, detail="Нет прав на операцию")

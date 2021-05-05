@@ -12,6 +12,7 @@ REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
 
 TRANSFER_URL = ''
 LKP_1C_URL = 'http://rn-or09.samberi.com/lkp/hs/api//'
+LKP_1C_URL = 'http://or-server.samberi.com/test_LKP_zavarin/hs/APIPromo/' """!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"""
 HEADERS = {'Authorization': 'Basic YWRtaW46MTIz'}  # headers for request to 1c
 MAX_CONNECTIONS_COUNT = int(os.getenv("MAX_CONNECTIONS_COUNT", 10))
 MIN_CONNECTIONS_COUNT = int(os.getenv("MIN_CONNECTIONS_COUNT", 10))

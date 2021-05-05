@@ -15,7 +15,7 @@ def request_to_1c(url):
         content = json.loads(r.text)
     except Exception:
         return {'resultCode': 1,
-                'messages': 'недоступен сервер 1с',
+                'messages': ['недоступен сервер 1с'],
                 'data': []}
 
     return {'resultCode': content['error'],
