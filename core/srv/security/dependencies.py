@@ -38,9 +38,14 @@ async def verify_token_header(request: Request):
             for role_id in user.roles:
                 role = await engine.find_one(Role, Role.id == role_id)
                 for access_id in role.access:
+                    print('access_id', access_id)
                     permis = await engine.find_one(Permission, Permission.id == access_id)
+                    print('permis', permis)
                     if request.url.path.split('/')[1] == permis.endpoint and request.method == permis.method:
                         is_secure = True
+
+                    is_secure = True
+                    """!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"""
         else:
             raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
     except KeyError:

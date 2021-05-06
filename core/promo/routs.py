@@ -30,11 +30,12 @@ async def api_promo_proposal_new(request: Request, promo_proposal: PromoProposal
     """
     Создание предложения на промо
     """
+
     user = await get_user(request)
     url = f'{LKP_1C_URL}promo/creatingProposal/{user.UUID}'
-    print(url)
+    # print(url)
     content = await request_post_to_1c(url, request)
-    print(content)
+    # print(content)
     return {'resultCode': content.get('resultCode'),
             'messages': content.get('messages'),
             'data': content.get('data')}
