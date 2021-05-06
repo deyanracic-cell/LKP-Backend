@@ -13,6 +13,7 @@ async def api_cells_avaible(supplier_id, date_end: date):
     Получает настройки промо и доступные ячейки за месяц периода
     """
     url = f'{LKP_1C_URL}cells/avaible/{supplier_id}/{date_end}/'
+    print(url)
     return request_to_1c(url)
 
 
