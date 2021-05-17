@@ -24,7 +24,7 @@ starlette==0.13.6
 typing-extensions==3.7.4.3
 uvicorn==0.12.2
 jinja2==2.11.2
-odmantic==0.3.3
+odmantic==0.3.5
 itsdangerous==1.1.0
 requests==2.25.1
 loguru==0.5.3

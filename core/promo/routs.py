@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Request
+from starlette.responses import JSONResponse
+
 from core.promo.models import PromoProposal
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import get_user, request_to_1c, request_post_to_1c
@@ -31,27 +33,53 @@ async def api_promo_proposal_new(request: Request, promo_proposal: PromoProposal
     """
     Создание предложения на промо
     """
-
     user = await get_user(request)
     url = f'{LKP_1C_URL}promo/creatingProposal/{user.UUID}'
-    # print(url)
     content = await request_post_to_1c(url, request)
-    # print(content)
-    return {'resultCode': content.get('resultCode'),
-            'messages': content.get('messages'),
-            'data': content.get('data')}
+    return JSONResponse(status_code=201,
+                        content={'resultCode': content.get('error'),
+                                 'messages': content.get('messages'),
+                                 'data': content.get('data')})
 
 
 @router.put("/proposal")
-async def api_promo_proposal(request: Request, promo_proposal: PromoProposal):
+async def api_promo_proposal_put(request: Request, promo_proposal: PromoProposal):
     """
     Редактирование предложения на промо
     """
     user = await get_user(request)
-    url = f'{LKP_1C_URL}promo/creatingProposal/{user.UUID}' """Заменить на proposal/new   ????????/"""
-    print(url)
+    url = f'{LKP_1C_URL}promo/proposal/editing/{user.UUID}'
     content = await request_post_to_1c(url, request)
-    print(content)
-    return {'resultCode': content.get('resultCode'),
-            'messages': content.get('messages'),
-            'data': content.get('data')}
+
+    return JSONResponse(status_code=200)
+
+
+@router.get("/proposal/{id}")
+async def api_promo_proposal_get(request: Request, id: str):
+    """
+    Получает статус заявки
+    """
+    url = f'{LKP_1C_URL}promo/proporsal/status/{id}/'
+    return request_to_1c(url)
+
+
+@router.post("/proposal/approval")
+async def api_promo_proposal_new(request: Request):
+    """
+    Отправка на согласование
+    """
+    user = await get_user(request)
+    url = f'{LKP_1C_URL}promo/proposal/sendForApproval/{user.UUID}'
+    content = await request_post_to_1c(url, request)
+    return JSONResponse(status_code=200, content={'resultCode': content.get('error'),
+                                                  'messages': content.get('messages'),
+                                                  'data': content.get('data')})
+
+
+@router.get("/agreement/{id}")
+async def api_promo_proposal_get(request: Request, id: str):
+    """
+    Получает статус заявки
+    """
+    url = f'{LKP_1C_URL}promo/agreement/{id}/'
+    return request_to_1c(url)

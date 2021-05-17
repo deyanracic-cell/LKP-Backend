@@ -37,5 +37,5 @@ def decode_token(token):
         return payload
     except PyJWTError:
         raise HTTPException(
-            status_code=HTTP_403_FORBIDDEN, detail="Не верный токен"
+            status_code=HTTP_403_FORBIDDEN, detail="Неверный токен"
         )
