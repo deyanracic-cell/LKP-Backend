@@ -5,7 +5,7 @@ from core.srv.security.token import decode_token, ExpiredSignatureError
 from starlette.exceptions import HTTPException
 
 
-#TODO: Сделать обновление связанных моделей при изменении
+# TODO: Сделать обновление связанных моделей при изменении
 async def verify_token_cookie(request: Request):
     is_secure = False
     try:
