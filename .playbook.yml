@@ -10,7 +10,7 @@
     synchronize:
       mode: push
       src: ./
-      dest: /var/www/loyality_api
+      dest: /var/www/lkp_fa
       delete: yes
       recursive: yes
       rsync_opts:
@@ -18,8 +18,8 @@
       - "--exclude-from=.gitignore"
       - "--chmod=F777,D777"
   - pip:
-      requirements: /var/www/loyality_api/requirements.txt
-      virtualenv: /var/www/loyality_api/env
+      requirements: /var/www/lkp_fa/requirements.txt
+      virtualenv: /var/www/lkp_fa/venv
   - name: Shell
     shell: |
       systemctl restart fastapi
