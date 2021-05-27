@@ -24,5 +24,6 @@ async def banner(request: Request, id: str):
 
 @router.post('/')
 async def banners_save(banner: Banner):
+    print(banner)
     await engine.save(banner)
     return {'resultCode': 0, 'messages': [], 'data': banner}

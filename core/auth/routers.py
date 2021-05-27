@@ -19,13 +19,16 @@ async def login(user: UserInLogin = Body(..., embed=True)):
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )
+
     if not dbuser.UUID:
         dbuser.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'  # Временное решение
+    # dbuser.UUID = '2402e199-2541-49ff-8689-b19c723c3570'
     """
     Заполнение доступных сервисов
     """
     url = LKP_1C_URL + 'core/services/' + dbuser.UUID
     dbuser.services = request_to_1c(url).get('data')
+
     """
     Заполнение списка поставщиков
     """
@@ -99,7 +102,7 @@ async def me(request: Request):
             'data': {'login': user.login,
                      'access_token': user.access_token,  # Зачем его передаем?
                      'email': user.email if user.email else 'test@test.test',
-                     'name': user.name + user.surname if user.name else user.login,
+                     'name': user.name if user.name else user.login,
                      'roles': user.services,
                      'suppliers': user.suppliers,
                      'current_supplier': user.current_supplier

@@ -9,15 +9,17 @@ class Banner_Line(Model):
     text: str
     bold: bool = False
     highlight: bool = False
+    link: str
 
 
 class Banner(Model):
     """
     Модель баннеров
     """
-    id: str = Field(primary_field=True, )
+    id: str = Field(primary_field=True)
     name: str
-    file_name: str
+    background: str
+    title: str
     lines: Optional[List[Banner_Line]]
     enabled: Optional[bool] = True
     priority: int = 100

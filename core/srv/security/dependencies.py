@@ -1,9 +1,8 @@
-from fastapi import Header, Request
-from starlette.exceptions import HTTPException
-
-from core.auth.models import Permission, Role, User
+from fastapi import Request, Header
+from core.auth.models import User, Role, Permission
 from core.srv.db.mongodb import engine
-from core.srv.security.token import ExpiredSignatureError, decode_token
+from core.srv.security.token import decode_token, ExpiredSignatureError
+from starlette.exceptions import HTTPException
 
 
 # TODO: Сделать обновление связанных моделей при изменении
@@ -20,18 +19,17 @@ async def verify_token_cookie(request: Request):
                     if request.url.path.split('/')[1] == permis.endpoint and request.method == permis.method:
                         is_secure = True
     except KeyError:
-        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+        raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
     if not is_secure:
         raise HTTPException(status_code=403, detail="Нет прав на операцию")
 
 
 async def verify_token_header(request: Request):
-    """
-    Проверка прав доступа по токену. Вернет ошибку или true
-    """
     is_secure = False
     try:
         raw_token = request.headers['Authorization']
+        if raw_token.split(' ')[0] != 'JWT':
+            raise HTTPException(status_code=401, detail="Неверный формат токена")
         token = raw_token.split(' ')[1]
         user = await engine.find_one(User, User.access_token == token)
         if user is not None:
@@ -39,13 +37,19 @@ async def verify_token_header(request: Request):
                 role = await engine.find_one(Role, Role.id == role_id)
                 for access_id in role.access:
                     permis = await engine.find_one(Permission, Permission.id == access_id)
-                    if request.url.path.split('/')[1] == permis.endpoint and request.method == permis.method:
+                    parts_path = request.url.path.split('/')
+                    path_index = 2 if parts_path[1] == 'api' and len(parts_path) > 1 else 1
+                    if parts_path[path_index] == permis.endpoint and request.method == permis.method:
                         is_secure = True
         else:
-            raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
+            raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
     except KeyError:
-        raise HTTPException(status_code=401, detail="Не авторизованный пользователь")
-    decode_token(token)
+        raise HTTPException(status_code=401, detail="Проблема с токеном")
+    try:
+        decode_token(token)
+        print("Token is still valid and active")
+    except ExpiredSignatureError:
+        print("Token expired. Get new one")
+        raise HTTPException(status_code=401, detail="Истек срок действия токена")
     if not is_secure:
         raise HTTPException(status_code=403, detail="Нет прав на операцию")
-
