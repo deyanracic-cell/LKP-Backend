@@ -1,6 +1,7 @@
 from typing import Any, List, Optional, Union
 from odmantic import Model, ObjectId, Field
 from ..srv.security.security import get_password_hash, verify_password
+from email_validator import ValidatedEmail
 
 
 class Permission(Model):
@@ -25,7 +26,13 @@ class User(Model):
     refresh_token: Optional[str] = None
     roles: Optional[List[ObjectId]]
     UUID: Optional[str] = None
-    email: Optional[str] = None
+
+    # pattern = '^(?!\.)(([^""\r\\]|\\[""\r\\])*""|' \
+    #           + '([-a-z0-9!#$%&*+/=?^_`{|}~]|(?<!\.)\.)*)(?<!\.)' \
+    #           + '@[a-z0-9][\w\.-]*[a-z0-9]\.[a-z][a-z\.]*[a-z]$'
+
+    email: Optional[str] = Field(regex='[A-Za-z0-9]')
+
     services: Union[list, dict, None] = None  # Список сервисов из 1с
     suppliers: Optional[list] = None  # Список поставщиков из 1с
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с

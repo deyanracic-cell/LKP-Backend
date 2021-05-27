@@ -16,7 +16,12 @@
 
         <div class="row col-md-4">
             <label for="passwordInput" class="col-sm-2 col-form-label">Password:</label>
-            <input id="passwordInput" required type="text" name="password" class="form-control" >
+            <input id="passwordInput" type="text" name="password" class="form-control" placeholder="password">
+        </div>
+
+        <div class="row col-md-4">
+            <label for="emailInput" class="col-sm-2 col-form-label">Email:</label>
+            <input id="emailInput" required type="text" name="login" class="form-control" value={{data.email}}>
         </div>
 
         <div class="row col-md-4">

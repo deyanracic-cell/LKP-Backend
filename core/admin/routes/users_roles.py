@@ -1,5 +1,5 @@
 import os
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Body
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
@@ -9,6 +9,8 @@ from core.auth.models import Permission, Role, User
 from core.srv.db.mongodb import engine
 from core.srv.security.security import get_password_hash, verify_password
 from core.srv.security.token import create_access_token
+from email_validator import validate_email, EmailNotValidError
+
 
 # TODO: Сделать общую функцию для моделей
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'templates')
@@ -59,7 +61,7 @@ async def user_get(request: Request, login: str):
 
 
 @router.post('/users/{login}')
-async def user_post(request: Request, login: str):
+async def user_post(request: Request, login: str, body: dict = Body(...)):
     user = await engine.find_one(User, User.login == login)
     form = await request.form()
     form_fields = form._dict
@@ -71,12 +73,21 @@ async def user_post(request: Request, login: str):
             raise HTTPException(404, detail='user not found')
 
     try:
+        # user.login = form._dict['login']
+
+        _email = form._dict['email']
+        if _email:
+            try:
+                user.email = validate_email()
+            except EmailNotValidError as e:
+                print(str(e))
+                return HTTPException(status_code=400, detail='invalid email')
+
         roles_list = []
         form_roles = form._list[2:]
         for i in form_roles:
             role = await engine.find_one(Role, Role.id == ObjectId(i[1]))
             roles_list.append(role.id)
-        # item.login = form._dict['login']
         user.roles = roles_list
 
         if form_fields['password'] is not None:
