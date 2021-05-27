@@ -1,0 +1,26 @@
+---
+- name: test
+  hosts: all
+  gather_facts: no
+  become: yes
+  become_user: dev
+  become_method: sudo
+  tasks:
+  - name: Synchronization using rsync protocol (pull)
+    synchronize:
+      mode: push
+      src: ./
+      dest: /var/www/loyality_api
+      delete: yes
+      recursive: yes
+      rsync_opts:
+      - "--exclude=.*"
+      - "--exclude-from=.gitignore"
+      - "--chmod=F777,D777"
+  - pip:
+      requirements: /var/www/loyality_api/requirements.txt
+      virtualenv: /var/www/loyality_api/env
+  - name: Shell
+    shell: |
+      systemctl restart fastapi
+      echo "Hello world!"
