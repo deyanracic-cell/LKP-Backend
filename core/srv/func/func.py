@@ -1,4 +1,8 @@
 import ast
+from typing import Union
+
+from bson import ObjectId
+
 from core.auth.models import User
 from core.srv.config import HEADERS
 import requests
@@ -55,3 +59,10 @@ async def get_user(request: Request):
         raise HTTPException(status_code=401, detail="неавторизованный пользователь")
     user = await engine.find_one(User, User.access_token == token)
     return user
+
+
+def to_object_id(id: str) -> Union[ObjectId, None]:
+    try:
+        return ObjectId(id)
+    except:
+        return None

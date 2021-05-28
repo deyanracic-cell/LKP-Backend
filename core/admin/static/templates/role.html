@@ -13,11 +13,13 @@
             <input id="nameInput" required type="text" name="name" class="form-control" value={{data.name}} >
         </div>
 
-        <div class="row col-md-4">
+        <div class="row col-md-4 h-90 d-inline-block">
             <label for="permissionSelect" class="col-sm-2 col-form-label">Permissions:</label>
-            <select id="permissionSelect" class="form-select" aria-label="Permissions" multiple name="permissions[]">
+            <select id="permissionSelect" class="form-select h-100 d-inline-block" aria-label="Permissions" multiple name="permissions[]">
                 {% for item in permissions %}
-                    <option value={{item.id}}>  {{item.endpoint}} + {{item.method}}</option>
+                    <option value={{item.id}}
+                    {% if item.selected %} selected {% endif %}
+                    >  {{item.endpoint}} + {{item.method}}</option>
                 {% endfor %}
             </select>
         </div>
