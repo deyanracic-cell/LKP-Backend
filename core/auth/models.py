@@ -26,13 +26,7 @@ class User(Model):
     refresh_token: Optional[str] = None
     roles: Optional[List[ObjectId]]
     UUID: Optional[str] = None
-
-    # pattern = '^(?!\.)(([^""\r\\]|\\[""\r\\])*""|' \
-    #           + '([-a-z0-9!#$%&*+/=?^_`{|}~]|(?<!\.)\.)*)(?<!\.)' \
-    #           + '@[a-z0-9][\w\.-]*[a-z0-9]\.[a-z][a-z\.]*[a-z]$'
-
-    email: Optional[str] = Field(regex='[A-Za-z0-9]')
-
+    email: Optional[str] = None
     services: Union[list, dict, None] = None  # Список сервисов из 1с
     suppliers: Optional[list] = None  # Список поставщиков из 1с
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с

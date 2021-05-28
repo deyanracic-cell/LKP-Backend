@@ -61,7 +61,7 @@ async def user_get(request: Request, login: str):
 
 
 @router.post('/users/{login}')
-async def user_post(request: Request, login: str, body: dict = Body(...)):
+async def user_post(request: Request, login: str):
     user = await engine.find_one(User, User.login == login)
     form = await request.form()
     form_fields = form._dict
@@ -78,7 +78,7 @@ async def user_post(request: Request, login: str, body: dict = Body(...)):
         _email = form._dict['email']
         if _email:
             try:
-                user.email = validate_email()
+                user.email = validate_email(_email)
             except EmailNotValidError as e:
                 print(str(e))
                 return HTTPException(status_code=400, detail='invalid email')
