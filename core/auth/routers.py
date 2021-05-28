@@ -12,10 +12,12 @@ from .models import User, UserInLogin
 router = APIRouter()
 
 
+
+
 @router.post("/login")
 async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser = await engine.find_one(User, User.login == user.login)
-    if dbuser is None or not dbuser.check_password(user.password):
+    if not dbuser or not dbuser.check_password(user.password):
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )

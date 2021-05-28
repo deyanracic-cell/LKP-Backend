@@ -19,7 +19,7 @@
       - "--chmod=F777,D777"
   - pip:
       requirements: /var/www/lkp_fa/requirements.txt
-      virtualenv: /var/www/lkp_fa/venv
+      virtualenv: /var/www/venv
   - name: Shell
     shell: |
       systemctl restart fastapi
