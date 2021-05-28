@@ -1,6 +1,7 @@
 from typing import Any, List, Optional, Union
 from odmantic import Model, ObjectId, Field
 from ..srv.security.security import get_password_hash, verify_password
+from email_validator import ValidatedEmail
 
 
 class Permission(Model):
