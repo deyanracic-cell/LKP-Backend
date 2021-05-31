@@ -2,17 +2,15 @@
 Модуль, отвечающий за приложение. Здесь собирается приложение из множества компонентов
 """
 import ast
-import time
-
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from loguru import logger
 from starlette.middleware.sessions import SessionMiddleware
 from core.auth import routers as auth_router
 from core.auth.models import Post, User
 from core.comm.routers import router as comm_router
 from core.banners.routers import router as banner_router
 from core.promo.routs import router as promo_router
+from core.srv.app_log import AppLog
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
 from core.srv.db.mongo_utils import engine, transfer
 from core.srv.git.git import router as git_router
@@ -22,20 +20,9 @@ from core.srv.config import ROOT_DIR
 from fastapi.staticfiles import StaticFiles
 from core.admin import include_admin_routes
 
-"""
-Инициализация логера с некоторыми настройками.
-"""
-logger.add(str(ROOT_DIR) + '/logs/log.csv',
-           format="{time}, {level}, {extra[user]}, {extra[method]}, {extra[path]}, {message}, {extra[code]}",
-           rotation="00:00",
-           compression="zip",
-           enqueue=True)
-my_logger = logger.bind(user='', method='', path='', code='')
-my_logger.info("Server started")
 
-
+app_log = AppLog()
 app = FastAPI(title=PROJECT_NAME, debug=False)
-
 app.mount("/static", StaticFiles(directory=f'{str(ROOT_DIR)}/static'), name="static")
 
 
@@ -54,31 +41,13 @@ async def add_logs(request: Request, call_next):
     """
     Мидл для написания логов по каждому реквесту
     """
-    start_time = time.time()
-    raw_token = request.headers.get('Authorization')
-    response = await call_next(request)
-    if raw_token:
-        token = raw_token.split(' ')[1]
-        user = await engine.find_one(User, User.access_token == token)
-        if user:
-            my_logger.bind(user=user.login,
-                           method=request.method,
-                           path=request.url.path,
-                           code=response.status_code).info('message')
-    else:
-        my_logger.bind(method=request.method,
-                       path=request.url.path,
-                       code=response.status_code).info('message')
-    process_time = time.time() - start_time
-    response.headers["X-Process-Time"] = str(process_time)
-    return response
+    return await app_log.response_with_log(request, call_next)
 
 if not ALLOWED_HOSTS:
     ALLOWED_HOSTS = ["*"]
 app.add_middleware(
     SessionMiddleware, secret_key="SECRET_KEY"
 )
-
 
 origins = ["*"]
 app.add_middleware(
@@ -93,7 +62,6 @@ app.add_middleware(
 Подключаем роуты из разных частей к приложению, навешиваем на них проверки, префиксы.
 """
 app.include_router(auth_router.router, prefix='/auth', tags=['auth'])
-# app.include_router(admin_router.router, prefix='/admin', tags=["admin"])
 app.include_router(git_router, prefix='/git', tags=["git"])
 app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
 app.include_router(banner_router, prefix='/api/banners', tags=['banners'])

@@ -1,0 +1,98 @@
+import json
+import time
+
+import starlette.responses
+from fastapi import Request, HTTPException, Body
+from starlette.responses import Response, StreamingResponse
+
+from core.auth.models import User
+from core.srv.config import LOG_USER, LOG_LEVEL
+from core.srv.db.mongo_utils import engine
+from loguru import logger
+from core.srv.config import ROOT_DIR
+
+
+class AppLog:
+    _my_logger = None
+
+    def __init__(self):
+        """
+        Инициализация логера с некоторыми настройками.
+        """
+        logger.add(str(ROOT_DIR) + '/logs/log.csv',
+                   format="{time}, {level}, {extra[client]}, {extra[user]}, {extra[method]}, {extra[path]}, "
+                          "{message}, {extra[code]}",
+                   rotation="00:00",
+                   compression="zip",
+                   enqueue=True)
+        self._my_logger = logger.bind(client='', user='', method='', path='', code='')
+        self._my_logger.info('Server started')
+
+    async def response_with_log(self, request: Request, call_next):
+        start_time = time.time()
+
+        is_error = False
+        try:
+            response = await call_next(request)
+        except Exception as e:
+            response = HTTPException(500, detail=f'Error: {str(e)}')
+            is_error = True
+
+        if LOG_LEVEL == 3 \
+                or (LOG_LEVEL == 2 and response.status_code >= 400) \
+                or (LOG_LEVEL == 1 and is_error):
+            user = None
+            if LOG_USER:
+                raw_token = request.headers.get('Authorization')
+                if raw_token:
+                    token = raw_token.split(' ')[1]
+                    user = await engine.find_one(User, User.access_token == token)
+
+            log_bind = self._my_logger.bind(client=request.client.host,
+                                            user=user.login if user else None,
+                                            method=request.method,
+                                            path=request.url.path,
+                                            code=response.status_code)
+
+            if response.status_code < 400:
+                log_bind.info("OK")
+            else:
+                if type(response) == StreamingResponse:
+                    body = await self._response_body(response)
+                    detail = await self._response_detail_starlett(body)
+
+                    response = Response(
+                        content=body,
+                        status_code=response.status_code,
+                        headers=dict(response.headers),
+                        media_type=response.media_type,
+                    )
+                else:
+                    detail = await self._response_detail_HTTP(response)
+
+                log_bind.error(detail)
+
+        if not is_error:
+            process_time = time.time() - start_time
+            response.headers["X-Process-Time"] = str(process_time)
+
+        return response
+
+    async def _response_body(self, response):
+        body = b""
+        async for chunk in response.body_iterator:
+            body += chunk
+        return body
+
+    async def _response_detail_starlett(self, body) -> str:
+        try:
+            js_body = json.loads(body.decode())
+            return js_body['detail'] if js_body.__contains__('detail') else str(body)
+        except:
+            return str(body)
+
+    async def _response_detail_HTTP(self, response) -> str:
+        try:
+            return response.detail if response.__dict__.__contains__('detail') else None
+        except:
+            return None

@@ -1,6 +1,6 @@
 import os
 import pathlib
-
+from enum import Enum
 from starlette.datastructures import CommaSeparatedStrings, Secret
 
 LKP_LOGIN = 'admin'
@@ -26,3 +26,6 @@ ROOT_DIR = pathlib.Path(__file__).parent.absolute().parent.parent
 CONTENT_DIR = '/content/'
 
 DB_NAME = 'fastapi'
+LOG_LEVEL = 3
+LOG_USER = True
+
