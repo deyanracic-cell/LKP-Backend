@@ -166,7 +166,7 @@ async def roles_get(request: Request):
     items = await engine.find(Role)
     permissions = await engine.find(Permission)
     return templates.TemplateResponse("roles.html", {"request": request,
-                                                     "items": items.i,
+                                                     "items": items,
                                                      'permissions': permissions,
                                                      'user_name': 'Admin'})
 
@@ -206,8 +206,8 @@ async def role_post(request: Request):
                 perms_list.append(perms.id)
 
         form_fields = form._dict
-        item.name = form_fields['name1']
-        item.access1 = perms_list
+        item.name = form_fields['name']
+        item.access = perms_list
 
         if form_fields.__contains__('disabled'):
             item.disabled = form_fields['disabled']

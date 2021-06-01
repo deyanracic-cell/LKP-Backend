@@ -3,8 +3,7 @@ import time
 
 import starlette.responses
 from fastapi import Request, HTTPException, Body
-from starlette.responses import Response, StreamingResponse
-
+from starlette.responses import Response, StreamingResponse, JSONResponse, HTMLResponse
 from core.auth.models import User
 from core.srv.config import LOG_USER, LOG_LEVEL
 from core.srv.db.mongo_utils import engine
@@ -32,11 +31,14 @@ class AppLog:
         start_time = time.time()
 
         is_error = False
+        message_error = ''
+
         try:
             response = await call_next(request)
         except Exception as e:
-            response = HTTPException(500, detail=f'Error: {str(e)}')
             is_error = True
+            message_error = str(e)
+            response = JSONResponse({'detail': message_error}, status_code=500)
 
         if LOG_LEVEL == 3 \
                 or (LOG_LEVEL == 2 and response.status_code >= 400) \
@@ -57,7 +59,9 @@ class AppLog:
             if response.status_code < 400:
                 log_bind.info("OK")
             else:
-                if type(response) == StreamingResponse:
+                if is_error:
+                    detail = message_error
+                elif type(response) == StreamingResponse:
                     body = await self._response_body(response)
                     detail = await self._response_detail_starlett(body)
 
@@ -72,9 +76,8 @@ class AppLog:
 
                 log_bind.error(detail)
 
-        if not is_error:
-            process_time = time.time() - start_time
-            response.headers["X-Process-Time"] = str(process_time)
+        process_time = time.time() - start_time
+        response.headers["X-Process-Time"] = str(process_time)
 
         return response
 

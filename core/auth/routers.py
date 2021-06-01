@@ -78,7 +78,7 @@ async def refresh(request: Request, body: dict = Body(...)):
     decode_token(refresh_token)
     user = await engine.find_one(User, User.refresh_token == refresh_token)
     if user is None:
-        raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
+        raise HTTPException(status_code=401, detail="unauthorized user")
     user.access_token = create_access_token(data={"username": user.login})
     user.refresh_token = create_refresh_token(data={"username": user.login})
     await engine.save(user)

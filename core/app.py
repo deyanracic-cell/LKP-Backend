@@ -2,11 +2,11 @@
 Модуль, отвечающий за приложение. Здесь собирается приложение из множества компонентов
 """
 import ast
-from fastapi import Depends, FastAPI, Request, HTTPException
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from core.auth import routers as auth_router
-from core.auth.models import Post, User
+from core.auth.models import Post
 from core.comm.routers import router as comm_router
 from core.banners.routers import router as banner_router
 from core.promo.routs import router as promo_router
@@ -14,7 +14,7 @@ from core.srv.app_log import AppLog
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
 from core.srv.db.mongo_utils import engine, transfer
 from core.srv.git.git import router as git_router
-from core.srv.security.dependencies import (verify_token_header)
+from core.srv.security.dependencies import verify_token_header
 from fastapi_utils.tasks import repeat_every
 from core.srv.config import ROOT_DIR
 from fastapi.staticfiles import StaticFiles
