@@ -90,7 +90,7 @@ class AppLog:
     async def _response_detail_starlett(self, body) -> str:
         try:
             js_body = json.loads(body.decode())
-            return js_body['detail'] if js_body.__contains__('detail') else str(body)
+            return js_body['detail'] if js_body.__contains__('detail') else str(js_body)
         except:
             return str(body)
 
