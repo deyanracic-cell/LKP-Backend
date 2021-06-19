@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from core.srv.jobs.exchange_lkp_1c import run_exchange_lkp_1c
 from fastapi_utils.tasks import repeat_every
-from core.srv.jobs.load_user__from_portal import run_load_user_from_portal
+# from core.srv.jobs.load_user__from_portal import run_load_user_from_portal
 
 
 class Jobs:
