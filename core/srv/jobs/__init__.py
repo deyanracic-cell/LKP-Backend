@@ -26,4 +26,4 @@ class Jobs:
             """
             Регламентное задание для загрузки пользователей/прав из портала
             """
-            await run_load_user_from_portal()
+            # await run_load_user_from_portal()
