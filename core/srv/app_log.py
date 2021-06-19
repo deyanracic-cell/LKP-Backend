@@ -1,9 +1,7 @@
 import json
 import time
-
-import starlette.responses
-from fastapi import Request, HTTPException, Body
-from starlette.responses import Response, StreamingResponse, JSONResponse, HTMLResponse
+from fastapi import Request, FastAPI
+from starlette.responses import Response, StreamingResponse, JSONResponse
 from core.auth.models import User
 from core.srv.config import LOG_USER, LOG_LEVEL
 from core.srv.db.mongo_utils import engine
@@ -14,18 +12,27 @@ from core.srv.config import ROOT_DIR
 class AppLog:
     _my_logger = None
 
-    def __init__(self):
+    def __init__(self, app: FastAPI):
         """
         Инициализация логера с некоторыми настройками.
         """
         logger.add(str(ROOT_DIR) + '/logs/log.csv',
-                   format="{time}, {level}, {extra[client]}, {extra[user]}, {extra[method]}, {extra[path]}, "
-                          "{message}, {extra[code]}",
-                   rotation="00:00",
-                   compression="zip",
+                   format='{time}, {level}, {extra[client]}, {extra[user]}, {extra[method]}, {extra[path]}, '
+                          '"{message}", {extra[code]}',
+                   rotation='00:00',
+                   compression='zip',
                    enqueue=True)
         self._my_logger = logger.bind(client='', user='', method='', path='', code='')
         self._my_logger.info('Server started')
+        self.init_middleware(app)
+
+    def init_middleware(self, app: FastAPI):
+        @app.middleware("http")
+        async def add_logs(request: Request, call_next):
+            """
+            Мидл для написания логов по каждому реквесту
+            """
+            return await self.response_with_log(request, call_next)
 
     async def response_with_log(self, request: Request, call_next):
         start_time = time.time()

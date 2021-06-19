@@ -1,47 +1,27 @@
 """
 Модуль, отвечающий за приложение. Здесь собирается приложение из множества компонентов
 """
-import ast
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from core.auth import routers as auth_router
-from core.auth.models import Post
 from core.comm.routers import router as comm_router
 from core.banners.routers import router as banner_router
 from core.promo.routs import router as promo_router
 from core.srv.app_log import AppLog
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
-from core.srv.db.mongo_utils import engine, transfer
 from core.srv.git.git import router as git_router
 from core.srv.security.dependencies import verify_token_header
-from fastapi_utils.tasks import repeat_every
 from core.srv.config import ROOT_DIR
 from fastapi.staticfiles import StaticFiles
 from core.admin import include_admin_routes
+from core.srv.jobs import Jobs
 
 
-app_log = AppLog()
 app = FastAPI(title=PROJECT_NAME, debug=False)
 app.mount("/static", StaticFiles(directory=f'{str(ROOT_DIR)}/static'), name="static")
-
-
-@app.on_event("startup")
-@repeat_every(seconds=60 * 60, wait_first=True)
-async def data_transfer() -> None:
-    """
-    Регламентное задание для трансфера данных из 1С
-    """
-    await transfer()
-
-
-# TODO проверить будет ли работать если хоть один запрос вернет 500
-@app.middleware("http")
-async def add_logs(request: Request, call_next):
-    """
-    Мидл для написания логов по каждому реквесту
-    """
-    return await app_log.response_with_log(request, call_next)
+AppLog(app)
+Jobs(app)
 
 if not ALLOWED_HOSTS:
     ALLOWED_HOSTS = ["*"]
@@ -66,38 +46,4 @@ app.include_router(git_router, prefix='/git', tags=["git"])
 app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
 app.include_router(banner_router, prefix='/api/banners', tags=['banners'])
 app.include_router(promo_router, prefix='/api/promo', tags=['promo'], dependencies=[Depends(verify_token_header)])
-
 include_admin_routes(app)
-
-
-@app.get("/test")
-async def get_test():
-    """
-    Тестовые методы, потом их убрать отсюда
-    """
-    posts = await engine.find(Post)
-    return {'resultCode': 0,
-            'messages': '',
-            'data': posts}
-
-
-@app.post("/test")
-async def post_test(request: Request, post: Post):
-    """
-    Тестовые методы, потом их убрать отсюда
-    """
-    body = await request.body()
-    body = body.decode('utf-8')
-    print(body)
-    try:
-        content = ast.literal_eval(body)
-        # post = Post(test=content['Test'], comment=content['Comment'], test_camel_case=content['testCamelCase'])
-        # print(post)
-        await engine.save(post)
-        return {'resultCode': 0,
-                'messages': 'Данные успешно добавлены в БД',
-                'data': []}
-    except Exception as e:
-        return {'resultCode': 1,
-                'messages': ["Отправлены неверные данные.", e],
-                'data': []}

@@ -29,3 +29,6 @@ DB_NAME = 'fastapi'
 LOG_LEVEL = 3
 LOG_USER = True
 
+EMAIL_LKP = 'undersupply@samberi.com'
+EMAIL_USER = 'undersupply@samberi.com'
+EMAIL_PSW = 'pzt3VoDE2m'
