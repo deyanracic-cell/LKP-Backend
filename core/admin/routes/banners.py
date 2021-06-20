@@ -1,11 +1,9 @@
 import os
-from fastapi import APIRouter, Body, Request
-from odmantic import ObjectId
+from fastapi import APIRouter, Request
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
-from starlette.status import HTTP_400_BAD_REQUEST
 from starlette.templating import Jinja2Templates
-from core.srv.config import ROOT_DIR
+from core.srv.config import ROOT_DIR, SRV_PREFIX
 from core.srv.db.mongodb import engine
 from core.banners.models import Banner
 
@@ -30,7 +28,6 @@ async def new_id():
         return int(last_banners.id) + 1
 
 
-
 @router.post('/{id}')
 async def banner_post(request: Request, id: str):
     banner = await engine.find_one(Banner, Banner.id == id)
@@ -47,7 +44,7 @@ async def banner_post(request: Request, id: str):
 
         await engine.save(banner)
 
-        return RedirectResponse('/admin/banners', status_code=303)
+        return RedirectResponse(f'{SRV_PREFIX}/admin/banners', status_code=303)
     except Exception as e:
         raise HTTPException(400, detail=str(e))
 
@@ -70,4 +67,4 @@ async def banners_delete(request: Request, id: str):
     except Exception as e:
         raise HTTPException(400, detail=str(e))
 
-    return RedirectResponse("/admin/banners")
+    return RedirectResponse(f'{SRV_PREFIX}/admin/banners')

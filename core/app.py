@@ -9,7 +9,7 @@ from core.comm.routers import router as comm_router
 from core.banners.routers import router as banner_router
 from core.promo.routs import router as promo_router
 from core.srv.app_log import AppLog
-from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
+from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, SRV_PREFIX, API_VERSION
 from core.srv.git.git import router as git_router
 from core.srv.security.dependencies import verify_token_header
 from core.srv.config import ROOT_DIR
@@ -41,9 +41,9 @@ app.add_middleware(
 """
 Подключаем роуты из разных частей к приложению, навешиваем на них проверки, префиксы.
 """
-app.include_router(auth_router.router, prefix='/auth', tags=['auth'])
-app.include_router(git_router, prefix='/git', tags=["git"])
-app.include_router(comm_router, prefix='/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
-app.include_router(banner_router, prefix='/api/banners', tags=['banners'])
-app.include_router(promo_router, prefix='/api/promo', tags=['promo'], dependencies=[Depends(verify_token_header)])
+app.include_router(auth_router.router, prefix=f'{SRV_PREFIX}/auth', tags=['auth'])
+app.include_router(git_router, prefix=f'{SRV_PREFIX}/git', tags=["git"])
+app.include_router(comm_router, prefix=f'{SRV_PREFIX}/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
+app.include_router(banner_router, prefix=f'{SRV_PREFIX}{API_VERSION}/banners', tags=['banners'])
+app.include_router(promo_router, prefix=f'{SRV_PREFIX}{API_VERSION}/promo', tags=['promo'], dependencies=[Depends(verify_token_header)])
 include_admin_routes(app)

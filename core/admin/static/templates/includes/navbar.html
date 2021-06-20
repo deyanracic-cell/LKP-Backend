@@ -8,21 +8,23 @@
       <span class="navbar-toggler-icon"></span>
     </button>
 
+    SRV_PREFIX = {{SRV_PREFIX}}
+
     <div class="collapse navbar-collapse" id="navbarContent">
       <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
         <li><a class = "{% if active_nav == 'users' %} active nav-link {% else %} nav-link {% endif %}"
-               href="/admin/users">Users</a>
+               href="{{SRV_PREFIX}}/admin/users">Users</a>
         </li>
         <li><a class = "{% if active_nav == 'roles' %} active nav-link {% else %} nav-link {% endif %}"
-               href="/admin/roles">Roles</a></li>
+               href="{{SRV_PREFIX}}/admin/roles">Roles</a></li>
         </li>
         <li><a class = "{% if active_nav == 'permissions' %} active nav-link {% else %} nav-link {% endif %}"
-               href="/admin/permissions">Permissions</a>
+               href="{{SRV_PREFIX}}/admin/permissions">Permissions</a>
         </li>
 
         <li><a class = "{% if active_nav == 'banners' %} active nav-link {% else %} nav-link {% endif %}"
-               href="/admin/banners">Banners</a>
+               href="{{SRV_PREFIX}}/admin/banners">Banners</a>
         </li>
 
       </ul>

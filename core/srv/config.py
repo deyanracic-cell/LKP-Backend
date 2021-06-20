@@ -10,6 +10,8 @@ JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
 
+API_VERSION = '/api'
+SRV_PREFIX = '/srv'
 TRANSFER_URL = ''
 LKP_1C_URL = 'http://rn-or09.samberi.com/lkp/hs/api/'
 # LKP_1C_URL = 'http://or-server.samberi.com/test_LKP_zavarin/hs/api/'
