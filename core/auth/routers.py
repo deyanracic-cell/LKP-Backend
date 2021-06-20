@@ -12,8 +12,6 @@ from .models import User, UserInLogin
 router = APIRouter()
 
 
-
-
 @router.post("/login")
 async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser = await engine.find_one(User, User.login == user.login)
@@ -91,7 +89,7 @@ async def refresh(request: Request, body: dict = Body(...)):
     return {'resultCode': 0, 'messages': [], 'data': data}
 
 
-@router.get("/me")
+@router.get("me")
 async def me(request: Request):
     user = await get_user(request)
     if user is None:
