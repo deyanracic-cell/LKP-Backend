@@ -3,12 +3,12 @@ from core.auth.models import User, Role, Permission
 from core.srv.db.mongodb import engine
 from core.srv.security.token import decode_token, ExpiredSignatureError
 from starlette.exceptions import HTTPException
-from core.srv.config import SRV_PREFIX, API_VERSION
+from core.srv.config import API_VERSION
 
 
 def endpoint(request: Request) -> str:
     parts_path = request.url.path.split('/')
-    exclusion = [SRV_PREFIX[1:], API_VERSION[1:]]
+    exclusion = [API_VERSION[1:]]
     path_index = 1
     path_len = len(parts_path)
     if path_len > 1 and parts_path[1] in exclusion:

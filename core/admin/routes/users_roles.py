@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
 from core.models import get_item_from_id
-from core.srv.config import ROOT_DIR, SRV_PREFIX
+from core.srv.config import ROOT_DIR
 from core.auth.models import Permission, Role, User
 from core.srv.db.mongodb import engine
 from core.srv.func.func import to_object_id
@@ -34,7 +34,7 @@ async def login(request: Request):
                 data={"username": user.login})
             user.access_token = token
             await engine.save(user)
-            response = RedirectResponse(f'{SRV_PREFIX}/admin/users', status_code=303)
+            response = RedirectResponse(f'/admin/users', status_code=303)
             response.set_cookie(key="token", value=user.access_token)
             return response
     return templates.TemplateResponse('login.html', context={'error': error,
@@ -139,7 +139,7 @@ async def user_post(request: Request, login: str):
 
         await engine.save(user)
 
-        return RedirectResponse(f'{SRV_PREFIX}/admin/users', status_code=303)
+        return RedirectResponse(f'/admin/users', status_code=303)
     except Exception as e:
         raise HTTPException(400, detail=f'Failed to add data: {str(e)}')
 
@@ -154,7 +154,7 @@ async def user_delete(request: Request, login: str):
     except Exception:
         print("Failed delete")
 
-    return RedirectResponse(f'{SRV_PREFIX}/admin/users')
+    return RedirectResponse(f'/admin/users')
 
 
 @router.get('/roles')
@@ -210,7 +210,7 @@ async def role_post(request: Request):
 
         await engine.save(item)
 
-        return RedirectResponse(f'{SRV_PREFIX}/admin/roles', status_code=303)
+        return RedirectResponse(f'/admin/roles', status_code=303)
     except Exception as e:
         raise HTTPException(400, detail=f'Failed to add data: {str(e)}')
 
@@ -234,7 +234,7 @@ async def role_delete(request: Request):
     except Exception as e:
         raise HTTPException(400, detail=f'Failed to add data: {str(e)}')
 
-    return RedirectResponse(f'{SRV_PREFIX}/admin/roles')
+    return RedirectResponse(f'/admin/roles')
 
 
 @router.get('/permissions')
@@ -272,7 +272,7 @@ async def permissions_post(request: Request):
 
             await engine.save(item)
 
-            return RedirectResponse(f'{SRV_PREFIX}/admin/permissions', status_code=303)
+            return RedirectResponse(f'/admin/permissions', status_code=303)
         except Exception as e:
             raise HTTPException(400, detail=f'Failed to add data: {str(e)}')
 
@@ -295,4 +295,4 @@ async def permissions_delete(request: Request):
     except Exception as e:
         raise HTTPException(400, detail=f'Failed delete: {str(e)}')
 
-    return RedirectResponse(f'{SRV_PREFIX}/admin/permissions')
+    return RedirectResponse(f'/admin/permissions')

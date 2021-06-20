@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
-from core.srv.config import ROOT_DIR, SRV_PREFIX
+from core.srv.config import ROOT_DIR
 from core.srv.db.mongodb import engine
 from core.banners.models import Banner
 
@@ -44,7 +44,7 @@ async def banner_post(request: Request, id: str):
 
         await engine.save(banner)
 
-        return RedirectResponse(f'{SRV_PREFIX}/admin/banners', status_code=303)
+        return RedirectResponse(f'/admin/banners', status_code=303)
     except Exception as e:
         raise HTTPException(400, detail=str(e))
 
@@ -67,4 +67,4 @@ async def banners_delete(request: Request, id: str):
     except Exception as e:
         raise HTTPException(400, detail=str(e))
 
-    return RedirectResponse(f'{SRV_PREFIX}/admin/banners')
+    return RedirectResponse(f'/admin/banners')
