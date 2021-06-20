@@ -42,7 +42,7 @@ app.add_middleware(
 Подключаем роуты из разных частей к приложению, навешиваем на них проверки, префиксы.
 """
 app.include_router(auth_router.router, prefix=f'/auth', tags=['auth'])
-app.include_router(git_router, prefix=f'{SRV_PREFIX}/git', tags=["git"])
+app.include_router(git_router, prefix=f'/git', tags=["git"])
 app.include_router(comm_router, prefix=f'/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
 app.include_router(banner_router, prefix=f'{API_VERSION}/banners', tags=['banners'])
 app.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'], dependencies=[Depends(verify_token_header)])
