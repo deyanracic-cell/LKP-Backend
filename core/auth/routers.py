@@ -89,7 +89,7 @@ async def refresh(request: Request, body: dict = Body(...)):
     return {'resultCode': 0, 'messages': [], 'data': data}
 
 
-@router.get("me")
+@router.get("//me")
 async def me(request: Request):
     user = await get_user(request)
     if user is None:
