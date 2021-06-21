@@ -1,6 +1,6 @@
 import os
 import pathlib
-
+from enum import Enum
 from starlette.datastructures import CommaSeparatedStrings, Secret
 
 LKP_LOGIN = 'admin'
@@ -10,6 +10,7 @@ JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
 
+API_VERSION = '/api'
 TRANSFER_URL = ''
 LKP_1C_URL = 'http://rn-or09.samberi.com/lkp/hs/api/'
 # LKP_1C_URL = 'http://or-server.samberi.com/test_LKP_zavarin/hs/api/'
@@ -26,3 +27,9 @@ ROOT_DIR = pathlib.Path(__file__).parent.absolute().parent.parent
 CONTENT_DIR = '/content/'
 
 DB_NAME = 'fastapi'
+LOG_LEVEL = 3
+LOG_USER = True
+
+EMAIL_LKP = 'undersupply@samberi.com'
+EMAIL_USER = 'undersupply@samberi.com'
+EMAIL_PSW = 'pzt3VoDE2m'

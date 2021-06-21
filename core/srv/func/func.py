@@ -1,10 +1,13 @@
 import ast
+from typing import Union
+from bson import ObjectId
 from core.auth.models import User
 from core.srv.config import HEADERS
 import requests
 from core.srv.db.mongodb import engine
 import json
 from starlette.exceptions import HTTPException
+from fastapi.responses import JSONResponse
 from fastapi import Request
 
 
@@ -16,19 +19,20 @@ def handle_errors(res):
 
 
 def request_to_1c(url: str):
+    res = None
     try:
         res = requests.get(url, headers=HEADERS)
         res.encoding = 'utf-8'
         handle_errors(res)
         content = json.loads(res.text)
     except HTTPException as e:
-        return {'resultCode': 1,
-                'messages': [e.detail],
-                'data': []}
+        return JSONResponse(status_code=e.status_code, content={'resultCode': 1,
+                                                                'messages': [e.detail] if res is None else [e.detail, res.text],
+                                                                'data': []})
     except Exception:
-        return {'resultCode': 1,
-                'messages': ['недоступен сервер 1с'],
-                'data': []}
+        return JSONResponse(status_code=400, content={'resultCode': 1,
+                                                      'messages': ['недоступен сервер 1с'],
+                                                      'data': []})
 
     return {'resultCode': content['error'],
             'messages': content['messages'],
@@ -55,3 +59,10 @@ async def get_user(request: Request):
         raise HTTPException(status_code=401, detail="неавторизованный пользователь")
     user = await engine.find_one(User, User.access_token == token)
     return user
+
+
+def to_object_id(id: str) -> Union[ObjectId, None]:
+    try:
+        return ObjectId(id)
+    except:
+        return None

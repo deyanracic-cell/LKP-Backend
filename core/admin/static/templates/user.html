@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% set active_nav = 'users' %}
+{% include "includes/navbar.html" %}
+
+{% block content %}
+
+<div class="block1 row mb-3">
+    <h3 class="page-header col-md-2">User</h3>
+    <form action="" method="POST" >
+
+        {% if error %}
+        <p class="text-danger"><strong>Error:</strong> {{ error }}
+        {% endif %}
+
+        <div class="row input-group">
+            <div class="row col-md-4">
+                <label for="loginInput" class="col-sm-1 col-form-label">Login:</label>
+                <input id="loginInput" required type="text" name="login" class="form-control" value={{data.login}}>
+            </div>
+            <div class="row col-md-4">
+                <label for="passwordInput" class="col-sm-1 col-form-label">Password:</label>
+                <input id="passwordInput" type="text" name="password" class="form-control" placeholder="password">
+            </div>
+        </div>
+
+        <div class="row col-md-4">
+            <label for="emailInput" class="col-sm-2 col-form-label">Email:</label>
+            <input id="emailInput" type="text" name="email" class="form-control"
+                   {% if data.email %} value={{data.email}} {% endif %}>
+        </div>
+
+         <div class="row col-md-4">
+            <label for="nameInput" class="col-sm-2 col-form-label">Name:</label>
+            <input id="nameInput" required type="text" name="name" class="form-control"
+                   {% if data.name %} value={{data.name}} {% endif %}>
+        </div>
+
+        <div class="row col-md-4">
+            <label for="rolesSelect" class="col-sm-2 col-form-label">Roles:</label>
+            <select id="rolesSelect" class="form-select" aria-label="Roles" multiple name="roles[]">
+               {% for item in roles %}
+                    <option value={{item.id}}
+                        {% if item.selected %} selected {% endif %}
+                    > {{item.name}} </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="row col-md-4">
+            <label for="servicesSelect" class="col-sm-2 col-form-label">Services:</label>
+            <select id="servicesSelect" class="form-select" multiple name="services" disabled>
+            {% if data.services %}
+                {% for item in data.services %}
+                    <option value={{item}}
+                    > {{item}} </option>
+                {% endfor %}
+            {% endif %}
+            </select>
+        </div>
+
+        <div class="row col-md-4">
+            <label for="suppliersSelect" class="col-sm-1 col-form-label">Suppliers:</label>
+            <select id="suppliersSelect" class="form-select" multiple name="suppliers[]" disabled>
+            {% if data.suppliers %}
+                {% for item in data.suppliers %}
+                    <option value={{item.id}}
+                    {% if item.id == data.current_supplier.id %} selected {% endif %}
+                    > {{item.value}} </option>
+                {% endfor %}
+            {% endif %}
+            </select>
+        </div>
+
+        <br>
+
+        <div>
+            <h5 class="page-header col-md-2">Service fields:</h5>
+            <div class="row col-md-6">
+                <label for="UUIDInput" class="col-sm-2 col-form-label">UUID:</label>
+                <input id="UUIDInput" type="text" name="UUID" class="form-control"
+                       {% if data.UUID %} value={{data.UUID}} {% endif %}>
+            </div>
+        </div>
+
+        <br>
+        <div class="col-12">
+            <button class="btn btn-small btn-primary" type="submit">Save</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

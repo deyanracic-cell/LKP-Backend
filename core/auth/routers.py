@@ -3,7 +3,7 @@ from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
 from core.srv.func.func import get_user, request_to_1c
-from core.srv.config import HEADERS, LKP_1C_URL
+from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                      create_access_token, create_refresh_token, decode_token)
@@ -15,7 +15,7 @@ router = APIRouter()
 @router.post("/login")
 async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser = await engine.find_one(User, User.login == user.login)
-    if dbuser is None or not dbuser.check_password(user.password):
+    if not dbuser or not dbuser.check_password(user.password):
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )
@@ -76,7 +76,7 @@ async def refresh(request: Request, body: dict = Body(...)):
     decode_token(refresh_token)
     user = await engine.find_one(User, User.refresh_token == refresh_token)
     if user is None:
-        raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
+        raise HTTPException(status_code=401, detail="unauthorized user")
     user.access_token = create_access_token(data={"username": user.login})
     user.refresh_token = create_refresh_token(data={"username": user.login})
     await engine.save(user)
@@ -101,7 +101,7 @@ async def me(request: Request):
             'messages': [],
             'data': {'login': user.login,
                      'access_token': user.access_token,  # Зачем его передаем?
-                     'email': user.email if user.email else 'test@test.test',
+                     'email': user.email,
                      'name': user.name if user.name else user.login,
                      'roles': user.services,
                      'suppliers': user.suppliers,

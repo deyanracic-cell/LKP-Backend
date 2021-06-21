@@ -12,7 +12,7 @@ async def release(request: Request):
         if request.headers['X-Gitlab-Token'] == 'secret':
             os.system(cmd)
         else:
-            raise HTTPException(status_code=403, detail="Не валидный токен")
+            raise HTTPException(status_code=403, detail="Невалидный токен")
     except KeyError:
         raise HTTPException(status_code=403, detail="Отсутствует токен")
 "ggdfgнпеккгукп"
