@@ -18,7 +18,7 @@
       - "--exclude-from=.gitignore"
       - "--chmod=F777,D777"
   - pip:
-      requirements: /home/dev/www/lkp_farequirements.txt
+      requirements: /home/dev/www/lkp_fa/requirements.txt
       virtualenv: /home/dev/www/lkp_fa/env
   - name: Shell
     shell: |
