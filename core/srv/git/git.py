@@ -15,4 +15,3 @@ async def release(request: Request):
             raise HTTPException(status_code=403, detail="Невалидный токен")
     except KeyError:
         raise HTTPException(status_code=403, detail="Отсутствует токен")
-"ggdfgнпеккгукп"
