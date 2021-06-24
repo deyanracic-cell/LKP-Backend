@@ -101,7 +101,7 @@ class AppLog:
         except:
             return str(body)
 
-    async def _response_detail_HTTP(self, response) -> str:
+    async def _response_detail_HTTP(self, response) -> str or None:
         try:
             return response.detail if response.__dict__.__contains__('detail') else None
         except:
