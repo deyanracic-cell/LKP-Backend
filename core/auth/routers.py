@@ -29,10 +29,11 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     url = LKP_1C_URL + 'core/services/' + dbuser.UUID
     services_1C = request_to_1c(url)
 
-    if services_1C.status_code >= 400:
+    status_code = services_1C.get('status_code')
+    if status_code and status_code >= 400:
         return services_1C
 
-    if services_1C['resultCode'] == 1:
+    if services_1C.get('resultCode') == 1:
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail=services_1C['messages']
         )
