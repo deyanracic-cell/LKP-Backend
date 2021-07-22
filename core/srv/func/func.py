@@ -34,9 +34,9 @@ def request_to_1c(url: str):
                                                       'messages': ['недоступен сервер 1с'],
                                                       'data': []})
 
-    return {'resultCode': content['error'],
-            'messages': content['messages'],
-            'data': content['data']}
+    return JSONResponse(status_code=200, content={'resultCode': content['error'],
+                                                  'messages': content['messages'],
+                                                  'data': content['data']})
 
 
 async def request_post_to_1c(url: str, request: Request):

@@ -8,6 +8,7 @@ from core.srv.db.mongodb import engine
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                      create_access_token, create_refresh_token, decode_token)
 from .models import User, UserInLogin
+import json
 
 router = APIRouter()
 
@@ -27,11 +28,13 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     Заполнение доступных сервисов
     """
     url = LKP_1C_URL + 'core/services/' + dbuser.UUID
-    services_1C = request_to_1c(url)
+    result = request_to_1c(url)
 
-    status_code = services_1C.get('status_code')
+    status_code = result.status_code
     if status_code and status_code >= 400:
-        return services_1C
+        return result
+
+    services_1C = json.loads(result.body)
 
     if services_1C.get('resultCode') == 1:
         raise HTTPException(
@@ -43,7 +46,12 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     Заполнение списка поставщиков
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + dbuser.UUID
-    suppliers = request_to_1c(url)
+    result = request_to_1c(url)
+    status_code = result.status_code
+    if status_code and status_code >= 400:
+        return result
+
+    suppliers = json.loads(result.body)
     if suppliers['resultCode'] == 1:
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail=suppliers['messages']

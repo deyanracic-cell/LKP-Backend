@@ -1,5 +1,3 @@
-import ast
-import requests
 from fastapi import APIRouter, Request
 from core.srv.config import HEADERS, LKP_1C_URL
 from core.srv.func.func import get_user, request_to_1c, request_post_to_1c
@@ -7,7 +5,7 @@ from core.srv.func.func import get_user, request_to_1c, request_post_to_1c
 router = APIRouter()
 
 
-@router.get("/core/user/segments/")
+@router.get("/core/user/segments")
 async def api_segments(request: Request):
     """
     Эндпоинт для доступа к сегментам из 1С
@@ -17,7 +15,7 @@ async def api_segments(request: Request):
     return request_to_1c(url)
 
 
-@router.get("/core/user/suppliers/")
+@router.get("/core/user/suppliers")
 async def api_segments(request: Request):
     """
     Получить доступных контрагентов
