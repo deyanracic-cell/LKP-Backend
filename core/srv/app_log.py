@@ -18,11 +18,11 @@ class AppLog:
         """
         logger.add(str(ROOT_DIR) + '/logs/log.csv',
                    format='{time}, {level}, {extra[client]}, {extra[user]}, {extra[method]}, {extra[path]}, '
-                          '"{message}", {extra[code]}',
+                          '"{message}", {extra[code]}, {extra[duration]}',
                    rotation='00:00',
                    compression='zip',
                    enqueue=True)
-        self._my_logger = logger.bind(client='', user='', method='', path='', code='')
+        self._my_logger = logger.bind(client='', user='', method='', path='', message='', code='', duration=0)
         self._my_logger.info('Server started')
         self.init_middleware(app)
 
@@ -61,7 +61,8 @@ class AppLog:
                                             user=user.login if user else None,
                                             method=request.method,
                                             path=request.url.path,
-                                            code=response.status_code)
+                                            code=response.status_code,
+                                            duration=time.time() - start_time)
 
             if response.status_code < 400:
                 log_bind.info("OK")
