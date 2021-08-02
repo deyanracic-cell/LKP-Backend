@@ -26,7 +26,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     if not dbuser.UUID:
         # dbuser.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'  # Временное решение
         dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
-    dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
+    # dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
     """
     Заполнение доступных сервисов
     """
