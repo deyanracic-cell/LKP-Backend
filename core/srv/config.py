@@ -12,8 +12,8 @@ REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
 
 API_VERSION = '/api'
 TRANSFER_URL = ''
-# LKP_1C_URL = 'https://rn-lkp.samberi.com/lkp/hs/api/'
-LKP_1C_URL = 'http://rn-or09.samberi.com/lkp/hs/api/'
+LKP_1C_URL = 'https://rn-lkp.samberi.com/lkp/hs/api/'
+# LKP_1C_URL = 'http://rn-or09.samberi.com/lkp/hs/api/'
 # LKP_1C_URL = 'http://or-server.samberi.com/test_LKP_zavarin/hs/api/'
 # HEADERS = {'Authorization': 'Basic YWRtaW46MTIz'}  # headers for request to 1c
 HEADERS = {'Authorization': 'Basic QWRtaW5IVFRQOmlPR1YzNElPZGlvdThVSiFAYnVpajY5YmY='} # prod 1c base
