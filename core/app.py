@@ -9,6 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from core.admin import include_admin_routes
 from core.auth import routers as auth_router
 from core.banners.routers import router as banner_router
+from core.undersupply.routs import router as undersupply_router
 from core.comm.routers import router as comm_router
 from core.promo.routs import router as promo_router
 from core.srv.app_log import AppLog
@@ -43,6 +44,7 @@ app.add_middleware(
 app.include_router(auth_router.router, prefix=f'/auth', tags=['auth'])
 app.include_router(git_router, prefix=f'/git', tags=["git"])
 app.include_router(comm_router, prefix=f'/comm', tags=["comm"], dependencies=[Depends(verify_token_header)])
+app.include_router(undersupply_router, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"], dependencies=[Depends(verify_token_header)])
 app.include_router(banner_router, prefix=f'{API_VERSION}/banners', tags=['banners'])
 app.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'], dependencies=[Depends(verify_token_header)])
 include_admin_routes(app)
