@@ -1,6 +1,7 @@
-from typing import List, Optional
-from odmantic import Model, Field
 from datetime import date
+from typing import List, Optional
+
+from odmantic import Field, Model
 
 
 class PromoProposalCitiesLine(Model):

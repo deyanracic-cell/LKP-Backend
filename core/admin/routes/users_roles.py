@@ -1,16 +1,18 @@
 import os
+
+from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
+
+from core.auth.models import Permission, Role, User
 from core.models import get_item_from_id
 from core.srv.config import ROOT_DIR
-from core.auth.models import Permission, Role, User
 from core.srv.db.mongodb import engine
 from core.srv.func.func import to_object_id
 from core.srv.security.security import get_password_hash, verify_password
 from core.srv.security.token import create_access_token
-from email_validator import validate_email, EmailNotValidError
 
 # TODO: Сделать общую функцию для моделей
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
@@ -20,7 +22,6 @@ router = APIRouter()
 
 @router.route("/", methods=['GET', 'POST'])
 async def login(request: Request):
-
     form = await request.form()
     error = None
     if request.method == 'POST':

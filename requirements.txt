@@ -17,3 +17,4 @@ requests==2.25.1
 aiofiles==0.7.0
 python-multipart==0.0.5
 exchangelib==4.4.0
+gunicorn==20.1.0

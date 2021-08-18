@@ -1,9 +1,11 @@
+from datetime import date
+
 from fastapi import APIRouter, Request
 from starlette.responses import JSONResponse
+
 from core.promo.models import PromoProposal
 from core.srv.config import LKP_1C_URL
-from core.srv.func.func import get_user, request_to_1c, request_post_to_1c
-from datetime import date
+from core.srv.func.func import get_user, request_post_to_1c, request_to_1c
 
 router = APIRouter()
 

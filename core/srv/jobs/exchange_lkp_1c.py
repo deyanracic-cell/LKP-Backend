@@ -1,9 +1,11 @@
 """
 Обмен с 1С:ЛКП
 """
-import requests
-from ..config import HEADERS, TRANSFER_URL
 import ast
+
+import requests
+
+from ..config import HEADERS, TRANSFER_URL
 
 
 async def run_exchange_lkp_1c(url=TRANSFER_URL) -> None:

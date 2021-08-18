@@ -1,14 +1,18 @@
+import json
 from datetime import datetime
+
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
-from core.srv.func.func import get_user, request_to_1c
+
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
+from core.srv.func.func import get_user, request_to_1c
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
-                                     create_access_token, create_refresh_token, decode_token)
+                                     create_access_token, create_refresh_token,
+                                     decode_token)
+
 from .models import User, UserInLogin
-import json
 
 router = APIRouter()
 

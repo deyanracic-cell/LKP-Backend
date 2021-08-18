@@ -1,9 +1,11 @@
 """
 Обмен с порталом Bitrix
 """
-from core.srv.config import EMAIL_LKP, EMAIL_USER, EMAIL_PSW
-from exchangelib import Credentials, Account
 import xml.etree.ElementTree as ET
+
+from exchangelib import Account, Credentials
+
+from core.srv.config import EMAIL_LKP, EMAIL_PSW, EMAIL_USER
 
 
 async def set_email_read(item) -> bool:
