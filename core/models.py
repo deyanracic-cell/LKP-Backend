@@ -1,4 +1,5 @@
 from odmantic import ObjectId
+
 from core.srv.db.mongodb import engine
 
 

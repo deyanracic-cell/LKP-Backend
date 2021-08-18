@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request
+
 from core.srv.config import HEADERS, LKP_1C_URL
-from core.srv.func.func import get_user, request_to_1c, request_post_to_1c
+from core.srv.func.func import get_user, request_post_to_1c, request_to_1c
 
 router = APIRouter()
 

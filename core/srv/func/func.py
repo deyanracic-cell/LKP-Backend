@@ -1,14 +1,16 @@
 import ast
+import json
 from typing import Union
+
+import requests
 from bson import ObjectId
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
 from core.auth.models import User
 from core.srv.config import HEADERS
-import requests
 from core.srv.db.mongodb import engine
-import json
-from starlette.exceptions import HTTPException
-from fastapi.responses import JSONResponse
-from fastapi import Request
 
 
 def handle_errors(res):

@@ -1,10 +1,11 @@
 from fastapi import Request
 from fastapi.responses import RedirectResponse
-from core.auth.models import User, Role, Permission
-from core.srv.db.mongodb import engine
-from core.srv.security.token import decode_token, ExpiredSignatureError
 from starlette.exceptions import HTTPException
+
+from core.auth.models import Permission, Role, User
 from core.srv.config import API_VERSION
+from core.srv.db.mongodb import engine
+from core.srv.security.token import ExpiredSignatureError, decode_token
 
 
 def endpoint(request: Request) -> str:

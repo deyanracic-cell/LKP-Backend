@@ -1,11 +1,13 @@
 import os
+
 from fastapi import APIRouter, Request
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
+
+from core.banners.models import Banner
 from core.srv.config import ROOT_DIR
 from core.srv.db.mongodb import engine
-from core.banners.models import Banner
 
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
 templates = Jinja2Templates(directory=dir)

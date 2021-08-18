@@ -3,8 +3,6 @@
   hosts: all
   gather_facts: no
   become: yes
-  become_user: dev
-  become_method: sudo
   tasks:
   - name: Synchronization using rsync protocol (pull)
     synchronize:
@@ -20,7 +18,11 @@
   - pip:
       requirements: /home/dev/www/lkp_fa/requirements.txt
       virtualenv: /home/dev/www/lkp_fa/env
-  - name: Shell
-    shell: |
-      systemctl restart fastapi
-      echo "Hello world!"
+#  - name: Restart service celery
+#    systemd:
+#      state: restarted
+#      name: celery
+  - name: Restart service gunicorn
+    systemd:
+      state: restarted
+      name: gunicorn

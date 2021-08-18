@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Body, Request
 from odmantic import ObjectId
-from core.srv.db.mongodb import engine
+
 from core.banners.models import Banner
+from core.srv.db.mongodb import engine
 
 router = APIRouter()
 
