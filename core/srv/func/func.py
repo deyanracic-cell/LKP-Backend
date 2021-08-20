@@ -11,26 +11,33 @@ from starlette.exceptions import HTTPException
 from core.auth.models import User
 from core.srv.config import HEADERS
 from core.srv.db.mongodb import engine
+from core.srv.func.http_client import AsyncHttpClient
+
+async_api_client = AsyncHttpClient()
 
 
-def handle_errors(res):
-    if (res.status_code == 404):
+def handle_errors(code):
+    if (code == 404):
         raise HTTPException(status_code=404, detail="Not found")
-    elif (res.status_code == 500):
+    elif (code == 500):
         raise HTTPException(status_code=500, detail="непредвиденная ошибка")
 
 
-def request_to_1c(url: str):
+async def request_to_1c(url: str):
     res = None
     try:
-        res = requests.get(url, headers=HEADERS)
-        res.encoding = 'utf-8'
-        handle_errors(res)
-        content = json.loads(res.text)
+        res = await async_api_client.get(url=url, headers=HEADERS)
+        # res = requests.get(url, headers=HEADERS)
+        # res.encoding = 'utf-8'
+        handle_errors(res.get("status_code"))
+        content = res.get("body")
     except HTTPException as e:
-        return JSONResponse(status_code=e.status_code, content={'resultCode': 1,
-                                                                'messages': [e.detail] if res is None else [e.detail, res.text],
-                                                                'data': []})
+        return JSONResponse(status_code=e.status_code,
+                            content={'resultCode': 1,
+                                     'messages': [e.detail] if res is None else [e.detail,
+                                                                                 res.get(
+                                                                                     "body")],
+                                     'data': []})
     except Exception:
         return JSONResponse(status_code=400, content={'resultCode': 1,
                                                       'messages': ['недоступен сервер 1с'],
@@ -43,10 +50,11 @@ def request_to_1c(url: str):
 
 async def request_post_to_1c(url: str, request: Request):
     try:
-        res = requests.post(url, headers=HEADERS, data=await request.body())
-        res.encoding = 'utf-8'
-        handle_errors(res)
-        return ast.literal_eval(res.text)
+        # res = requests.post(url, headers=HEADERS, data=await request.body())
+        res = await async_api_client.post(url=url, headers=HEADERS, data=await request.body())
+        # res.encoding = 'utf-8'
+        handle_errors(res.get("status_code"))
+        return res.get("body")
     except HTTPException as e:
         raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:

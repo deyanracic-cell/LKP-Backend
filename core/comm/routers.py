@@ -13,7 +13,7 @@ async def api_segments(request: Request):
     """
     user = await get_user(request)
     url = f'{LKP_1C_URL}core/user/segments/{user.UUID}'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.get("/core/user/suppliers")
@@ -23,7 +23,7 @@ async def api_segments(request: Request):
     """
     user = await get_user(request)
     url = f'{LKP_1C_URL}core/user/suppliers/{user.UUID}'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.get("/undersupply/supplier/tablecomposition/{supplier_id}/{status}/{start}/{end}")
@@ -32,7 +32,7 @@ async def api_undersupply_table(supplier_id, status, start, end):
     Получить состав таблицы рабочего стола поставщика
     """
     url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{start}/{end}/'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.get("/undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/{arrive_date}/{"
@@ -47,7 +47,7 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     else:
         url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/' \
               f'{arrive_date}/'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.post("/undersupply/order/status")
@@ -69,7 +69,7 @@ async def api_reason_all():
     Получить причину недопоставки
     """
     url = LKP_1C_URL + 'undersupply/reason/all/'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.get("/core/shops")
@@ -78,7 +78,7 @@ async def get_shops():
     Эндпоинт для получения списка магазинов
     """
     url = LKP_1C_URL + 'core/shops'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.post("/undersupply/excel")
@@ -100,7 +100,7 @@ async def save_undersupply(state, contr_code, shops_code, nom_code, order_code, 
     Сохранить данные рабочего стола недопоставок(Менеджер)
     """
     url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.get("/undersupply/penalty/information/supplier/{code}")
@@ -110,7 +110,7 @@ async def get_penalty(code):
     """
     url = LKP_1C_URL + f'/undersupply/penalty/information/supplier/{code}'
 
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.get("/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}")
@@ -119,7 +119,7 @@ async def get_registry(contr_code, start, end):
     Получить состав реестра штрафов поставщика
     """
     url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.get("/undersupply/penalty/supplier/paymentoptions")
@@ -128,7 +128,7 @@ async def get_payment():
     Получить значения перечисления "ВариантыОплатыШтрафа"
     """
     url = LKP_1C_URL + f'/undersupply/penalty/supplier/paymentOptions'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.post("/undersupply/penalty/registry/supplier/save")
@@ -149,7 +149,7 @@ async def get_segments():
     Получить сегменты
     """
     url = LKP_1C_URL + '/core/segments'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.post('/undersupply/penalty/registry/supplier/confirm')

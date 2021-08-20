@@ -35,7 +35,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     Заполнение доступных сервисов
     """
     url = LKP_1C_URL + 'core/services/' + dbuser.UUID
-    result = request_to_1c(url)
+    result = await request_to_1c(url)
 
     status_code = result.status_code
     if status_code and status_code >= 400:
@@ -53,7 +53,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
     Заполнение списка поставщиков
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + dbuser.UUID
-    result = request_to_1c(url)
+    result = await request_to_1c(url)
     status_code = result.status_code
     if status_code and status_code >= 400:
         return result

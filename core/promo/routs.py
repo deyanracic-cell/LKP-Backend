@@ -16,7 +16,7 @@ async def api_cells_avaible(supplier_id, date_end: date):
     Получает настройки промо и доступные ячейки за месяц периода
     """
     url = f'{LKP_1C_URL}cells/avaible/{supplier_id}/{date_end}/'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.get("/cities")
@@ -25,7 +25,7 @@ async def api_cities(request: Request):
     Получает города (группы магазинов)
     """
     url = f'{LKP_1C_URL}cities/'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.post("/proposal")
@@ -60,7 +60,7 @@ async def api_promo_proposal_get(request: Request, id: str):
     Получает статус заявки
     """
     url = f'{LKP_1C_URL}promo/proporsal/status/{id}/'
-    return request_to_1c(url)
+    return await request_to_1c(url)
 
 
 @router.post("/proposal/approval")
@@ -82,4 +82,4 @@ async def api_promo_proposal_get(request: Request, id: str):
     Получает статус заявки
     """
     url = f'{LKP_1C_URL}promo/agreement/{id}/'
-    return request_to_1c(url)
+    return await request_to_1c(url)
