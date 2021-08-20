@@ -20,4 +20,4 @@ exchangelib==4.4.0
 gunicorn==20.1.0
 aiohttp==3.7.4
 redis==3.5.3
-celery=5.1.2
+celery==5.1.2

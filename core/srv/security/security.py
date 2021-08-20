@@ -1,5 +1,6 @@
 import hashlib
 
+
 from passlib.context import CryptContext
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -25,6 +26,3 @@ def get_password_hash(password):
     hash = hashlib.md5(bytes(password, encoding='utf-8'))
     hash.hexdigest()
     return hash.hexdigest()
-
-
-
