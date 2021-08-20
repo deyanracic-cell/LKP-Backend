@@ -5483,11 +5483,11 @@ def mock():
 async def api_undersupply_table(supplier_id, start: date, end: date):
     """
     Возвращает данные отчета "Текущий уровень сервиса поставщика"
-    """
-    content = json.loads(mock())
-    return JSONResponse(status_code=200, content={'resultCode': content['error'],
-                                                  'messages': content['messages'],
-                                                  'data': content['data']})
+    # """
+    # content = json.loads(mock())
+    # return JSONResponse(status_code=200, content={'resultCode': content['error'],
+    #                                               'messages': content['messages'],
+    #                                               'data': content['data']})
 
     url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{start}/{end}/'
     return request_to_1c(url)
