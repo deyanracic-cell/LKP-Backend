@@ -7,7 +7,7 @@ from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                      create_access_token, create_refresh_token, decode_token)
-from .models import User, UserInLogin
+from core.auth.models import User, UserInLogin
 
 router = APIRouter()
 
@@ -108,3 +108,18 @@ async def me(request: Request):
                      'current_supplier': user.current_supplier
                      }
         }
+
+
+from fastapi import BackgroundTasks
+from core.srv.api.sms import send_sms
+
+
+@router.post("/send_sms")
+def send_sms_route() -> None:
+    phone = "79141796245"
+    message = "Hello"
+    send_sms(phone, message)
+    # background_tasks.add_task(send_sms, phone, message)
+
+
+send_sms_route()

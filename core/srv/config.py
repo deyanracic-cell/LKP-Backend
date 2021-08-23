@@ -20,6 +20,12 @@ MAX_CONNECTIONS_COUNT = int(os.getenv("MAX_CONNECTIONS_COUNT", 10))
 MIN_CONNECTIONS_COUNT = int(os.getenv("MIN_CONNECTIONS_COUNT", 10))
 SECRET_KEY = Secret(os.getenv("SECRET_KEY", "secret key for project"))
 
+SMS_LOGIN = 'Samberi'
+SMS_PASSWORD = 'Samberi1199'
+
+SMS_URL = 'https://integrationapi.net/rest/v2'
+
+
 PROJECT_NAME = os.getenv("LKP_API", "FastAPI application")
 ALLOWED_HOSTS = CommaSeparatedStrings(os.getenv("ALLOWED_HOSTS", ""))
 MONGODB_URL = "mongodb://10.21.11.198:27017"
