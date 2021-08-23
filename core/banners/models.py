@@ -1,5 +1,6 @@
-from typing import Any, List, Optional, Dict, Union
-from odmantic import Model, ObjectId, Field
+from typing import Any, Dict, List, Optional, Union
+
+from odmantic import Field, Model, ObjectId
 
 
 class Banner_Line(Model):

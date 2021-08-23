@@ -1,6 +1,7 @@
-from core.admin.routes.users_roles import router as users_roles_router
-from core.admin.routes.banners import router as banner_router
 from fastapi import Depends
+
+from core.admin.routes.banners import router as banner_router
+from core.admin.routes.users_roles import router as users_roles_router
 from core.srv.security.dependencies import verify_token_cookie
 
 

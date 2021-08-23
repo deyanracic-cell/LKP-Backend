@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Body, Request
 from odmantic import ObjectId
-from core.srv.db.mongodb import engine
+
 from core.banners.models import Banner
+from core.srv.db.mongodb import engine
 
 router = APIRouter()
 
 
-@router.get('/')
+@router.get('')
 async def banners():
     items = await engine.find(Banner)
     return {'resultCode': 0, 'messages': [], 'data': items}
@@ -22,7 +23,7 @@ async def banner(request: Request, id: str):
     return {'resultCode': 0, 'messages': [], 'data': item}
 
 
-@router.post('/')
+@router.post('')
 async def banners_save(banner: Banner):
     print(banner)
     await engine.save(banner)

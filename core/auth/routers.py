@@ -1,13 +1,18 @@
+import json
 from datetime import datetime
+
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
-from core.srv.func.func import get_user, request_to_1c
+
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
+from core.srv.func.func import get_user, request_to_1c
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
-                                     create_access_token, create_refresh_token, decode_token)
-from core.auth.models import User, UserInLogin
+                                     create_access_token, create_refresh_token,
+                                     decode_token)
+
+from .models import User, UserInLogin
 
 router = APIRouter()
 
@@ -19,21 +24,41 @@ async def login(user: UserInLogin = Body(..., embed=True)):
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )
-
+    """
+    Это надо переделать. Явно указываем уид админа 1с.
+    """
     if not dbuser.UUID:
-        dbuser.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'  # Временное решение
-    # dbuser.UUID = '2402e199-2541-49ff-8689-b19c723c3570'
+        # dbuser.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'  # Временное решение
+        dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
+    # dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
     """
     Заполнение доступных сервисов
     """
     url = LKP_1C_URL + 'core/services/' + dbuser.UUID
-    dbuser.services = request_to_1c(url).get('data')
+    result = await request_to_1c(url)
+
+    status_code = result.status_code
+    if status_code and status_code >= 400:
+        return result
+
+    services_1C = json.loads(result.body)
+
+    if services_1C.get('resultCode') == 1:
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST, detail=services_1C['messages']
+        )
+    dbuser.services = services_1C.get('data')
 
     """
     Заполнение списка поставщиков
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + dbuser.UUID
-    suppliers = request_to_1c(url)
+    result = await request_to_1c(url)
+    status_code = result.status_code
+    if status_code and status_code >= 400:
+        return result
+
+    suppliers = json.loads(result.body)
     if suppliers['resultCode'] == 1:
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail=suppliers['messages']
