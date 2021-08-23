@@ -115,11 +115,7 @@ from core.srv.api.sms import send_sms
 
 
 @router.post("/send_sms")
-def send_sms_route() -> None:
+def send_sms_route(background_tasks: BackgroundTasks) -> None:
     phone = "79141796245"
     message = "Hello"
-    send_sms(phone, message)
-    # background_tasks.add_task(send_sms, phone, message)
-
-
-send_sms_route()
+    background_tasks.add_task(send_sms, phone, message)
