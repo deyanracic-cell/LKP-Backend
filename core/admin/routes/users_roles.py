@@ -112,6 +112,7 @@ async def user_post(request: Request, login: str):
         # user.login = form._dict['login']
         user.name = form_fields['name']
         user.email = form._dict['email']
+        user.phone = form._dict['phone']
         user.UUID = form._dict['UUID']
         roles_list = []
         form_roles = form._list[4:]
@@ -166,6 +167,15 @@ async def roles_get(request: Request):
                                                      "items": items,
                                                      'permissions': permissions,
                                                      'user_name': 'Admin'})
+
+
+@router.get('/role_list')
+async def roles_list():
+    """
+    Список ролей
+    """
+    roles = await engine.find(Role)
+    return roles
 
 
 # TODO: Сделать отображение уже выбранных пермишенов
@@ -297,3 +307,4 @@ async def permissions_delete(request: Request):
         raise HTTPException(400, detail=f'Failed delete: {str(e)}')
 
     return RedirectResponse(f'/admin/permissions')
+

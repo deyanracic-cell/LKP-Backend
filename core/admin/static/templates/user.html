@@ -7,33 +7,55 @@
 
 <div class="block1 row mb-3">
     <h3 class="page-header col-md-2">User</h3>
-    <form action="" method="POST" >
+    <form action="" method="POST" name="user" class="needs-validation was-validated" novalidate>
 
         {% if error %}
         <p class="text-danger"><strong>Error:</strong> {{ error }}
         {% endif %}
 
-        <div class="row input-group">
-            <div class="row col-md-4">
-                <label for="loginInput" class="col-sm-1 col-form-label">Login:</label>
-                <input id="loginInput" required type="text" name="login" class="form-control" value={{data.login}}>
-            </div>
-            <div class="row col-md-4">
-                <label for="passwordInput" class="col-sm-1 col-form-label">Password:</label>
-                <input id="passwordInput" type="text" name="password" class="form-control" placeholder="password">
+        <div class="row mb-3">
+            <div class="input-group">
+                <span  class="input-group-text">Login:</span>
+                <input id="loginInput" type="text" name="login" pattern="^[a-zA-Z0-9\s]+$" class="form-control" value="{{data.login}}" required>
+                <div class="invalid-feedback">
+                    Please enter login using Latin and / or numbers
+                </div>
+
+
+                <span  class="input-group-text">Password:</span>
+                <input id="passwordInput" type="text" name="password" pattern="^[a-zA-Z0-9\s]+$" class="form-control" value="{{data.password}}">
+                <div class="invalid-feedback">
+                    Please enter password using Latin and / or numbers / special characters
+                </div>
             </div>
         </div>
 
-        <div class="row col-md-4">
-            <label for="emailInput" class="col-sm-2 col-form-label">Email:</label>
-            <input id="emailInput" type="text" name="email" class="form-control"
-                   {% if data.email %} value={{data.email}} {% endif %}>
+         <div class="row mb-3">
+            <div class="input-group">
+                <span  class="input-group-text">Имя:</span>
+                <input id="nameInput" type="text" name="name" class="form-control" value="{% if data.name != None %}{{data.name}}{% endif %}" required>
+                <div class="invalid-feedback">
+                    Please enter username
+                </div>
+            </div>
         </div>
 
-         <div class="row col-md-4">
-            <label for="nameInput" class="col-sm-2 col-form-label">Name:</label>
-            <input id="nameInput" required type="text" name="name" class="form-control"
-                   {% if data.name %} value={{data.name}} {% endif %}>
+        <div class="row mb-3">
+            <div class="input-group">
+                <span  class="input-group-text">E-mail:</span>
+                <input id="emailInput" type="email" name="email" class="form-control" value="{% if data.email != None %}{{data.email}}{% endif %}">
+                <div class="invalid-feedback">
+                    Please enter a valid email
+                </div>
+
+                <span  class="input-group-text">Phone:</span>
+                <input id="phoneInput" type="text" name="phone" pattern="^((8|\+7)[\- ]?)?(\(?\d{3}\)?[\- ]?)?[\d\- ]{7,10}$" class="form-control" value="{% if data.phone != None %}{{data.phone}}{% endif %}">
+                <div class="invalid-feedback">
+                    Enter password using format 7 999 999 9999
+                </div>
+                <div class="col-12 text-danger err">
+                </div>
+            </div>
         </div>
 
         <div class="row col-md-4">
