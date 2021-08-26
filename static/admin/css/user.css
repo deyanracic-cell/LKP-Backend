@@ -1,0 +1,7 @@
+.group_block{
+    max-height: 10rem;
+    overflow: auto;
+}
+.input-group-text {
+    width: 7rem;
+}

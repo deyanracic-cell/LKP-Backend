@@ -53,6 +53,34 @@ async def users_get(request: Request):
                                                      'user_name': 'Admin'})
 
 
+
+@router.post('/users_search')
+async def users_list(request: Request):
+    """
+    Список пользователей
+    """
+    form = await request.form()
+    login = form.get('login')
+    name = form.get('name')
+    email = form.get('email')
+    phone = form.get('phone')
+
+    params = {}
+    if name and name != '':
+        params["name"] = {"$regex": "^"+name}
+    if email and email != '':
+        params["email"] = email
+    if phone and phone != '':
+        params["phone"] = phone
+    if login and login != '':
+        data = await engine.find(User, User.login == login, params)
+        # data = await engine.find(User, User.login == {"$regex": "^"+login}, params)
+    else:
+        data = await engine.find(User, params)
+
+    return {'data': data}
+
+
 async def roles_with_selected(selected_roles):
     roles = []
     _roles = await engine.find(Role)
@@ -93,6 +121,7 @@ async def user_get(request: Request, login: str):
     return templates.TemplateResponse("user.html", {"request": request,
                                                     "data": item,
                                                     'roles': roles,
+                                                    'login_old': login,
                                                     'user_name': 'Admin'})
 
 
@@ -100,50 +129,43 @@ async def user_get(request: Request, login: str):
 async def user_post(request: Request, login: str):
     user = await engine.find_one(User, User.login == login)
     form = await request.form()
-    form_fields = form._dict
-
     if user is None:
         if login == 'new':
-            user = User(login=form_fields['login'])
+            user = User(login=form.get('login'))
         else:
-            raise HTTPException(404, detail='user not found')
+            return {'resultCode': 1, 'messages': ['user not found'], 'data': []}
 
     try:
-        # user.login = form._dict['login']
-        user.name = form_fields['name']
-        user.email = form._dict['email']
-        user.phone = form._dict['phone']
-        user.UUID = form._dict['UUID']
+        # user.login = form_fields['login']
+        user.name = form.get('name')
+        user.email = form.get('email')
+        user.phone = form.get('phone')
+        user.UUID = form.get('UUID')
         roles_list = []
-        form_roles = form._list[4:]
+        form_roles = form.getlist('roles[]')
         for i in form_roles:
-            obj_id = to_object_id(i[1])
+            obj_id = to_object_id(i)
             if obj_id:
                 role = await engine.find_one(Role, Role.id == obj_id)
                 roles_list.append(role.id)
         user.roles = roles_list
 
-        psw = form_fields['password']
+        psw = form.get('password')
         if psw is not None and psw != '':
             user.hashed_password = get_password_hash(form_fields['password'])
 
         if user.email:
             try:
-                _email_valid = validate_email(user.email)
+                email_valid = validate_email(user.email)
             except EmailNotValidError as e:
                 print(str(e))
-                roles = await roles_with_selected(user.roles)
-                return templates.TemplateResponse('user.html', context={'error': f'invalid email:{str(e)}',
-                                                                        'request': request,
-                                                                        'data': user,
-                                                                        'roles': roles,
-                                                                        'user_name': 'Admin'})
+                return {'resultCode': 1, 'messages': [f'invalid email:{str(e)}'], 'data': []}
 
         await engine.save(user)
 
-        return RedirectResponse(f'/admin/users', status_code=303)
+        return {'resultCode': 0, 'messages': [], 'data': []}
     except Exception as e:
-        raise HTTPException(400, detail=f'Failed to add data: {str(e)}')
+        return {'resultCode': 1, 'messages': [f'Failed to add data:{str(e)}'], 'data': []}
 
 
 @router.get('/user-delete/{id}')
@@ -180,7 +202,7 @@ async def roles_list():
 
 # TODO: Сделать отображение уже выбранных пермишенов
 @router.get('/roles/{id}')
-async def role_get(request: Request):
+async def role_get(request: Request, id):
     item = await get_item_from_id(request, Role)
     if not item is None and item.disabled is None:
         item.disabled = False
@@ -189,41 +211,40 @@ async def role_get(request: Request):
 
     return templates.TemplateResponse("role.html", {"request": request,
                                                     "data": item,
+                                                    "role_old": id,
                                                     'permissions': permissions,
                                                     'user_name': 'Admin'})
 
 
 @router.post('/roles/{id}')
-async def role_post(request: Request):
+async def role_post(request: Request, id):
     item = await get_item_from_id(request, Role)
+    form = await request.form()
 
     if item is None:
-        if request.path_params['id'] == 'new':
-            item = Role(name='', access=[], disabled=False)
+        if id == 'new':
+            item = Role(name=form.get('name'), access=[], disabled=False)
         else:
-            raise HTTPException(404, detail='role not found')
+            return {'resultCode': 1, 'messages': ['role not found'], 'data': []}
 
     try:
-        form = await request.form()
         perms_list = []
-        form_perms = form._list[1:]
+        form_perms = form.getlist('permissions[]')
         for i in form_perms:
-            if i[0] == 'permissions[]':
-                perms = await engine.find_one(Permission, Permission.id == ObjectId(i[1]))
-                perms_list.append(perms.id)
+            perms = await engine.find_one(Permission, Permission.id == ObjectId(i))
+            perms_list.append(perms.id)
 
-        form_fields = form._dict
-        item.name = form_fields['name']
+        if len(perms_list) == 0:
+            return {'resultCode': 1, 'messages': ['Не выбраны методы'], 'data': []}
+
+        item.name = form.get('name')
         item.access = perms_list
-
-        if form_fields.__contains__('disabled'):
-            item.disabled = form_fields['disabled']
+        item.disabled = form.get('disabled')
 
         await engine.save(item)
-
-        return RedirectResponse(f'/admin/roles', status_code=303)
+        return {'resultCode': 0, 'messages': [], 'data': []}
     except Exception as e:
-        raise HTTPException(400, detail=f'Failed to add data: {str(e)}')
+        return {'resultCode': 1, 'messages': [f'Failed to add data:{str(e)}'], 'data': []}
 
 
 @router.get('/role-delete/{id}')

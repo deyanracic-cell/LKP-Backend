@@ -16,7 +16,7 @@ $(document).ready(function() {
         params.phone = $('input[name="phone"]', this).val().replace(/[^\d]/g, ''); //в строке телефон  оставим только цифры
         params.email = $('input[name="email"]', this).val();
         params.name = $('input[name="name"]', this).val();
-        params.card = $('input[name="card"]', this).val();
+
         $.ajax({
             //отправляем данные в body
             url: "/admin/users_search",

@@ -4,28 +4,49 @@
 {% include "includes/navbar.html" %}
 
 {% block content %}
+    <link href="/static/admin/css/user.css" rel="stylesheet">
+    <script src="/static/admin/js/user.js"></script>
 
 <div class="block1 row mb-3">
-    <h3 class="page-header col-md-2">User</h3>
-    <form action="" method="POST" name="user" class="needs-validation was-validated" novalidate>
+
+    <h3 class="page-header col-md-6">
+    {% if data != None %}
+    Edit User "{{ data.login }}"
+    {% else %}
+    Add User
+    {% endif %}
+    </h3>
+
+    <form name="user" class="needs-validation was-validated" novalidate>
 
         {% if error %}
         <p class="text-danger"><strong>Error:</strong> {{ error }}
         {% endif %}
 
         <div class="row mb-3">
-            <div class="input-group">
-                <span  class="input-group-text">Login:</span>
-                <input id="loginInput" type="text" name="login" pattern="^[a-zA-Z0-9\s]+$" class="form-control" value="{{data.login}}" required>
-                <div class="invalid-feedback">
-                    Please enter login using Latin and / or numbers
+            <div class="col-6">
+                <div class="input-group">
+                    <span  class="input-group-text">Login:</span>
+                    <input id="loginInput" type="text" name="login" pattern="^[a-zA-Z0-9\s]+$" class="form-control" value="{{data.login}}"
+                           {% if data.login %}
+    {#                       усли пользователь заведен - логин не поменять, т.к. он первичный ключ#}
+                            disabled
+                           {% else %}
+                           required
+                           {% endif %}
+                    >
+                    <div class="invalid-feedback">
+                        Please enter login using Latin and / or numbers
+                    </div>
                 </div>
-
-
-                <span  class="input-group-text">Password:</span>
-                <input id="passwordInput" type="text" name="password" pattern="^[a-zA-Z0-9\s]+$" class="form-control" value="{{data.password}}">
-                <div class="invalid-feedback">
-                    Please enter password using Latin and / or numbers / special characters
+            </div>
+            <div class="col-6">
+                <div class="input-group">
+                    <span  class="input-group-text">Password:</span>
+                    <input id="passwordInput" type="text" name="password" pattern="^[a-zA-Z0-9\s]+$" class="form-control" value="{{data.password}}">
+                    <div class="invalid-feedback">
+                        Please enter password using Latin and / or numbers / special characters
+                    </div>
                 </div>
             </div>
         </div>
@@ -41,72 +62,105 @@
         </div>
 
         <div class="row mb-3">
-            <div class="input-group">
-                <span  class="input-group-text">E-mail:</span>
-                <input id="emailInput" type="email" name="email" class="form-control" value="{% if data.email != None %}{{data.email}}{% endif %}">
-                <div class="invalid-feedback">
-                    Please enter a valid email
+            <div class="col-6">
+                <div class="input-group">
+                    <span  class="input-group-text">E-mail:</span>
+                    <input id="emailInput" type="email" name="email" class="form-control" value="{% if data.email != None %}{{data.email}}{% endif %}">
+                    <div class="invalid-feedback">
+                        Please enter a valid email
+                    </div>
                 </div>
-
-                <span  class="input-group-text">Phone:</span>
-                <input id="phoneInput" type="text" name="phone" pattern="^((8|\+7)[\- ]?)?(\(?\d{3}\)?[\- ]?)?[\d\- ]{7,10}$" class="form-control" value="{% if data.phone != None %}{{data.phone}}{% endif %}">
-                <div class="invalid-feedback">
-                    Enter password using format 7 999 999 9999
-                </div>
-                <div class="col-12 text-danger err">
+            </div>
+            <div class="col-6">
+                <div class="input-group">
+                    <span  class="input-group-text">Phone:</span>
+                    <input id="phoneInput" type="text" name="phone" pattern="^((8|\+7)[\- ]?)?(\(?\d{3}\)?[\- ]?)?[\d\- ]{7,10}$" class="form-control" value="{% if data.phone != None %}{{data.phone}}{% endif %}">
+                    <div class="invalid-feedback">
+                        Enter password using format 7 999 999 9999
+                    </div>
+                    <div class="col-12 text-danger err">
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="row col-md-4">
-            <label for="rolesSelect" class="col-sm-2 col-form-label">Roles:</label>
-            <select id="rolesSelect" class="form-select" aria-label="Roles" multiple name="roles[]">
-               {% for item in roles %}
-                    <option value={{item.id}}
-                        {% if item.selected %} selected {% endif %}
-                    > {{item.name}} </option>
-                {% endfor %}
-            </select>
+        <div class="row col-md-4 group_block">
+            <fieldset id="role_group">
+                <table id="tblroles">
+                    <thead>
+                        <tr>
+                            <th><span class="mb-2 h5"><input class="form-check-input" type="checkbox">Roles</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in roles %}
+                        <tr><td><input class="form-check-input" data-rolesname="{{ item.name }}" type="checkbox"  value="{{ item.id }}"
+                                {% if item.selected %} checked="checked" {% endif %}
+                        > <span class="form-check-label">{{ item.name }}</span></td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </fieldset>
         </div>
+        <br/>
+        <div class="row col-md-4">
+            <fieldset id="service_group">
+                <table>
+                    <thead>
+                        <tr>
+{#                            <th><span class="mb-2 h5"><input class="form-check-input" type="checkbox" disabled>Services</span></th>#}
+                            <th><span class="mb-2 h5">Services</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% if data.services %}
+                        {% for item in data.services %}
+                            <tr><td><input class="form-check-input" type="checkbox"  value="{{ item }}" checked="checked" disabled
+                            > <span class="form-check-label">{{ item}}</span></td></tr>
+                        {% endfor %}
+                    {% endif %}
+                    </tbody>
+                </table>
+            </fieldset>
+        </div>
+        <br/>
 
         <div class="row col-md-4">
-            <label for="servicesSelect" class="col-sm-2 col-form-label">Services:</label>
-            <select id="servicesSelect" class="form-select" multiple name="services" disabled>
-            {% if data.services %}
-                {% for item in data.services %}
-                    <option value={{item}}
-                    > {{item}} </option>
-                {% endfor %}
-            {% endif %}
-            </select>
-        </div>
-
-        <div class="row col-md-4">
-            <label for="suppliersSelect" class="col-sm-1 col-form-label">Suppliers:</label>
-            <select id="suppliersSelect" class="form-select" multiple name="suppliers[]" disabled>
-            {% if data.suppliers %}
-                {% for item in data.suppliers %}
-                    <option value={{item.id}}
-                    {% if item.id == data.current_supplier.id %} selected {% endif %}
-                    > {{item.value}} </option>
-                {% endfor %}
-            {% endif %}
-            </select>
+            <fieldset id="supplier_group">
+                <table>
+                    <thead>
+                        <tr>
+{#                            <th><span class="mb-2 h5"><input class="form-check-input" type="checkbox" disabled>Suppliers</span></th>#}
+                            <th><span class="mb-2 h5">Suppliers</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% if data.suppliers %}
+                        {% for item in data.suppliers %}
+                            <tr><td><input class="form-check-input" type="checkbox"  value="{{ item.id }}" disabled
+                                    {% if item.id == data.current_supplier.id %} checked="checked" {% endif %}
+                            > <span class="form-check-label">{{ item.value }}</span></td></tr>
+                        {% endfor %}
+                    {% endif %}
+                    </tbody>
+                </table>
+            </fieldset>
         </div>
 
         <br>
 
-        <div>
             <h5 class="page-header col-md-2">Service fields:</h5>
-            <div class="row col-md-6">
-                <label for="UUIDInput" class="col-sm-2 col-form-label">UUID:</label>
+        <div class="row mb-3 col-md-6">
+            <div class="input-group">
+                <span  class="input-group-text">UUID:</span>
                 <input id="UUIDInput" type="text" name="UUID" class="form-control"
-                       {% if data.UUID %} value={{data.UUID}} {% endif %}>
+                   {% if data.UUID %} value={{data.UUID}} {% endif %}>
             </div>
         </div>
 
         <br>
         <div class="col-12">
+             <input type="hidden" name="loginold" value="{{login_old}}">
             <button class="btn btn-small btn-primary" type="submit">Save</button>
         </div>
     </form>
