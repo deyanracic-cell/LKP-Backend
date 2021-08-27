@@ -29,7 +29,11 @@
                             {% endfor %}
                         {% endfor %}
                 </td>
-                <td><a href="roles/{{ item.id }}">Edit</a> | <a href="role-delete/{{ item.id }}">Delete</a></td>
+                <td><a href="roles/{{ item.id }}" class="btn btn-primary btn-sm">
+                    <i class="icofont-edit-alt"></i></a> <a href="role-delete/{{ item.id }}"
+                                                         class="btn btn-danger btn-sm">
+                    <i class="icofont-ui-delete"></i></a></td>
+
             </tr>
         {% endfor %}
     </table>
