@@ -51,17 +51,17 @@
             </div>
         </div>
 
-         <div class="row mb-3">
-            <div class="input-group">
+
+        <div class="row mb-3">
+            <div class="col-6">
+                <div class="input-group">
                 <span  class="input-group-text">Имя:</span>
                 <input id="nameInput" type="text" name="name" class="form-control" value="{% if data.name != None %}{{data.name}}{% endif %}" required>
                 <div class="invalid-feedback">
                     Please enter username
                 </div>
+                </div>
             </div>
-        </div>
-
-        <div class="row mb-3">
             <div class="col-6">
                 <div class="input-group">
                     <span  class="input-group-text">E-mail:</span>
@@ -71,15 +71,26 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div class="row mb-3">
             <div class="col-6">
                 <div class="input-group">
                     <span  class="input-group-text">Phone:</span>
                     <input id="phoneInput" type="text" name="phone" pattern="^((8|\+7)[\- ]?)?(\(?\d{3}\)?[\- ]?)?[\d\- ]{7,10}$" class="form-control" value="{% if data.phone != None %}{{data.phone}}{% endif %}">
                     <div class="invalid-feedback">
-                        Enter password using format 7 999 999 9999
+                        Enter phone using format 7 999 999 9999
                     </div>
                     <div class="col-12 text-danger err">
                     </div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="form-check form-switch"
+                     title="Не использовать мобильный телефон для авторизации в ЛКП">
+                    <span class="form-check-label">Не использовать телефон</span>
+                    <input class="form-check-input" id="not_use_phone"
+                           type="checkbox" {% if data.not_use_phone == True %}checked="checked"{% endif %}>
                 </div>
             </div>
         </div>

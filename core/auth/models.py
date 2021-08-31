@@ -32,6 +32,7 @@ class User(Model):
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
     name: Optional[str] = None
     company: Optional[str] = None
+    not_use_phone: Optional[bool] = False
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)

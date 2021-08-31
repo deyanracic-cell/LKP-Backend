@@ -16,6 +16,8 @@ $(document).ready(function() {
            return false;
        }
        var params = $(this).kFormSubmitParam();
+
+       params.not_use_phone = checked_val("#not_use_phone");
        params["roles[]"] = $('#tblroles').get_chk_id();
 
        $.ajax({

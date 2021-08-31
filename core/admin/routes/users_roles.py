@@ -141,6 +141,8 @@ async def user_post(request: Request, login: str):
         user.email = form.get('email')
         user.phone = form.get('phone')
         user.UUID = form.get('UUID')
+        user.not_use_phone = form.get('not_use_phone')
+
         roles_list = []
         form_roles = form.getlist('roles[]')
         for i in form_roles:
