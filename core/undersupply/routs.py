@@ -5490,4 +5490,4 @@ async def api_undersupply_table(supplier_id, start: date, end: date):
     #                                               'data': content['data']})
 
     url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{start}/{end}/'
-    return request_to_1c(url)
+    return await request_to_1c(url)

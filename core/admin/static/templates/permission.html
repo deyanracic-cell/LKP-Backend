@@ -4,33 +4,48 @@
 {% include "includes/navbar.html" %}
 
 {% block content %}
+    <style>
+        .input-group-text{
+            width: 10rem;
+        }
+    </style>
+    <div class="block1 row mb-3">
+        <h3 class="page-header col-md-6">
+        {% if data != None %}
+        Edit Permission "{{ data.endpoint }} + {{ data.method }}"
+        {% else %}
+        Add Permission
+        {% endif %}
+        </h3>
 
-<div class="block1 row mb-3">
-    <h3 class="page-header col-md-2">Permission</h3>
+        <form action="" method="POST">
+            <div class="row col-5 mb-3">
+                <div class="input-group">
+                    <span  class="input-group-text">Endpoint:</span>
+                    <input id="endpointInput" type="text" name="endpoint" class="form-control" value="{{data.endpoint}}" required>
+                </div>
+            </div>
 
-    <form action="" method="POST">
-        <div class="row col-md-4">
-            <label for="endpointInput" class="col-sm-2 col-form-label">Endpoint:</label>
-            <input id="endpointInput" required type="text" name="endpoint" class="form-control" value="{{ data.endpoint}}">
-        </div>
+            <div class="row col-5 mb-3">
+                <div class="input-group">
+                    <span  class="input-group-text">Method:</span>
+                    <select id="methodSelect" class="form-select" aria-label="Method" name="method" required>
+                        <option value="GET" {% if data.method=='GET' %} selected {% endif %}>GET</option>
+                        <option value="POST" {% if data.method=='POST' %} selected {% endif %} >POST</option>
+                        <option value="DELETE" {% if data.method=='DELETE' %} selected {% endif %}>DELETE</option>
+                        <option value="PUT" {% if data.method=='PUT' %} selected {% endif %}>PUT</option>
+                    </select>
+                </div>
+            </div>
 
-        <div class="row col-md-4">
-            <label for="methodSelect" class="col-sm-2 col-form-label">Method:</label>
-            <select id="methodSelect" required class="form-select" aria-label="Method" name="method">
-                <option value="GET" {% if data.method=='GET' %} selected {% endif %}>GET</option>
-                <option value="POST" {% if data.method=='POST' %} selected {% endif %} >POST</option>
-                <option value="DELETE" {% if data.method=='DELETE' %} selected {% endif %}>DELETE</option>
-                <option value="PUT" {% if data.method=='PUT' %} selected {% endif %}>PUT</option>
-            </select>
-        </div>
+            <br>
+            <div class="col-12">
+                <button class="btn btn-small btn-primary" type="submit">Save</button>
+            </div>
 
-        <br>
-        <div class="col-12">
-            <button class="btn btn-small btn-primary" type="submit">Save</button>
-        </div>
+        </form>
 
-    </form>
-
-</div>
+    </div>
 
 {% endblock %}
+

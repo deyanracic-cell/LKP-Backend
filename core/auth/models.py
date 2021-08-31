@@ -1,8 +1,5 @@
 from typing import Any, List, Optional, Union
-
-from email_validator import ValidatedEmail
 from odmantic import Field, Model, ObjectId
-
 from ..srv.security.security import get_password_hash, verify_password
 
 
@@ -22,6 +19,7 @@ class User(Model):
     Модель юзеров
     """
     login: str = Field(primary_field=True)
+    phone: Optional[str] = None
     disabled: Optional[bool] = False
     hashed_password: Optional[str] = None
     access_token: Optional[str] = None
@@ -34,6 +32,7 @@ class User(Model):
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
     name: Optional[str] = None
     company: Optional[str] = None
+    not_use_phone: Optional[bool] = False
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)

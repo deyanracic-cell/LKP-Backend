@@ -133,3 +133,14 @@ async def me(request: Request):
                      'current_supplier': user.current_supplier
                      }
         }
+
+
+from fastapi import BackgroundTasks
+from core.srv.api.sms import send_sms
+
+
+@router.post("/send_sms")
+def send_sms_route(background_tasks: BackgroundTasks) -> None:
+    phone = "79141796245"
+    message = "Hello"
+    background_tasks.add_task(send_sms, phone, message)
