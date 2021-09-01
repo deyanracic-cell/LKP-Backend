@@ -77,6 +77,15 @@ async def login(user: UserInLogin = Body(..., embed=True)):
             }
     return {'resultCode': 0, 'messages': [], 'data': data}
 
+@router.get("/check_form/{login}")
+async def check_form(login):
+    dbuser = await engine.find_one(User, User.login == login)
+    if not dbuser:
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
+        )
+    return {'resultCode': 0, 'messages': [], 'user': dbuser}
+
 
 @router.delete("/login")
 async def logout(request: Request):
