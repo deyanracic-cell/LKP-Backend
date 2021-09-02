@@ -33,6 +33,7 @@ class User(Model):
     name: Optional[str] = None
     company: Optional[str] = None
     not_use_phone: Optional[bool] = False
+    code: Optional[str] = None
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)

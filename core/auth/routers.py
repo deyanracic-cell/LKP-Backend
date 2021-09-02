@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from random import randint
 
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
@@ -85,6 +86,27 @@ async def check_form(login):
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
         )
     return {'resultCode': 0, 'messages': [], 'data': dbuser}
+
+
+@router.post("/send_sms/{login}/{phone}")
+async def send_sms(login, phone):
+    dbuser = await engine.find_one(User, User.login == login)
+    if not dbuser:
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
+        )
+    try:
+        code = randint(1000, 9999)
+        send_sms(phone, code)
+        dbuser.code = code
+        await engine.save(dbuser)
+    except Exception as e:
+        data = {'resultCode': 1, 'messages': [e], 'data': []}
+    else:
+        data = {'resultCode': 0,
+                'data': {'code': code}
+                }
+    return {data}
 
 
 @router.delete("/login")
