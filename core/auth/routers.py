@@ -84,7 +84,7 @@ async def check_form(login):
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
         )
-    return {'resultCode': 0, 'messages': [], 'user': dbuser}
+    return {'resultCode': 0, 'messages': [], 'data': dbuser}
 
 
 @router.delete("/login")
@@ -139,7 +139,9 @@ async def me(request: Request):
                      'name': user.name if user.name else user.login,
                      'roles': user.services,
                      'suppliers': user.suppliers,
-                     'current_supplier': user.current_supplier
+                     'current_supplier': user.current_supplier,
+                     'phone': user.phone,
+                     'not_use_phone': user.not_use_phone
                      }
         }
 
