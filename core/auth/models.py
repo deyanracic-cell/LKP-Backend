@@ -50,3 +50,8 @@ class UserInLogin(Model):
 class Post(Model):
     test: Any
     comment: Any
+
+
+class UserPhone(Model):
+    login: str
+    phone: str
