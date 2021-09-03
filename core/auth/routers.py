@@ -107,7 +107,7 @@ async def send_sms(user: UserPhone = Body(..., embed=True)):
         data = {'resultCode': 0,
                 'data': {'code': code}
                 }
-    return {data}
+    return data
 
 
 @router.delete("/login")
