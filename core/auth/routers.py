@@ -13,7 +13,7 @@ from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                      create_access_token, create_refresh_token,
                                      decode_token)
 
-from .models import User, UserInLogin, UserPhone
+from .models import User, UserInLogin
 
 router = APIRouter()
 
@@ -88,17 +88,16 @@ async def check_form(login):
     return {'resultCode': 0, 'messages': [], 'data': dbuser}
 
 
-@router.post("/send_sms/")
-# @router.get("/send_sms/{login}/{phone}")
-async def send_sms(user: UserPhone = Body(..., embed=True)):
-    dbuser = await engine.find_one(User, User.login == user.login)
+@router.get("/send_sms/{login}/{phone}")
+async def send_sms(login, phone):
+    dbuser = await engine.find_one(User, User.login == login)
     if not dbuser:
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
         )
     try:
         code = randint(1000, 9999)
-        send_sms(user.phone, code)
+        # send_sms(phone, code)
         dbuser.code = code
         await engine.save(dbuser)
     except Exception as e:
