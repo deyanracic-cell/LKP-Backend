@@ -1,7 +1,6 @@
 import json
 from datetime import datetime
 from random import randint
-import phonenumbers
 
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
@@ -14,7 +13,7 @@ from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                      create_access_token, create_refresh_token,
                                      decode_token)
 
-from .models import User, UserInLogin, UserPhoneConfirm
+from .models import User, UserInLogin
 
 router = APIRouter()
 
@@ -78,24 +77,6 @@ async def login(user: UserInLogin = Body(..., embed=True)):
             # время жизни токена
             }
     return {'resultCode': 0, 'messages': [], 'data': data}
-
-@router.post("/confirm_sms")
-async def confirm_sms(user: UserPhoneConfirm = Body(..., embed=True)):
-    dbuser = await engine.find_one(User, User.login == user.login)
-    if not dbuser:
-        raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
-        )
-    if not phonenumbers.is_valid_number(phonenumbers.parse(user.phone, 'RU')):
-        return {'resultCode': 1, 'messages': ['Номер не прошел SMS-валидацию'], 'data': []}
-    if dbuser.code != user.code:
-        return {'resultCode': 1, 'messages': ['Неправильный код'], 'data': []}
-    # dbuser.phone = user.phone
-    # dbuser.code = None
-    await engine.save(dbuser)
-    # return await authorizate(dbuser)
-    return {'resultCode': 0}
-
 
 @router.get("/check_form/{login}")
 async def check_form(login):
