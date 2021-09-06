@@ -1,6 +1,7 @@
 import json
 from datetime import datetime
 from random import randint
+import phonenumbers
 
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
@@ -13,18 +14,12 @@ from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                      create_access_token, create_refresh_token,
                                      decode_token)
 
-from .models import User, UserInLogin
+from .models import User, UserInLogin, UserPhoneConfirm
 
 router = APIRouter()
 
 
-@router.post("/login")
-async def login(user: UserInLogin = Body(..., embed=True)):
-    dbuser = await engine.find_one(User, User.login == user.login)
-    if not dbuser or not dbuser.check_password(user.password):
-        raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
-        )
+async def authorizate(dbuser):
     """
     Это надо переделать. Явно указываем уид админа 1с.
     """
@@ -78,6 +73,32 @@ async def login(user: UserInLogin = Body(..., embed=True)):
             }
     return {'resultCode': 0, 'messages': [], 'data': data}
 
+@router.post("/login")
+async def login(user: UserInLogin = Body(..., embed=True)):
+    dbuser = await engine.find_one(User, User.login == user.login)
+    if not dbuser or not dbuser.check_password(user.password):
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
+        )
+    return await authorizate(dbuser)
+
+@router.post("/confirm_sms")
+async def confirm_sms(user: UserPhoneConfirm = Body(..., embed=True)):
+    dbuser = await engine.find_one(User, User.login == user.login)
+    if not dbuser:
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
+        )
+    if not phonenumbers.is_valid_number(phonenumbers.parse(user.phone, 'RU')):
+        return {'resultCode': 1, 'messages': ['Номер не прошел SMS-валидацию'], 'data': []}
+    if dbuser.code != user.code:
+        return {'resultCode': 1, 'messages': ['Неправильный код'], 'data': []}
+    dbuser.phone = user.phone
+    dbuser.code = None
+    await engine.save(dbuser)
+    return await authorizate(dbuser)
+    # return {'resultCode': 0}
+
 @router.get("/check_form/{login}")
 async def check_form(login):
     dbuser = await engine.find_one(User, User.login == login)
@@ -89,12 +110,14 @@ async def check_form(login):
 
 
 @router.get("/send_sms/{login}/{phone}")
-async def send_sms(login, phone):
+async def sendsms(login, phone):
     dbuser = await engine.find_one(User, User.login == login)
     if not dbuser:
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
         )
+    if not phonenumbers.is_valid_number(phonenumbers.parse(phone, 'RU')):
+        return {'resultCode': 1, 'messages': ['Номер не прошел SMS-валидацию'], 'data': []}
     try:
         code = randint(1000, 9999)
         # send_sms(phone, code)
@@ -172,8 +195,8 @@ from fastapi import BackgroundTasks
 from core.srv.api.sms import send_sms
 
 
-@router.post("/send_sms")
-def send_sms_route(background_tasks: BackgroundTasks) -> None:
-    phone = "79141796245"
-    message = "Hello"
-    background_tasks.add_task(send_sms, phone, message)
+# @router.post("/send_sms")
+# def send_sms_route(background_tasks: BackgroundTasks) -> None:
+#     phone = "79141796245"
+#     message = "Hello"
+#     background_tasks.add_task(send_sms, phone, message)
