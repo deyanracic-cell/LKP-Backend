@@ -52,6 +52,8 @@ class Post(Model):
     comment: Any
 
 
-class UserPhone(Model):
+class UserPhoneConfirm(Model):
     login: str
     phone: str
+    code: str
+
