@@ -120,14 +120,14 @@ async def sendsms(login, phone):
         return {'resultCode': 1, 'messages': ['Номер не прошел SMS-валидацию'], 'data': []}
     try:
         code = randint(1000, 9999)
-        # send_sms(phone, code)
+        send_sms(phone, code)
         dbuser.code = code
         await engine.save(dbuser)
     except Exception as e:
         data = {'resultCode': 1, 'messages': [e], 'data': []}
     else:
         data = {'resultCode': 0,
-                'data': {'code': code}
+                'data': dbuser
                 }
     return data
 
