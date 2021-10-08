@@ -27,8 +27,19 @@
 
       </ul>
     </div>
-    <span class="navbar-text">
-        {{user_name}}
-    </span>
+
+    <a class="navbar-brand" href="/admin/">
+      <img src="/static/common/images/user.png" alt="" width="30" height="30">
+      <span class="h5">{% if username not in ( 'None', '', None) %}
+        {{username}}
+        {% else %}
+        {{request.cookies.get('userlogin')}}
+        {% endif %}
+      </span>
+    </a>
+
+    <a class="navbar-brand" title="Выйти" href="/admin/exit">
+      <i class="icofont-logout"></i>
+    </a>
   </div>
 </nav>

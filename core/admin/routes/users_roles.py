@@ -1,4 +1,5 @@
 import os
+import re
 
 from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, HTTPException, Request
@@ -12,7 +13,9 @@ from core.srv.config import ROOT_DIR
 from core.srv.db.mongodb import engine
 from core.srv.func.func import to_object_id
 from core.srv.security.security import get_password_hash, verify_password
-from core.srv.security.token import create_access_token
+from core.srv.security.token import create_access_token, create_refresh_token
+
+from core.srv.func.func import get_item_user
 
 # TODO: Сделать общую функцию для моделей
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
@@ -20,37 +23,15 @@ templates = Jinja2Templates(directory=dir)
 router = APIRouter()
 
 
-@router.route("/", methods=['GET', 'POST'])
-async def login(request: Request):
-    form = await request.form()
-    error = None
-    if request.method == 'POST':
-        user = await engine.find_one(User, User.login == form._dict['username'])
-        if user is None:
-            error = 'Invalid Credentials. Please try again.'
-        elif not verify_password(form._dict['password'], user.hashed_password):
-            error = 'Invalid Credentials. Please try again.'
-        else:
-            token = create_access_token(
-                data={"username": user.login})
-            user.access_token = token
-            await engine.save(user)
-            response = RedirectResponse(f'/admin/users', status_code=303)
-            response.set_cookie(key="token", value=user.access_token)
-            return response
-    return templates.TemplateResponse('login.html', context={'error': error,
-                                                             'request': request,
-                                                             'user_name': 'Admin'})
-
-
 @router.get('/users')
 async def users_get(request: Request):
     users = await engine.find(User)
     roles = await engine.find(Role)
+    user_auth = await get_item_user(request)
     return templates.TemplateResponse("users.html", {"request": request,
                                                      "users": users,
                                                      'roles': roles,
-                                                     'user_name': 'Admin'})
+                                                     'user_auth': user_auth})
 
 
 
@@ -61,22 +42,26 @@ async def users_list(request: Request):
     """
     form = await request.form()
     login = form.get('login')
+    card = form.get('card')
     name = form.get('name')
     email = form.get('email')
     phone = form.get('phone')
 
     params = {}
+
+    if card and card != '':
+        params["card"] = card
     if name and name != '':
-        params["name"] = {"$regex": "^"+name}
+        params["name"] = {"$regex": re.escape(name), "$options": "i"}
     if email and email != '':
-        params["email"] = email
+        params["email"] = {"$regex": re.escape(email), "$options": "i"}
     if phone and phone != '':
         params["phone"] = phone
     if login and login != '':
-        data = await engine.find(User, User.login == login, params)
-        # data = await engine.find(User, User.login == {"$regex": "^"+login}, params)
-    else:
-        data = await engine.find(User, params)
+        params["_id"] = {"$regex": re.escape(login),
+                           "$options": "i"}  # находит все, включающие логин, без учета регистра
+
+    data = await engine.find(User, params, limit=100)
 
     return {'data': data}
 
@@ -117,12 +102,13 @@ async def permissions_with_selected(selected_permissions):
 async def user_get(request: Request, login: str):
     item = await engine.find_one(User, User.login == login)
     roles = await roles_with_selected(item.roles if item else [])
+    user_auth = await get_item_user(request)
 
     return templates.TemplateResponse("user.html", {"request": request,
                                                     "data": item,
                                                     'roles': roles,
                                                     'login_old': login,
-                                                    'user_name': 'Admin'})
+                                                    'user_auth': user_auth})
 
 
 @router.post('/users/{login}')
@@ -154,7 +140,7 @@ async def user_post(request: Request, login: str):
 
         psw = form.get('password')
         if psw is not None and psw != '':
-            user.hashed_password = get_password_hash(form_fields['password'])
+            user.hashed_password = get_password_hash(psw)
 
         if user.email:
             try:
@@ -187,10 +173,11 @@ async def user_delete(request: Request, login: str):
 async def roles_get(request: Request):
     items = await engine.find(Role)
     permissions = await engine.find(Permission)
+    user_auth = await get_item_user(request)
     return templates.TemplateResponse("roles.html", {"request": request,
                                                      "items": items,
                                                      'permissions': permissions,
-                                                     'user_name': 'Admin'})
+                                                     'user_auth': user_auth})
 
 
 @router.get('/role_list')
@@ -210,12 +197,13 @@ async def role_get(request: Request, id):
         item.disabled = False
 
     permissions = await permissions_with_selected(item.access if item else [])
+    user_auth = await get_item_user(request)
 
     return templates.TemplateResponse("role.html", {"request": request,
                                                     "data": item,
                                                     "role_old": id,
                                                     'permissions': permissions,
-                                                    'user_name': 'Admin'})
+                                                    'user_auth': user_auth})
 
 
 @router.post('/roles/{id}')
@@ -274,17 +262,19 @@ async def role_delete(request: Request):
 @router.get('/permissions')
 async def permissions_get(request: Request):
     items = await engine.find(Permission)
+    user_auth = await get_item_user(request)
     return templates.TemplateResponse("permissions.html", {'request': request,
                                                            'items': items,
-                                                           'user_name': 'Admin'})
+                                                           'user_auth': user_auth})
 
 
 @router.get('/permissions/{id}')
 async def permission_get(request: Request):
     item = await get_item_from_id(request, Permission)
+    user_auth = await get_item_user(request)
     return templates.TemplateResponse("permission.html", {'request': request,
                                                           'data': item,
-                                                          'user_name': 'Admin'})
+                                                          'user_auth': user_auth})
 
 
 @router.post('/permissions/{id}')

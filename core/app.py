@@ -6,7 +6,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from core.admin import include_admin_routes
 from core.auth import routers as auth_router
 from core.banners.routers import router as banner_router
 from core.undersupply.routs import router as undersupply_router
@@ -17,10 +16,14 @@ from core.srv.config import ALLOWED_HOSTS, API_VERSION, PROJECT_NAME, ROOT_DIR
 from core.srv.git.git import router as git_router
 from core.srv.jobs import Jobs
 from core.srv.security.dependencies import verify_token_header
+from core.srv.login_redirect import LoginRedirect
+from core.srv.func.func import authorized_path_append
+from core.admin.routes.start import router as start_router
 
 app = FastAPI(title=PROJECT_NAME, debug=False)
 app.mount("/static", StaticFiles(directory=f'{str(ROOT_DIR)}/static'), name="static")
 AppLog(app)
+LoginRedirect(app)
 # Jobs(app)
 
 if not ALLOWED_HOSTS:
@@ -47,4 +50,5 @@ app.include_router(comm_router, prefix=f'/comm', tags=["comm"], dependencies=[De
 app.include_router(undersupply_router, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"], dependencies=[Depends(verify_token_header)])
 app.include_router(banner_router, prefix=f'{API_VERSION}/banners', tags=['banners'])
 app.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'], dependencies=[Depends(verify_token_header)])
-include_admin_routes(app)
+app.include_router(start_router)
+authorized_path_append(app)

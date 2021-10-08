@@ -3,6 +3,7 @@
 {% block content %}
 
 {% set active_nav = 'users' %}
+{% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
     <link href="/static/admin/css/user.css" rel="stylesheet">
     <script src="/static/admin/js/user.js"></script>

@@ -42,3 +42,8 @@ LOG_USER = True
 EMAIL_LKP = 'undersupply@samberi.com'
 EMAIL_USER = 'undersupply@samberi.com'
 EMAIL_PSW = 'pzt3VoDE2m'
+
+UNAUTHORIZED_ZONE = ['static', 'auth', 'docs', 'openapi.json']
+AUTHORIZED_ZONE = "authorized_zone"
+AUTHORIZED_PATH = []
+

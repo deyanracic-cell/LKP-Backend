@@ -1,7 +1,28 @@
 /**
  * Created by kashko.iu on 26.08.2021.
  */
+$(document).ready(function() {
+    $("body").on('click','a[href]',function(e){
+        var xhr = new XMLHttpRequest();
+        var exportUrl = e.currentTarget.href;
 
+         // Ждём завершения: неважно, успешного или нет
+      xhr.onloadend = function() {
+        if (xhr.status < 400) {
+          //в теории, если с ссылки возвращается template, то можно его сразу отрисовать. но если возвращаются просто данные?
+            window.location.href = exportUrl;
+        } else {
+          var obj = JSON.parse(xhr.responseText);
+          var mes = ('error' in obj ? obj['error'] : xhr.responseText);
+          alert(mes);
+          return false;
+        }
+      };
+        xhr.open('GET',exportUrl, false);
+        xhr.send();
+        return false;
+    });
+});
 $(function () {
     //получение значений checkbox
     $.fn.get_chk_id = function (){

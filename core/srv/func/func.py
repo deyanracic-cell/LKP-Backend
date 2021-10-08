@@ -1,6 +1,8 @@
 import ast
 import json
 from typing import Union
+from fastapi import FastAPI
+from functools import wraps
 
 import requests
 from bson import ObjectId
@@ -12,6 +14,8 @@ from core.auth.models import User
 from core.srv.config import HEADERS
 from core.srv.db.mongodb import engine
 from core.srv.func.http_client import AsyncHttpClient
+from core.srv.security.dependencies import (user_authorized, has_access)
+from core.srv.config import AUTHORIZED_ZONE, AUTHORIZED_PATH
 
 async_api_client = AsyncHttpClient()
 
@@ -61,8 +65,9 @@ async def request_post_to_1c(url: str, request: Request):
         raise HTTPException(status_code=400, detail="недоступен сервер 1с")
 
 
-async def get_user(request: Request):
-    raw_token = request.headers.get('Authorization')
+async def get_user(request: Request = None , raw_token=None):
+    if not raw_token:
+        raw_token = request.headers.get('Authorization')
     try:
         token = raw_token.split(' ')[1]
     except Exception:
@@ -76,3 +81,48 @@ def to_object_id(id: str) -> Union[ObjectId, None]:
         return ObjectId(id)
     except:
         return None
+
+
+def permission(perm, method):
+    """
+    Декоратор для проверки прав у пользователя на роутер
+    """
+
+    def get_result(call_next):
+        @wraps(call_next)
+        async def wrapper(*args, **kwargs):
+            user= None
+            if 'user' in kwargs:
+                user = kwargs['user']
+            if user is None:
+                if 'authorization' in kwargs:
+                    user = await get_user(raw_token=kwargs['authorization'])
+                elif 'request' in kwargs:
+                    token = kwargs['request'].cookies.get('token')
+                    user = await user_authorized(token) if token else None
+
+            if not await has_access(user, perm, method):
+                if 'request' in kwargs:
+                    kwargs['request'].state.error = "Нет прав на операцию"
+                response = JSONResponse(status_code=401, content={"error": "Нет прав на операцию"})
+            else:
+                response = await call_next(*args, **kwargs)
+            return response
+
+        return wrapper
+
+    return get_result
+
+def authorized_path_append(app: FastAPI) -> None:
+    """
+    Добавляем пути роутов, которые нуждаются в атворизации чеез админку
+    """
+
+    for route in app.routes:
+        if hasattr(route, 'tags') and AUTHORIZED_ZONE in route.tags:
+            AUTHORIZED_PATH.append(route.path_regex)
+
+async def get_item_user(request):
+    userlogin = request.cookies.get('userlogin')
+    user = await engine.find_one(User, User.login == userlogin)
+    return user

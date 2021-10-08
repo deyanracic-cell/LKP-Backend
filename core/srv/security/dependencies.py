@@ -22,13 +22,18 @@ def endpoint(request: Request) -> str:
 
 async def user_has_access(request: Request, user: User) -> bool:
     endpnt = endpoint(request)
+    data = await has_access(user, endpnt, request.method)
+    return data
+
+
+async def has_access(user: User, endpnt: str, method: str) -> bool:
     if user.roles is None:
         return False
     for role_id in user.roles:
         role = await engine.find_one(Role, Role.id == role_id)
         for access_id in role.access:
             permis = await engine.find_one(Permission, Permission.id == access_id)
-            if endpnt == permis.endpoint and request.method == permis.method:
+            if endpnt == permis.endpoint and method == permis.method:
                 return True
     return False
 
@@ -40,7 +45,7 @@ async def user_authorized(token):
 async def verify_token_cookie(request: Request):
     token = request.cookies.get('token')
     user = await user_authorized(token) if token else None
-    if not token or not user_authorized(token):
+    if not token or not await user_authorized(token):
         raise HTTPException(status_code=401, detail="Неавторизованный пользователь")
 
     if not await user_has_access(request, user):
