@@ -1,9 +1,9 @@
 {% extends 'base.html' %}
 
+{% block content %}
+
 {% set active_nav = 'users' %}
 {% include "includes/navbar.html" %}
-
-{% block content %}
     <link href="/static/admin/css/user.css" rel="stylesheet">
     <script src="/static/admin/js/user.js"></script>
 
@@ -27,7 +27,7 @@
             <div class="col-6">
                 <div class="input-group">
                     <span  class="input-group-text">Login:</span>
-                    <input id="loginInput" type="text" name="login" pattern="^[a-zA-Z0-9\s]+$" class="form-control" value="{{data.login}}"
+                    <input id="loginInput" type="text" name="login" pattern="^[a-zA-Z0-9-_@\.]+$" class="form-control" value="{{data.login}}"
                            {% if data.login %}
     {#                       усли пользователь заведен - логин не поменять, т.к. он первичный ключ#}
                             disabled
