@@ -8,6 +8,7 @@ from starlette.templating import Jinja2Templates
 from core.banners.models import Banner
 from core.srv.config import ROOT_DIR
 from core.srv.db.mongodb import engine
+from core.srv.func.func import get_item_user
 
 dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
 templates = Jinja2Templates(directory=dir)
@@ -17,9 +18,10 @@ router = APIRouter()
 @router.get('/')
 async def banners_get(request: Request):
     items = await engine.find(Banner)
+    user_auth = await get_item_user(request)
     return templates.TemplateResponse("banners.html", {'request': request,
                                                        'banners': items,
-                                                       'user_name': 'Admin'})
+                                                       'user_auth': user_auth})
 
 
 async def new_id():
@@ -54,9 +56,10 @@ async def banner_post(request: Request, id: str):
 @router.get('/{id}')
 async def banner_get(request: Request, id: str):
     item = await engine.find_one(Banner, Banner.id == id)
+    user_auth = await get_item_user(request)
     return templates.TemplateResponse("banner.html", {'request': request,
                                                       'data': item,
-                                                      'user_name': 'Admin'})
+                                                      'user_auth': user_auth})
 
 
 @router.delete('/{id}')
