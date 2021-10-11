@@ -46,7 +46,7 @@ class LoginRedirect:
                 token = request.cookies.get('token')
                 user = await user_authorized(token) if token else None
                 if not token or user is None:
-                    response = RedirectResponse("/admin/login", status_code=303)
+                    response = RedirectResponse("/login", status_code=303)
                 elif not await user_has_access(request, user):
                     request.state.error = "Нет прав на операцию"
                     response = JSONResponse(status_code=401, content={"error": "Нет прав на операцию"})
@@ -59,7 +59,7 @@ class LoginRedirect:
                         if refresh_token:
                             res = await refresh(body={"refresh_token": refresh_token})
                         else:
-                            response = RedirectResponse("/admin/login", status_code=303)
+                            response = RedirectResponse("/login", status_code=303)
                             return response
                     response = await call_next(request)
                     if res and 'data' in res:
