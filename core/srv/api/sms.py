@@ -11,7 +11,7 @@ def send_sms(phone, message):
                     f'&Password={SMS_PASSWORD}' \
                     f'&DestinationAddress={phone}' \
                     f'&SourceAddress' \
-                    f'=Самбери&Data={message} '
+                    f'=Clubberi&Data={message} '
     print(url)
     r = requests.post(url)
     print(r.text)
