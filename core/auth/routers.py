@@ -124,7 +124,7 @@ async def sendsms(login, phone):
         dbuser.code = code
         await engine.save(dbuser)
     except Exception as e:
-        data = {'resultCode': 1, 'messages': [e], 'data': []}
+        data = {'resultCode': 1, 'messages': [str(e)], 'data': []}
     else:
         data = {'resultCode': 0,
                 'data': dbuser

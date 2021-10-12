@@ -5,15 +5,16 @@ import requests
 
 from core.srv.config import SMS_LOGIN, SMS_PASSWORD, SMS_URL
 
-
 def send_sms(phone, message):
     url = SMS_URL + f'/Sms/Send?Login={SMS_LOGIN}' \
                     f'&Password={SMS_PASSWORD}' \
                     f'&DestinationAddress={phone}' \
                     f'&SourceAddress' \
-                    f'=Clubberi&Data={message} '
+                    f'=Samberi&Data={message} '
     print(url)
     r = requests.post(url)
+    if r.status_code != 201:
+        raise Exception(f'При отправки смс произошла ошибка: {r.text}')
     print(r.text)
 
 
