@@ -2,7 +2,7 @@
 Методы взаимодействия с сервисом отправки смс
 """
 import requests
-
+from fastapi import status
 from core.srv.config import SMS_LOGIN, SMS_PASSWORD, SMS_URL
 
 def send_sms(phone, message):
@@ -13,7 +13,7 @@ def send_sms(phone, message):
                     f'=Clubberi&Data={message} '
     print(url)
     r = requests.post(url)
-    if r.status_code != 201:
+    if r.status_code != status.HTTP_200_OK:
         raise Exception(f'При отправки смс произошла ошибка: {r.text}')
     print(r.text)
 
