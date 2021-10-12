@@ -10,7 +10,8 @@ from core.srv.config import ROOT_DIR
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_item_user
 
-dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
+dir = os.path.join(str(ROOT_DIR), 'static', 'admin', 'templates')
+# dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
 templates = Jinja2Templates(directory=dir)
 router = APIRouter()
 

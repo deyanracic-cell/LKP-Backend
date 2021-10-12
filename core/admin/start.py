@@ -13,7 +13,8 @@ from core.srv.func.func import get_item_user
 
 
 # TODO: Сделать общую функцию для моделей
-dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
+dir = os.path.join(str(ROOT_DIR), 'static', 'admin', 'templates')
+# dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
 templates = Jinja2Templates(directory=dir)
 router = APIRouter()
 

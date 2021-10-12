@@ -6,19 +6,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from core.admin.start import router as start_router
 from core.auth import routers as auth_router
 from core.banners.routers import router as banner_router
-from core.undersupply.routs import router as undersupply_router
 from core.comm.routers import router as comm_router
 from core.promo.routs import router as promo_router
 from core.srv.app_log import AppLog
-from core.srv.config import ALLOWED_HOSTS, API_VERSION, PROJECT_NAME, ROOT_DIR
-from core.srv.git.git import router as git_router
-from core.srv.jobs import Jobs
-from core.srv.security.dependencies import verify_token_header
-from core.srv.login_redirect import LoginRedirect
+from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME
 from core.srv.func.func import authorized_path_append
-from core.admin.routes.start import router as start_router
+from core.srv.git.git import router as git_router
+from core.srv.login_redirect import LoginRedirect
+from core.srv.security.dependencies import verify_token_header
+from core.undersupply.routs import router as undersupply_router
+from core.srv.config import ROOT_DIR
+from core.srv.config import API_VERSION
 
 app = FastAPI(title=PROJECT_NAME, debug=False)
 app.mount("/static", StaticFiles(directory=f'{str(ROOT_DIR)}/static'), name="static")

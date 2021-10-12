@@ -1,17 +1,13 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from core.auth.models import Permission, Role, User
+from core.admin.banners import router as banner_router
+from core.admin.users_roles import router as users_roles_router
 from core.auth.routers import refresh
-from core.srv.db.mongo_utils import engine
-from core.srv.security.token import decode_token
 from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_ZONE, AUTHORIZED_PATH
-from core.srv.security.dependencies import (endpoint, user_authorized, user_has_access)
 from core.srv.permissions import Permission as PermissionRouter
-
-
-from core.admin.routes.banners import router as banner_router
-from core.admin.routes.users_roles import router as users_roles_router
+from core.srv.security.dependencies import (endpoint, user_authorized, user_has_access)
+from core.srv.security.token import decode_token
 
 
 class LoginRedirect:
