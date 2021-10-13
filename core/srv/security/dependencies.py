@@ -42,6 +42,10 @@ async def user_authorized(token):
     return await engine.find_one(User, User.access_token == token)
 
 
+async def user_authorized_refresh(refresh_token):
+    return await engine.find_one(User, User.refresh_token == refresh_token)
+
+
 async def verify_token_cookie(request: Request):
     token = request.cookies.get('token')
     user = await user_authorized(token) if token else None

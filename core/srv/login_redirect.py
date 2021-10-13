@@ -6,7 +6,7 @@ from core.admin.users_roles import router as users_roles_router
 from core.auth.routers import refresh
 from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_ZONE, AUTHORIZED_PATH
 from core.srv.permissions import Permission as PermissionRouter
-from core.srv.security.dependencies import (endpoint, user_authorized, user_has_access)
+from core.srv.security.dependencies import (endpoint, user_authorized, user_has_access, user_authorized_refresh)
 from core.srv.security.token import decode_token
 
 
@@ -40,27 +40,35 @@ class LoginRedirect:
         for reg_path in AUTHORIZED_PATH:
             if reg_path.match(request.url.path):
                 token = request.cookies.get('token')
-                user = await user_authorized(token) if token else None
-                if not token or user is None:
-                    response = RedirectResponse("/login", status_code=303)
-                elif not await user_has_access(request, user):
+                refresh_token = request.cookies.get('refresh')
+
+                if not token:
+                    return RedirectResponse("/login", status_code=303)
+
+                user = await user_authorized(token)
+
+                if not user and refresh_token:
+                    user = await user_authorized_refresh(refresh_token)
+
+                if not user:
+                    return RedirectResponse("/login", status_code=303)
+
+                if not await user_has_access(request, user):
                     request.state.error = "Нет прав на операцию"
-                    response = JSONResponse(status_code=401, content={"error": "Нет прав на операцию"})
-                else:
-                    res = None
-                    try:
-                        decode_token(token)
-                    except Exception:
-                        refresh_token = request.cookies.get('refresh')
-                        if refresh_token:
-                            res = await refresh(body={"refresh_token": refresh_token})
-                        else:
-                            response = RedirectResponse("/login", status_code=303)
-                            return response
-                    response = await call_next(request)
-                    if res and 'data' in res:
-                        response.set_cookie(key="token", value=res['data']['accessToken'])
-                        response.set_cookie(key="refresh", value=res['data']['refreshToken'])
+                    return JSONResponse(status_code=401, content={"error": "Нет прав на операцию"})
+
+                res = None
+                try:
+                    decode_token(token)
+                except Exception:
+                    if refresh_token:
+                        res = await refresh(body={"refresh_token": refresh_token})
+                    else:
+                        return RedirectResponse("/login", status_code=303)
+                response = await call_next(request)
+                if res and 'data' in res:
+                    response.set_cookie(key="token", value=res['data']['accessToken'])
+                    response.set_cookie(key="refresh", value=res['data']['refreshToken'])
 
                 return response
 
