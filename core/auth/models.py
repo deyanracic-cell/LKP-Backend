@@ -1,6 +1,10 @@
 from typing import Any, List, Optional, Union
 from odmantic import Field, Model, ObjectId
+from starlette.background import BackgroundTasks
+from random import randint
 from ..srv.security.security import get_password_hash, verify_password
+from core.srv.api.sms import send_sms
+from core.srv.db.mongodb import engine
 
 
 class Permission(Model):
@@ -37,6 +41,14 @@ class User(Model):
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)
+
+    async def send_code(self, background_tasks: BackgroundTasks, phone=None):
+        code = randint(1000, 9999)
+        if phone is None:
+            phone = self.phone
+        background_tasks.add_task(send_sms, phone, f'Ваш код подтверждения: {code}', code)
+        self.code = str(code)
+        await engine.save(self)
 
 
 class UserInLogin(Model):

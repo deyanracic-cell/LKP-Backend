@@ -6,6 +6,7 @@ import phonenumbers
 from fastapi import APIRouter, Body, Request
 from starlette.exceptions import HTTPException
 from starlette.status import HTTP_400_BAD_REQUEST
+from starlette.background import BackgroundTasks
 
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
@@ -13,6 +14,7 @@ from core.srv.func.func import get_user, request_to_1c
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                      create_access_token, create_refresh_token,
                                      decode_token)
+from core.srv.api.sms import get_info_sms
 
 from .models import User, UserInLogin, UserPhoneConfirm
 
@@ -110,7 +112,7 @@ async def check_form(login):
 
 
 @router.get("/send_sms/{login}/{phone}")
-async def sendsms(login, phone):
+async def sendsms(background_tasks: BackgroundTasks, login, phone):
     dbuser = await engine.find_one(User, User.login == login)
     if not dbuser:
         raise HTTPException(
@@ -119,10 +121,11 @@ async def sendsms(login, phone):
     if not phonenumbers.is_valid_number(phonenumbers.parse(phone, 'RU')):
         return {'resultCode': 1, 'messages': ['Номер не прошел SMS-валидацию'], 'data': []}
     try:
-        code = randint(1000, 9999)
-        send_sms(phone, f'Ваш код подтверждения: {code}')
-        dbuser.code = code
-        await engine.save(dbuser)
+        await dbuser.send_code(background_tasks)
+        # code = randint(1000, 9999)
+        # send_sms(phone, f'Ваш код подтверждения: {code}')
+        # dbuser.code = code
+        # await engine.save(dbuser)
     except Exception as e:
         data = {'resultCode': 1, 'messages': [str(e)], 'data': []}
     else:
@@ -130,6 +133,16 @@ async def sendsms(login, phone):
                 'data': dbuser
                 }
     return data
+
+
+@router.post('/sms_result')
+async def sms_sended_result(request: Request, body: dict = Body(...)):
+    phone = body.get('phone')
+    code = body.get('code')
+    item = await get_info_sms(phone=phone, code=code)
+    if item:
+        await engine.delete(item)
+    return item
 
 
 @router.delete("/login")
@@ -189,14 +202,3 @@ async def me(request: Request):
                      'not_use_phone': user.not_use_phone
                      }
         }
-
-
-from fastapi import BackgroundTasks
-from core.srv.api.sms import send_sms
-
-
-# @router.post("/send_sms")
-# def send_sms_route(background_tasks: BackgroundTasks) -> None:
-#     phone = "79141796245"
-#     message = "Hello"
-#     background_tasks.add_task(send_sms, phone, message)

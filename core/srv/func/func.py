@@ -1,5 +1,6 @@
 import ast
 import json
+import datetime
 from typing import Union
 from fastapi import FastAPI
 from functools import wraps
@@ -16,6 +17,7 @@ from core.srv.db.mongodb import engine
 from core.srv.func.http_client import AsyncHttpClient
 from core.srv.security.dependencies import (user_authorized, has_access)
 from core.srv.config import AUTHORIZED_ZONE, AUTHORIZED_PATH
+from core.base.models import UserSendedSmsResult
 
 async_api_client = AsyncHttpClient()
 
@@ -126,3 +128,12 @@ async def get_item_user(request):
     userlogin = request.cookies.get('userlogin')
     user = await engine.find_one(User, User.login == userlogin)
     return user
+
+
+async def delete_user_sended_sms_result() -> None:
+    """
+    Удалить записи старше одного дня
+    """
+    collection = engine.get_collection(UserSendedSmsResult)
+    del_date = datetime.datetime.now() - datetime.timedelta(days=1)
+    await collection.delete_many({'date': {'$lte': del_date}})
