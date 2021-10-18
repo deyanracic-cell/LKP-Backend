@@ -135,14 +135,21 @@ async def sendsms(background_tasks: BackgroundTasks, login, phone):
     return data
 
 
-@router.post('/sms_result')
-async def sms_sended_result(request: Request, body: dict = Body(...)):
-    phone = body.get('phone')
-    code = body.get('code')
-    item = await get_info_sms(phone=phone, code=code)
+@router.get('/sms_result/{login}/{phone}')
+async def sms_sended_result(request: Request, login, phone):
+    user = await engine.find_one(User, User.login == login)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Пользователь не найден")
+
+    item = await get_info_sms(phone=phone, code=user.code)
+    data = {'data': item}
     if item:
+        data['error'] = not item.sended
+        data['message'] = item.text
         await engine.delete(item)
-    return item
+    else:
+        data['loading'] = True
+    return data
 
 
 @router.delete("/login")
