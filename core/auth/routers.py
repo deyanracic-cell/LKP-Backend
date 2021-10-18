@@ -142,14 +142,27 @@ async def sms_sended_result(request: Request, login, phone):
         raise HTTPException(status_code=401, detail="Пользователь не найден")
 
     item = await get_info_sms(phone=phone, code=user.code)
-    data = {'data': item}
+    # data = {'data': item}
+    # if item:
+    #     data['error'] = not item.sended
+    #     data['message'] = item.text
+    #     await engine.delete(item)
+    # else:
+    #     data['loading'] = True
+    data ={}
     if item:
-        data['error'] = not item.sended
-        data['message'] = item.text
         await engine.delete(item)
+        if item.sended == False:
+            return {'resultCode': 1, 'messages': [item.text],
+                'data': {}}
+        else:
+            return {'resultCode': 0, 'messages': [],
+                    'data': item}
+
     else:
-        data['loading'] = True
-    return data
+        return {}
+
+    # return data
 
 
 @router.delete("/login")
