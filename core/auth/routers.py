@@ -122,10 +122,6 @@ async def sendsms(background_tasks: BackgroundTasks, login, phone):
         return {'resultCode': 1, 'messages': ['Номер не прошел SMS-валидацию'], 'data': []}
     try:
         await dbuser.send_code(background_tasks)
-        # code = randint(1000, 9999)
-        # send_sms(phone, f'Ваш код подтверждения: {code}')
-        # dbuser.code = code
-        # await engine.save(dbuser)
     except Exception as e:
         data = {'resultCode': 1, 'messages': [str(e)], 'data': []}
     else:
@@ -142,14 +138,6 @@ async def sms_sended_result(request: Request, login, phone):
         raise HTTPException(status_code=401, detail="Пользователь не найден")
 
     item = await get_info_sms(phone=phone, code=user.code)
-    # data = {'data': item}
-    # if item:
-    #     data['error'] = not item.sended
-    #     data['message'] = item.text
-    #     await engine.delete(item)
-    # else:
-    #     data['loading'] = True
-    data ={}
     if item:
         await engine.delete(item)
         if item.sended == False:
@@ -161,8 +149,6 @@ async def sms_sended_result(request: Request, login, phone):
 
     else:
         return {}
-
-    # return data
 
 
 @router.delete("/login")
