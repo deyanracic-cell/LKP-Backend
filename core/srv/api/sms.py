@@ -14,7 +14,7 @@ async def send_sms(phone, message, code):
                     f'&Password={SMS_PASSWORD}' \
                     f'&DestinationAddress={phone}' \
                     f'&SourceAddress' \
-                    f'=Clubberii&Data={message} '
+                    f'=Clubberi&Data={message} '
     r = requests.post(url)
     user_sms = UserSendedSmsResult(phone=phone, code = code, date = datetime.now())
     if r.status_code != status.HTTP_200_OK:
