@@ -1,12 +1,13 @@
+import asyncio
 from dataclasses import dataclass, field
 from socket import AF_INET
 from typing import Dict, Optional, Union
-
 from aiohttp import ClientSession, ClientTimeout, TCPConnector
+from core.srv.config import COUNT_HTTP_REQUEST_RETRIES
 
 
 @dataclass
-class AsyncHttpClient:
+class AsyncBaseApi:
     headers: dict = field(default_factory=dict)
     aiohttp_client: Optional[ClientSession] = field(default=None)
 
@@ -53,7 +54,7 @@ class AsyncHttpClient:
         )
 
     async def post(
-        self, url: str = None, headers: dict = None, params: Dict = None, data: any = None,
+        self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
             json: Union[Dict, list] = None
     ) -> Dict[str, any]:
         return await self._execute_request(
@@ -66,7 +67,7 @@ class AsyncHttpClient:
         )
 
     async def put(
-        self, url: str = None, headers: dict = None, params: Dict = None, data: any = None,
+        self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
             json: Union[Dict, list] = None
     ) -> Dict[str, any]:
         return await self._execute_request(
@@ -93,8 +94,9 @@ class AsyncHttpClient:
         url: str = None,
         headers: Dict = None,
         params: Dict = None,
-        body: any = None,
+        body: str = None,
         json: any = None,
+        count: int = 0
     ) -> Dict[str, any]:
         client = cls.get_aiohttp_client()
         response = {"status_code": None, "body": None, "error": None}
@@ -103,13 +105,28 @@ class AsyncHttpClient:
             async with client.request(
                 method=method, url=url, headers=headers, params=params, data=body, json=json
             ) as http_response:
-                print(url)
-                print(await http_response.text())
                 response["body"] = (
                     await http_response.json() if http_response.text else None
                 )
                 response["status_code"] = http_response.status
                 http_response.raise_for_status()
+        except asyncio.TimeoutError:
+            if count < COUNT_HTTP_REQUEST_RETRIES:
+                return await cls._execute_request(method="POST",
+                                                  url=url,
+                                                  params=params,
+                                                  body=body,
+                                                  headers=headers,
+                                                  json=json,
+                                                  count=count+1)
         except Exception as error:
+            if count < COUNT_HTTP_REQUEST_RETRIES and str(error).lower().find('cannot connect to host') > -1:
+                return await cls._execute_request(method="POST",
+                                                  url=url,
+                                                  params=params,
+                                                  body=body,
+                                                  headers=headers,
+                                                  json=json,
+                                                  count=count+1)
             response["error"] = error
         return response

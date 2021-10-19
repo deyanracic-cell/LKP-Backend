@@ -1,48 +1,48 @@
-import ast
-import json
-import datetime
 from typing import Union
 from fastapi import FastAPI
 from functools import wraps
-
-import requests
 from bson import ObjectId
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
-
 from core.auth.models import User
-from core.srv.config import HEADERS
+from core.srv.messages_log import MessagesLog
+from core.srv.config import LKP_1C_HEADERS
 from core.srv.db.mongodb import engine
-from core.srv.func.http_client import AsyncHttpClient
 from core.srv.security.dependencies import (user_authorized, has_access)
 from core.srv.config import AUTHORIZED_ZONE, AUTHORIZED_PATH
-from core.base.models import UserSendedSmsResult
+from fastapi import status
+from core.srv.func.http_client import AsyncBaseApi
 
-async_api_client = AsyncHttpClient()
+async_api_client = AsyncBaseApi()
 
 
 def handle_errors(code):
-    if (code == 404):
+    if code == status.HTTP_404_NOT_FOUND:
         raise HTTPException(status_code=404, detail="Not found")
-    elif (code == 500):
+    elif code == status.HTTP_500_INTERNAL_SERVER_ERROR:
         raise HTTPException(status_code=500, detail="непредвиденная ошибка")
 
 
 async def request_to_1c(url: str):
     res = None
     try:
-        res = await async_api_client.get(url=url, headers=HEADERS)
-        # res = requests.get(url, headers=HEADERS)
-        # res.encoding = 'utf-8'
-        handle_errors(res.get("status_code"))
+        res = await async_api_client.get(url=url, headers=LKP_1C_HEADERS)
+        status_code = res.get("status_code")
+        handle_errors(status_code)
         content = res.get("body")
+        if status_code is None:
+            err_mess = res.get("error").message if not res.get("error") is None else ''
+            messages_log = MessagesLog()
+            messages_log.error(message=f'Error message: {err_mess}; url: {url}',
+                               definition='request_to_1c')
+
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='недоступен сервер 1с')
+
     except HTTPException as e:
         return JSONResponse(status_code=e.status_code,
                             content={'resultCode': 1,
-                                     'messages': [e.detail] if res is None else [e.detail,
-                                                                                 res.get(
-                                                                                     "body")],
+                                     'messages': [e.detail] if res is None else [e.detail, res.get("body")],
                                      'data': []})
     except Exception:
         return JSONResponse(status_code=400, content={'resultCode': 1,
@@ -56,8 +56,7 @@ async def request_to_1c(url: str):
 
 async def request_post_to_1c(url: str, request: Request):
     try:
-        # res = requests.post(url, headers=HEADERS, data=await request.body())
-        res = await async_api_client.post(url=url, headers=HEADERS, data=await request.body())
+        res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=await request.body())
         # res.encoding = 'utf-8'
         handle_errors(res.get("status_code"))
         return res.get("body")
@@ -67,7 +66,7 @@ async def request_post_to_1c(url: str, request: Request):
         raise HTTPException(status_code=400, detail="недоступен сервер 1с")
 
 
-async def get_user(request: Request = None , raw_token=None):
+async def get_user(request: Request = None, raw_token=None):
     if not raw_token:
         raw_token = request.headers.get('Authorization')
     try:
@@ -93,7 +92,7 @@ def permission(perm, method):
     def get_result(call_next):
         @wraps(call_next)
         async def wrapper(*args, **kwargs):
-            user= None
+            user = None
             if 'user' in kwargs:
                 user = kwargs['user']
             if user is None:
@@ -115,6 +114,7 @@ def permission(perm, method):
 
     return get_result
 
+
 def authorized_path_append(app: FastAPI) -> None:
     """
     Добавляем пути роутов, которые нуждаются в атворизации чеез админку
@@ -124,16 +124,8 @@ def authorized_path_append(app: FastAPI) -> None:
         if hasattr(route, 'tags') and AUTHORIZED_ZONE in route.tags:
             AUTHORIZED_PATH.append(route.path_regex)
 
+
 async def get_item_user(request):
     userlogin = request.cookies.get('userlogin')
     user = await engine.find_one(User, User.login == userlogin)
     return user
-
-
-async def delete_user_sended_sms_result() -> None:
-    """
-    Удалить записи старше одного дня
-    """
-    collection = engine.get_collection(UserSendedSmsResult)
-    del_date = datetime.datetime.now() - datetime.timedelta(days=1)
-    await collection.delete_many({'date': {'$lte': del_date}})
