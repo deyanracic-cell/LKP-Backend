@@ -121,7 +121,7 @@ async def sendsms(background_tasks: BackgroundTasks, login, phone):
     if not phonenumbers.is_valid_number(phonenumbers.parse(phone, 'RU')):
         return {'resultCode': 1, 'messages': ['Номер не прошел SMS-валидацию'], 'data': []}
     try:
-        await dbuser.send_code(background_tasks)
+        await dbuser.send_code(background_tasks, phone)
     except Exception as e:
         data = {'resultCode': 1, 'messages': [str(e)], 'data': []}
     else:
