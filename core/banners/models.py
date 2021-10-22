@@ -24,4 +24,5 @@ class Banner(Model):
     lines: Optional[List[Banner_Line]]
     enabled: Optional[bool] = True
     priority: int = 100
+    innerHTML : str = ''
 
