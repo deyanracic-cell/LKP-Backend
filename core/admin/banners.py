@@ -28,25 +28,33 @@ async def banners_get(request: Request):
 async def new_id():
     last_banners = await engine.find_one(Banner, sort=Banner.id.desc())
     if last_banners is None:
-        return 1
+        return '1'
     else:
-        return int(last_banners.id) + 1
+        return str(int(last_banners.id) + 1)
 
 
 @router.post('/{id}')
 async def banner_post(request: Request, id: str):
     banner = await engine.find_one(Banner, Banner.id == id)
     form = await request.form()
+    name = form.get('name')
+    title = form.get('title')
+    priority = form.get('priority')
+    innerHTML = form.get('innerHTML')
+    disabled = form.get('disabled')
     try:
         if banner is None:
             if id == 'new':
                 form_d = form._dict
-                banner = Banner(id=await new_id(),
-                                name=form_d['name'],
-                                file_name=form_d['file_name'])
+                banner = Banner(id=await new_id(), name= name, title = title)
             else:
                 raise HTTPException(404, detail='banner not found')
 
+        banner.name = name
+        banner.title = title
+        banner.priority = priority
+        banner.innerHTML = innerHTML
+        banner.enabled = not disabled
         await engine.save(banner)
 
         return RedirectResponse(f'/admin/banners', status_code=303)

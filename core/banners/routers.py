@@ -9,7 +9,7 @@ router = APIRouter()
 
 @router.get('')
 async def banners():
-    items = await engine.find(Banner)
+    items = await engine.find(Banner, {'enabled': True}, sort=Banner.priority.asc())
     return {'resultCode': 0, 'messages': [], 'data': items}
 
 

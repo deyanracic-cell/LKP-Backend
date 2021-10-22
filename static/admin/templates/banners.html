@@ -10,10 +10,17 @@
 
     <h3 class="page-header col-md-2">Banners</h3>
 
+    <div class="mb-2">
+        <a href="/admin/banners/new" class="btn btn-primary btn-sm" title="Add banner">
+            <i class="icofont-plus">Add</i>
+        </a>
+    </div>
+
     <table id="dtBanners" class="table table-striped table-hover" style="margin-top: 5">
         <tr class="table-success">
             <th width="50">№</th>
             <th>Name</th>
+            <th>Title</th>
             <th>Background</th>
             <th>Enabled</th>
             <th>Priority</th>
@@ -23,6 +30,7 @@
         <tr>
             <td>{{ banner.id }}</td>
             <td>{{ banner.name }}</td>
+            <td>{{ banner.title }}</td>
             <td>{{ banner.background }}</td>
             <td width="50">{% if banner.enabled == True %} Yes {% else %} No {% endif %}</td>
             <td width="50">{{ banner.priority }}</td>

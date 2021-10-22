@@ -166,11 +166,11 @@ async def logout(request: Request):
 
 
 @router.post("/tokenrefresh")
-async def refresh(request: Request, body: dict = Body(...)):
+async def refresh(body: dict = Body(...)):
     """
     Получение новой пары токенов через refresh token
     """
-    refresh_token = body.get("refresh")
+    refresh_token = body.get("refresh_token")
     decode_token(refresh_token)
     user = await engine.find_one(User, User.refresh_token == refresh_token)
     if user is None:

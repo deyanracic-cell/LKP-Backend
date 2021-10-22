@@ -67,8 +67,8 @@ class LoginRedirect:
                         return RedirectResponse("/login", status_code=303)
                 response = await call_next(request)
                 if res and 'data' in res:
-                    response.set_cookie(key="token", value=res['data']['accessToken'])
-                    response.set_cookie(key="refresh", value=res['data']['refreshToken'])
+                    response.set_cookie(key="token", value=res['data']['access_token'])
+                    response.set_cookie(key="refresh", value=res['data']['refresh_token'])
 
                 return response
 
