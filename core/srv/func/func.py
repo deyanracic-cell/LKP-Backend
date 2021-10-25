@@ -94,7 +94,9 @@ async def get_user_legitim(request: Request = None, raw_token=None):
                 "let": {"chk_leg": "$chk_legitimacy"},
                 "pipeline": [
                     {"$match": {"enabled": {"$eq": True}}},
-                    {"$addFields": {"check": {"$in": ["$_id", "$$chk_leg"]}}},
+                    {"$addFields": {"check": {"$in": ["$_id", "$$chk_leg"]},
+                                    "id": {"$convert": {"input": "$_id", "to": "string"}}}},
+                    {"$project": {"_id": 0}},
                     {"$sort": {"priority": 1}}
                 ],
                 "as": "obj_legitimacy"
