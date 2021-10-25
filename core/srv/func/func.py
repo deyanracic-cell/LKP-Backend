@@ -102,8 +102,10 @@ async def get_user_legitim(request: Request = None, raw_token=None):
         }
     ]
     collection = engine.get_collection(User)
-    user = await collection.aggregate(pipeline).to_list(length=None)
-    return user[0] if len(user) != 0 else None
+    data = []
+    async for user in collection.aggregate(pipeline):
+        data.append(User.parse_doc(user))
+    return data[0] if len(data) != 0 else None
 
 
 def to_object_id(id: str) -> Union[ObjectId, None]:
