@@ -28,7 +28,7 @@ class User(Model):
     hashed_password: Optional[str] = None
     access_token: Optional[str] = None
     refresh_token: Optional[str] = None
-    roles: Optional[List[ObjectId]]
+    roles: Optional[List[ObjectId]] = None
     UUID: Optional[str] = None
     email: Optional[str] = None
     services: Union[list, dict, None] = None  # Список сервисов из 1с
@@ -38,6 +38,7 @@ class User(Model):
     company: Optional[str] = None
     not_use_phone: Optional[bool] = False
     code: Optional[str] = None
+    chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)

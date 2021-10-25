@@ -77,6 +77,35 @@ async def get_user(request: Request = None, raw_token=None):
     return user
 
 
+async def get_user_legitim(request: Request = None, raw_token=None):
+    if not raw_token:
+        raw_token = request.headers.get('Authorization')
+    try:
+        token = raw_token.split(' ')[1]
+    except Exception:
+        raise HTTPException(status_code=401, detail="неавторизованный пользователь")
+    pipeline = [
+        {
+            "$match": {"access_token": token}
+        },
+        {
+            "$lookup": {
+                "from": "legitimacy",
+                "let": {"chk_leg": "$chk_legitimacy"},
+                "pipeline": [
+                    {"$match": {"enabled": {"$eq": True}}},
+                    {"$addFields": {"check": {"$in": ["$_id", "$$chk_leg"]}}},
+                    {"$sort": {"priority": 1}}
+                ],
+                "as": "obj_legitimacy"
+            }
+        }
+    ]
+    collection = engine.get_collection(User)
+    user = await collection.aggregate(pipeline).to_list(length=None)
+    return user[0] if len(user) != 0 else None
+
+
 def to_object_id(id: str) -> Union[ObjectId, None]:
     try:
         return ObjectId(id)

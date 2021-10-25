@@ -10,7 +10,7 @@ from starlette.background import BackgroundTasks
 
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
-from core.srv.func.func import get_user, request_to_1c
+from core.srv.func.func import get_user, request_to_1c, get_user_legitim
 from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
                                      create_access_token, create_refresh_token,
                                      decode_token)
@@ -189,7 +189,7 @@ async def refresh(body: dict = Body(...)):
 
 @router.get("/me")
 async def me(request: Request):
-    user = await get_user(request)
+    user = await get_user_legitim(request)
     if user is None:
         return {'resultCode': 1, 'messages': ['Неверный токен'],
                 'data': {}}
@@ -205,6 +205,7 @@ async def me(request: Request):
                      'suppliers': user.suppliers,
                      'current_supplier': user.current_supplier,
                      'phone': user.phone,
-                     'not_use_phone': user.not_use_phone
+                     'not_use_phone': user.not_use_phone,
+                     'obj_legitimacy': user.obj_legitimacy
                      }
         }
