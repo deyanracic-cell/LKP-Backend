@@ -35,7 +35,8 @@
             <td width="50">{% if banner.enabled == True %} Yes {% else %} No {% endif %}</td>
             <td width="50">{{ banner.priority }}</td>
 
-            <td><a href="/admin/banners/{{ banner.id }}">Edit</a> | <a href="banner-delete/{{ banner.id }}">Delete</a></td>
+            <td><a href="/admin/banners/{{ banner.id }}" class="btn btn-primary btn-sm"><i class="icofont-edit-alt"></i></a>
+                <a href="banner-delete/{{ banner.id }}" class="btn btn-danger btn-sm"><i class="icofont-ui-delete"></i></a></td>
         </tr>
     {% endfor %}
     </table>

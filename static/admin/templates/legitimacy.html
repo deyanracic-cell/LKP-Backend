@@ -30,7 +30,8 @@
             <td><script>document.write($.parseHTML('{{txt.innerHTML}}')[0].data)</script></td>
             <td width="50">{% if txt.enabled == True %} Yes {% else %} No {% endif %}</td>
 
-            <td><a href="/admin/legitimacy/{{ txt.id }}">Edit</a> | <a href="legitimacy-delete/{{ txt.id }}">Delete</a></td>
+            <td><a href="/admin/legitimacy/{{ txt.id }}" class="btn btn-primary btn-sm"><i class="icofont-edit-alt"></i></a>
+                <a href="legitimacy-delete/{{ txt.id }}" class="btn btn-danger btn-sm"><i class="icofont-ui-delete"></i></a></td>
         </tr>
     {% endfor %}
     </table>
