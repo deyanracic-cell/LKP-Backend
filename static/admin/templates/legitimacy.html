@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'legitimacy' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+
+<div class="block1">
+    <h3 class="page-header col-md-2">Legitimacy</h3>
+
+    <div class="mb-2">
+        <a href="/admin/legitimacy/new" class="btn btn-primary btn-sm" title="Add legitimacy">
+            <i class="icofont-plus">Add</i>
+        </a>
+    </div>
+
+    <table class="table table-striped table-hover w-100" style="margin-top: 5">
+        <tr class="table-success">
+            <th>Priority</th>
+            <th>Name</th>
+            <th>HTML</th>
+            <th>Enabled</th>
+            <th width="100">Actions</th>
+        </tr>
+    {% for txt in legitimacy %}
+        <tr>
+            <td>{{ txt.priority }}</td>
+            <td>{{ txt.name }}</td>
+            <td><script>document.write($.parseHTML('{{txt.innerHTML}}')[0].data)</script></td>
+            <td width="50">{% if txt.enabled == True %} Yes {% else %} No {% endif %}</td>
+
+            <td><a href="/admin/legitimacy/{{ txt.id }}">Edit</a> | <a href="legitimacy-delete/{{ txt.id }}">Delete</a></td>
+        </tr>
+    {% endfor %}
+    </table>
+
+</div>
+
+{% endblock %}

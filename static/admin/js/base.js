@@ -22,6 +22,7 @@ $(document).ready(function() {
         xhr.send();
         return false;
     });
+    $('.dropdown-toggle').dropdown();
 });
 $(function () {
     //получение значений checkbox

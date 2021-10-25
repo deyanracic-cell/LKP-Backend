@@ -1,0 +1,11 @@
+.block1 {
+    margin: 1%;
+   }
+
+.navbar-nav .active {
+  background-color: black !important;
+}
+
+.page-header {
+  border-bottom: 2px solid #eee;
+}

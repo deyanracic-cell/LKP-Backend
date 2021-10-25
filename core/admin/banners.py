@@ -45,7 +45,6 @@ async def banner_post(request: Request, id: str):
     try:
         if banner is None:
             if id == 'new':
-                form_d = form._dict
                 banner = Banner(id=await new_id(), name= name, title = title)
             else:
                 raise HTTPException(404, detail='banner not found')
@@ -71,7 +70,7 @@ async def banner_get(request: Request, id: str):
                                                       'user_auth': user_auth})
 
 
-@router.delete('/{id}')
+@router.get('/banner-delete/{id}')
 async def banners_delete(request: Request, id: str):
     try:
         banner = await engine.find_one(Banner, Banner.id == id)
