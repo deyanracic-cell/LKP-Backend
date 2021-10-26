@@ -206,6 +206,7 @@ async def me(request: Request):
                      'current_supplier': user.current_supplier,
                      'phone': user.phone,
                      'not_use_phone': user.not_use_phone,
-                     'obj_legitimacy': user.obj_legitimacy
+                     'obj_legitimacy': user.obj_legitimacy,
+                     'need_chk_legitimacy': user.need_chk_legitimacy
                      }
         }

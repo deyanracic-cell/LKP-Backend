@@ -39,7 +39,8 @@ class User(Model):
     not_use_phone: Optional[bool] = False
     code: Optional[str] = None
     chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
-    obj_legitimacy: Optional[list] = None
+    obj_legitimacy: Optional[list] = None,
+    need_chk_legitimacy: Optional[bool] = False
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)

@@ -101,7 +101,8 @@ async def get_user_legitim(request: Request = None, raw_token=None):
                 ],
                 "as": "obj_legitimacy"
             }
-        }
+        },
+        {"$addFields": {"need_chk_legitimacy": {"$in": [False, "$obj_legitimacy.check"]}}}
     ]
     collection = engine.get_collection(User)
     data = []
