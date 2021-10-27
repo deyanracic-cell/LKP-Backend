@@ -5,6 +5,7 @@ from random import randint
 from ..srv.security.security import get_password_hash, verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
+from datetime import datetime
 
 
 class Permission(Model):
@@ -39,8 +40,9 @@ class User(Model):
     not_use_phone: Optional[bool] = False
     code: Optional[str] = None
     chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
-    obj_legitimacy: Optional[list] = None,
+    obj_legitimacy: Optional[list] = None
     need_chk_legitimacy: Optional[bool] = False
+    date_legitimacy: Optional[datetime] = None
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)
