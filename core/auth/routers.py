@@ -214,7 +214,7 @@ async def me(request: Request):
 @router.post("/send_legitimacy")
 async def send_legitimacy(request: Request, body: dict = Body(...)):
     user = await get_user(request)
-    user.chk_legitimacy = body.get("legitimacy")
+    user.chk_legitimacy = user.chk_legitimacy + body.get("legitimacy")
     user.date_legitimacy =  datetime.now()
     await engine.save(user)
     return {'resultCode': 0, 'messages': []}

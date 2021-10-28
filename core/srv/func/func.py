@@ -96,6 +96,7 @@ async def get_user_legitim(request: Request = None, raw_token=None):
                     {"$match": {"enabled": {"$eq": True}}},
                     {"$addFields": {"id": {"$convert": {"input": "$_id", "to": "string"}}}},
                     {"$addFields": {"check": {"$in": ["$id", "$$chk_leg"]}}},
+                    {"$match": {"check": {"$eq": False}}},
                     {"$project": {"_id": 0}},
                     {"$sort": {"priority": 1}}
                 ],
@@ -104,6 +105,7 @@ async def get_user_legitim(request: Request = None, raw_token=None):
         },
         {"$addFields": {"need_chk_legitimacy": {"$in": [False, "$obj_legitimacy.check"]}}}
     ]
+    # в obj_legitimacy выводим только те пункты, которые пользователь не подтвердил
     collection = engine.get_collection(User)
     data = []
     async for user in collection.aggregate(pipeline):
