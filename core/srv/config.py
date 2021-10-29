@@ -5,8 +5,7 @@ from starlette.datastructures import CommaSeparatedStrings, Secret
 from core.srv.settings import set_settings
 
 set_settings()
-LKP_LOGIN = 'admin'
-LKP_PASS = '123'
+
 AUTH_SERVER = ''
 JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
@@ -24,7 +23,7 @@ SMS_LOGIN = 'Samberi'
 SMS_PASSWORD = 'Samberi1199'
 SMS_URL = 'https://integrationapi.net/rest/v2'
 
-PROJECT_NAME = os.getenv("LKP_API", "FastAPI application")
+PROJECT_NAME = os.getenv("LKP_API", "LKP-API")
 ALLOWED_HOSTS = CommaSeparatedStrings(os.getenv("ALLOWED_HOSTS", ""))
 
 MONGODB_IP = os.getenv('MONGODB_IP')
@@ -35,6 +34,7 @@ ROOT_DIR = pathlib.Path(__file__).parent.absolute().parent.parent
 CONTENT_DIR = '/content/'
 
 DB_NAME = 'fastapi'
+LOGS_DIR = os.getenv('LOGS_DIR', os.path.join(ROOT_DIR, "logs"))
 LOG_LEVEL = 3
 LOG_USER = True
 

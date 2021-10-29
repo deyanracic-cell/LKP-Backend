@@ -18,6 +18,7 @@ def set_settings():
         os.environ['DC_AUTHORIZATION'] = 'TG95YWxpdHk6ODcyNjQ4MTIz'
         os.environ['MONGODB_IP'] = '10.21.11.197'
         os.environ['LKP_1C_URL'] = 'http://rn-lkp.samberi.com/lkp/hs/api/'
+        os.environ['LOGS_DIR'] = '/var/share/logs'
     else:
         os.environ['SERVER_URL'] = 'https://rn-lkp-fe-01-test.samberi.com'
         os.environ['LKP_AUTHORIZATION'] = 'QWRtaW46MTIz'
