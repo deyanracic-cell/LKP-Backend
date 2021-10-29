@@ -1,6 +1,11 @@
-from typing import Optional, List
+from typing import Any, List, Optional, Union
+from odmantic import Field, Model, ObjectId
+from starlette.background import BackgroundTasks
+from random import randint
 from ..srv.security.security import get_password_hash, verify_password
-from odmantic import Model, ObjectId
+from core.srv.api.sms import send_sms
+from core.srv.db.mongodb import engine
+from datetime import datetime
 
 
 class Permission(Model):
@@ -10,21 +15,45 @@ class Permission(Model):
 
 class Role(Model):
     name: str
-    disabled: Optional[bool] = None
+    disabled: Optional[bool] = False
     access: List[ObjectId]
 
 
 class User(Model):
-    login: str
-    disabled: Optional[bool] = None
+    """
+    Модель юзеров
+    """
+    login: str = Field(primary_field=True)
+    phone: Optional[str] = None
+    disabled: Optional[bool] = False
     hashed_password: Optional[str] = None
     access_token: Optional[str] = None
     refresh_token: Optional[str] = None
-    roles: Optional[List[ObjectId]]
+    roles: Optional[List[ObjectId]] = None
     UUID: Optional[str] = None
+    email: Optional[str] = None
+    services: Union[list, dict, None] = None  # Список сервисов из 1с
+    suppliers: Optional[list] = None  # Список поставщиков из 1с
+    current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
+    name: Optional[str] = None
+    company: Optional[str] = None
+    not_use_phone: Optional[bool] = False
+    code: Optional[str] = None
+    chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
+    obj_legitimacy: Optional[list] = None
+    need_chk_legitimacy: Optional[bool] = False
+    date_legitimacy: Optional[datetime] = None
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)
+
+    async def send_code(self, background_tasks: BackgroundTasks, phone=None):
+        code = randint(1000, 9999)
+        if phone is None:
+            phone = self.phone
+        background_tasks.add_task(send_sms, phone, f'Ваш код подтверждения: {code}', code)
+        self.code = str(code)
+        await engine.save(self)
 
 
 class UserInLogin(Model):
@@ -35,4 +64,14 @@ class UserInLogin(Model):
         self.password
 
 
+class Post(Model):
+    test: Any
+    comment: Any
+
+
+
+class UserPhoneConfirm(Model):
+    login: str
+    phone: str
+    code: str
 

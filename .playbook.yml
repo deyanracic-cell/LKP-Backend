@@ -1,0 +1,28 @@
+---
+- name: test
+  hosts: all
+  gather_facts: no
+  become: yes
+  tasks:
+  - name: Synchronization using rsync protocol (pull)
+    synchronize:
+      mode: push
+      src: ./
+      dest: /home/dev/www/lkp_fa
+      delete: yes
+      recursive: yes
+      rsync_opts:
+      - "--exclude=.*"
+      - "--exclude-from=.gitignore"
+      - "--chmod=F777,D777"
+  - pip:
+      requirements: /home/dev/www/lkp_fa/requirements.txt
+      virtualenv: /home/dev/www/lkp_fa/env
+  - name: Restart service celery
+    systemd:
+      state: restarted
+      name: celery
+  - name: Restart service gunicorn
+    systemd:
+      state: restarted
+      name: gunicorn

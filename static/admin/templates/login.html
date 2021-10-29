@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<head lang="en">
+    <title>LKP admin panel</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="/static/admin/css/login.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <br>
+        <form class="form-signin" action="" method="post">
+            <h4 class="form-signin-heading">Please login....</h4>
+            <input class="form-control" type="text" placeholder="User" name="username">
+            <input class="form-control" type="password" placeholder="Password" name="password">
+            <input class="btn btn-small btn-primary btn-block" type="submit" value="Login">
+            {% if error %}
+                <p class="error"><strong>Error:</strong> {{ error }}
+            {% endif %}
+        </form>
+    </div>
+</body>
+
+{% endblock %}
+

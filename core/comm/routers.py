@@ -1,113 +1,164 @@
-from fastapi import APIRouter, Body, Request, Header
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
-import requests
-from ..srv.db.mongodb import engine
-from core.auth.models import User
-import ast
+from fastapi import APIRouter, Request
+
+from core.srv.config import LKP_1C_HEADERS, LKP_1C_URL
+from core.srv.func.func import get_user, request_post_to_1c, request_to_1c
 
 router = APIRouter()
 
 
-@router.get("/test")
-async def get_test(request: Request):
-    response = RedirectResponse('http://rn-or09.samberi.com/lkp/hs/api/undersupplyTableComposition/224/%D0%9D%D0%B5%D0%B4%D0%BE%D0%BF%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0/')
-    response.headers['Authorization'] = 'Basic YWRtaW46MTIz'
-    print(response.headers)
-    return response
-
-
-#TODO: Убрать заполнение идентификатора из эндпоинта
-@router.get("/core/user/segments/")
+@router.get("/core/user/segments")
 async def api_segments(request: Request):
-    '''
+    """
     Эндпоинт для доступа к сегментам из 1С
-    '''
-    raw_token = request.headers['Authorization']
-    token = raw_token.split(' ')[1]
-    user = await engine.find_one(User, User.access_token == token)
-    user.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'
-    await engine.save(user)
-    # params = str(request.query_params)
-    url = 'http://rn-or09.samberi.com/lkp/hs/api/core/user/segments/' + user.UUID
-    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
-    r = requests.get(url, headers=headers)
-    content = dict(r.content.decode('utf-8'))
-    return dict({'resultCode': content['resultCode'],
-                 'messages': content['messages'],
-                 'data': content['data']})
+    """
+    user = await get_user(request)
+    url = f'{LKP_1C_URL}core/user/segments/{user.UUID}'
+    return await request_to_1c(url)
 
 
-@router.get("/undersupply/supplier/tableComposition/{kontragent_id}/{status}")
-async def api_undersupply_table(request: Request):
-    '''
+@router.get("/core/user/suppliers")
+async def api_segments(request: Request):
+    """
+    Получить доступных контрагентов
+    """
+    user = await get_user(request)
+    url = f'{LKP_1C_URL}core/user/suppliers/{user.UUID}'
+    return await request_to_1c(url)
+
+
+@router.get("/undersupply/supplier/tablecomposition/{supplier_id}/{status}/{start}/{end}")
+async def api_undersupply_table(supplier_id, status, start, end):
+    """
     Получить состав таблицы рабочего стола поставщика
-    '''
-    kontr_id = request.path_params['kontragent_id']
-    status = request.path_params['status']
-    url = 'http://rn-or09.samberi.com/lkp/hs/api//undersupply/supplier/tableComposition/' + kontr_id + '/' + status + '/'
-    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
-    r = requests.get(url, headers=headers)
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
-    return {'resultCode': 0,
-            'messages': content['messages'],
-            'data': content['data']}
+    """
+    url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{start}/{end}/'
+    return await request_to_1c(url)
 
 
-@router.get("/undersupply/operations/batch/parameters/{orderNum}/{orderDate}/{nomCode}/{state}/{arriveDate}/{start}/{end}")
-async def api_undersupply_params(request: Request):
-    '''
+@router.get("/undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/{arrive_date}/{"
+            "start}/{end}")
+async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_date, start, end):
+    """
     Получить параметры групповой операции
-    '''
-    orderNum = request.path_params['orderNum']
-    orderDate = request.path_params['orderDate']
-    nomCode = request.path_params['nomCode']
-    state = request.path_params['state']
-    arriveDate = request.path_params['arriveDate']
-    try:
-        start = request.path_params['start']
-        end = request.path_params['end']
-        url = ("http://rn-or09.samberi.com/lkp/hs/api/undersupply/operations/batch/parameters/"
-               + orderNum + '/' + orderDate + '/' + nomCode + '/' + state + '/' + arriveDate + '/'
-               + start + '/' + end + '/')
-    except KeyError:
-        url = ("http://rn-or09.samberi.com/lkp/hs/api/undersupply/operations/batch/parameters/"
-               + orderNum + '/' + orderDate + '/' + nomCode + '/' + state + '/' + arriveDate + '/')
-    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
-    r = requests.get(url, headers=headers)
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
-    return {'resultCode': 0,
-            'messages': content['messages'],
-            'data': content['data']}
+    """
+    if start is not None and end is not None:
+        url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/' \
+              f'{state}/{arrive_date}/{start}/{end}/'
+    else:
+        url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/' \
+              f'{arrive_date}/'
+    return await request_to_1c(url)
 
 
 @router.post("/undersupply/order/status")
 async def api_set_status(request: Request):
-    '''
+    """
     Поменять статус заказа
-    '''
-    url = 'http://rn-or09.samberi.com/lkp/hs/api//undersupply/order/status/'
-    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
-    data = request.body()
-    r = requests.post(url, headers=headers, data=request.body())
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
-    return {'resultCode': 0,
-            'messages': content['messages'],
-            'data': content['data']}
+    """
+    url = LKP_1C_URL + 'undersupply/order/status/'
+    content = await request_post_to_1c(url, request)
+
+    return {'resultCode': content.get('error'),
+            'messages': content.get('messages'),
+            'data': []}
 
 
 @router.get("/undersupply/reason/all")
-async def api_reason_all(request: Request):
-    '''
+async def api_reason_all():
+    """
     Получить причину недопоставки
-    '''
-    url = 'http://rn-or09.samberi.com/lkp/hs/api//undersupply/reason/all/'
-    headers = {'Authorization': 'Basic YWRtaW46MTIz'}
-    r = requests.get(url, headers=headers)
-    r.encoding = 'utf-8'
-    content = ast.literal_eval(r.text)
-    return {'resultCode': 0,
-            'messages': content['messages'],
-            'data': content['data']}
+    """
+    url = LKP_1C_URL + 'undersupply/reason/all/'
+    return await request_to_1c(url)
+
+
+@router.get("/core/shops")
+async def get_shops():
+    """
+    Эндпоинт для получения списка магазинов
+    """
+    url = LKP_1C_URL + 'core/shops'
+    return await request_to_1c(url)
+
+
+@router.post("/undersupply/excel")
+async def api_set_excel(request: Request):
+    """
+    Загрузить информацию о недопоставках из excel
+    """
+    url = LKP_1C_URL + 'undersupply/excel/'
+    content = await request_post_to_1c(url, request)
+
+    return {'resultCode': content.get('error'),
+            'messages': content.get('messages'),
+            'data': []}
+
+
+@router.get("/undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}")
+async def save_undersupply(state, contr_code, shops_code, nom_code, order_code, order_date):
+    """
+    Сохранить данные рабочего стола недопоставок(Менеджер)
+    """
+    url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
+    return await request_to_1c(url)
+
+
+@router.get("/undersupply/penalty/information/supplier/{code}")
+async def get_penalty(code):
+    """
+    Сформировать уведомление о штрафах поставщику
+    """
+    url = LKP_1C_URL + f'/undersupply/penalty/information/supplier/{code}'
+
+    return await request_to_1c(url)
+
+
+@router.get("/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}")
+async def get_registry(contr_code, start, end):
+    """
+    Получить состав реестра штрафов поставщика
+    """
+    url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}'
+    return await request_to_1c(url)
+
+
+@router.get("/undersupply/penalty/supplier/paymentoptions")
+async def get_payment():
+    """
+    Получить значения перечисления "ВариантыОплатыШтрафа"
+    """
+    url = LKP_1C_URL + f'/undersupply/penalty/supplier/paymentOptions'
+    return await request_to_1c(url)
+
+
+@router.post("/undersupply/penalty/registry/supplier/save")
+async def api_save_registry(request: Request):
+    """
+    Записать изменения формы реестра штрафов поставщика
+    """
+    url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/save'
+    content = await request_post_to_1c(url, request)
+    return {'resultCode': content.get('error'),
+            'messages': content.get('messages'),
+            'data': []}
+
+
+@router.get("/core/segments")
+async def get_segments():
+    """
+    Получить сегменты
+    """
+    url = LKP_1C_URL + '/core/segments'
+    return await request_to_1c(url)
+
+
+@router.post('/undersupply/penalty/registry/supplier/confirm')
+async def api_confirm_registry(request: Request):
+    """
+    Сформировать счет на оплату
+    """
+    url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/confirm'
+    content = await request_post_to_1c(url, request)
+    return {'resultCode': content.get('error'),
+            'messages': content.get('messages'),
+            'data': []}
