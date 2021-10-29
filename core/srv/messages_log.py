@@ -1,6 +1,6 @@
 from typing import Any
 from loguru import logger
-from core.srv.config import ROOT_DIR
+from core.srv.config import LOGS_DIR
 
 
 class MessagesLog:
@@ -12,7 +12,7 @@ class MessagesLog:
         if cls._instance is None:
             cls._instance = super(MessagesLog, cls).__new__(cls)
 
-            logger.add(str(ROOT_DIR) + "/logs/messages_log.csv",
+            logger.add(os.path.join(LOGS_DIR, 'messages_log.csv'),
                        filter=lambda record: record["extra"].get("messages_log") == "1",
                        format="{time}, {level}, {message}",
                        rotation='00:00',

@@ -1,10 +1,11 @@
 import json
+import os
 import time
 from fastapi import FastAPI, Request
 from loguru import logger
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from core.auth.models import User
-from core.srv.config import LOG_LEVEL, LOG_USER, ROOT_DIR, MONGODB_IP
+from core.srv.config import LOG_LEVEL, LOG_USER, MONGODB_IP, LOGS_DIR
 from core.srv.db.mongo_utils import engine
 import re
 
@@ -17,7 +18,7 @@ class AppLog:
         """
         Инициализация логера с некоторыми настройками.
         """
-        logger.add(str(ROOT_DIR) + '/logs/log.csv',
+        logger.add(os.path.join(LOGS_DIR, 'log.csv'),
                    format='{time}, {level}, {extra[client]}, {extra[user]}, {extra[method]}, {extra[path]}, '
                           '"{message}", {extra[code]}, {extra[duration]}',
                    retention="2 days",
