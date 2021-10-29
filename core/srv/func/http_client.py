@@ -1,4 +1,3 @@
-import asyncio
 from dataclasses import dataclass, field
 from socket import AF_INET
 from typing import Dict, Optional, Union
@@ -110,7 +109,7 @@ class AsyncBaseApi:
                 )
                 response["status_code"] = http_response.status
                 http_response.raise_for_status()
-        except asyncio.TimeoutError:
+        except ClientTimeout:
             if count < COUNT_HTTP_REQUEST_RETRIES:
                 return await cls._execute_request(method="POST",
                                                   url=url,

@@ -1,17 +1,17 @@
 import json
 import time
-
 from fastapi import FastAPI, Request
 from loguru import logger
 from starlette.responses import JSONResponse, Response, StreamingResponse
-
 from core.auth.models import User
-from core.srv.config import LOG_LEVEL, LOG_USER, ROOT_DIR
+from core.srv.config import LOG_LEVEL, LOG_USER, ROOT_DIR, MONGODB_IP
 from core.srv.db.mongo_utils import engine
+import re
 
 
 class AppLog:
     _my_logger = None
+    _detailed_methods = []
 
     def __init__(self, app: FastAPI):
         """
@@ -20,12 +20,22 @@ class AppLog:
         logger.add(str(ROOT_DIR) + '/logs/log.csv',
                    format='{time}, {level}, {extra[client]}, {extra[user]}, {extra[method]}, {extra[path]}, '
                           '"{message}", {extra[code]}, {extra[duration]}',
-                   rotation='00:00',
-                   compression='zip',
+                   retention="2 days",
                    enqueue=True)
-        self._my_logger = logger.bind(client='', user='', method='', path='', message='', code='', duration=0)
+        self._my_logger = logger.bind(client='', user='', method='', path='', code='', duration=0)
         self._my_logger.info('Server started')
+        self._my_logger.info(f'Using MongoDB: {MONGODB_IP}')
         self.init_middleware(app)
+
+        self._detailed_methods.append('/push')
+
+    async def add_detail(self, request: Request, response: any, path: str,  message: str) -> str:
+        res = [x for x in self._detailed_methods if re.search(x, path)]
+        if len(res) > 0:
+            # d = await self._response_detail_starlett(response.__dict__['body_iterator'])
+            return f'{message}. Request: {str(request)}. Response: {str(response)}'
+
+        return message
 
     def init_middleware(self, app: FastAPI):
         @app.middleware("http")
@@ -52,21 +62,27 @@ class AppLog:
                 or (LOG_LEVEL == 2 and response.status_code >= 400) \
                 or (LOG_LEVEL == 1 and is_error):
             user = None
+            path = request.url.path
             if LOG_USER:
-                raw_token = request.headers.get('Authorization')
-                if raw_token:
-                    token = raw_token.split(' ')[1]
-                    user = await engine.find_one(User, User.access_token == token)
+                cookie = request.headers.get('cookie')
+                if cookie:
+                    user = request.cookies.get('userlogin')
+                else:
+                    raw_token = request.headers.get('Authorization')
+                    if raw_token:
+                        token = raw_token.split(' ')[1]
+                        _user = await engine.find_one(User, User.access_token == token)
+                        user = _user.phone if _user else None
 
             log_bind = self._my_logger.bind(client=request.client.host,
-                                            user=user.login if user else None,
+                                            user=user if user else None,
                                             method=request.method,
-                                            path=request.url.path,
+                                            path=path,
                                             code=response.status_code,
                                             duration=time.time() - start_time)
 
             if response.status_code < 400:
-                log_bind.info("OK")
+                log_bind.info(await self.add_detail(request, response, path,  "OK"))
             else:
                 if is_error:
                     detail = message_error
@@ -83,11 +99,10 @@ class AppLog:
                 else:
                     detail = await self._response_detail_HTTP(response)
 
-                log_bind.error(detail)
+                log_bind.error(await self.add_detail(request, response, path, detail))
 
         process_time = time.time() - start_time
         response.headers["X-Process-Time"] = str(process_time)
-
         return response
 
     async def _response_body(self, response):

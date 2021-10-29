@@ -23,7 +23,7 @@ from core.srv.config import API_VERSION
 
 app = FastAPI(title=PROJECT_NAME, debug=False)
 app.mount("/static", StaticFiles(directory=f'{str(ROOT_DIR)}/static'), name="static")
-AppLog(app)
+app_log = AppLog(app)
 
 LoginRedirect(app)
 

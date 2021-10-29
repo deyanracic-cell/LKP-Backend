@@ -75,6 +75,7 @@ async def authorizate(dbuser):
             }
     return {'resultCode': 0, 'messages': [], 'data': data}
 
+
 @router.post("/login")
 async def login(user: UserInLogin = Body(..., embed=True)):
     dbuser = await engine.find_one(User, User.login == user.login)
@@ -83,6 +84,7 @@ async def login(user: UserInLogin = Body(..., embed=True)):
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )
     return await authorizate(dbuser)
+
 
 @router.post("/confirm_sms")
 async def confirm_sms(user: UserPhoneConfirm = Body(..., embed=True)):
@@ -100,6 +102,7 @@ async def confirm_sms(user: UserPhoneConfirm = Body(..., embed=True)):
     await engine.save(dbuser)
     return await authorizate(dbuser)
     # return {'resultCode': 0}
+
 
 @router.get("/check_form/{login}")
 async def check_form(login):
