@@ -1,7 +1,9 @@
-from typing import Union
+from typing import Any, Union
 from fastapi import FastAPI
 from functools import wraps
 from bson import ObjectId
+import stringcase
+from odmantic import Model
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
@@ -165,3 +167,36 @@ async def get_item_user(request):
     userlogin = request.cookies.get('userlogin')
     user = await engine.find_one(User, User.login == userlogin)
     return user
+
+
+def keys_to_camelcase(data: Union[list, dict, Model]) -> Any:
+    """
+    Функция для преобразования snake_case в camelCase
+    """
+    if not isinstance(data, (list, dict, Model)):
+        if isinstance(data, bson.objectid.ObjectId):
+            return str(data)
+        else:
+            return data
+    if isinstance(data, list):
+        res = [keys_to_camelcase(item) for item in data]
+        return res
+    if isinstance(data, dict):
+        for key in list(data):
+            data[stringcase.camelcase(key)] = keys_to_camelcase(data.pop(key))
+        return data
+    if isinstance(data, Model):
+        return keys_to_camelcase(data.dict())
+
+
+def camel_case(func):
+    """
+    Декоратор для преобразования response из snake_case в camelCase
+    """
+
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        result = await func(*args, **kwargs)
+        return keys_to_camelcase(result)
+
+    return wrapper

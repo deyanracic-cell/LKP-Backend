@@ -6,6 +6,8 @@ from ..srv.security.security import get_password_hash, verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
 from datetime import datetime
+import phonenumbers
+from starlette.exceptions import HTTPException
 
 
 class Permission(Model):
@@ -47,6 +49,12 @@ class User(Model):
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)
 
+    async def check_authorization_code(self, code: str):
+        if self.code != code:
+            # sended_sms = SendedSms(date=datetime.now(), phone=self.phone)
+            # await engine.save(sended_sms)
+            raise HTTPException(status_code=400, detail="Неверный код или номер телефона")
+
     async def send_code(self, background_tasks: BackgroundTasks, phone=None):
         code = randint(1000, 9999)
         if phone is None:
@@ -70,8 +78,24 @@ class Post(Model):
 
 
 
-class UserPhoneConfirm(Model):
-    login: str
-    phone: str
-    code: str
+# class UserPhoneConfirm(Model):
+#     login: str
+#     phone: str
+#     code: str
 
+
+
+
+class Phone:
+    number = None
+
+    def __init__(self, phone: str):
+        self.number = phone
+
+    # async def check_number_input_try(self):
+    #     if await engine.count(SendedSms, SendedSms.phone == self.number) >= 3:
+    #         raise HTTPException(status_code=400, detail='Превышено число попыток. Пожалуйста, попробуйте через час')
+
+    def is_valid_number(self):
+        if not phonenumbers.is_valid_number(phonenumbers.parse(self.number, 'RU')):
+            raise HTTPException(status_code=400, detail='Номер не прошел SMS-валидацию')
