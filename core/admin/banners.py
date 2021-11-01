@@ -18,7 +18,7 @@ router = APIRouter()
 
 @router.get('/')
 async def banners_get(request: Request):
-    items = await engine.find(Banner)
+    items = await engine.find(Banner, sort=Banner.priority.asc())
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("banners.html", {'request': request,
                                                        'banners': items,
