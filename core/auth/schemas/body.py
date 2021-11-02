@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from typing import Any, List, Optional, Union
 
 
 class AuthBySmsBody(BaseModel):
@@ -26,5 +27,7 @@ class AuthLoginBody(BaseModel):
 
 
 class LegitimacyBody(BaseModel):
-    legitimacy: dict = Field(..., description="Список подтвержденных пунктов легитимности")
+    # pass
+    legitimacy: Optional[list] = []
+    # legitimacy: dict = Field(..., description="Список подтвержденных пунктов легитимности")
 

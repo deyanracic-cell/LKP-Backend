@@ -5,7 +5,7 @@ from odmantic.bson import ObjectId
 
 from core.auth.models import User
 from core.base.models import UserSendedSmsResult
-from core.base.schemas.base import _TokenData, _ProfileData, Gender, _SmsResultData
+from core.base.schemas.base import _TokenData, _ProfileData
 from core.base.schemas.core import BaseModelSchema
 from core.srv.config import ACCESS_TOKEN_EXPIRE_MINUTES
 
@@ -39,14 +39,10 @@ class TokenData(BaseModelSchema, _TokenData):
         )
 
 
-class SmsResultData(BaseModelSchema, _SmsResultData):
-    @classmethod
-    def create_from_sms(cls, sms: UserSendedSmsResult):
-        return cls(
-            phone=sms.phone,
-            sended=sms.sended,
-            text=sms.text
-        )
+class SmsResultData(BaseModelSchema):
+    phone: Optional[str]
+    sended: Optional[bool]
+    text: Optional[str]
 
 
 class AuthBySmsData(BaseModelSchema):

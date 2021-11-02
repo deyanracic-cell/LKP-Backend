@@ -9,6 +9,7 @@ from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_ZONE, AUTHORIZED_PATH
 from core.srv.permissions import Permission as PermissionRouter
 from core.srv.security.dependencies import (endpoint, user_authorized, user_has_access, user_authorized_refresh)
 from core.srv.security.token import decode_token
+from core.auth.schemas.body import RefreshBody
 
 
 class LoginRedirect:
@@ -64,7 +65,7 @@ class LoginRedirect:
                     decode_token(token)
                 except Exception:
                     if refresh_token:
-                        res = await refresh(body={"refresh_token": refresh_token})
+                        res = await refresh(body=RefreshBody(refresh_token=refresh_token))
                     else:
                         return RedirectResponse("/login", status_code=303)
                 response = await call_next(request)

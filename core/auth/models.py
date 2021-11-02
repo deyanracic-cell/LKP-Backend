@@ -6,8 +6,10 @@ from ..srv.security.security import get_password_hash, verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
 from datetime import datetime
+from pydantic import validator
 import phonenumbers
 from starlette.exceptions import HTTPException
+from core.base.models import Legitimacy
 
 
 class Permission(Model):
@@ -46,6 +48,7 @@ class User(Model):
     need_chk_legitimacy: Optional[bool] = False
     date_legitimacy: Optional[datetime] = None
 
+
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)
 
@@ -61,6 +64,17 @@ class User(Model):
             phone = self.phone
         background_tasks.add_task(send_sms, phone, f'Ваш код подтверждения: {code}', code)
         self.code = str(code)
+        await engine.save(self)
+
+    async def check_need_chk_legitimacy(self):
+        chk_objectid = []
+        for i in self.chk_legitimacy:
+            chk_objectid.append(ObjectId(i))
+        items = await engine.find_one(Legitimacy, {'enabled': True, "_id": {"$nin": chk_objectid}})
+        if items:
+            self.need_chk_legitimacy = True
+        else:
+            self.need_chk_legitimacy = False
         await engine.save(self)
 
 

@@ -72,9 +72,3 @@ class _TokenData(BaseModel):
     refresh_token: Optional[str] = Field(None)
     expires_in: Optional[float] = Field(None,
                                         description="время с начала времен в миллисекундах + время жизни токена")
-
-
-class _SmsResultData(BaseModel):
-    phone: Optional[str] = Field(None)
-    sended: Optional[bool] = False
-    text: Optional[str] = ''
