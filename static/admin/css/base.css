@@ -9,3 +9,7 @@
 .page-header {
   border-bottom: 2px solid #eee;
 }
+
+.dropdown-menu{
+    z-index: 100000;
+}
