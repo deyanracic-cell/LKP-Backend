@@ -34,12 +34,17 @@ async def user_get_services(dbuser):
         """
         Заполнение доступных сервисов
         """
+        # url = LKP_1C_URL + 'core/services/' + "4e2cff84-09f1-4ee0-8eb9-6f4cad5fad66"
         url = LKP_1C_URL + 'core/services/' + dbuser.UUID
         result = await request_to_1c(url)
 
         status_code = result.status_code
         if status_code and status_code >= 400:
-            return result
+            raise HTTPException(
+                status_code=status_code, detail=result['messages']
+            )
+
+        # return result
 
         services_1C = json.loads(result.body)
 
@@ -250,6 +255,8 @@ async def me(request: Request):
     if user is None:
         raise HTTPException(status_code=401, detail="Неверный токен")
     else:
+        user.services = await user_get_services(user)
+        await engine.save(user)
         data = ProfileData.create_from_user(user=user)
         return AuthMeSuccessResponseData(data=data)
 
