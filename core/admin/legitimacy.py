@@ -78,14 +78,16 @@ async def legitimacy_delete(request: Request, id: str):
         users = await collection.aggregate([
             {
                 "$match": {
-                    "chk_legitimacy": {"$in": [id]}
+                    "chk_legitimacy.id": id
                 }
             }
         ]).to_list(length=None)
 
         for user in users:
             user = User.parse_doc(user)
-            user.chk_legitimacy.remove(id)
+            for i in user.chk_legitimacy:
+                if i['id'] == id:
+                    user.chk_legitimacy.remove(i)
             await engine.save(user)
         await engine.delete(legitimacy)
     except Exception as e:

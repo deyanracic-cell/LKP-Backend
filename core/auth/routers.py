@@ -267,8 +267,11 @@ async def me(request: Request):
              })
 async def send_legitimacy(request: Request, body: LegitimacyBody = Body(...)):
     user = await get_user(request)
-    user.chk_legitimacy = user.chk_legitimacy + body.legitimacy
-    user.date_legitimacy =  datetime.now()
+    dt = datetime.now()
+    arr=[]
+    for i in body.legitimacy:
+        arr.append({'id': i, 'datetime': dt})
+    user.chk_legitimacy = user.chk_legitimacy + arr
     user.services = await user_get_services(user)
     await engine.save(user)
     return SuccessResponseData()

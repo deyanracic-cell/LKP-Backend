@@ -46,7 +46,6 @@ class User(Model):
     chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
     obj_legitimacy: Optional[list] = None
     need_chk_legitimacy: Optional[bool] = False
-    date_legitimacy: Optional[datetime] = None
 
 
     def check_password(self, password: str):
@@ -69,7 +68,7 @@ class User(Model):
     async def check_need_chk_legitimacy(self):
         chk_objectid = []
         for i in self.chk_legitimacy:
-            chk_objectid.append(ObjectId(i))
+            chk_objectid.append(ObjectId(i['id']))
         items = await engine.find_one(Legitimacy, {'enabled': True, "_id": {"$nin": chk_objectid}})
         if items:
             self.need_chk_legitimacy = True

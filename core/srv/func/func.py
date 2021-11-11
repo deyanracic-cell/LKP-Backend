@@ -97,7 +97,7 @@ async def get_user_legitim(request: Request = None, raw_token=None):
                 "pipeline": [
                     {"$match": {"enabled": {"$eq": True}}},
                     {"$addFields": {"id": {"$convert": {"input": "$_id", "to": "string"}}}},
-                    {"$addFields": {"check": {"$in": ["$id", "$$chk_leg"]}}},
+                    {"$addFields": {"check": {"$in": ["$id", "$$chk_leg.id"]}}},
                     {"$match": {"check": {"$eq": False}}},
                     {"$project": {"_id": 0}},
                     {"$sort": {"priority": 1}}
