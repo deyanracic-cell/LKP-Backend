@@ -65,7 +65,7 @@ class LoginRedirect:
                     decode_token(token)
                 except Exception:
                     if refresh_token:
-                        res = await refresh(body=RefreshBody(refresh_token=refresh_token))
+                        res = await refresh(body=RefreshBody(refreshToken=refresh_token))
                     else:
                         return RedirectResponse("/login", status_code=303)
                 response = await call_next(request)
