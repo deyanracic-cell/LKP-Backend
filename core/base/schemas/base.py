@@ -10,6 +10,16 @@ class Gender(str, Enum):
     female = "Женский"
 
 
+class DayOfWeeks(str, Enum):
+    monday = "Пн"
+    tuesday = "Вт"
+    wednesday = "Ср"
+    thursday = "Чт"
+    friday = "Пт"
+    saturday = "Сб"
+    sunday = "Вс"
+
+
 """
 Эти модельки, которые начинаются с нижнего подчеркивания являются `BaseModel`, чтобы можно было
 производить множественное наследование и не было из-за этого проблем

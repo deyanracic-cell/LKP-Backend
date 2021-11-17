@@ -1,67 +1,55 @@
 import datetime
 from typing import List, Optional
-
-from odmantic.bson import ObjectId
-
-from core.auth.models import User
-from core.base.models import UserSendedSmsResult
-from core.base.schemas.base import _TokenData, _ProfileData
+from pydantic import BaseModel, Field
+from core.base.schemas.base import DayOfWeeks
 from core.base.schemas.core import BaseModelSchema
 from core.base.schemas.odm.core import BaseModelSchemaODM
-from core.srv.config import ACCESS_TOKEN_EXPIRE_MINUTES
 
 
-class CommonData(BaseModelSchemaODM):
-    id: Optional[str]
-    name: Optional[str]
+class ProducerData(BaseModelSchemaODM):
+    id: Optional[str] = Field(description="Идентификатор производителя")
+    name: Optional[str] = Field(description="Наименование производителя")
 
 
 class CitiesData(BaseModelSchemaODM):
-    id: Optional[str]
-    name: Optional[str]
+    id: Optional[str] = Field(description="Идентификатор города")
+    name: Optional[str] = Field(description="Город")
+
+
+class FormatData(BaseModelSchemaODM):
+    id: Optional[str] = Field(description="Идентификатор формата магазина")
+    name: Optional[str] = Field(description="Наименование формата магазина")
 
 
 class ShopsData(BaseModelSchemaODM):
-    id: Optional[str]
-    name: Optional[str]
-    city: Optional[str]
-
-
-class FormatsData(BaseModelSchemaODM):
-    id: Optional[str]
-    name: Optional[str]
-    code: Optional[str]
-
-
-class FormatsShopsData(BaseModelSchemaODM):
-    formats: List[FormatsData]
-    shops: List[CitiesData]
+    id: Optional[str] = Field(description="Идентификатор магазина")
+    name: Optional[str] = Field(description="Наименование магазина")
+    city: Optional[CitiesData] = Field(description="Город")
+    format: Optional[FormatData] = Field(description="Формат магазина")
 
 
 class WaresGroupData(BaseModelSchemaODM):
-    name: Optional[str]
+    id: Optional[str] = Field(description="Идентификатор товарной группы")
+    name: Optional[str] = Field(description="Наименование товарной группы")
 
 
 class ScheduleDeliveryData(BaseModelSchemaODM):
-    shop: Optional[str]
-    format: Optional[str]
-    date: Optional[str]
-    dayofweek: Optional[str]
-    waresgroups: List[WaresGroupData]
+    shop: Optional[ShopsData] = Field(description="Магазин")
+    date: Optional[datetime.date] = Field(description="Дата доставки")
+    day_of_week: Optional[DayOfWeeks] = Field(description="День недели")
+    wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
 
 
 class ScheduleDeliveryConditionData(BaseModelSchemaODM):
-    format_list: List[FormatsData]
-    city_list: List[CitiesData]
-    shop_list: List[WaresGroupData]
-    date: Optional[str]
-    day_of_week: Optional[str]
-    wares_groups: List[WaresGroupData]
-    producer: List[CommonData]
-    periodicity: Optional[str]  # периодичность поставки
-    weekends_order: Optional[list]  # выходные дни для заказа
-    time_order: Optional[str]  # время заказа до
-    sending: Optional[str]  # способ отправки
-    time_delivery: Optional[str]  # срок поставки, дн
-    day_delivery: Optional[list]  # дни поставки
-    weekends_delivery: Optional[list]  # выходные дни для отгрузки
+    shop_list: List[ShopsData] = Field(description="Список магазинов")
+    date: Optional[datetime.date] = Field(description="Дата доставки")
+    day_of_week: Optional[DayOfWeeks] = Field(description="День недели")
+    wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
+    producer: List[ProducerData] = Field(description="Список производителей")
+    periodicity: Optional[str] = Field(description="Периодичность поставки")
+    weekends_order: Optional[List[DayOfWeeks]] = Field(description="Список выходных дней для заказа")
+    time_order: Optional[datetime.time] = Field(description="Время до которого нужно сделать заказ")
+    sending: Optional[str] = Field(description="Способ отправки")
+    count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
+    day_delivery: Optional[List[DayOfWeeks]] = Field(description="Список дней поставки")
+    weekends_delivery: Optional[List[DayOfWeeks]] = Field(description="Выходные дни для отгрузки")

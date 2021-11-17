@@ -18,6 +18,7 @@ from core.srv.login_redirect import LoginRedirect
 from core.srv.messages_log import MessagesLog
 from core.srv.security.dependencies import verify_token_header
 from core.undersupply.routs import router as undersupply_router
+from core.scheduledelivery.routers import router as scheduledelivery_router
 from core.srv.config import ROOT_DIR
 from core.srv.config import API_VERSION
 
@@ -51,5 +52,6 @@ app.include_router(comm_router, prefix=f'/comm', tags=["comm"], dependencies=[De
 app.include_router(undersupply_router, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"], dependencies=[Depends(verify_token_header)])
 app.include_router(banner_router, prefix=f'{API_VERSION}/banners', tags=['banners'])
 app.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'], dependencies=[Depends(verify_token_header)])
+app.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/scheduledelivery', tags=["schedule_delivery"], dependencies=[Depends(verify_token_header)])
 app.include_router(start_router)
 authorized_path_append(app)
