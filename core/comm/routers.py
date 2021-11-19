@@ -1,7 +1,11 @@
 from fastapi import APIRouter, Request
+import json
 
 from core.srv.config import LKP_1C_HEADERS, LKP_1C_URL
 from core.srv.func.func import get_user, request_post_to_1c, request_to_1c
+
+from core.scheduledelivery.schemas.responses import AvailableShopsSuccessResponseData
+from core.base.schemas.responses import ErrorResponseData
 
 router = APIRouter()
 
@@ -162,3 +166,20 @@ async def api_confirm_registry(request: Request):
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
+
+
+@router.get("/available_shops/{supplier_id}",
+            responses={
+                200: {"model": AvailableShopsSuccessResponseData, "description": "Success api formats shops"},
+                400: {"model": ErrorResponseData, "description": "Api formats shops error"}
+            })
+async def api_formats_shops(supplier_id):
+# async def api_formats_shops(supplier: SupplierBody):
+    """
+    Получает формат магазинов, список магазинов доступные поставщику
+    """
+    url = f'{LKP_1C_URL}core/supplier/available_shops/{supplier_id}'
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    return AvailableShopsSuccessResponseData(data=json.loads(result.body).get('data'))
