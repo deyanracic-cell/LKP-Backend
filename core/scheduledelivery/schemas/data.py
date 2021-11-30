@@ -35,26 +35,26 @@ class WaresGroupData(BaseModelSchemaODM):
 
 class ScheduleData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата доставки")
-    activity: Optional[bool] = Field(description="Признак, что в этот день есть график")
-    day_of_week: Optional[DayOfWeeks] = Field(description="День недели")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
 
 
 class ScheduleDeliveryData(BaseModelSchemaODM):
-    shop: Optional[ShopsData] = Field(description="Магазин")
-    schedule_delivery: Optional[ScheduleData] = Field(description="Список всех дат в периоде")
+    # shop: Optional[ShopsData] = Field(description="Магазин")
+    id: Optional[str] = Field(description="Идентификатор магазина")
+    value: Optional[str] = Field(description="Наименование магазина")
+    city: Optional[CitiesData] = Field(description="Город")
+    format: Optional[FormatData] = Field(description="Формат магазина")
+    schedule_delivery: Optional[List[ScheduleData]] = Field(description="Список всех дат в периоде")
 
 
 class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     shop_list: List[ShopsData] = Field(description="Список магазинов")
-    # date: Optional[datetime.date] = Field(description="Дата доставки")
-    # day_of_week: Optional[DayOfWeeks] = Field(description="День недели")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
-    producer: List[ProducerData] = Field(description="Список производителей")
+    producers: List[ProducerData] = Field(description="Список производителей")
     periodicity: Optional[str] = Field(description="Периодичность поставки")
-    weekends_order: Optional[List[DayOfWeeks]] = Field(description="Список выходных дней для заказа")
+    weekends_order: Optional[str] = Field(description="Список выходных дней для заказа")
     time_order: Optional[datetime.time] = Field(description="Время до которого нужно сделать заказ")
     sending: Optional[str] = Field(description="Способ отправки")
     count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
-    day_delivery: Optional[List[DayOfWeeks]] = Field(description="Список дней поставки")
-    weekends_delivery: Optional[List[DayOfWeeks]] = Field(description="Выходные дни для отгрузки")
+    day_delivery: Optional[str] = Field(description="Список дней поставки")
+    weekends_delivery: Optional[str] = Field(description="Выходные дни для отгрузки")

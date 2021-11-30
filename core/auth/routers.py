@@ -41,7 +41,7 @@ async def user_get_services(dbuser):
         status_code = result.status_code
         if status_code and status_code >= 400:
             raise HTTPException(
-                status_code=status_code, detail=result['messages']
+                status_code=status_code, detail=json.loads(result.body).get('messages')
             )
 
         # return result

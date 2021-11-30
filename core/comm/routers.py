@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 import json
 
 from core.srv.config import LKP_1C_HEADERS, LKP_1C_URL
@@ -173,7 +173,7 @@ async def api_confirm_registry(request: Request):
                 200: {"model": AvailableShopsSuccessResponseData, "description": "Success api formats shops"},
                 400: {"model": ErrorResponseData, "description": "Api formats shops error"}
             })
-async def api_formats_shops(supplier_id):
+async def api_formats_shops(response: Response, supplier_id):
 # async def api_formats_shops(supplier: SupplierBody):
     """
     Получает формат магазинов, список магазинов доступные поставщику
@@ -181,5 +181,6 @@ async def api_formats_shops(supplier_id):
     url = f'{LKP_1C_URL}core/supplier/available_shops/{supplier_id}'
     result = await request_to_1c(url)
     if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
     return AvailableShopsSuccessResponseData(data=json.loads(result.body).get('data'))

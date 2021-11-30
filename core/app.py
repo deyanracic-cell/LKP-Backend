@@ -54,7 +54,7 @@ app.include_router(undersupply_router, prefix=f'{API_VERSION}/undersupply', tags
 app.include_router(banner_router, prefix=f'{API_VERSION}/banners', tags=['banners'])
 app.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'],
                    dependencies=[Depends(verify_token_header)])
-app.include_router(scheduledelivery_router, prefix=f'/scheduledelivery', tags=["schedule_delivery"],
+app.include_router(scheduledelivery_router, prefix=f'/schedule_delivery', tags=["schedule_delivery"],
                    dependencies=[Depends(verify_token_header)])
 app.include_router(start_router)
 authorized_path_append(app)
