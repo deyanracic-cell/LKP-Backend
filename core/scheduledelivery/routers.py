@@ -1,37 +1,13 @@
-from datetime import date
 import json
 
-from fastapi import APIRouter, Request
-from starlette.responses import JSONResponse
-from fastapi import APIRouter, Body, Request, Response
+from fastapi import APIRouter, Response
 
-from core.promo.models import PromoProposal
 from core.srv.config import LKP_1C_URL
-from core.srv.func.func import get_user, request_post_to_1c, request_to_1c
-
-from core.scheduledelivery.schemas.body import SupplierBody, ScheduleDeliveryBody
-from core.scheduledelivery.schemas.responses import CitiesSuccessResponseData, AvailableShopsSuccessResponseData, \
-    ScheduleDeliverySuccessResponseData, ScheduleDeliveryCondSuccessResponseData
-from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
+from core.srv.func.func import request_to_1c
+from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, ScheduleDeliveryCondSuccessResponseData
+from core.base.schemas.responses import ErrorResponseData
 
 router = APIRouter()
-
-# Этот вынесла в com
-# @router.get("/available_shops/{supplier_id}",
-#             responses={
-#                 200: {"model": AvailableShopsSuccessResponseData, "description": "Success api formats shops"},
-#                 400: {"model": ErrorResponseData, "description": "Api formats shops error"}
-#             })
-# async def api_formats_shops(supplier_id):
-# # async def api_formats_shops(supplier: SupplierBody):
-#     """
-#     Получает формат магазинов, список магазинов доступные поставщику
-#     """
-#     url = f'{LKP_1C_URL}core/supplier/available_shops/{supplier_id}'
-#     result = await request_to_1c(url)
-#     if result.status_code and result.status_code >= 400:
-#         return ErrorResponseData(messages=[result.messages])
-#     return AvailableShopsSuccessResponseData(data=json.loads(result.body).get('data'))
 
 
 @router.get("/comm/{supplier_id}/{date_from}/{date_to}/{shops}",
@@ -48,7 +24,28 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    return ScheduleDeliverySuccessResponseData(data=json.loads(result.body).get('data'))
+    t = json.loads(result.body).get('data')
+    t= [
+{'id': '01', 'value': 'Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)', 'city': {'id': '0001', 'value': 'Хабаровск'}, 'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'},
+'schedule_delivery': [
+	{'date': '2021-11-15',
+	'props_data': [{
+		'date_order': '2021-11-14',
+		'time_order': '12:00:00',
+		'sending': 'Магазин',
+		'wares_groups': [{'id': 102241, 'value': '170 СЫР ПРИЛАВОК'},{'id': 171467, 'value': '147 ЯЙЦО'}],
+		'producers': [{'id': 54, 'value':'Производитель 1'},{'id': 5254, 'value':'Производитель 2 '}]
+    },{
+		'date_order': '2021-11-14',
+		'time_order': '12:00:00',
+		'sending': 'Магазин',
+		'wares_groups': [{'id': 102241, 'value': '170 СЫР ПРИЛАВОК'},{'id': 171467, 'value': '147 ЯЙЦО'}],
+		'producers': [{'id': 54, 'value':'Производитель 1'},{'id': 5254, 'value':'Производитель 2 '}]
+    }]
+	 }
+]}]
+    r = ScheduleDeliverySuccessResponseData(data=t)
+    return r
 
 
 @router.get("/conditions/{supplier_id}/{date_from}/{date_to}/{shops}",

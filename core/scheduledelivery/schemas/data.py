@@ -1,8 +1,6 @@
 import datetime
 from typing import List, Optional
-from pydantic import BaseModel, Field
-from core.base.schemas.base import DayOfWeeks
-from core.base.schemas.core import BaseModelSchema
+from pydantic import Field
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -33,9 +31,17 @@ class WaresGroupData(BaseModelSchemaODM):
     value: Optional[str] = Field(description="Наименование товарной группы")
 
 
+class SchedulePropsData(BaseModelSchemaODM):
+    date_order: Optional[datetime.date] = Field(description="Дата заказа (на основании срока поставки)")
+    time_order: Optional[datetime.time] = Field(description="Время до которого нужно сделать заказ")
+    sending: Optional[str] = Field(description="Способ отправки")
+    wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
+    producers: List[ProducerData] = Field(description="Список производителей")
+
+
 class ScheduleData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата доставки")
-    wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
+    props_data: List[SchedulePropsData] = Field(description="Список свойств доставки по дням")
 
 
 class ScheduleDeliveryData(BaseModelSchemaODM):
