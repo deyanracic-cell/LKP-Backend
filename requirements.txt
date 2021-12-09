@@ -5,7 +5,7 @@ passlib==1.7.4
 pycparser==2.21
 PyJWT==2.3.0
 pymongo==3.12.1
-motor==2.3.0
+motor==2.5.1
 jinja2==3.0.3
 odmantic==0.3.5
 itsdangerous==2.0.1
