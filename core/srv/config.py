@@ -10,7 +10,6 @@ AUTH_SERVER = ''
 JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
-
 API_VERSION = '/api'
 TRANSFER_URL = ''
 LKP_1C_URL = os.getenv('LKP_1C_URL')
@@ -41,9 +40,11 @@ LOG_USER = True
 EMAIL_LKP = 'undersupply@samberi.com'
 EMAIL_USER = 'undersupply@samberi.com'
 EMAIL_PSW = 'pzt3VoDE2m'
+EMAIL_LKP_IMAP = 'mail.samberi.com'
 
 COUNT_HTTP_REQUEST_RETRIES = 3
 
 UNAUTHORIZED_ZONE = ['static', 'auth', 'docs', 'openapi.json']
 AUTHORIZED_ZONE = "authorized_zone"
 AUTHORIZED_PATH = []
+
