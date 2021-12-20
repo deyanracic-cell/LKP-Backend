@@ -20,8 +20,5 @@ class Legitimacy(Model):
 
 
 class Suppliers(Model):
-    full_name: str
-    email: str
-    password: str
-    counterparty_code: int
+    counterparty_code: int = Field(primary_field=True)
     upload_to_1c: bool

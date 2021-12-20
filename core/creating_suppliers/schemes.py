@@ -1,0 +1,10 @@
+from core.base.schemas.odm.core import BaseModelSchemaODM
+
+
+class SuppliersScheme(BaseModelSchemaODM):
+    counterparty_code: int
+    full_name: str
+    email: str
+    password: str
+    upload_to_1c: bool
+    transaction_type: str

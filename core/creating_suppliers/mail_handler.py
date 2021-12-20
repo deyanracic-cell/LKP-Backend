@@ -2,9 +2,9 @@ import imaplib
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pyexpat import ExpatError
+
 from xml.dom import minidom
 from email import message_from_bytes
-
 
 @dataclass
 class MailHandler:
@@ -99,3 +99,5 @@ class MailHandler:
             for i in reversed(latest_email_uid):
                 await self.parse_letter_to_xml(i, mail)
                 await self.parse_xml_to_supplier()
+
+                yield self._processed_object
