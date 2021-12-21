@@ -1,7 +1,7 @@
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
-class SuppliersScheme(BaseModelSchemaODM):
+class SuppliersReqScheme(BaseModelSchemaODM):
     counterparty_code: int
     full_name: str
     email: str

@@ -19,6 +19,6 @@ class Legitimacy(Model):
     enabled: Optional[bool] = True
 
 
-class Suppliers(Model):
+class Supplier(Model):
     counterparty_code: int = Field(primary_field=True)
     upload_to_1c: bool
