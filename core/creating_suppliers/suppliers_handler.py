@@ -44,9 +44,18 @@ class UserSuppliersDBHandler:
 
         await engine.save(user)
 
-    async def change_user_suppliers(self, ):
+    async def change_user_suppliers(self):
+        """
+        Изменить пользователя
+        """
+
         user = await self.find_user()
-        user.suppliers.append(self.find_suppliers())
+        user.login = self.user_data.counterparty_code
+        user.hashed_password = self.user_data.password
+        user.name = self.user_data.full_name
+
+        if not await self.find_suppliers():
+            user.suppliers.append(await self.find_suppliers())
         await engine.save(user)
 
     async def select_save_strategy(self):
@@ -63,4 +72,3 @@ async def create_suppliers():
     for latter in mail_handler.parse_mail():
         user_suppliers_db_handler.user_data = latter
         await user_suppliers_db_handler.select_save_strategy()
-
