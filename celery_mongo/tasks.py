@@ -3,7 +3,7 @@ import asyncio
 from celery import Celery
 from celery.schedules import crontab
 
-from core.creating_suppliers.suppliers_handler import create_suppliers
+from core.creating_suppliers.suppliers_handlers import UserSuppliersDBHandler
 from core.srv.jobs.run_delete_user_sended_sms_result import run_delete_user_sended_sms_result
 
 from core.srv.config import MONGODB_URL
@@ -35,8 +35,9 @@ def delete_user_sended_sms_result():
 
 @celery.task
 def user_creation_task():
+    user_suppliers_db_handler = UserSuppliersDBHandler()
     loop = asyncio.get_event_loop()
-    loop.run_until_complete(create_suppliers())
+    loop.run_until_complete(user_suppliers_db_handler.create_or_update_user())
     return True
 
 

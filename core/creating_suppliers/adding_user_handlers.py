@@ -1,13 +1,23 @@
 import imaplib
+from abc import abstractmethod, ABC
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pyexpat import ExpatError
-
 from xml.dom import minidom
 from email import message_from_bytes
 
+
+class UserGetStrategy(ABC):
+    """
+    Базовый класс стратегий получения данных пользователей
+    """
+    @abstractmethod
+    async def get_adding_user_object(self):
+        pass
+
+
 @dataclass
-class MailHandler:
+class MailUserHandler(UserGetStrategy):
     email: str
     email_imap: str
     password: str
@@ -40,7 +50,7 @@ class MailHandler:
         Декоратор для подключения к почте
         """
 
-        async def wrapper(*args, **kwargs):
+        async def wrapper():
             mail = imaplib.IMAP4_SSL(self.email_imap)
             mail.login(self.email, self.password)
             func(mail)
@@ -86,9 +96,9 @@ class MailHandler:
         except UnicodeDecodeError:
             pass
 
-    async def parse_mail(self):
+    async def get_adding_user_object(self):
         """
-        Метод для парсинга почты
+        Метод для возвращающий обработанные объекты добавления
         """
         async with self._mail_connection() as mail:
             mail.list()
