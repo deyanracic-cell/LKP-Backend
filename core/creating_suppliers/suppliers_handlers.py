@@ -9,7 +9,7 @@ from core.srv.config import EMAIL_LKP_IMAP, EMAIL_LKP, EMAIL_PSW
 from core.srv.db.mongodb import engine
 
 
-async def user_save_decorator(func):
+def user_save_decorator(func):
     """
     Декоратор для сохранения юзера
     """
@@ -83,15 +83,12 @@ class UserSuppliersDBHandler:
         """
         Создать нового пользователя с поставщиком
         """
-
         if not user:
             user = User(
                 login=self.user_data.counterparty_code,
                 hashed_password=self.user_data.password,
                 name=self.user_data.full_name
             )
-
-        await engine.save(user)
         return user
 
     @user_save_decorator
