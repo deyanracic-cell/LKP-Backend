@@ -9,6 +9,25 @@ from core.srv.config import EMAIL_LKP_IMAP, EMAIL_LKP, EMAIL_PSW
 from core.srv.db.mongodb import engine
 
 
+async def user_save_decorator(func):
+    """
+    Декоратор для сохранения юзера
+    """
+
+    @wraps(func)
+    async def wrapper(self):
+        user = await self.find_user_by_email()
+        supplier = await self.save_supplier()
+
+        user = func(user)
+
+        if supplier.counterparty_code not in user.suppliers:
+            user.suppliers.append(supplier.counterparty_code)
+        await engine.save(user)
+
+    return wrapper
+
+
 @dataclass
 class UserGetContext:
     """
@@ -59,34 +78,20 @@ class UserSuppliersDBHandler:
         """
         return await engine.save(**dict(self._user_data))
 
-    async def user_save_decorator(self, func):
-        """
-        Декоратор для сохранения юзера
-        """
-        @wraps(func)
-        async def wrapper():
-            user = await self.find_user_by_email()
-            supplier = await self.find_suppliers_by_code()
-
-            user = func(user)
-
-            if supplier.counterparty_code not in user.suppliers:
-                user.suppliers.append(supplier.counterparty_code)
-            await engine.save(user)
-
-        return wrapper
-
     @user_save_decorator
     async def create_suppliers_and_user(self, user):
         """
         Создать нового пользователя с поставщиком
         """
+
         if not user:
             user = User(
                 login=self.user_data.counterparty_code,
                 hashed_password=self.user_data.password,
                 name=self.user_data.full_name
             )
+
+        await engine.save(user)
         return user
 
     @user_save_decorator
@@ -94,11 +99,14 @@ class UserSuppliersDBHandler:
         """
         Изменить пользователя
         """
-        if user:
+        try:
             user.login = self.user_data.counterparty_code
             user.hashed_password = self.user_data.password
             user.name = self.user_data.full_name
-        return user
+        except AttributeError:
+            pass
+        finally:
+            return user
 
     async def select_save_or_change_user(self):
         """
