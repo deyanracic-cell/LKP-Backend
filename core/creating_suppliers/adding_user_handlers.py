@@ -45,6 +45,23 @@ class MailUserHandler(UserGetStrategy):
             mail.close()
             mail.logout()
 
+    @staticmethod
+    def delete_letter(letter_id, mail):
+        """
+        Удаляет письмо по id
+        """
+        mail.uid('STORE', letter_id, '+FLAGS', '(\Deleted)')
+
+    @staticmethod
+    def get_all_letters(mail):
+        """
+        Получение писем из почты
+        """
+        mail.list()
+        mail.select("INBOX")
+        result, data = mail.uid('search', None, "ALL")
+        return data[0].split()
+
     async def _mail_connection_decorator(self, func):
         """
         Декоратор для подключения к почте
@@ -98,16 +115,16 @@ class MailUserHandler(UserGetStrategy):
 
     async def get_adding_user_object(self):
         """
-        Метод для возвращающий обработанные объекты добавления
+        Метод для возвращающий и удаляющий обработанные письма
         """
         async with self._mail_connection() as mail:
-            mail.list()
-            mail.select("INBOX")
-            result, data = mail.uid('search', None, "ALL")
-            latest_email_uid = data[0].split()
+            all_letters_ids = self.get_all_letters(mail)
 
-            for i in reversed(latest_email_uid):
+            for i in reversed(all_letters_ids):
                 await self.parse_letter_to_xml(i, mail)
                 await self.parse_xml_to_supplier()
+                if self._processed_object:
+                    yield self._processed_object
+                    self.delete_letter(i, mail)
+                self._processed_object = None
 
-                yield self._processed_object

@@ -13,7 +13,6 @@ def user_save_decorator(func):
     """
     Декоратор для сохранения юзера
     """
-
     @wraps(func)
     async def wrapper(self):
         user = await self.find_user_by_email()
