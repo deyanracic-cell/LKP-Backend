@@ -37,9 +37,9 @@ LOGS_DIR = os.getenv('LOGS_DIR', os.path.join(ROOT_DIR, "logs"))
 LOG_LEVEL = 3
 LOG_USER = True
 
-EMAIL_LKP = 'undersupply@samberi.com'
-EMAIL_USER = 'undersupply@samberi.com'
-EMAIL_PSW = 'pzt3VoDE2m'
+EMAIL_LKP = 'kozel.ai@samberi.com'
+EMAIL_USER = 'kozel.ai'
+EMAIL_PSW = 'Uebermailru24102410'
 EMAIL_LKP_IMAP = 'mail.samberi.com'
 
 COUNT_HTTP_REQUEST_RETRIES = 3

@@ -1,18 +1,21 @@
 import imaplib
+import re
 from abc import abstractmethod, ABC
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pyexpat import ExpatError
 from xml.dom import minidom
 from email import message_from_bytes
+import ast
 
 
 class UserGetStrategy(ABC):
     """
     Базовый класс стратегий получения данных пользователей
     """
+
     @abstractmethod
-    async def get_adding_user_object(self):
+    async def get_users_data(self):
         pass
 
 
@@ -33,7 +36,7 @@ class MailUserHandler(UserGetStrategy):
         self._processed_object = value
 
     @asynccontextmanager
-    def _mail_connection(self):
+    async def _mail_connection(self):
         """
         Менеджер контекста для подключения к почте
         """
@@ -61,6 +64,13 @@ class MailUserHandler(UserGetStrategy):
         mail.select("INBOX")
         result, data = mail.uid('search', None, "ALL")
         return data[0].split()
+
+    @staticmethod
+    def parse_xml_field_value(st: str):
+        """
+        Метод для обработки значения из xml
+        """
+        return re.findall(r",\".*\"}|,.*}", st)[0].strip("\"},")
 
     async def _mail_connection_decorator(self, func):
         """
@@ -100,12 +110,13 @@ class MailUserHandler(UserGetStrategy):
                 node = dom.getElementsByTagName("СведенияОПользователе")[0]
 
                 self._processed_object = {
-                    "ФИО": node.getAttribute("ФИО"),
-                    "ЭлектронныйАдрес": node.getAttribute("ЭлектронныйАдрес"),
-                    "Пароль": node.getAttribute("Пароль"),
-                    "КодКонтрагента": node.getAttribute("КодКонтрагента"),
-                    "ТипОперации": node.getAttribute("ТипОперации")
+                    "full_name": self.parse_xml_field_value(node.getAttribute("ФИО")),
+                    "email": self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
+                    "password": self.parse_xml_field_value(node.getAttribute("Пароль")),
+                    "counterparty_code": int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
+                    "transaction_type": self.parse_xml_field_value(node.getAttribute("ТипОперации"))
                 }
+                print(self._processed_object)
         except AttributeError:
             pass
         except ExpatError:
@@ -113,7 +124,7 @@ class MailUserHandler(UserGetStrategy):
         except UnicodeDecodeError:
             pass
 
-    async def get_adding_user_object(self):
+    async def get_users_data(self):
         """
         Метод для возвращающий и удаляющий обработанные письма
         """
@@ -127,4 +138,3 @@ class MailUserHandler(UserGetStrategy):
                     yield self._processed_object
                     self.delete_letter(i, mail)
                 self._processed_object = None
-

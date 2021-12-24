@@ -16,7 +16,7 @@ def user_save_decorator(func):
     @wraps(func)
     async def wrapper(self):
         user = await self.find_user_by_email()
-        supplier = await self.save_supplier()
+        supplier = await self.find_suppliers_by_code()
 
         user = func(user)
 
@@ -43,8 +43,8 @@ class UserGetContext:
     def strategy(self, strategy) -> None:
         self._strategy = strategy
 
-    async def get_user_data(self):
-        await self.strategy.get_adding_user_object()
+    def get_users_data(self):
+        return self.strategy.get_users_data()
 
 
 @dataclass
@@ -120,6 +120,7 @@ class UserSuppliersDBHandler:
         user_get_context = UserGetContext()
         user_get_context.strategy = MailUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
 
-        async for user_data in user_get_context.get_user_data():
+        async for user_data in user_get_context.get_users_data():
             self.user_data = user_data
+            print(self.user_data)
             await self.select_save_or_change_user()
