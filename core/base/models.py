@@ -17,8 +17,3 @@ class Legitimacy(Model):
     priority: int = 1
     date: datetime
     enabled: Optional[bool] = True
-
-
-class Supplier(Model):
-    counterparty_code: int = Field(primary_field=True)
-    upload_to_1c: bool

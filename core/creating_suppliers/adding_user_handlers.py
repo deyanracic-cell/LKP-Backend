@@ -4,6 +4,7 @@ from abc import abstractmethod, ABC
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pyexpat import ExpatError
+from typing import Union, AsyncIterable, AsyncGenerator, Any
 from xml.dom import minidom
 from email import message_from_bytes
 import ast
@@ -24,8 +25,8 @@ class MailUserHandler(UserGetStrategy):
     email: str
     email_imap: str
     password: str
-    _xml_obj: any = None
     _processed_object: dict = None
+    _xml_obj: any = None
 
     @property
     def processed_object(self):
@@ -116,7 +117,6 @@ class MailUserHandler(UserGetStrategy):
                     "counterparty_code": int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
                     "transaction_type": self.parse_xml_field_value(node.getAttribute("ТипОперации"))
                 }
-                print(self._processed_object)
         except AttributeError:
             pass
         except ExpatError:
@@ -137,4 +137,4 @@ class MailUserHandler(UserGetStrategy):
                 if self._processed_object:
                     yield self._processed_object
                     self.delete_letter(i, mail)
-                self._processed_object = None
+                self._processed_object = {}

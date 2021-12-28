@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <СведенияОПользователе ФИО="{&quot;S&quot;,&quot;Павел Ременюк Вячеславович&quot;}"
-                       ЭлектронныйАдрес="{&quot;S&quot;,&quot;remeniuk.p@dv-nevada.ru&quot;}"
+                       ЭлектронныйАдрес="{&quot;S&quot;,&quot;test@mail.ru&quot;}"
                        Пароль="{&quot;S&quot;,&quot;v2Z%[8hOb0526abba81dfc9c7cc7beec1f06e126&quot;}"
                        КодКонтрагента="{&quot;N&quot;,93481}" ТипОперации="{&quot;S&quot;,&quot;Изменение&quot;}"/>
 

@@ -1,9 +1,13 @@
+import collections
 from dataclasses import dataclass
 from functools import wraps
+from typing import AsyncIterable, AsyncGenerator, Any
+
+from odmantic import query
 
 from core.auth.models import User
-from core.base.models import Supplier
 from core.creating_suppliers.adding_user_handlers import MailUserHandler, UserGetStrategy
+from core.creating_suppliers.models import Supplier
 from core.creating_suppliers.schemes import SuppliersReqScheme
 from core.srv.config import EMAIL_LKP_IMAP, EMAIL_LKP, EMAIL_PSW
 from core.srv.db.mongodb import engine
@@ -13,15 +17,17 @@ def user_save_decorator(func):
     """
     Декоратор для сохранения юзера
     """
+
     @wraps(func)
     async def wrapper(self):
         user = await self.find_user_by_email()
         supplier = await self.find_suppliers_by_code()
 
-        user = func(user)
+        user = func(self, user)
 
-        if supplier.counterparty_code not in user.suppliers:
-            user.suppliers.append(supplier.counterparty_code)
+        sup_ids = [sup.counterparty_code for sup in user.suppliers]
+        if supplier.counterparty_code not in sup_ids:
+            user.suppliers.append(supplier)
         await engine.save(user)
 
     return wrapper
@@ -63,35 +69,36 @@ class UserSuppliersDBHandler:
         """
         Найти пользователя по почте
         """
-        return await engine.find_one(User, User.login == self.user_data.email)
+        return await engine.find_one(User, query.or_(User.login == self.user_data.email,
+                                                     User.email == self.user_data.email))
 
     async def find_suppliers_by_code(self):
         """
         Найти поставщика с помощью кода
         """
-        return await engine.find_one(Supplier, counterparty_code=self.user_data.counterparty_code)
+        return await engine.find_one(Supplier, Supplier.counterparty_code == self.user_data.counterparty_code)
 
     async def save_supplier(self):
         """
         Сохранение поставщика
         """
-        return await engine.save(**dict(self._user_data))
+        return await engine.save(Supplier(**dict(self._user_data)))
 
     @user_save_decorator
-    async def create_suppliers_and_user(self, user):
+    def create_suppliers_and_user(self, user):
         """
         Создать нового пользователя с поставщиком
         """
         if not user:
             user = User(
-                login=self.user_data.counterparty_code,
+                login=self.user_data.email,
                 hashed_password=self.user_data.password,
                 name=self.user_data.full_name
             )
         return user
 
     @user_save_decorator
-    async def change_suppliers_user(self, user):
+    def change_suppliers_user(self, user):
         """
         Изменить пользователя
         """
@@ -122,5 +129,4 @@ class UserSuppliersDBHandler:
 
         async for user_data in user_get_context.get_users_data():
             self.user_data = user_data
-            print(self.user_data)
             await self.select_save_or_change_user()
