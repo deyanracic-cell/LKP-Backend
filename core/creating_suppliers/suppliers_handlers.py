@@ -21,13 +21,12 @@ def user_save_decorator(func):
     @wraps(func)
     async def wrapper(self):
         user = await self.find_user_by_email()
-        supplier = await self.find_suppliers_by_code()
 
         user = func(self, user)
 
-        sup_ids = [sup.counterparty_code for sup in user.suppliers]
-        if supplier.counterparty_code not in sup_ids:
-            user.suppliers.append(supplier)
+        sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
+        if self.user_data.counterparty_code not in sup_ids:
+            user.suppliers.append(Supplier(**dict(self.user_data)))
         await engine.save(user)
 
     return wrapper
@@ -72,18 +71,6 @@ class UserSuppliersDBHandler:
         return await engine.find_one(User, query.or_(User.login == self.user_data.email,
                                                      User.email == self.user_data.email))
 
-    async def find_suppliers_by_code(self):
-        """
-        Найти поставщика с помощью кода
-        """
-        return await engine.find_one(Supplier, Supplier.counterparty_code == self.user_data.counterparty_code)
-
-    async def save_supplier(self):
-        """
-        Сохранение поставщика
-        """
-        return await engine.save(Supplier(**dict(self._user_data)))
-
     @user_save_decorator
     def create_suppliers_and_user(self, user):
         """
@@ -103,7 +90,6 @@ class UserSuppliersDBHandler:
         Изменить пользователя
         """
         try:
-            user.login = self.user_data.counterparty_code
             user.hashed_password = self.user_data.password
             user.name = self.user_data.full_name
         except AttributeError:
