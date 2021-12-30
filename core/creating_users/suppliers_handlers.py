@@ -6,9 +6,9 @@ from typing import AsyncIterable, AsyncGenerator, Any
 from odmantic import query
 
 from core.auth.models import User
-from core.creating_suppliers.adding_user_handlers import MailUserHandler, UserGetStrategy
-from core.creating_suppliers.models import Supplier
-from core.creating_suppliers.schemes import SuppliersReqScheme
+from core.creating_users.adding_user_handlers import MailUserHandler, UserGetStrategy
+from core.creating_users.models import Supplier
+from core.creating_users.schemes import NewUserSupplierScheme
 from core.srv.config import EMAIL_LKP_IMAP, EMAIL_LKP, EMAIL_PSW
 from core.srv.db.mongodb import engine
 
@@ -54,7 +54,7 @@ class UserGetContext:
 
 @dataclass
 class UserSuppliersDBHandler:
-    _user_data: SuppliersReqScheme = None
+    _user_data: NewUserSupplierScheme = None
 
     @property
     def user_data(self):
@@ -62,7 +62,7 @@ class UserSuppliersDBHandler:
 
     @user_data.setter
     def user_data(self, user_data: dict):
-        self._user_data = SuppliersReqScheme(**user_data)
+        self._user_data = NewUserSupplierScheme(**user_data)
 
     async def find_user_by_email(self):
         """

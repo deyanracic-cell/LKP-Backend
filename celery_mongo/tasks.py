@@ -2,7 +2,7 @@ import asyncio
 
 from celery import Celery
 from celery.schedules import crontab
-from core.creating_suppliers.suppliers_handlers import UserSuppliersDBHandler
+from core.creating_users.suppliers_handlers import UserSuppliersDBHandler
 from core.srv.config import MONGODB_URL
 
 BROKER_URL = f'{MONGODB_URL}/celery'
