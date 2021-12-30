@@ -39,3 +39,15 @@ class AvailableWaresGroupsSuccessResponseData(SuccessResponseData):
 class AvailableProducersSuccessResponseData(SuccessResponseData):
     data: List[ObjectData]
 
+
+class AvailableTempModeSuccessResponseData(SuccessResponseData):
+    data: List[ObjectData]
+
+
+class ScheduleDeliveryApplicationSendingSuccessResponseData(SuccessResponseData):
+    data: List[ObjectData]
+
+
+class ScheduleDeliveryApplicationPeriodicitySuccessResponseData(SuccessResponseData):
+    data: List[ObjectData]
+

@@ -9,6 +9,11 @@ class ObjectData(BaseModelSchemaODM):
     value: Optional[str] = Field(description="Наименование")
 
 
+class PeriodicityData(BaseModelSchemaODM):
+    number: Optional[int] = Field(description="Кол-во недель")
+    even: Optional[int] = Field(description="1-нечетная, 2-четная, 0-не выбрано")
+
+
 class ShopsData(BaseModelSchemaODM):
     id: Optional[str] = Field(description="Идентификатор магазина")
     value: Optional[str] = Field(description="Наименование магазина")
@@ -24,7 +29,7 @@ class WaresGroupData(BaseModelSchemaODM):
 class SchedulePropsData(BaseModelSchemaODM):
     date_order: Optional[Union[datetime.date, str]] = Field(description="Дата заказа (на основании срока поставки)")
     time_order: Optional[Union[datetime.time, str]] = Field(description="Время до которого нужно сделать заказ")
-    sending: Optional[str] = Field(description="Способ отправки")
+    sending: Optional[ObjectData] = Field(description="Способ отправки")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
     producers: List[ObjectData] = Field(description="Список производителей")
     temp_mode: List[ObjectData] = Field(description="Список температурных режимов")
@@ -49,9 +54,10 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
     producers: List[ObjectData] = Field(description="Список производителей")
     periodicity: Optional[str] = Field(description="Периодичность поставки")
+    periodicity_value: Optional[PeriodicityData] = Field(description="Периодичность поставки")
     weekends_order: Optional[str] = Field(description="Список выходных дней для заказа")
     time_order: Optional[datetime.time] = Field(description="Время до которого нужно сделать заказ")
-    sending: Optional[str] = Field(description="Способ отправки")
+    sending: Optional[ObjectData] = Field(description="Способ отправки")
     count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
     day_delivery: Optional[str] = Field(description="Список дней поставки")
     weekends_delivery: Optional[str] = Field(description="Выходные дни для отгрузки")
@@ -59,6 +65,7 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
 
 
 class ScheduleDeliveryApplicationData(BaseModelSchemaODM):
+    id: Optional[str] = Field(description="Идентификатор заявки")
     name: Optional[str] = Field(description="Наименование заявки")
     date: Optional[datetime.date] = Field(description="Дата заявки")
     status: Optional[ObjectData] = Field(description="Статус заявки")

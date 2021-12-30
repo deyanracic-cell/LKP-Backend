@@ -1,5 +1,5 @@
 from typing import Any, Union
-from fastapi import FastAPI
+from fastapi import FastAPI, Body
 from functools import wraps
 from bson import ObjectId
 import stringcase
@@ -56,9 +56,9 @@ async def request_to_1c(url: str):
                                                   'data': content['data']})
 
 
-async def request_post_to_1c(url: str, request: Request):
+async def post_to_1c(url: str, data: bytes):
     try:
-        res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=await request.body())
+        res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=data)
         # res.encoding = 'utf-8'
         handle_errors(res.get("status_code"))
         return res.get("body")
@@ -66,6 +66,14 @@ async def request_post_to_1c(url: str, request: Request):
         raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
         raise HTTPException(status_code=400, detail="недоступен сервер 1с")
+
+
+async def request_post_to_1c(url: str, request: Request):
+    await post_to_1c(url, await request.body())
+
+
+async def body_post_to_1c(url: str, body: Body(..., embed=True)):
+    await post_to_1c(url, body)
 
 
 async def get_user(request: Request = None, raw_token=None):

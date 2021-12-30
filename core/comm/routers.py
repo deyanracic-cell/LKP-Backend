@@ -5,7 +5,7 @@ from core.srv.config import LKP_1C_HEADERS, LKP_1C_URL
 from core.srv.func.func import get_user, request_post_to_1c, request_to_1c
 
 from core.scheduledelivery.schemas.responses import AvailableShopsSuccessResponseData, \
-    AvailableWaresGroupsSuccessResponseData, AvailableProducersSuccessResponseData
+    AvailableWaresGroupsSuccessResponseData, AvailableProducersSuccessResponseData, AvailableTempModeSuccessResponseData
 from core.base.schemas.responses import ErrorResponseData
 
 router = APIRouter()
@@ -219,3 +219,25 @@ async def api_available_producers(response: Response, supplier_id):
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
     return AvailableProducersSuccessResponseData(data=json.loads(result.body).get('data'))
+
+
+@router.get("/available_temp_mode/{supplier_id}",
+            responses={
+                200: {"model": AvailableTempModeSuccessResponseData, "description": "Success api available producers"},
+                400: {"model": ErrorResponseData, "description": "Api available producers error"}
+            })
+async def api_available_producers(response: Response, supplier_id):
+    """
+    Получает список температурных режимов доступных поставщику
+    """
+    # url = f'{LKP_1C_URL}core/supplier/available_temp_mode/{supplier_id}'
+    # result = await request_to_1c(url)
+    # if result.status_code and result.status_code >= 400:
+    #     response.status_code = result.status_code
+    #     return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    # data = json.loads(result.body).get('data')
+    data = [{"id": "0", "value": "+22"},
+         {"id": "1", "value": "+2+6"},
+         {"id": "00000000-0000-0000-0000-000000000000", "value": "Пустое"}
+         ]
+    return AvailableTempModeSuccessResponseData(data=data)

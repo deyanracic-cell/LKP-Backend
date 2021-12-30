@@ -22,3 +22,5 @@ redis==4.0.2
 celery==5.2.1
 phonenumbers==8.12.39
 stringcase==1.2.0
+starlette~=0.16.0
+pydantic~=1.8.2
