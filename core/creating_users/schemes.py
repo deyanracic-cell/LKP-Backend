@@ -17,3 +17,9 @@ class NewUserSupplierScheme(BaseModelSchemaODM):
 class Permission1C(BaseModelSchemaODM):
     code: int
     name: Optional[str] = None
+
+
+class User1CRoleScheme(BaseModelSchemaODM):
+    service: int
+    transaction_type: str
+    email: str

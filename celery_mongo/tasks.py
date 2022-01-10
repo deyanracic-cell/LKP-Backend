@@ -2,7 +2,7 @@ import asyncio
 
 from celery import Celery
 from celery.schedules import crontab
-from core.creating_users.suppliers_handlers import UserSuppliersDBHandler
+from core.creating_users.user_handlers import UserSuppliersDBHandler
 from core.srv.config import MONGODB_URL
 
 BROKER_URL = f'{MONGODB_URL}/celery'
@@ -47,10 +47,10 @@ celery.conf.beat_schedule = {
         'task': 'celery_mongo.tasks.delete_user_sended_sms_result',
         'schedule': crontab(minute=20)
     },
-    'add-every-60-min': {
-        'task': 'celery_mongo.tasks.user_creation_task',
-        'schedule': crontab(minute='*/60')
-    },
+    # 'add-every-60-min': {
+    #     'task': 'celery_mongo.tasks.user_creation_task',
+    #     'schedule': crontab(minute='*/60')
+    # },
 }
 
 celery.conf.timezone = 'Asia/Vladivostok'

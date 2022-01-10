@@ -34,6 +34,7 @@ class User(Model):
     access_token: Optional[str] = None
     refresh_token: Optional[str] = None
     roles: Optional[List[ObjectId]] = None
+    roles_1c: Optional[List[Role]] = None
     UUID: Optional[str] = None
     email: Optional[str] = None
     services: Union[list, dict, None] = None  # Список сервисов из 1с

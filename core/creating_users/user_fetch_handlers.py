@@ -2,12 +2,13 @@ import imaplib
 import re
 from abc import abstractmethod, ABC
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
-from pyexpat import ExpatError
-from typing import Union, AsyncIterable, AsyncGenerator, Any
-from xml.dom import minidom
+from dataclasses import dataclass, field
 from email import message_from_bytes
-import ast
+from pyexpat import ExpatError
+from typing import List
+from xml.dom import minidom
+
+from core.creating_users.schemes import User1CRoleScheme
 
 
 class UserGetStrategy(ABC):
@@ -25,16 +26,18 @@ class MailUserHandler(UserGetStrategy):
     email: str
     email_imap: str
     password: str
-    _processed_object: dict = None
+    _xml_obj_dom: any = None
     _xml_obj: any = None
+    _processed_user_object: dict = None
+    _processed_role_objects: List[User1CRoleScheme] = field(default_factory=list)
 
     @property
-    def processed_object(self):
-        return self._processed_object
+    def processed_role_objects(self):
+        return self._processed_role_objects
 
-    @processed_object.setter
-    def processed_object(self, value):
-        self._processed_object = value
+    @processed_role_objects.setter
+    def processed_role_objects(self, value):
+        self._processed_role_objects = value
 
     @asynccontextmanager
     async def _mail_connection(self):
@@ -99,24 +102,35 @@ class MailUserHandler(UserGetStrategy):
         except AttributeError:
             pass
 
+    def parse_user_role(self):
+        for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
+            self._processed_role_objects.append(User1CRoleScheme(
+                service=self.parse_xml_field_value(role.getAttribute("Сервис")),
+                email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
+                transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))
+
+    def parse_user_information(self):
+        node = self._xml_obj_dom.getElementsByTagName("СведенияОПользователе")[0]
+
+        self._processed_user_object = {
+            "full_name": self.parse_xml_field_value(node.getAttribute("ФИО")),
+            "email": self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
+            "password": self.parse_xml_field_value(node.getAttribute("Пароль")),
+            "counterparty_code": int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
+            "transaction_type": self.parse_xml_field_value(node.getAttribute("ТипОперации"))
+        }
+
     async def parse_xml_to_supplier(self):
         """
         Метод прсинга xml
         """
         try:
-            dom = minidom.parseString(self._xml_obj.decode('utf-8'))
-            dom.normalize()
-
-            if dom.getElementsByTagName("СведенияОПользователе"):
-                node = dom.getElementsByTagName("СведенияОПользователе")[0]
-
-                self._processed_object = {
-                    "full_name": self.parse_xml_field_value(node.getAttribute("ФИО")),
-                    "email": self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
-                    "password": self.parse_xml_field_value(node.getAttribute("Пароль")),
-                    "counterparty_code": int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
-                    "transaction_type": self.parse_xml_field_value(node.getAttribute("ТипОперации"))
-                }
+            self._xml_obj_dom = minidom.parseString(self._xml_obj.decode('utf-8'))
+            self._xml_obj_dom.normalize()
+            if self._xml_obj_dom.getElementsByTagName("СведенияОПользователе"):
+                self.parse_user_information()
+            if self._xml_obj_dom.getElementsByTagName("ОбновлениеПрав"):
+                self.parse_user_role()
         except AttributeError:
             pass
         except ExpatError:
@@ -134,7 +148,7 @@ class MailUserHandler(UserGetStrategy):
             for i in reversed(all_letters_ids):
                 await self.parse_letter_to_xml(i, mail)
                 await self.parse_xml_to_supplier()
-                if self._processed_object:
-                    yield self._processed_object
+                if self._processed_user_object:
+                    yield self._processed_user_object
                     self.delete_letter(i, mail)
-                self._processed_object = {}
+                self._processed_user_object = {}
