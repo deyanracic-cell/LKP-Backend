@@ -37,6 +37,7 @@ DB_NAME = 'fastapi'
 LOGS_DIR = os.getenv('LOGS_DIR', os.path.join(ROOT_DIR, "logs"))
 LOG_LEVEL = 3
 LOG_USER = True
+LOG_OVERTIME_DURATION = 1   # в секундах
 
 EMAIL_LKP = 'undersupply@samberi.com'
 EMAIL_USER = 'undersupply@samberi.com'
@@ -47,3 +48,10 @@ COUNT_HTTP_REQUEST_RETRIES = 3
 UNAUTHORIZED_ZONE = ['static', 'auth', 'docs', 'openapi.json']
 AUTHORIZED_ZONE = "authorized_zone"
 AUTHORIZED_PATH = []
+
+# Static & Media
+STATIC_URL = '/static'
+MEDIA_URL = '/media'
+
+STATIC_DIR = os.path.join(ROOT_DIR, "static")
+MEDIA_DIR = os.getenv("MEDIA_DIR", os.path.join(ROOT_DIR, "media"))

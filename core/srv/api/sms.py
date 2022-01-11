@@ -1,12 +1,24 @@
 """
 Методы взаимодействия с сервисом отправки смс
 """
+from datetime import datetime
+
 import requests
 from fastapi import status
-from datetime import datetime
+
+from core.base.models import UserSendedSmsResult
 from core.srv.config import SMS_LOGIN, SMS_PASSWORD, SMS_URL
 from core.srv.db.mongodb import engine
-from core.base.models import UserSendedSmsResult
+
+
+def just_send_sms(phone, message):
+    url = SMS_URL + f'/Sms/Send?Login={SMS_LOGIN}' \
+                    f'&Password={SMS_PASSWORD}' \
+                    f'&DestinationAddress={phone}' \
+                    f'&SourceAddress' \
+                    f'=Clubberi&Data={message} '
+
+    return requests.post(url)
 
 
 async def send_sms(phone, message, code):
@@ -16,7 +28,7 @@ async def send_sms(phone, message, code):
                     f'&SourceAddress' \
                     f'=Clubberi&Data={message} '
     r = requests.post(url)
-    user_sms = UserSendedSmsResult(phone=phone, code = code, date = datetime.now())
+    user_sms = UserSendedSmsResult(phone=phone, code=code, date=datetime.now())
     if r.status_code != status.HTTP_200_OK:
         user_sms.text = r.text
         user_sms.sended = False
@@ -24,12 +36,12 @@ async def send_sms(phone, message, code):
         user_sms.sended = True
     await engine.save(user_sms)
 
+
 async def get_info_sms(phone, code):
     user_sms = await engine.find_one(UserSendedSmsResult,
                                      UserSendedSmsResult.phone == phone,
                                      UserSendedSmsResult.code == code,
-                                     sort=UserSendedSmsResult.date.desc()
-                                     )
+                                     sort=UserSendedSmsResult.date.desc())
     return user_sms
 
 
