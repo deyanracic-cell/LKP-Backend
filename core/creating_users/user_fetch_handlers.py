@@ -22,7 +22,7 @@ class UserGetStrategy(ABC):
 
 
 @dataclass
-class MailUserHandler(UserGetStrategy):
+class MailSaveUserHandler(UserGetStrategy):
     email: str
     email_imap: str
     password: str
@@ -90,6 +90,13 @@ class MailUserHandler(UserGetStrategy):
 
         return wrapper
 
+    def parse_user_role(self):
+        for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
+            self._processed_role_objects.append(User1CRoleScheme(
+                service=self.parse_xml_field_value(role.getAttribute("Сервис")),
+                email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
+                transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))
+
     async def parse_letter_to_xml(self, letter_id: str, mail):
         """
         Метод для парсинга письма
@@ -101,13 +108,6 @@ class MailUserHandler(UserGetStrategy):
             self._xml_obj = email_message.get_payload()[1].get_payload(decode=True)
         except AttributeError:
             pass
-
-    def parse_user_role(self):
-        for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
-            self._processed_role_objects.append(User1CRoleScheme(
-                service=self.parse_xml_field_value(role.getAttribute("Сервис")),
-                email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
-                transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))
 
     def parse_user_information(self):
         node = self._xml_obj_dom.getElementsByTagName("СведенияОПользователе")[0]
@@ -148,7 +148,19 @@ class MailUserHandler(UserGetStrategy):
             for i in reversed(all_letters_ids):
                 await self.parse_letter_to_xml(i, mail)
                 await self.parse_xml_to_supplier()
+
                 if self._processed_user_object:
                     yield self._processed_user_object
                     self.delete_letter(i, mail)
                 self._processed_user_object = {}
+
+
+@dataclass
+class MailAddRoleUserHandler(UserGetStrategy):
+
+    def parse_user_role(self):
+        for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
+            self._processed_role_objects.append(User1CRoleScheme(
+                service=self.parse_xml_field_value(role.getAttribute("Сервис")),
+                email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
+                transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))

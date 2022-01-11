@@ -6,7 +6,7 @@ from typing import AsyncIterable, AsyncGenerator, Any, List
 from odmantic import query
 
 from core.auth.models import User
-from core.creating_users.user_fetch_handlers import MailUserHandler, UserGetStrategy
+from core.creating_users.user_fetch_handlers import UserGetStrategy, MailSaveUserHandler
 from core.creating_users.models import Supplier, User1CRole
 from core.creating_users.schemes import NewUserSupplierScheme, User1CRoleScheme
 from core.srv.config import EMAIL_LKP_IMAP, EMAIL_LKP, EMAIL_PSW
@@ -114,16 +114,11 @@ class UserSuppliersDBHandler:
         Метод сохраняющий или изменяющий пользователя для каждого письма
         """
         user_get_context = UserGetContext()
-        user_get_context.strategy = MailUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
+        user_get_context.strategy = MailSaveUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
 
         async for user_data in user_get_context.get_users_data():
-            if user_get_context.strategy.processed_role_objects:
-                adding_roles_user_handler = AddingRolesUserHandler()
-                adding_roles_user_handler.roles_schemes = user_data.processed_role_objects
-                await adding_roles_user_handler.add_roles_to_user()
-            else:
-                self.user_data = user_data
-                await self.select_save_or_change_user()
+            self.user_data = user_data
+            await self.select_save_or_change_user()
 
 
 @dataclass
@@ -135,3 +130,4 @@ class AddingRolesUserHandler:
             user = await engine.find_one(User, User.login == role_scheme.email)
             user.roles_1c.append(User1CRole(**dict(role_scheme)))
             await engine.save(user)
+
