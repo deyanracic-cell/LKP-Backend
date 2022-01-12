@@ -1,13 +1,12 @@
-import collections
 from dataclasses import dataclass, field
 from functools import wraps
-from typing import AsyncIterable, AsyncGenerator, Any, List
+from typing import List
 
 from odmantic import query
 
 from core.auth.models import User
-from core.creating_users.user_fetch_handlers import UserGetStrategy, MailSaveUserHandler
-from core.creating_users.models import Supplier, User1CRole
+from core.creating_users.user_fetch_handlers import UserGetStrategy, MailUserHandler
+from core.creating_users.models import Supplier, User1CRole, role_codes
 from core.creating_users.schemes import NewUserSupplierScheme, User1CRoleScheme
 from core.srv.config import EMAIL_LKP_IMAP, EMAIL_LKP, EMAIL_PSW
 from core.srv.db.mongodb import engine
@@ -51,8 +50,8 @@ class UserGetContext:
     def strategy(self, strategy) -> None:
         self._strategy = strategy
 
-    def get_users_data(self):
-        return self.strategy.get_users_data()
+    def get_users_or_role_data(self):
+        return self.strategy.get_users_or_role_data()
 
 
 @dataclass
@@ -64,8 +63,8 @@ class UserSuppliersDBHandler:
         return self._user_data
 
     @user_data.setter
-    def user_data(self, user_data: dict):
-        self._user_data = NewUserSupplierScheme(**user_data)
+    def user_data(self, user_data: NewUserSupplierScheme):
+        self._user_data = user_data
 
     async def find_user_by_email(self):
         """
@@ -109,16 +108,22 @@ class UserSuppliersDBHandler:
         if self.user_data.transaction_type == "Изменение":
             await self.change_suppliers_user()
 
-    async def create_or_update_user(self):
+    async def create_or_update_user_or_save_user_role(self):
         """
-        Метод сохраняющий или изменяющий пользователя для каждого письма
+        Метод сохраняющий или изменяющий пользователя для каждого письма или добавляющий права пользователю
         """
         user_get_context = UserGetContext()
-        user_get_context.strategy = MailSaveUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
+        user_get_context.strategy = MailUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
 
-        async for user_data in user_get_context.get_users_data():
-            self.user_data = user_data
-            await self.select_save_or_change_user()
+        async for user_data in user_get_context.get_users_or_role_data():
+            # Подобная логика работы ведет к затруднению добавления новго вида писем
+
+            if isinstance(user_data, list):
+                adding_roles_user_handler = AddingRolesUserHandler(roles_schemes=user_data)
+                await adding_roles_user_handler.add_roles_to_user()
+            if isinstance(user_data, NewUserSupplierScheme):
+                self.user_data = user_data
+                await self.select_save_or_change_user()
 
 
 @dataclass
@@ -128,6 +133,7 @@ class AddingRolesUserHandler:
     async def add_roles_to_user(self):
         for role_scheme in self.roles_schemes:
             user = await engine.find_one(User, User.login == role_scheme.email)
-            user.roles_1c.append(User1CRole(**dict(role_scheme)))
-            await engine.save(user)
-
+            if user and (role_scheme.service not in [p.service for p in user.permissions_1c]):
+                user.permissions_1c.append(
+                    User1CRole(service=role_scheme.service, name=role_codes[role_scheme.service]))
+                await engine.save(user)

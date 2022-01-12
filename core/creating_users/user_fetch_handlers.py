@@ -5,10 +5,10 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from email import message_from_bytes
 from pyexpat import ExpatError
-from typing import List
+from typing import List, Optional
 from xml.dom import minidom
 
-from core.creating_users.schemes import User1CRoleScheme
+from core.creating_users.schemes import User1CRoleScheme, NewUserSupplierScheme
 
 
 class UserGetStrategy(ABC):
@@ -17,18 +17,21 @@ class UserGetStrategy(ABC):
     """
 
     @abstractmethod
-    async def get_users_data(self):
+    async def get_users_or_role_data(self):
         pass
 
 
 @dataclass
-class MailSaveUserHandler(UserGetStrategy):
+class MailUserHandler(UserGetStrategy):
+    """
+    Класс для работы с почтой // получился большой нужно разбить по более конкретному функционалу
+    """
     email: str
     email_imap: str
     password: str
     _xml_obj_dom: any = None
     _xml_obj: any = None
-    _processed_user_object: dict = None
+    _processed_user_object: Optional[NewUserSupplierScheme] = None
     _processed_role_objects: List[User1CRoleScheme] = field(default_factory=list)
 
     @property
@@ -76,20 +79,6 @@ class MailSaveUserHandler(UserGetStrategy):
         """
         return re.findall(r",\".*\"}|,.*}", st)[0].strip("\"},")
 
-    async def _mail_connection_decorator(self, func):
-        """
-        Декоратор для подключения к почте
-        """
-
-        async def wrapper():
-            mail = imaplib.IMAP4_SSL(self.email_imap)
-            mail.login(self.email, self.password)
-            func(mail)
-            mail.close()
-            mail.logout()
-
-        return wrapper
-
     def parse_user_role(self):
         for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
             self._processed_role_objects.append(User1CRoleScheme(
@@ -112,13 +101,13 @@ class MailSaveUserHandler(UserGetStrategy):
     def parse_user_information(self):
         node = self._xml_obj_dom.getElementsByTagName("СведенияОПользователе")[0]
 
-        self._processed_user_object = {
-            "full_name": self.parse_xml_field_value(node.getAttribute("ФИО")),
-            "email": self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
-            "password": self.parse_xml_field_value(node.getAttribute("Пароль")),
-            "counterparty_code": int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
-            "transaction_type": self.parse_xml_field_value(node.getAttribute("ТипОперации"))
-        }
+        self._processed_user_object = NewUserSupplierScheme(
+            full_name=self.parse_xml_field_value(node.getAttribute("ФИО")),
+            email=self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
+            password=self.parse_xml_field_value(node.getAttribute("Пароль")),
+            counterparty_code=int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
+            transaction_type=self.parse_xml_field_value(node.getAttribute("ТипОперации"))
+        )
 
     async def parse_xml_to_supplier(self):
         """
@@ -138,29 +127,28 @@ class MailSaveUserHandler(UserGetStrategy):
         except UnicodeDecodeError:
             pass
 
-    async def get_users_data(self):
+    async def get_users_or_role_data(self):
         """
-        Метод для возвращающий и удаляющий обработанные письма
+        Метод, возвращающий и удаляющий обработанные письма пользователей
         """
+
         async with self._mail_connection() as mail:
             all_letters_ids = self.get_all_letters(mail)
 
-            for i in reversed(all_letters_ids):
+            for i in all_letters_ids:
                 await self.parse_letter_to_xml(i, mail)
                 await self.parse_xml_to_supplier()
+
+                # После преобразования из xml в схему, данные записываются либо в _processed_user_object и далее
+                # возвращается объект юзера, либо в _processed_role_objects и возвращается список объектов прав
 
                 if self._processed_user_object:
                     yield self._processed_user_object
                     self.delete_letter(i, mail)
-                self._processed_user_object = {}
 
+                if self._processed_role_objects:
+                    yield self._processed_role_objects
+                    self.delete_letter(i, mail)
 
-@dataclass
-class MailAddRoleUserHandler(UserGetStrategy):
-
-    def parse_user_role(self):
-        for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
-            self._processed_role_objects.append(User1CRoleScheme(
-                service=self.parse_xml_field_value(role.getAttribute("Сервис")),
-                email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
-                transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))
+                self._processed_user_object = None
+                self._processed_role_objects = []

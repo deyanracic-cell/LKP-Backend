@@ -34,7 +34,7 @@ def exchange_portal_task():
 def user_creation_task():
     user_suppliers_db_handler = UserSuppliersDBHandler()
     loop = asyncio.get_event_loop()
-    loop.run_until_complete(user_suppliers_db_handler.create_or_update_user())
+    loop.run_until_complete(user_suppliers_db_handler.create_or_update_user_or_save_user_role())
     return True
 
 

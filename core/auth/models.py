@@ -2,6 +2,8 @@ from typing import Any, List, Optional, Union
 from odmantic import Field, Model, ObjectId
 from starlette.background import BackgroundTasks
 from random import randint
+
+from ..creating_users.models import User1CRole
 from ..srv.security.security import get_password_hash, verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
@@ -34,12 +36,11 @@ class User(Model):
     access_token: Optional[str] = None
     refresh_token: Optional[str] = None
     roles: Optional[List[ObjectId]] = None
-    roles_1c: Optional[List[Role]] = None
     UUID: Optional[str] = None
     email: Optional[str] = None
     services: Union[list, dict, None] = None  # Список сервисов из 1с
-    suppliers: Optional[list] = []
-    permissions_1c: Optional[list] = [] # Список поставщиков из 1с
+    suppliers: Optional[list] = [] # Список поставщиков из 1с
+    permissions_1c: Optional[List[User1CRole]] = []
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
     name: Optional[str] = None
     company: Optional[str] = None

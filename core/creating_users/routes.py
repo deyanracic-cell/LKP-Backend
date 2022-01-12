@@ -15,9 +15,6 @@ async def add_products_in_cart(
         user: NewUserSupplierScheme,
         authorization: Optional[str] = Header(None, example="JWT access_token"),
 ):
-    """
-    Запрос для добавления товаров в корзину
-    """
 
     return SuccessResponseData()
 
@@ -27,7 +24,5 @@ async def update_cart_products(
         user: NewUserSupplierScheme,
         authorization: Optional[str] = Header(None, example="JWT access_token"),
 ):
-    """
-    Запрос для обновления товаров в корзине
-    """
+
     return SuccessResponseData()
