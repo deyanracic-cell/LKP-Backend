@@ -8,7 +8,6 @@ class NewUserSupplierScheme(BaseModelSchemaODM):
     counterparty_code: int
     email: str
     password: str
-    upload_to_1c: Optional[bool] = False
     full_name: Optional[str] = None
     transaction_type: Optional[str] = None
 
