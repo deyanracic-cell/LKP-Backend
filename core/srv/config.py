@@ -1,3 +1,4 @@
+import enum
 import os
 import pathlib
 
@@ -11,7 +12,7 @@ JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
 
-API_VERSION = '/api'
+API_VERSION = '/api/v1.0'
 TRANSFER_URL = ''
 LKP_1C_URL = os.getenv('LKP_1C_URL')
 LKP_1C_HEADERS = {'Authorization': f'Basic {os.getenv("LKP_AUTHORIZATION")}'}
@@ -48,6 +49,16 @@ COUNT_HTTP_REQUEST_RETRIES = 3
 UNAUTHORIZED_ZONE = ['static', 'auth', 'docs', 'openapi.json']
 AUTHORIZED_ZONE = "authorized_zone"
 AUTHORIZED_PATH = []
+
+# Cache
+REDIS_HOST = "localhost"
+REDIS_PORT = "6379"
+REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}"
+
+
+class RedisDatabases(enum.IntEnum):
+    DEFAULT = 0
+
 
 # Static & Media
 STATIC_URL = '/static'

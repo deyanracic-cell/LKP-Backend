@@ -8,7 +8,7 @@ from phonenumbers import NumberParseException
 from starlette.status import HTTP_400_BAD_REQUEST
 from starlette.background import BackgroundTasks
 from core.auth.schemas.body import AuthBySmsBody, ConfirmSmsBody, RefreshBody, AuthLoginBody, LegitimacyBody
-from core.auth.schemas.data import TokenData,ProfileData, AuthUserData
+from core.auth.schemas.data import TokenData, ProfileData, AuthUserData
 from core.auth.schemas.responses import AuthBySmsSuccessResponseData, \
     ConfirmSmsSuccessResponseData, RefreshTokenSuccessResponseData, AuthLoginSuccessResponseData, \
     AuthMeSuccessResponseData, CheckFormSuccessResponseData, SmsResultSuccessResponseData
@@ -44,8 +44,6 @@ async def user_get_services(dbuser):
                 status_code=status_code, detail=json.loads(result.body).get('messages')
             )
 
-        # return result
-
         services_1C = json.loads(result.body)
 
         if services_1C.get('resultCode') == 1:
@@ -55,14 +53,10 @@ async def user_get_services(dbuser):
         services = services_1C.get('data')
     return services
 
+
 async def authorizate(dbuser):
-    """
-    Это надо переделать. Явно указываем уид админа 1с.
-    """
     if not dbuser.UUID:
-        # dbuser.UUID = '1dc541ca-86db-4483-a996-8707e1debcf0'  # Временное решение
         dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
-    # dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
     dbuser.services = await user_get_services(dbuser)
 
     """
@@ -99,7 +93,7 @@ async def login(user: AuthLoginBody = Body(..., embed=True)):
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
         )
-    dbuser =  await authorizate(dbuser)
+    dbuser = await authorizate(dbuser)
     data = TokenData.create_from_user(user=dbuser)
     return AuthLoginSuccessResponseData(data=data)
 
@@ -130,7 +124,7 @@ async def confirm_sms(response: Response,
     dbuser.phone = phone.number
     dbuser.code = None
     await engine.save(dbuser)
-    dbuser =  await authorizate(dbuser)
+    dbuser = await authorizate(dbuser)
     data = TokenData.create_from_user(user=dbuser)
     return ConfirmSmsSuccessResponseData(data=data)
 
@@ -160,8 +154,7 @@ async def sendsms(response: Response, background_tasks: BackgroundTasks, body: A
         phone = Phone(body.phone)
         dbuser = await engine.find_one(User, User.login == body.login)
         if not dbuser:
-            raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
-            )
+            raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login")
         phone.is_valid_number()
     except HTTPException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
@@ -170,7 +163,6 @@ async def sendsms(response: Response, background_tasks: BackgroundTasks, body: A
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=["Введенные данные не похожи на номер телефона. "
                                            "Проверьте правильность введенных данных."])
-
 
     await dbuser.send_code(background_tasks, phone.number)
     data = AuthUserData.create_from_user(user=dbuser)
@@ -260,6 +252,7 @@ async def me(request: Request):
         data = ProfileData.create_from_user(user=user)
         return AuthMeSuccessResponseData(data=data)
 
+
 @router.post("/send_legitimacy",
              responses={
                  200: {"model": SuccessResponseData, "description": "The legitimacy was successfully updated"},
@@ -268,7 +261,7 @@ async def me(request: Request):
 async def send_legitimacy(request: Request, body: LegitimacyBody = Body(...)):
     user = await get_user(request)
     dt = datetime.now()
-    arr=[]
+    arr = []
     for i in body.legitimacy:
         arr.append({'id': i, 'datetime': dt})
     user.chk_legitimacy = user.chk_legitimacy + arr
