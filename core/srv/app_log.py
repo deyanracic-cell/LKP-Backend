@@ -1,13 +1,15 @@
 import json
 import os
+import re
 import time
+
 from fastapi import FastAPI, Request
 from loguru import logger
 from starlette.responses import JSONResponse, Response, StreamingResponse
+
 from core.auth.models import User
-from core.srv.config import LOG_LEVEL, LOG_USER, MONGODB_IP, LOGS_DIR
+from core.srv.config import LOG_LEVEL, LOG_USER, MONGODB_IP, LOG_OVERTIME_DURATION, LOGS_DIR
 from core.srv.db.mongo_utils import engine
-import re
 
 
 class AppLog:
@@ -18,11 +20,23 @@ class AppLog:
         """
         Инициализация логера с некоторыми настройками.
         """
+        # базовый логгер
         logger.add(os.path.join(LOGS_DIR, 'log.csv'),
-                   format='{time}, {level}, {extra[client]}, {extra[user]}, {extra[method]}, {extra[path]}, '
-                          '"{message}", {extra[code]}, {extra[duration]}',
+                   format='{time},{level},{extra[client]},{extra[user]},{extra[method]},{extra[path]},'
+                          '"{message}",{extra[code]},{extra[duration]}',
+                   filter=lambda record: "client" in record["extra"],
                    retention="2 days",
                    enqueue=True)
+
+        # логгер для запросов, которые обрабатывались дольше заданного времени
+        logger.add(os.path.join(LOGS_DIR, 'log_overtime.csv'),
+                   format='{time},{level},{extra[client]},{extra[user]},{extra[method]},{extra[path]},'
+                          '"{message}",{extra[code]},{extra[duration]}',
+                   rotation="500 MB",
+                   filter=lambda record: "client" in record["extra"] and
+                                         record.get('extra', {}).get('duration', 0) > LOG_OVERTIME_DURATION,
+                   enqueue=True)
+
         self._my_logger = logger.bind(client='', user='', method='', path='', code='', duration=0)
         self._my_logger.info('Server started')
         self._my_logger.info(f'Using MongoDB: {MONGODB_IP}')
