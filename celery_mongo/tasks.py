@@ -47,10 +47,10 @@ celery.conf.beat_schedule = {
         'task': 'celery_mongo.tasks.delete_user_sended_sms_result',
         'schedule': crontab(minute=20)
     },
-    # 'add-every-60-min': {
-    #     'task': 'celery_mongo.tasks.user_creation_task',
-    #     'schedule': crontab(minute='*/60')
-    # },
+    'add-every-60-min': {
+        'task': 'celery_mongo.tasks.user_creation_task',
+        'schedule': crontab(minute='*/60')
+    },
 }
 
 celery.conf.timezone = 'Asia/Vladivostok'

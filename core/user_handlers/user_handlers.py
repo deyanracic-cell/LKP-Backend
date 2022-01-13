@@ -54,6 +54,11 @@ class UserSuppliersDBHandler:
     def users_data(self, users_data: List[NewUserSupplierScheme]):
         self._users_data = users_data
 
+    def add_suppliers_to_user(self, user, user_data: NewUserSupplierScheme):
+        sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
+        if user_data.counterparty_code not in sup_ids:
+            user.suppliers.append(Supplier(**dict(self.user_data)))
+
     async def find_user_by_email(self):
         """
         Найти пользователя по почте
@@ -91,7 +96,12 @@ class UserSuppliersDBHandler:
         """
         Функция дли создания пользователя
         """
-        users_list = [User.parse_doc(dict(u)) for u in self.users_data]
+        users_list = [User(**{
+            "login": u.email,
+            "name": u.full_name,
+            "hashed_password": u.password,
+            "email": u.email,
+        }) for u in self.users_data]
         await engine.save_all(users_list)
 
     async def select_save_or_change_user(self):
