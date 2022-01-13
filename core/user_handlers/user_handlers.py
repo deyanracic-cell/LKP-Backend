@@ -5,16 +5,16 @@ from typing import List
 from odmantic import query
 
 from core.auth.models import User
-from core.creating_users.user_fetch_handlers import UserGetStrategy, MailUserHandler
-from core.creating_users.models import Supplier, User1CRole, role_codes
-from core.creating_users.schemes import NewUserSupplierScheme, User1CRoleScheme
+from core.user_handlers.user_fetch_handlers import MailUserHandler
+from core.user_handlers.models import Supplier, User1CRole, role_codes
+from core.user_handlers.schemes import NewUserSupplierScheme, User1CRoleScheme
 from core.srv.config import EMAIL_LKP_IMAP, EMAIL_LKP, EMAIL_PSW
 from core.srv.db.mongodb import engine
 
 
 def user_save_decorator(func):
     """
-    Декоратор для сохранения юзера
+    Декоратор для сохранения юзера и присваивания поставщиков
     """
 
     @wraps(func)
@@ -22,7 +22,6 @@ def user_save_decorator(func):
         user = await self.find_user_by_email()
 
         user = func(self, user)
-
         try:
             sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
             if self.user_data.counterparty_code not in sup_ids:
@@ -35,28 +34,9 @@ def user_save_decorator(func):
 
 
 @dataclass
-class UserGetContext:
-    """
-    Контекст выбора алгоритма получения пользователя
-    """
-
-    _strategy: UserGetStrategy = None
-
-    @property
-    def strategy(self) -> UserGetStrategy:
-        return self._strategy
-
-    @strategy.setter
-    def strategy(self, strategy) -> None:
-        self._strategy = strategy
-
-    def get_users_or_role_data(self):
-        return self.strategy.get_users_or_role_data()
-
-
-@dataclass
 class UserSuppliersDBHandler:
     _user_data: NewUserSupplierScheme = None
+    _users_data: List[NewUserSupplierScheme] = None
 
     @property
     def user_data(self):
@@ -65,6 +45,14 @@ class UserSuppliersDBHandler:
     @user_data.setter
     def user_data(self, user_data: NewUserSupplierScheme):
         self._user_data = user_data
+
+    @property
+    def users_data(self):
+        return self._users_data
+
+    @users_data.setter
+    def users_data(self, users_data: List[NewUserSupplierScheme]):
+        self._users_data = users_data
 
     async def find_user_by_email(self):
         """
@@ -99,6 +87,13 @@ class UserSuppliersDBHandler:
         finally:
             return user
 
+    async def create_users(self):
+        """
+        Функция дли создания пользователя
+        """
+        users_list = [User.parse_doc(dict(u)) for u in self.users_data]
+        await engine.save_all(users_list)
+
     async def select_save_or_change_user(self):
         """
         Метод выбора сохранить или изменить пользователя
@@ -112,12 +107,10 @@ class UserSuppliersDBHandler:
         """
         Метод сохраняющий или изменяющий пользователя для каждого письма или добавляющий права пользователю
         """
-        user_get_context = UserGetContext()
-        user_get_context.strategy = MailUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
+        mail_user_handler = MailUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
 
-        async for user_data in user_get_context.get_users_or_role_data():
+        async for user_data in mail_user_handler.get_users_or_role_data():
             # Подобная логика работы ведет к затруднению добавления новго вида писем
-
             if isinstance(user_data, list):
                 adding_roles_user_handler = AddingRolesUserHandler(roles_schemes=user_data)
                 await adding_roles_user_handler.add_roles_to_user()

@@ -3,7 +3,7 @@ from odmantic import Field, Model, ObjectId
 from starlette.background import BackgroundTasks
 from random import randint
 
-from ..creating_users.models import User1CRole
+from ..user_handlers.models import User1CRole
 from ..srv.security.security import get_password_hash, verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
@@ -49,6 +49,7 @@ class User(Model):
     chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
     obj_legitimacy: Optional[list] = None
     need_chk_legitimacy: Optional[bool] = False
+    upload_to_1c: Optional[bool] = False
 
 
     def check_password(self, password: str):

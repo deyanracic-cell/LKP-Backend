@@ -8,21 +8,11 @@ from pyexpat import ExpatError
 from typing import List, Optional
 from xml.dom import minidom
 
-from core.creating_users.schemes import User1CRoleScheme, NewUserSupplierScheme
-
-
-class UserGetStrategy(ABC):
-    """
-    Базовый класс стратегий получения данных пользователей
-    """
-
-    @abstractmethod
-    async def get_users_or_role_data(self):
-        pass
+from core.user_handlers.schemes import User1CRoleScheme, NewUserSupplierScheme
 
 
 @dataclass
-class MailUserHandler(UserGetStrategy):
+class MailUserHandler:
     """
     Класс для работы с почтой // получился большой нужно разбить по более конкретному функционалу
     """
@@ -140,7 +130,7 @@ class MailUserHandler(UserGetStrategy):
                 await self.parse_xml_to_supplier()
 
                 # После преобразования из xml в схему, данные записываются либо в _processed_user_object и далее
-                # возвращается объект юзера, либо в _processed_role_objects и возвращается список объектов прав
+                # возвращается объект юзера, либо в _processed_role_objects, и возвращается список объектов прав
 
                 if self._processed_user_object:
                     yield self._processed_user_object
