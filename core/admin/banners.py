@@ -45,7 +45,7 @@ async def banner_post(request: Request, id: str):
     try:
         if banner is None:
             if id == 'new':
-                banner = Banner(id=await new_id(), name= name, title = title)
+                banner = Banner(id=await new_id(), name=name, title=title)
             else:
                 raise HTTPException(404, detail='banner not found')
 

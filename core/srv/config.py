@@ -1,3 +1,4 @@
+import enum
 import os
 import pathlib
 
@@ -10,7 +11,8 @@ AUTH_SERVER = ''
 JWT_TOKEN_PREFIX = "Token"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
-API_VERSION = '/api'
+
+API_VERSION = '/api/v1.0'
 TRANSFER_URL = ''
 LKP_1C_URL = os.getenv('LKP_1C_URL')
 LKP_1C_HEADERS = {'Authorization': f'Basic {os.getenv("LKP_AUTHORIZATION")}'}
@@ -36,6 +38,7 @@ DB_NAME = 'fastapi'
 LOGS_DIR = os.getenv('LOGS_DIR', os.path.join(ROOT_DIR, "logs"))
 LOG_LEVEL = 3
 LOG_USER = True
+LOG_OVERTIME_DURATION = 1   # в секундах
 
 EMAIL_LKP = 'undersupply@samberi.com'
 EMAIL_USER = 'undersupply@samberi.com'
@@ -48,3 +51,19 @@ UNAUTHORIZED_ZONE = ['static', 'auth', 'docs', 'openapi.json']
 AUTHORIZED_ZONE = "authorized_zone"
 AUTHORIZED_PATH = []
 
+# Cache
+REDIS_HOST = "localhost"
+REDIS_PORT = "6379"
+REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}"
+
+
+class RedisDatabases(enum.IntEnum):
+    DEFAULT = 0
+
+
+# Static & Media
+STATIC_URL = '/static'
+MEDIA_URL = '/media'
+
+STATIC_DIR = os.path.join(ROOT_DIR, "static")
+MEDIA_DIR = os.getenv("MEDIA_DIR", os.path.join(ROOT_DIR, "media"))

@@ -1,8 +1,23 @@
-from dataclasses import dataclass, field
+import asyncio
+import os
+import time
 from socket import AF_INET
 from typing import Dict, Optional, Union
+
 from aiohttp import ClientSession, ClientTimeout, TCPConnector
-from core.srv.config import COUNT_HTTP_REQUEST_RETRIES
+from dataclasses import dataclass, field
+from loguru import logger
+
+from core.srv.config import COUNT_HTTP_REQUEST_RETRIES, LOGS_DIR
+
+http_client_logger = logger.add(os.path.join(LOGS_DIR, 'http_client.tsv'),
+                                format='{time}\t{level}\t{extra[method]}\t{extra[status]}\t{extra[host]}\t'
+                                       '{extra[path]}\t{extra[duration]}\t{extra[headers]}\t'
+                                       '{extra[request_data]}\t{extra[response_data]}',
+                                rotation="200 MB",
+                                filter=__name__,
+                                enqueue=True
+                                )
 
 
 @dataclass
@@ -32,7 +47,7 @@ class AsyncBaseApi:
     @classmethod
     def get_aiohttp_client(cls) -> ClientSession:
         if cls.aiohttp_client is None:
-            timeout = ClientTimeout(total=30)
+            timeout = ClientTimeout(total=240)
             connector = TCPConnector(family=AF_INET, limit_per_host=100)
             cls.aiohttp_client = ClientSession(timeout=timeout, connector=connector)
 
@@ -53,7 +68,7 @@ class AsyncBaseApi:
         )
 
     async def post(
-        self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
+            self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
             json: Union[Dict, list] = None
     ) -> Dict[str, any]:
         return await self._execute_request(
@@ -66,7 +81,7 @@ class AsyncBaseApi:
         )
 
     async def put(
-        self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
+            self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
             json: Union[Dict, list] = None
     ) -> Dict[str, any]:
         return await self._execute_request(
@@ -88,44 +103,64 @@ class AsyncBaseApi:
 
     @classmethod
     async def _execute_request(
-        cls,
-        method: str = None,
-        url: str = None,
-        headers: Dict = None,
-        params: Dict = None,
-        body: str = None,
-        json: any = None,
-        count: int = 0
+            cls,
+            method: str = None,
+            url: str = None,
+            headers: Dict = None,
+            params: Dict = None,
+            body: str = None,
+            json: any = None,
+            count: int = 0
     ) -> Dict[str, any]:
         client = cls.get_aiohttp_client()
         response = {"status_code": None, "body": None, "error": None}
 
+        request_data = None
+
+        if json:
+            request_data = json
+        elif body:
+            request_data = body
+
+        begin = time.time()
         try:
             async with client.request(
-                method=method, url=url, headers=headers, params=params, data=body, json=json
+                    method=method, url=url, headers=headers, params=params, data=body, json=json
             ) as http_response:
-                response["body"] = (
-                    await http_response.json() if http_response.text else None
-                )
+
+                duration = round(time.time() - begin, 3)
+
+                if "json" in http_response.content_type:
+                    body = await http_response.json()
+                else:
+                    body = await http_response.text()
+
+                response["body"] = body
                 response["status_code"] = http_response.status
+
+                with logger.contextualize(method=method, status=http_response.status, host=http_response.url.host,
+                                          path=http_response.url.path, duration=duration, headers=headers,
+                                          request_data=request_data, response_data=body):
+                    logger.info(None)
+
                 http_response.raise_for_status()
-        except ClientTimeout:
+        except asyncio.TimeoutError:
             if count < COUNT_HTTP_REQUEST_RETRIES:
-                return await cls._execute_request(method="POST",
+                return await cls._execute_request(method=method,
                                                   url=url,
                                                   params=params,
                                                   body=body,
                                                   headers=headers,
                                                   json=json,
-                                                  count=count+1)
+                                                  count=count + 1)
         except Exception as error:
             if count < COUNT_HTTP_REQUEST_RETRIES and str(error).lower().find('cannot connect to host') > -1:
-                return await cls._execute_request(method="POST",
+                return await cls._execute_request(method=method,
                                                   url=url,
                                                   params=params,
                                                   body=body,
                                                   headers=headers,
                                                   json=json,
-                                                  count=count+1)
+                                                  count=count + 1)
             response["error"] = error
         return response

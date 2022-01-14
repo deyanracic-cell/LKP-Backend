@@ -2,15 +2,15 @@
  * Created by kashko.iu on 26.08.2021.
  */
 $(document).ready(function() {
-    $("body").on('click','a[href]',function(e){
+    $("body").on('click','a[href][href!="#"]',function(e){
         var xhr = new XMLHttpRequest();
         var exportUrl = e.currentTarget.href;
-
          // Ждём завершения: неважно, успешного или нет
       xhr.onloadend = function() {
         if (xhr.status < 400) {
-          //в теории, если с ссылки возвращается template, то можно его сразу отрисовать. но если возвращаются просто данные?
-            window.location.href = exportUrl;
+            document.write(xhr.responseText);
+            window.history.pushState(null, null, exportUrl);
+            document.close();
         } else {
           var obj = JSON.parse(xhr.responseText);
           var mes = ('error' in obj ? obj['error'] : xhr.responseText);
@@ -18,12 +18,16 @@ $(document).ready(function() {
           return false;
         }
       };
+
         xhr.open('GET',exportUrl, false);
         xhr.send();
         return false;
     });
-    $('.dropdown-toggle').dropdown();
 });
+window.onpopstate = function (event) {
+  location.reload();
+};
+
 $(function () {
     //получение значений checkbox
     $.fn.get_chk_id = function (){
