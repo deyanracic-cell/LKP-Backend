@@ -1,9 +1,5 @@
-from collections import namedtuple
 from typing import Optional
-
 from odmantic import Model, Field
-from pydantic import validator
-
 
 role_codes = {
     349650: "Контрагенты (недопоставка)",

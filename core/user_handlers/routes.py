@@ -5,7 +5,6 @@ from starlette import status
 
 from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
 from core.user_handlers.schemes import NewUserSupplierScheme, NewUserSupplierResponseScheme
-from core.user_handlers.services import update_user_service
 from core.user_handlers.user_handlers import UserSuppliersDBHandler
 
 router = APIRouter()
@@ -19,7 +18,7 @@ async def create_users(
     """Запрос на создание новых пользователей"""
     user_suppliers_db_handler = UserSuppliersDBHandler(_users_data=users_data)
     await user_suppliers_db_handler.create_users()
-    return NewUserSupplierResponseScheme(data=[])
+    return NewUserSupplierResponseScheme(data=users_data)
 
 
 @router.put('/update_user', response_model=SuccessResponseData, status_code=status.HTTP_201_CREATED,
@@ -29,7 +28,5 @@ async def update_user(
 ):
     """Запрос на изменение пользователей(добавления прав)"""
     user_suppliers_db_handler = UserSuppliersDBHandler(_user_data=user_data)
-    user_suppliers_db_handler.change_suppliers_user()
-
-    user = await update_user_service(user_data)
-    return SuccessResponseData(data=user)
+    await user_suppliers_db_handler.update_user()
+    return SuccessResponseData(data=user_data)

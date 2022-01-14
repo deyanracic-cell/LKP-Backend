@@ -80,7 +80,7 @@ class UserSuppliersDBHandler:
         return user
 
     @user_save_decorator
-    def change_suppliers_user(self, user):
+    def update_user(self, user):
         """
         Изменить пользователя
         """
@@ -111,7 +111,7 @@ class UserSuppliersDBHandler:
         if self.user_data.transaction_type == "Добавление":
             await self.create_suppliers_and_user()
         if self.user_data.transaction_type == "Изменение":
-            await self.change_suppliers_user()
+            await self.update_user()
 
     async def create_or_update_user_or_save_user_role(self):
         """
@@ -120,10 +120,10 @@ class UserSuppliersDBHandler:
         mail_user_handler = MailUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
 
         async for user_data in mail_user_handler.get_users_or_role_data():
-            # Подобная логика работы ведет к затруднению добавления новго вида писем
+            # Подобная логика работы ведет к затруднению добавления нового вида писем
             if isinstance(user_data, list):
                 adding_roles_user_handler = AddingRolesUserHandler(roles_schemes=user_data)
-                await adding_roles_user_handler.add_roles_to_user()
+                await adding_roles_user_handler.select_add_or_delete_role()
             if isinstance(user_data, NewUserSupplierScheme):
                 self.user_data = user_data
                 await self.select_save_or_change_user()
@@ -133,10 +133,32 @@ class UserSuppliersDBHandler:
 class AddingRolesUserHandler:
     roles_schemes: List[User1CRoleScheme] = field(default_factory=list)
 
-    async def add_roles_to_user(self):
+    async def add_roles_to_user(self, role_scheme):
+        """
+        Метод добавления ролей пользователю
+        """
+        user = await engine.find_one(User, User.login == role_scheme.email)
+        if user and (role_scheme.service not in [p.service for p in user.permissions_1c]):
+            user.permissions_1c.append(
+                User1CRole(service=role_scheme.service, name=role_codes[role_scheme.service]))
+            await engine.save(user)
+
+    async def delete_user_roles(self, role_scheme):
+        """
+        Метод удаления пролей у пользователя
+        """
+        user = await engine.find_one(User, User.login == role_scheme.email)
+        user.permissions_1c = [permission for permission in
+                               user.permissions_1c if permission.service != role_scheme.service]
+        if user:
+            await engine.save(user)
+
+    async def select_add_or_delete_role(self):
+        """
+        Метод выбора сохранить или изменить пользователя
+        """
         for role_scheme in self.roles_schemes:
-            user = await engine.find_one(User, User.login == role_scheme.email)
-            if user and (role_scheme.service not in [p.service for p in user.permissions_1c]):
-                user.permissions_1c.append(
-                    User1CRole(service=role_scheme.service, name=role_codes[role_scheme.service]))
-                await engine.save(user)
+            if role_scheme.transaction_type == "Добавление":
+                await self.add_roles_to_user(role_scheme)
+            if role_scheme.transaction_type == "Удаление":
+                await self.delete_user_roles(role_scheme)

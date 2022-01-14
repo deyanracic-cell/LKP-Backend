@@ -2,7 +2,7 @@ from typing import Optional, List
 
 from core.auth.models import User
 from core.base.schemas.odm.core import BaseModelSchemaODM
-from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.base.schemas.responses import SuccessResponseData
 
 
 class NewUserSupplierScheme(BaseModelSchemaODM):
