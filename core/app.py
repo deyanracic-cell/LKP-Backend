@@ -34,20 +34,20 @@ app.mount("/static", StaticFiles(directory=f'{str(ROOT_DIR)}/static'), name="sta
 app_log = AppLog(app)
 
 
-# @app.exception_handler(RequestValidationError)
-# async def validation_exception_handler(request: Request, exc: RequestValidationError):
-#     return JSONResponse(
-#         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-#         content=jsonable_encoder(ErrorResponseData(result_сode=1, messages=[f"{exc.errors()[0].get('msg')}"])),
-#     )
-#
-#
-# @app.exception_handler(ValueError)
-# async def validation_exception_handler(request: Request, exc: ValueError):
-#     return JSONResponse(
-#         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-#         content=jsonable_encoder(ErrorResponseData(result_сode=1, messages=[f"{exc}"])),
-#     )
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content=jsonable_encoder(ErrorResponseData(result_сode=1, messages=[f"{exc.errors()[0].get('msg')}"])),
+    )
+
+
+@app.exception_handler(ValueError)
+async def validation_exception_handler(request: Request, exc: ValueError):
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content=jsonable_encoder(ErrorResponseData(result_сode=1, messages=[f"{exc}"])),
+    )
 
 
 LoginRedirect(app)

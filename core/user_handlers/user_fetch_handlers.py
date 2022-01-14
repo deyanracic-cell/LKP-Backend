@@ -1,6 +1,5 @@
 import imaplib
 import re
-from abc import abstractmethod, ABC
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from email import message_from_bytes
