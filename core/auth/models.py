@@ -6,6 +6,10 @@ from ..srv.security.security import get_password_hash, verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
 from datetime import datetime
+from pydantic import validator
+import phonenumbers
+from starlette.exceptions import HTTPException
+from core.base.models import Legitimacy
 
 
 class Permission(Model):
@@ -42,10 +46,16 @@ class User(Model):
     chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
     obj_legitimacy: Optional[list] = None
     need_chk_legitimacy: Optional[bool] = False
-    date_legitimacy: Optional[datetime] = None
+
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)
+
+    async def check_authorization_code(self, code: str):
+        if self.code != code:
+            # sended_sms = SendedSms(date=datetime.now(), phone=self.phone)
+            # await engine.save(sended_sms)
+            raise HTTPException(status_code=400, detail="Неверный код или номер телефона")
 
     async def send_code(self, background_tasks: BackgroundTasks, phone=None):
         code = randint(1000, 9999)
@@ -53,6 +63,17 @@ class User(Model):
             phone = self.phone
         background_tasks.add_task(send_sms, phone, f'Ваш код подтверждения: {code}', code)
         self.code = str(code)
+        await engine.save(self)
+
+    async def check_need_chk_legitimacy(self):
+        chk_objectid = []
+        for i in self.chk_legitimacy:
+            chk_objectid.append(ObjectId(i['id']))
+        items = await engine.find_one(Legitimacy, {'enabled': True, "_id": {"$nin": chk_objectid}})
+        if items:
+            self.need_chk_legitimacy = True
+        else:
+            self.need_chk_legitimacy = False
         await engine.save(self)
 
 
@@ -70,8 +91,24 @@ class Post(Model):
 
 
 
-class UserPhoneConfirm(Model):
-    login: str
-    phone: str
-    code: str
+# class UserPhoneConfirm(Model):
+#     login: str
+#     phone: str
+#     code: str
 
+
+
+
+class Phone:
+    number = None
+
+    def __init__(self, phone: str):
+        self.number = phone
+
+    # async def check_number_input_try(self):
+    #     if await engine.count(SendedSms, SendedSms.phone == self.number) >= 3:
+    #         raise HTTPException(status_code=400, detail='Превышено число попыток. Пожалуйста, попробуйте через час')
+
+    def is_valid_number(self):
+        if not phonenumbers.is_valid_number(phonenumbers.parse(self.number, 'RU')):
+            raise HTTPException(status_code=400, detail='Номер не прошел SMS-валидацию')

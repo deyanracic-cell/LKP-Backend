@@ -4,12 +4,13 @@ from enum import IntEnum
 from socket import gethostname
 
 
-def set_settings():
+def is_production():
     production_servers = ['rn-lkp2']
-    if gethostname() in production_servers:
-        production = True
-    else:
-        production = False
+    return gethostname().lower() in production_servers
+
+
+def set_settings():
+    production = is_production()
 
     if production:
         os.environ['SERVER_URL'] = 'https://rn-lkp02.samberi.com'

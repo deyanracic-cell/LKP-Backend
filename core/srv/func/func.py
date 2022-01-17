@@ -1,11 +1,15 @@
-from typing import Union
+import datetime
+from typing import Any, Union
 from fastapi import FastAPI
 from functools import wraps
 from bson import ObjectId
+import stringcase
+from odmantic import Model
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from core.auth.models import User
+from core.base.models import UserSendedSmsResult
 from core.srv.messages_log import MessagesLog
 from core.srv.config import LKP_1C_HEADERS
 from core.srv.db.mongodb import engine
@@ -95,7 +99,7 @@ async def get_user_legitim(request: Request = None, raw_token=None):
                 "pipeline": [
                     {"$match": {"enabled": {"$eq": True}}},
                     {"$addFields": {"id": {"$convert": {"input": "$_id", "to": "string"}}}},
-                    {"$addFields": {"check": {"$in": ["$id", "$$chk_leg"]}}},
+                    {"$addFields": {"check": {"$in": ["$id", "$$chk_leg.id"]}}},
                     {"$match": {"check": {"$eq": False}}},
                     {"$project": {"_id": 0}},
                     {"$sort": {"priority": 1}}
@@ -118,6 +122,15 @@ def to_object_id(id: str) -> Union[ObjectId, None]:
         return ObjectId(id)
     except:
         return None
+
+
+async def delete_user_sended_sms_result() -> None:
+    """
+    Удалить записи старше одного дня
+    """
+    collection = engine.get_collection(UserSendedSmsResult)
+    del_date = datetime.datetime.now() - datetime.timedelta(days=1)
+    await collection.delete_many({'date': {'$lte': del_date}})
 
 
 def permission(perm, method):
@@ -165,3 +178,36 @@ async def get_item_user(request):
     userlogin = request.cookies.get('userlogin')
     user = await engine.find_one(User, User.login == userlogin)
     return user
+
+
+def keys_to_camelcase(data: Union[list, dict, Model]) -> Any:
+    """
+    Функция для преобразования snake_case в camelCase
+    """
+    if not isinstance(data, (list, dict, Model)):
+        if isinstance(data, bson.objectid.ObjectId):
+            return str(data)
+        else:
+            return data
+    if isinstance(data, list):
+        res = [keys_to_camelcase(item) for item in data]
+        return res
+    if isinstance(data, dict):
+        for key in list(data):
+            data[stringcase.camelcase(key)] = keys_to_camelcase(data.pop(key))
+        return data
+    if isinstance(data, Model):
+        return keys_to_camelcase(data.dict())
+
+
+def camel_case(func):
+    """
+    Декоратор для преобразования response из snake_case в camelCase
+    """
+
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        result = await func(*args, **kwargs)
+        return keys_to_camelcase(result)
+
+    return wrapper

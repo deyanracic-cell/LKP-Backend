@@ -18,7 +18,7 @@ router = APIRouter()
 
 @router.get('/')
 async def banners_get(request: Request):
-    items = await engine.find(Banner)
+    items = await engine.find(Banner, sort=Banner.priority.asc())
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("banners.html", {'request': request,
                                                        'banners': items,
@@ -45,7 +45,7 @@ async def banner_post(request: Request, id: str):
     try:
         if banner is None:
             if id == 'new':
-                banner = Banner(id=await new_id(), name= name, title = title)
+                banner = Banner(id=await new_id(), name=name, title=title)
             else:
                 raise HTTPException(404, detail='banner not found')
 

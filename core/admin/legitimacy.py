@@ -11,6 +11,9 @@ from core.srv.config import ROOT_DIR
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_item_user
 
+from core.auth.models import User
+
+
 dir = os.path.join(str(ROOT_DIR), 'static', 'admin', 'templates')
 templates = Jinja2Templates(directory=dir)
 router = APIRouter()
@@ -69,6 +72,23 @@ async def legitimacy_delete(request: Request, id: str):
         legitimacy = await engine.find_one(Legitimacy, Legitimacy.id == ObjectId(id))
         if legitimacy is None:
             raise HTTPException(404, detail='legitimacy not found')
+
+        # Дальше костыль для обновления юзеров, у которых был
+        collection = engine.get_collection(User)
+        users = await collection.aggregate([
+            {
+                "$match": {
+                    "chk_legitimacy.id": id
+                }
+            }
+        ]).to_list(length=None)
+
+        for user in users:
+            user = User.parse_doc(user)
+            for i in user.chk_legitimacy:
+                if i['id'] == id:
+                    user.chk_legitimacy.remove(i)
+            await engine.save(user)
         await engine.delete(legitimacy)
     except Exception as e:
         raise HTTPException(400, detail=str(e))
