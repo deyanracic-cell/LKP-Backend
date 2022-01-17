@@ -36,6 +36,7 @@ class MailUserHandler:
         """
         Менеджер контекста для подключения к почте
         """
+
         mail = imaplib.IMAP4_SSL(self.email_imap)
         mail.login(self.email, self.password)
         try:
@@ -128,23 +129,26 @@ class MailUserHandler:
         Метод, возвращающий и удаляющий обработанные письма пользователей
         """
 
-        async with self._mail_connection() as mail:
-            all_letters_ids = self.get_all_letters(mail)
+        try:
+            async with self._mail_connection() as mail:
+                all_letters_ids = self.get_all_letters(mail)
 
-            for i in all_letters_ids:
-                await self.parse_letter_to_xml(i, mail)
-                await self.parse_xml_to_supplier()
+                for i in all_letters_ids:
+                    await self.parse_letter_to_xml(i, mail)
+                    await self.parse_xml_to_supplier()
 
-                # После преобразования из xml в схему, данные записываются либо в _processed_user_object и далее
-                # возвращается объект юзера, либо в _processed_role_objects, и возвращается список объектов прав
+                    # После преобразования из xml в схему, данные записываются либо в _processed_user_object и далее
+                    # возвращается объект юзера, либо в _processed_role_objects, и возвращается список объектов прав
 
-                if self._processed_user_object:
-                    yield self._processed_user_object
-                    self.delete_letter(i, mail)
+                    if self._processed_user_object:
+                        yield self._processed_user_object
+                        self.delete_letter(i, mail)
 
-                if self._processed_role_objects:
-                    yield self._processed_role_objects
-                    self.delete_letter(i, mail)
+                    if self._processed_role_objects:
+                        yield self._processed_role_objects
+                        self.delete_letter(i, mail)
 
-                self._processed_user_object = None
-                self._processed_role_objects = []
+                    self._processed_user_object = None
+                    self._processed_role_objects = []
+        except ConnectionRefusedError:
+            pass

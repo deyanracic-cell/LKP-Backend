@@ -118,8 +118,9 @@ class UserDBHandler:
         """
         Метод сохраняющий или изменяющий пользователя для каждого письма или добавляющий права пользователю
         """
-        mail_user_handler = MailUserHandler(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_PSW_EMAIL,
-                                            password=CREATING_USER_IMAP_EMAIL)
+        print(CREATING_USER_EMAIL)
+        mail_user_handler = MailUserHandler(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_IMAP_EMAIL,
+                                            password=CREATING_USER_PSW_EMAIL)
 
         async for user_data in mail_user_handler.get_users_or_role_data():
             # Подобная логика работы ведет к затруднению добавления нового вида писем
