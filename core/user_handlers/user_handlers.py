@@ -118,7 +118,6 @@ class UserDBHandler:
         """
         Метод сохраняющий или изменяющий пользователя для каждого письма или добавляющий права пользователю
         """
-        print(CREATING_USER_EMAIL)
         mail_user_handler = MailUserHandler(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_IMAP_EMAIL,
                                             password=CREATING_USER_PSW_EMAIL)
 

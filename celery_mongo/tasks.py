@@ -2,6 +2,8 @@ import asyncio
 
 from celery import Celery
 from celery.schedules import crontab
+
+from core.srv.jobs import run_delete_user_sended_sms_result
 from core.user_handlers.user_handlers import UserDBHandler
 from core.srv.config import MONGODB_URL
 
@@ -23,11 +25,11 @@ def exchange_portal_task():
     return True
 
 
-# @celery.task
-# def delete_user_sended_sms_result():
-#     loop = asyncio.get_event_loop()
-#     loop.run_until_complete(run_delete_user_sended_sms_result())
-#     return True
+@celery.task
+def delete_user_sended_sms_result():
+    loop = asyncio.get_event_loop()
+    loop.run_until_complete(run_delete_user_sended_sms_result())
+    return True
 
 
 @celery.task
