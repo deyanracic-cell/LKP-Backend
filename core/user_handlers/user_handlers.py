@@ -8,8 +8,8 @@ from core.auth.models import User
 from core.user_handlers.user_fetch_handlers import MailUserHandler
 from core.user_handlers.models import Supplier, User1CRole, role_codes
 from core.user_handlers.schemes import NewUserSupplierScheme, User1CRoleScheme
-from core.srv.config import СREATING_USER_EMAIL, СREATING_USER_PSW_EMAIL, \
-    СREATING_USER_IMAP_EMAIL
+from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
+    CREATING_USER_IMAP_EMAIL
 from core.srv.db.mongodb import engine
 
 
@@ -118,8 +118,8 @@ class UserDBHandler:
         """
         Метод сохраняющий или изменяющий пользователя для каждого письма или добавляющий права пользователю
         """
-        mail_user_handler = MailUserHandler(email=СREATING_USER_EMAIL, email_imap=СREATING_USER_PSW_EMAIL,
-                                            password=СREATING_USER_IMAP_EMAIL)
+        mail_user_handler = MailUserHandler(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_PSW_EMAIL,
+                                            password=CREATING_USER_IMAP_EMAIL)
 
         async for user_data in mail_user_handler.get_users_or_role_data():
             # Подобная логика работы ведет к затруднению добавления нового вида писем
