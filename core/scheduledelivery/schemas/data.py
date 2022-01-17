@@ -62,7 +62,7 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     # periodicity: Optional[str] = Field(description="Периодичность поставки")
     periodicity: Optional[PeriodicityData] = Field(description="Периодичность поставки")
     weekends_order: Optional[str] = Field(description="Список выходных дней для заказа")
-    time_order: Optional[datetime.time] = Field(description="Время до которого нужно сделать заказ")
+    time_order: Optional[Union[datetime.time, str]] = Field(description="Время до которого нужно сделать заказ")
     sending: Optional[ObjectData] = Field(description="Способ отправки")
     count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
     day_delivery: Optional[str] = Field(description="Список дней поставки")
@@ -73,7 +73,7 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
 class ScheduleDeliveryApplicationData(BaseModelSchemaODM):
     id: Optional[str] = Field(description="Идентификатор заявки")
     name: Optional[str] = Field(description="Наименование заявки")
-    date: Optional[datetime.date] = Field(description="Дата заявки")
+    date: Optional[datetime.datetime] = Field(description="Дата заявки")
     status: Optional[ApplicationStatusData] = Field(description="Статус заявки")
-    from_name: Optional[ObjectData] = Field(description="Создатель заявки")
+    applicant: Optional[ObjectData] = Field(description="Создатель заявки")
     comment: Optional[str] = Field(description="Коментарий")

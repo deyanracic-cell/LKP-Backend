@@ -54,39 +54,31 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
     return ScheduleDeliveryCondSuccessResponseData(data=data)
 
 
-@router.get("/applications/{supplier_id}/{date_from}/{date_to}/{shops}/{status}/{from_name}",
+@router.get("/applications/{supplier_id}/{date_from}/{date_to}/{shops}/{status}/{applicants}",
             responses={
                 200: {"model": ScheduleDeliveryApplicationsSuccessResponseData,
                       "description": "Success api schedule delivery applications"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
             })
-async def api_schedule_delivery_applications(response: Response, supplier_id, date_from, date_to, shops, status, from_name):
+async def api_schedule_delivery_applications(response: Response, supplier_id, date_from, date_to, shops, status, applicants):
     """
     Получает заявки на изменения условий графика доставки поставщика
     """
-    # url = f"{LKP_1C_URL}schedule_delivery/supplier/applications/{supplier_id}/{date_from}/{date_to}/{shops}/{status}/{from_name}"
-    # result = await request_to_1c(url)
-    # if result.status_code and result.status_code >= 400:
-    #     response.status_code = result.status_code
-    #     return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    t = [{"id":"1", "name": "Заявка1", "date": "2021-12-09", "status": {"id": "0", "value": "без статуса", "editable": True},
-          "from_name": {"id": "0", "value": "Рога"},
-          "comment": "testx"},
-         {"id":"2","name": "Заявка1", "date": "2021-12-09", "status": {"id": "1", "value": "на согласовании", "editable": False},
-          "from_name": {"id": "0", "value": "Рога"},
-          "comment": "testx"},
-         {"id":"3","name": "Заявка1", "date": "2021-12-09", "status": {"id": "2", "value": "согласована", "editable": False},
-          "from_name": {"id": "0", "value": "Рога"},
-          "comment": "testx"},
-         {"id":"4","name": "Заявка1", "date": "2021-12-09", "status": {"id": "3", "value": "отклонена", "editable": False},
-          "from_name": {"id": "0", "value": "Рога"},
-          "comment": "testx"},
+    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/?date_from={date_from}&date_to={date_to}"
+    if shops and shops != '':
+        url += f"&shops={shops}"
+    if status and status != 'None':
+        url += f"&status={status}"
+    if applicants and applicants != 'None':
+        url += f"&applicants={applicants}"
 
-         ]
-    return ScheduleDeliveryApplicationsSuccessResponseData(data=t)
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    data = json.loads(result.body).get('data')
+    return ScheduleDeliveryApplicationsSuccessResponseData(data=data)
 
-
-# return ScheduleDeliveryApplicationsSuccessResponseData(data=json.loads(result.body).get('data'))
 
 @router.get("/application_status",
             responses={
@@ -121,11 +113,6 @@ async def api_schedule_delivery_applications_from(response: Response, supplier_i
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-
-    t = [{"id": "0", "value": "Эйпитрейд"},
-         {"id": "1", "value": "Невада"}
-         ]
-    # return ScheduleDeliveryApplicationFromSuccessResponseData(data=t)
     return ScheduleDeliveryApplicationFromSuccessResponseData(data=json.loads(result.body).get('data'))
 
 
@@ -135,8 +122,6 @@ async def api_schedule_delivery_applications_from(response: Response, supplier_i
                       "description": "Success api add schedule delivery applications"},
                 400: {"model": ErrorResponseData, "description": "Api add schedule delivery applications error"}
             })
-
-
 async def api_schedule_delivery_application_add(response: Response,request: Request, app: ScheduleDeliveryApplicationBody = Body(..., embed=True)):
     """
     Сохраняет завявку на изменение графика (Но не отправляет её на согласование !)
