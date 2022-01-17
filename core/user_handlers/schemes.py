@@ -6,7 +6,7 @@ from core.base.schemas.responses import SuccessResponseData
 
 
 class NewUserSupplierScheme(BaseModelSchemaODM):
-    counterparty_code: int  # adsasd
+    counterparty_code: int
     email: str
     password: str
     full_name: Optional[str] = None

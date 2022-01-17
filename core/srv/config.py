@@ -38,12 +38,16 @@ DB_NAME = 'fastapi'
 LOGS_DIR = os.getenv('LOGS_DIR', os.path.join(ROOT_DIR, "logs"))
 LOG_LEVEL = 3
 LOG_USER = True
-LOG_OVERTIME_DURATION = 1   # в секундах
+LOG_OVERTIME_DURATION = 1  # в секундах
 
 EMAIL_LKP = 'undersupply@samberi.com'
 EMAIL_USER = 'undersupply@samberi.com'
 EMAIL_PSW = 'pzt3VoDE2m'
 EMAIL_LKP_IMAP = 'mail.samberi.com'
+
+CREATING_USER_EMAIL = os.getenv('СREATING_USER_EMAIL')
+CREATING_USER_PSW_EMAIL = os.getenv('СREATING_USER_PSW_EMAIL')
+CREATING_USER_IMAP_EMAIL = os.getenv('СREATING_USER_IMAP_EMAIL')
 
 COUNT_HTTP_REQUEST_RETRIES = 3
 

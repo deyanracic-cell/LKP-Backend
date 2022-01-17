@@ -8,7 +8,8 @@ from core.auth.models import User
 from core.user_handlers.user_fetch_handlers import MailUserHandler
 from core.user_handlers.models import Supplier, User1CRole, role_codes
 from core.user_handlers.schemes import NewUserSupplierScheme, User1CRoleScheme
-from core.srv.config import EMAIL_LKP_IMAP, EMAIL_LKP, EMAIL_PSW
+from core.srv.config import СREATING_USER_EMAIL, СREATING_USER_PSW_EMAIL, \
+    СREATING_USER_IMAP_EMAIL
 from core.srv.db.mongodb import engine
 
 
@@ -34,7 +35,7 @@ def user_save_decorator(func):
 
 
 @dataclass
-class UserSuppliersDBHandler:
+class UserDBHandler:
     _user_data: NewUserSupplierScheme = None
     _users_data: List[NewUserSupplierScheme] = None
 
@@ -94,7 +95,7 @@ class UserSuppliersDBHandler:
 
     async def create_users(self):
         """
-        Функция дли создания пользователя
+        Функция дли создания пользователей
         """
         users_list = [User(**{
             "login": u.email,
@@ -117,7 +118,8 @@ class UserSuppliersDBHandler:
         """
         Метод сохраняющий или изменяющий пользователя для каждого письма или добавляющий права пользователю
         """
-        mail_user_handler = MailUserHandler(email=EMAIL_LKP, email_imap=EMAIL_LKP_IMAP, password=EMAIL_PSW)
+        mail_user_handler = MailUserHandler(email=СREATING_USER_EMAIL, email_imap=СREATING_USER_PSW_EMAIL,
+                                            password=СREATING_USER_IMAP_EMAIL)
 
         async for user_data in mail_user_handler.get_users_or_role_data():
             # Подобная логика работы ведет к затруднению добавления нового вида писем
@@ -145,7 +147,7 @@ class AddingRolesUserHandler:
 
     async def delete_user_roles(self, role_scheme):
         """
-        Метод удаления пролей у пользователя
+        Метод удаления ролей у пользователя
         """
         user = await engine.find_one(User, User.login == role_scheme.email)
         user.permissions_1c = [permission for permission in

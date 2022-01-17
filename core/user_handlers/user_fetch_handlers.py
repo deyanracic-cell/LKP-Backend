@@ -13,7 +13,7 @@ from core.user_handlers.schemes import User1CRoleScheme, NewUserSupplierScheme
 @dataclass
 class MailUserHandler:
     """
-    Класс для работы с почтой // получился большой нужно разбить по более конкретному функционалу
+    Класс для работы с почтой
     """
     email: str
     email_imap: str
@@ -64,11 +64,15 @@ class MailUserHandler:
     @staticmethod
     def parse_xml_field_value(st: str):
         """
-        Метод для обработки значения из xml
+        Метод для разбора значения из xml
         """
+
         return re.findall(r",\".*\"}|,.*}", st)[0].strip("\"},")
 
     def parse_user_role(self):
+        """
+        Метод для разбора xml прав
+        """
         for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
             self._processed_role_objects.append(User1CRoleScheme(
                 service=self.parse_xml_field_value(role.getAttribute("Сервис")),
@@ -77,7 +81,7 @@ class MailUserHandler:
 
     async def parse_letter_to_xml(self, letter_id: str, mail):
         """
-        Метод для парсинга письма
+        Метод для преобразования письма в xml
         """
         result, email_data = mail.uid('fetch', letter_id, "(RFC822)")
         raw_email = email_data[0][1]
@@ -88,6 +92,9 @@ class MailUserHandler:
             pass
 
     def parse_user_information(self):
+        """
+        Метод разбора xml сведений о пользователе
+        """
         node = self._xml_obj_dom.getElementsByTagName("СведенияОПользователе")[0]
 
         self._processed_user_object = NewUserSupplierScheme(
@@ -100,7 +107,7 @@ class MailUserHandler:
 
     async def parse_xml_to_supplier(self):
         """
-        Метод прсинга xml
+        Метод разбора xml сведений о пользователе или ролей
         """
         try:
             self._xml_obj_dom = minidom.parseString(self._xml_obj.decode('utf-8'))

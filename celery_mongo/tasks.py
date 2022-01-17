@@ -2,7 +2,7 @@ import asyncio
 
 from celery import Celery
 from celery.schedules import crontab
-from core.user_handlers.user_handlers import UserSuppliersDBHandler
+from core.user_handlers.user_handlers import UserDBHandler
 from core.srv.config import MONGODB_URL
 
 BROKER_URL = f'{MONGODB_URL}/celery'
@@ -32,7 +32,7 @@ def exchange_portal_task():
 
 @celery.task
 def user_creation_task():
-    user_suppliers_db_handler = UserSuppliersDBHandler()
+    user_suppliers_db_handler = UserDBHandler()
     loop = asyncio.get_event_loop()
     loop.run_until_complete(user_suppliers_db_handler.create_or_update_user_or_save_user_role())
     return True
