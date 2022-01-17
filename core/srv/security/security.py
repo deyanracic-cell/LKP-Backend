@@ -1,9 +1,6 @@
 import hashlib
-import abc
 
 from passlib.context import CryptContext
-
-from core.srv.security.cache import AbstractPermissionsCache
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -29,12 +26,3 @@ def get_password_hash(password):
     hash.hexdigest()
     return hash.hexdigest()
 
-
-class AbstractSecurity(abc.ABC):
-    cache: AbstractPermissionsCache
-
-
-class Security(AbstractSecurity):
-
-    def __init__(self):
-        pass

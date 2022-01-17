@@ -9,7 +9,7 @@ from core.admin.start import router as start_router
 from core.auth import routers as auth_router
 from core.banners.routers import router as banner_router
 from core.comm.routers import router as comm_router
-from core.promo.routs import router as promo_router
+from core.promo.routers import router as promo_router
 from core.srv.app_log import AppLog
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL
 from core.srv.func.func import authorized_path_append
@@ -47,7 +47,6 @@ app.add_middleware(
 Подключаем роуты из разных частей к приложению, навешиваем на них проверки, префиксы.
 """
 app.include_router(auth_router.router, prefix=f'{API_VERSION}/auth', tags=['auth'])
-app.include_router(git_router, prefix=f'/git', tags=["git"])
 app.include_router(comm_router, prefix=f'{API_VERSION}/comm', tags=["comm"],
                    dependencies=[Depends(verify_token_header)])
 app.include_router(undersupply_router, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"],

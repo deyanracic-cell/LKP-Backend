@@ -66,3 +66,5 @@ MEDIA_URL = '/media'
 
 STATIC_DIR = os.path.join(ROOT_DIR, "static")
 MEDIA_DIR = os.getenv("MEDIA_DIR", os.path.join(ROOT_DIR, "media"))
+
+PERMISSIONS_EXPIRES_IN = 600
