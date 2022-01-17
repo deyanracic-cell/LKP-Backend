@@ -7,7 +7,7 @@ from odmantic import query
 from core.auth.models import User
 from core.user_handlers.user_fetch_handlers import MailUserHandler
 from core.user_handlers.models import Supplier, User1CRole, role_codes
-from core.user_handlers.schemes import NewUserSupplierScheme, User1CRoleScheme
+from core.user_handlers.schemes import NewUserEmailScheme, User1CRoleScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
     CREATING_USER_IMAP_EMAIL
 from core.srv.db.mongodb import engine
@@ -36,15 +36,15 @@ def user_save_decorator(func):
 
 @dataclass
 class UserDBHandler:
-    _user_data: NewUserSupplierScheme = None
-    _users_data: List[NewUserSupplierScheme] = None
+    _user_data: NewUserEmailScheme = None
+    _users_data: List[NewUserEmailScheme] = None
 
     @property
     def user_data(self):
         return self._user_data
 
     @user_data.setter
-    def user_data(self, user_data: NewUserSupplierScheme):
+    def user_data(self, user_data: NewUserEmailScheme):
         self._user_data = user_data
 
     @property
@@ -52,10 +52,10 @@ class UserDBHandler:
         return self._users_data
 
     @users_data.setter
-    def users_data(self, users_data: List[NewUserSupplierScheme]):
+    def users_data(self, users_data: List[NewUserEmailScheme]):
         self._users_data = users_data
 
-    def add_suppliers_to_user(self, user, user_data: NewUserSupplierScheme):
+    def add_suppliers_to_user(self, user, user_data: NewUserEmailScheme):
         sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
         if user_data.counterparty_code not in sup_ids:
             user.suppliers.append(Supplier(**dict(self.user_data)))
@@ -126,7 +126,7 @@ class UserDBHandler:
             if isinstance(user_data, list):
                 adding_roles_user_handler = AddingRolesUserHandler(roles_schemes=user_data)
                 await adding_roles_user_handler.select_add_or_delete_role()
-            if isinstance(user_data, NewUserSupplierScheme):
+            if isinstance(user_data, NewUserEmailScheme):
                 self.user_data = user_data
                 await self.select_save_or_change_user()
 

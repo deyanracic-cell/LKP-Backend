@@ -5,11 +5,14 @@ from core.base.schemas.odm.core import BaseModelSchemaODM
 from core.base.schemas.responses import SuccessResponseData
 
 
-class NewUserSupplierScheme(BaseModelSchemaODM):
+class NewUserScheme(BaseModelSchemaODM):
     counterparty_code: int
     email: str
     password: str
     full_name: Optional[str] = None
+
+
+class NewUserEmailScheme(NewUserScheme):
     transaction_type: Optional[str] = None
 
 
@@ -25,8 +28,21 @@ class User1CRoleScheme(BaseModelSchemaODM):
 
 
 class NewUserSupplierResponseScheme(SuccessResponseData):
-    data: List[NewUserSupplierScheme]
+    data: List[NewUserScheme]
 
 
 class UserResponseScheme(SuccessResponseData):
     data: List[User]
+
+
+class NewUserScheme(BaseModelSchemaODM):
+    counterparty_code: int
+    email: str
+    password: str
+    full_name: Optional[str] = None
+
+
+class UserPermissionsScheme(BaseModelSchemaODM):
+    guid: str
+    add_access_group: List[int]
+    delete_access_group: List[int]
