@@ -101,23 +101,19 @@ async def api_available_producers(response: Response, supplier_id):
     return AvailableProducersSuccessResponseData(data=json.loads(result.body).get('data'))
 
 
-@router.get("/available_temp_mode/{supplier_id}",
+@router.get("/available_temp_modes/{supplier_id}",
             responses={
-                200: {"model": AvailableTempModeSuccessResponseData, "description": "Success api available producers"},
-                400: {"model": ErrorResponseData, "description": "Api available producers error"}
+                200: {"model": AvailableTempModeSuccessResponseData, "description": "Success api available temp_modes"},
+                400: {"model": ErrorResponseData, "description": "Api available temp_modes error"}
             })
-async def api_available_producers(response: Response, supplier_id):
+async def api_available_temp_modes(response: Response, supplier_id):
     """
     Получает список температурных режимов доступных поставщику
     """
-    # url = f'{LKP_1C_URL}core/supplier/available_temp_mode/{supplier_id}'
-    # result = await request_to_1c(url)
-    # if result.status_code and result.status_code >= 400:
-    #     response.status_code = result.status_code
-    #     return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    # data = json.loads(result.body).get('data')
-    data = [{"id": "0", "value": "+22"},
-         {"id": "1", "value": "+2+6"},
-         {"id": "00000000-0000-0000-0000-000000000000", "value": "Пустое"}
-         ]
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/available_temp_modes/{supplier_id}'
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    data = json.loads(result.body).get('data')
     return AvailableTempModeSuccessResponseData(data=data)

@@ -50,19 +50,8 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    t=json.loads(result.body).get('data')
-    t=[{'shop_list': [{'id': '01', 'value': 'Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)',
-'city': {'id': '0001', 'value': 'Хабаровск'},
-'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'}}, {'id': '02', 'value': 'Самбери 02 (ул.Морозова Павла Леонтьевича, 58, г. Хабаровск)',
-'city': {'id': '0001', 'value': 'Хабаровск'}, 'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'}}],
-'wares_groups': [{'id': 26, 'value': '230 ЧАЙ, КОФЕ, КАКАО'}, {'id': 14, 'value': '170 СЫР ПРИЛАВОК'}],
-'producers': [{'id': 4072, 'value': 'B.V. Koninklijke Nederlandsche'}, {'id': 1259, 'value': '1С'}],
-'temp_mode': [{'id': '00000000-0000-0000-0000-000000000000', 'value': ''}],
- 'periodicity': 'раз в 2 недели',
- 'periodicity_value': {'number':10, 'even': 2},
-
- 'weekends_order': 'Вс', 'time_order': '12:00:00', 'sending': {'id': '003', 'value': 'Через транспортную компанию'}, 'count_days_delivery': 0, 'day_delivery': 'Вт, Чт', 'weekends_delivery': 'Сб, Вс'}]
-    return ScheduleDeliveryCondSuccessResponseData(data=t)
+    data = json.loads(result.body).get('data')
+    return ScheduleDeliveryCondSuccessResponseData(data=data)
 
 
 @router.get("/applications/{supplier_id}/{date_from}/{date_to}/{shops}/{status}/{from_name}",
@@ -80,16 +69,16 @@ async def api_schedule_delivery_applications(response: Response, supplier_id, da
     # if result.status_code and result.status_code >= 400:
     #     response.status_code = result.status_code
     #     return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    t = [{"id":"1", "name": "Заявка1", "date": "2021-12-09", "status": {"id": "0", "value": "без статуса"},
+    t = [{"id":"1", "name": "Заявка1", "date": "2021-12-09", "status": {"id": "0", "value": "без статуса", "editable": True},
           "from_name": {"id": "0", "value": "Рога"},
           "comment": "testx"},
-         {"id":"2","name": "Заявка1", "date": "2021-12-09", "status": {"id": "1", "value": "на согласовании"},
+         {"id":"2","name": "Заявка1", "date": "2021-12-09", "status": {"id": "1", "value": "на согласовании", "editable": False},
           "from_name": {"id": "0", "value": "Рога"},
           "comment": "testx"},
-         {"id":"3","name": "Заявка1", "date": "2021-12-09", "status": {"id": "2", "value": "согласована"},
+         {"id":"3","name": "Заявка1", "date": "2021-12-09", "status": {"id": "2", "value": "согласована", "editable": False},
           "from_name": {"id": "0", "value": "Рога"},
           "comment": "testx"},
-         {"id":"4","name": "Заявка1", "date": "2021-12-09", "status": {"id": "3", "value": "отклонена"},
+         {"id":"4","name": "Заявка1", "date": "2021-12-09", "status": {"id": "3", "value": "отклонена", "editable": False},
           "from_name": {"id": "0", "value": "Рога"},
           "comment": "testx"},
 
@@ -109,18 +98,12 @@ async def api_schedule_delivery_applications_status(response: Response):
     """
     Получает статусы заявок на изменения условий графика доставки поставщика
     """
-    # url = f"{LKP_1C_URL}schedule_delivery/supplier/application_status"
-    # result = await request_to_1c(url)
-    # if result.status_code and result.status_code >= 400:
-    #     response.status_code = result.status_code
-    #     return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    t = [{"id": "0", "value": "без статуса"},
-         {"id": "1", "value": "на согласовании"},
-         {"id": "2", "value": "согласована"},
-         {"id": "3", "value": "отклонена"}
-         ]
-    return ScheduleDeliveryApplicationStatusSuccessResponseData(data=t)
-    # return ScheduleDeliveryApplicationStatusSuccessResponseData(data=json.loads(result.body).get('data'))
+    url = f"{LKP_1C_URL}core/application_statuses/schedule_delivery"
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    return ScheduleDeliveryApplicationStatusSuccessResponseData(data=json.loads(result.body).get('data'))
 
 
 @router.get("/application_from/{supplier_id}",
@@ -133,17 +116,17 @@ async def api_schedule_delivery_applications_from(response: Response, supplier_i
     """
     Получает список постановщиков заявок на изменения условий графика доставки поставщика
     """
-    # url = f"{LKP_1C_URL}schedule_delivery/supplier/application_from/{supplier_id}"
-    # result = await request_to_1c(url)
-    # if result.status_code and result.status_code >= 400:
-    #     response.status_code = result.status_code
-    #     return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    url = f"{LKP_1C_URL}schedule_delivery/applicants/{supplier_id}"
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
 
     t = [{"id": "0", "value": "Эйпитрейд"},
          {"id": "1", "value": "Невада"}
          ]
-    return ScheduleDeliveryApplicationFromSuccessResponseData(data=t)
-    # return ScheduleDeliveryApplicationFromSuccessResponseData(data=json.loads(result.body).get('data'))
+    # return ScheduleDeliveryApplicationFromSuccessResponseData(data=t)
+    return ScheduleDeliveryApplicationFromSuccessResponseData(data=json.loads(result.body).get('data'))
 
 
 @router.post("/application_add",
@@ -202,7 +185,7 @@ async def api_schedule_delivery_applications_sending(response: Response, supplie
     """
     Получает способы отправки
     """
-    url = f"{LKP_1C_URL}schedule_delivery/supplier/sending_methods/{supplier_id}"
+    url = f"{LKP_1C_URL}schedule_delivery/supplier/available_sending_methods/{supplier_id}"
     result = await request_to_1c(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code

@@ -1,5 +1,8 @@
+from typing import Optional
+
 from pydantic import BaseModel, Field
 import datetime
+
 
 class SupplierBody(BaseModel):
     id: str = Field(..., description="ID поставщика")
@@ -13,13 +16,13 @@ class ScheduleDeliveryBody(BaseModel):
     shops: str = Field(description="Список магазинов")
 
 
-class ScheduleDeliveryApplicationBody(BaseModel):
+class ScheduleDeliveryApplicationData(BaseModel):
     shop_list: str = Field(description="Список id магазинов", alias="shopList")
     wares_groups: str = Field(description="Список id товарных групп", alias="waresGroups")
     producers: str = Field(description="Список id производителей", alias="producers")
     temp_mode: str = Field(description="Список id температурных режимов", alias="tempMode")
-    periodicity_number: int = Field(..., description="Периодичность поставки. кол-во", alias="periodicityNumber")
-    periodicity_value: str = Field(..., description="Периодичность поставки", alias="periodicityValue")
+    periodicity: int = Field(..., description="Периодичность поставки. кол-во", alias="periodicity")
+    # periodicity_value: str = Field(..., description="Периодичность поставки", alias="periodicityValue")
     weekends_order: str = Field(..., description="Список выходных дней для заказа", alias="weekendsOrder")
     time_order: datetime.time = Field(..., description="Время до которого нужно сделать заказ", alias="timeOrder")
     sending: str = Field(..., description="Способ отправки, id", alias="sending")
@@ -27,7 +30,13 @@ class ScheduleDeliveryApplicationBody(BaseModel):
     day_delivery: str = Field(..., description="Список дней поставки", alias="dayDelivery")
     weekends_delivery: str = Field(..., description="Выходные дни для отгрузки", alias="weekendsDelivery")
     supplier_code: str = Field(..., description="Код поставщика", alias="supplierCode")
+    date_from: datetime.date = Field(description="Дата применения графика, если пусто - сразу", alias="dateFrom")
     comment: str = Field(description="Комментарий", alias="comment")
+
+
+class ScheduleDeliveryApplicationBody(BaseModel):
+    old_data: Optional[ScheduleDeliveryApplicationData]
+    new_data: ScheduleDeliveryApplicationData
 
 
 class ScheduleDeliverySendApplicationBody(BaseModel):

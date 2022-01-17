@@ -9,9 +9,15 @@ class ObjectData(BaseModelSchemaODM):
     value: Optional[str] = Field(description="Наименование")
 
 
+class ApplicationStatusData(BaseModelSchemaODM):
+    id: Optional[str] = Field(description="Идентификатор")
+    value: Optional[str] = Field(description="Наименование")
+    editable: Optional[bool] = Field(description="Можно ли редактировать заявки")
+
+
 class PeriodicityData(BaseModelSchemaODM):
-    number: Optional[int] = Field(description="Кол-во недель")
-    even: Optional[int] = Field(description="1-нечетная, 2-четная, 0-не выбрано")
+    value: Optional[int] = Field(description="Кол-во недель")
+    name: Optional[str] = Field(description="Текст")
 
 
 class ShopsData(BaseModelSchemaODM):
@@ -53,8 +59,8 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     shop_list: List[ShopsData] = Field(description="Список магазинов")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
     producers: List[ObjectData] = Field(description="Список производителей")
-    periodicity: Optional[str] = Field(description="Периодичность поставки")
-    periodicity_value: Optional[PeriodicityData] = Field(description="Периодичность поставки")
+    # periodicity: Optional[str] = Field(description="Периодичность поставки")
+    periodicity: Optional[PeriodicityData] = Field(description="Периодичность поставки")
     weekends_order: Optional[str] = Field(description="Список выходных дней для заказа")
     time_order: Optional[datetime.time] = Field(description="Время до которого нужно сделать заказ")
     sending: Optional[ObjectData] = Field(description="Способ отправки")
@@ -68,6 +74,6 @@ class ScheduleDeliveryApplicationData(BaseModelSchemaODM):
     id: Optional[str] = Field(description="Идентификатор заявки")
     name: Optional[str] = Field(description="Наименование заявки")
     date: Optional[datetime.date] = Field(description="Дата заявки")
-    status: Optional[ObjectData] = Field(description="Статус заявки")
+    status: Optional[ApplicationStatusData] = Field(description="Статус заявки")
     from_name: Optional[ObjectData] = Field(description="Создатель заявки")
     comment: Optional[str] = Field(description="Коментарий")
