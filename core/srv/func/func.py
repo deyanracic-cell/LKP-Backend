@@ -1,3 +1,4 @@
+import datetime
 from typing import Any, Union
 from fastapi import FastAPI
 from functools import wraps
@@ -8,6 +9,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from core.auth.models import User
+from core.base.models import UserSendedSmsResult
 from core.srv.messages_log import MessagesLog
 from core.srv.config import LKP_1C_HEADERS
 from core.srv.db.mongodb import engine
@@ -120,6 +122,15 @@ def to_object_id(id: str) -> Union[ObjectId, None]:
         return ObjectId(id)
     except:
         return None
+
+
+async def delete_user_sended_sms_result() -> None:
+    """
+    Удалить записи старше одного дня
+    """
+    collection = engine.get_collection(UserSendedSmsResult)
+    del_date = datetime.datetime.now() - datetime.timedelta(days=1)
+    await collection.delete_many({'date': {'$lte': del_date}})
 
 
 def permission(perm, method):
