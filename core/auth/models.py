@@ -51,7 +51,6 @@ class User(Model):
     need_chk_legitimacy: Optional[bool] = False
     upload_to_1c: Optional[bool] = False
 
-
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)
 
