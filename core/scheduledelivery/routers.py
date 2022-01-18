@@ -8,7 +8,8 @@ from core.srv.func.func import request_to_1c, body_post_to_1c
 from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, \
     ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
     ScheduleDeliveryApplicationStatusSuccessResponseData, ScheduleDeliveryApplicationFromSuccessResponseData, \
-    ScheduleDeliveryApplicationSendingSuccessResponseData, ScheduleDeliveryApplicationPeriodicitySuccessResponseData
+    ScheduleDeliveryApplicationSendingSuccessResponseData, ScheduleDeliveryApplicationPeriodicitySuccessResponseData, \
+    ScheduleDeliveryApplicationConditionSuccessResponseData
 from core.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliverySendApplicationBody
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from starlette.exceptions import HTTPException
@@ -30,8 +31,8 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    r = ScheduleDeliverySuccessResponseData(data=json.loads(result.body).get('data'))
-    return r
+    data = json.loads(result.body).get('data')
+    return ScheduleDeliverySuccessResponseData(data=data)
 
 
 @router.get("/conditions/{supplier_id}/{shops}",
@@ -78,6 +79,27 @@ async def api_schedule_delivery_applications(response: Response, supplier_id, da
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
     data = json.loads(result.body).get('data')
     return ScheduleDeliveryApplicationsSuccessResponseData(data=data)
+
+
+@router.get("/application/{application_id}",
+            responses={
+                200: {"model": ScheduleDeliveryApplicationConditionSuccessResponseData,
+                      "description": "Success api schedule delivery application"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery application error"}
+            })
+async def api_schedule_delivery_applications(response: Response, application_id):
+    """
+    Получает текущие и новые данные условий поставок по заявке
+    """
+    url = f"{LKP_1C_URL}schedule_delivery/application/{application_id}"
+
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    data = json.loads(result.body).get('data')
+    data = []
+    return ScheduleDeliveryApplicationConditionSuccessResponseData(data=data)
 
 
 @router.get("/application_status",

@@ -70,10 +70,16 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     temp_mode: List[ObjectData] = Field(description="Список температурных режимов")
 
 
-class ScheduleDeliveryApplicationData(BaseModelSchemaODM):
+class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
     id: Optional[str] = Field(description="Идентификатор заявки")
     name: Optional[str] = Field(description="Наименование заявки")
     date: Optional[datetime.datetime] = Field(description="Дата заявки")
     status: Optional[ApplicationStatusData] = Field(description="Статус заявки")
     applicant: Optional[ObjectData] = Field(description="Создатель заявки")
     comment: Optional[str] = Field(description="Коментарий")
+
+
+class ScheduleDeliveryApplicationConditionSuccessResponseData(BaseModelSchemaODM):
+    old_data: Optional[ScheduleDeliveryConditionData] = Field(description="Текущие условия поставок")
+    new_data: Optional[ScheduleDeliveryConditionData] = Field(description="Новые условия поставок")
+    application: Optional[ObjectData] = Field(description="Заявка на изменение условий поставок")
