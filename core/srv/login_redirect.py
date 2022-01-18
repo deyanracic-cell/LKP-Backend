@@ -46,7 +46,7 @@ class LoginRedirect:
                 refresh_token = request.cookies.get('refresh')
 
                 if not token:
-                    return RedirectResponse("/login", status_code=303)
+                    return RedirectResponse("/admin/login", status_code=303)
 
                 user = await user_authorized(token)
 
@@ -54,7 +54,7 @@ class LoginRedirect:
                     user = await user_authorized_refresh(refresh_token)
 
                 if not user:
-                    return RedirectResponse("/login", status_code=303)
+                    return RedirectResponse("/admin/login", status_code=303)
 
                 if not await user_has_access(request, user):
                     request.state.error = "Нет прав на операцию"
@@ -67,7 +67,7 @@ class LoginRedirect:
                     if refresh_token:
                         res = await refresh(body=RefreshBody(refreshToken=refresh_token))
                     else:
-                        return RedirectResponse("/login", status_code=303)
+                        return RedirectResponse("/admin/login", status_code=303)
                 response = await call_next(request)
                 if res and 'data' in res:
                     response.set_cookie(key="token", value=res['data']['accessToken'])

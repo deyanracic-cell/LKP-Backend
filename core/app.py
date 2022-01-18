@@ -18,6 +18,7 @@ from core.srv.app_log import AppLog
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
+from core.srv.security.container.security import SecurityContainer
 from core.srv.security.dependencies import verify_token_header
 from core.undersupply.routs import router as undersupply_router
 from core.scheduledelivery.routers import router as scheduledelivery_router
@@ -64,6 +65,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+containers = {
+    "security_container": SecurityContainer()
+              }
+
 """
 Подключаем роуты из разных частей к приложению, навешиваем на них проверки, префиксы.
 """
@@ -79,5 +84,5 @@ app.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/schedule_deli
                    dependencies=[Depends(verify_token_header)])
 app.include_router(user_router, prefix=f'/user_handlers', tags=["user_handlers"],
                    dependencies=[Depends(verify_token_header)])
-app.include_router(start_router)
+app.include_router(start_router, prefix=f'/admin')
 authorized_path_append(app)

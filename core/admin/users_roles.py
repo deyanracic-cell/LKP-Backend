@@ -157,15 +157,15 @@ async def user_post(request: Request, login: str):
         return {'resultCode': 1, 'messages': [f'Failed to add data:{str(e)}'], 'data': []}
 
 
-@router.get('/user-delete/{id}')
-async def user_delete(request: Request, login: str):
+@router.get('/user-delete/{elm_id}')
+async def user_delete(request: Request, elm_id: str):
     try:
-        user = await engine.find_one(User, User.login == login)
+        user = await engine.find_one(User, User.id == elm_id)
         if user is None:
             raise HTTPException(404, detail='user not found')
         await engine.delete(user)
-    except Exception:
-        print("Failed delete")
+    except Exception as e:
+        return {'resultCode': 1, 'messages': ['Ошибка при удалении акции: %s' % e]}
 
     return RedirectResponse(f'/admin/users')
 

@@ -1,10 +1,14 @@
 from fastapi import Request
 from starlette.exceptions import HTTPException
-from core.auth.models import Permission, Role, User
+
+
+from core.auth.models import User
 from core.srv.config import API_VERSION
 from core.srv.db.mongodb import engine
 from core.srv.security.container.security import SecurityContainer
 from core.srv.security.token import ExpiredSignatureError, decode_token
+
+security_service = SecurityContainer().service()
 
 
 def endpoint(request: Request) -> str:
@@ -24,7 +28,7 @@ async def user_has_access(request: Request, user: User) -> bool:
 
 
 async def has_access(user: User, endpnt: str, method: str) -> bool:
-    return await SecurityContainer().service().user_has_access(user, endpnt, method)
+    return await security_service.user_has_access(user, endpnt, method)
 
 
 async def user_authorized(token):
