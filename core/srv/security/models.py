@@ -8,6 +8,7 @@ class AccessModel(BaseModel):
 
 
 class RoleModel(BaseModel):
+    id: str
     name: str
     disabled: Optional[bool] = False
     access: List[AccessModel]

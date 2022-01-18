@@ -9,7 +9,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from core.auth.models import User
 from core.srv.config import LOG_LEVEL, LOG_USER, MONGODB_IP, LOG_OVERTIME_DURATION, LOGS_DIR
-from core.srv.db.mongo_utils import engine
+from core.srv.db.mongodb import engine
 
 
 class AppLog:

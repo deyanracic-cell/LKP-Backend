@@ -1,8 +1,11 @@
 import abc
 import dataclasses
-from typing import Optional
-
+import json
 import aioredis
+
+from typing import Optional
+from pydantic import parse_obj_as
+from pydantic.json import pydantic_encoder
 
 from core.srv.security.models import PermissionModel
 
@@ -13,7 +16,8 @@ class RedisCache:
 
 
 class AbstractPermissionsCache(abc.ABC):
-    """Абстрактный класс кэша для работы с анкетой пользователя"""
+    """Абстрактный класс кэша для работы с ролями и разрешениями"""
+    expires_in: int
 
     @abc.abstractmethod
     async def get_permissions(self) -> PermissionModel:
@@ -24,11 +28,15 @@ class AbstractPermissionsCache(abc.ABC):
         pass
 
 
-class SecurityRedisCache(AbstractPermissionsCache,
-                         RedisCache):
-    """Класс redis кэша для работы с анкетой пользователя"""
+class PermissionsRedisCache(AbstractPermissionsCache,
+                            RedisCache):
+    """Класс redis кэша для работы с ролями и разрешениями"""
 
     _key = "security:permissions"
+
+    def __init__(self, cache, expires_in: int):
+        self.cache = cache
+        self.expires_in = expires_in
 
     async def get_permissions(self) -> Optional[PermissionModel]:
         """
@@ -38,15 +46,26 @@ class SecurityRedisCache(AbstractPermissionsCache,
         :raises ProcessingCacheExpired: если данные кэша просрочены
         """
 
-        try:
-            questions = await self.redis.get(self._key)
-        except aioredis.exceptions.ConnectionError:
-            return
-        except Exception as e:
+        # try:
+        permissions_raw = await self.cache.redis.get(self._key)
+        # except aioredis.exceptions.ConnectionError:
+        #     # Тут необходимо записать ошибку в лог
+        #     return None
+        # except Exception as e:
+        #     return None
+
+        if permissions_raw is None:
             return
 
-        return questions
+        permissions_data = json.loads(permissions_raw)
+
+        if not permissions_data:
+            return
+
+        return parse_obj_as(PermissionModel, permissions_data)
 
     async def set_permissions(self, permissions: PermissionModel):
         """Сохранить роли и их разрешения в кэш"""
+        data = json.dumps(permissions, default=pydantic_encoder)
+        await self.cache.redis.setex(self._key, self.expires_in, data)
 

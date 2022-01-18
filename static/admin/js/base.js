@@ -9,7 +9,7 @@ $(document).ready(function() {
       xhr.onloadend = function() {
         if (xhr.status < 400) {
             document.write(xhr.responseText);
-            window.history.pushState(null, null, exportUrl);
+            window.history.pushState(null, null, 'responseURL' in xhr ? xhr.responseURL : exportUrl);
             document.close();
         } else {
           var obj = JSON.parse(xhr.responseText);
