@@ -100,6 +100,7 @@ class UserDBHandler:
         users_list = [User(**{
             "login": u.email,
             "name": u.full_name,
+            "suppliers": [Supplier(counterparty_code=u.counterparty_code)],
             "hashed_password": u.password,
             "email": u.email,
         }) for u in self.users_data]

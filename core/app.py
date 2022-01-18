@@ -82,7 +82,6 @@ app.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'],
                    dependencies=[Depends(verify_token_header)])
 app.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/schedule_delivery', tags=["schedule_delivery"],
                    dependencies=[Depends(verify_token_header)])
-app.include_router(user_router, prefix=f'/user_handlers', tags=["user_handlers"],
-                   dependencies=[Depends(verify_token_header)])
+app.include_router(user_router, prefix=f'/user_handlers', tags=["user_handlers"])
 app.include_router(start_router)
 authorized_path_append(app)

@@ -3,9 +3,12 @@ from typing import List
 from fastapi import APIRouter
 from starlette import status
 
-from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
-from core.user_handlers.schemes import NewUserEmailScheme, NewUserSupplierResponseScheme, NewUserScheme, \
-    UserPermissionsScheme
+from core.base.schemas.responses import ErrorResponseData
+from core.srv.db.mongodb import engine
+from core.user_handlers.models import AccessGroup
+from core.user_handlers.schemes import NewUserEmailScheme, NewUserSupplierResponseScheme, UserUpdateResponseSchema, \
+    NewUserScheme, UserAccessGroupsOperationsScheme, UserAccessGroupsOperationsResponseScheme
+from core.user_handlers.sevices import create_users_service, update_user_service, update_user_access_groups_service
 from core.user_handlers.user_handlers import UserDBHandler
 
 router = APIRouter()
@@ -19,36 +22,31 @@ async def create_users(
     """
     Запрос на создание новых пользователей
     """
-
-    user_suppliers_db_handler = UserDBHandler(
-        _users_data=[NewUserEmailScheme(**dict(user_data)) for user_data in users_data])
-    await user_suppliers_db_handler.create_users()
+    await create_users_service(users_data)
     return NewUserSupplierResponseScheme(data=users_data)
 
 
-@router.put('/update_user', response_model=SuccessResponseData, status_code=status.HTTP_201_CREATED,
+@router.put('/update_user', response_model=UserUpdateResponseSchema, status_code=status.HTTP_201_CREATED,
             responses={422: {"model": ErrorResponseData}})
 async def update_user(
-        user_data: NewUserScheme,
+        user_data: NewUserEmailScheme,
 ):
     """
-    Запрос на изменение пользователей(добавления прав)
+    Запрос на изменение пользователей(добавления поставщиков)
     """
 
-    user_suppliers_db_handler = UserDBHandler(_user_data=NewUserEmailScheme(**dict(user_data)))
-    await user_suppliers_db_handler.update_user()
-    return SuccessResponseData(data=user_data)
+    await update_user_service(user_data)
+    return UserUpdateResponseSchema(data=user_data)
 
 
-@router.put('/update_user', response_model=SuccessResponseData, status_code=status.HTTP_201_CREATED,
+@router.put('/update_access_groups', response_model=UserAccessGroupsOperationsResponseScheme,
+            status_code=status.HTTP_201_CREATED,
             responses={422: {"model": ErrorResponseData}})
-async def update_user_permissions(
-        user_data: UserPermissionsScheme,
+async def update_user_access_groups(
+        access_groups_data: UserAccessGroupsOperationsScheme,
 ):
     """
-    Запрос на изменение пользователей(добавления прав)
+    Запрос на изменение прав пользователя
     """
-
-    user_suppliers_db_handler = UserDBHandler(_user_data=NewUserEmailScheme(**dict(user_data)))
-    await user_suppliers_db_handler.update_user()
-    return SuccessResponseData(data=user_data)
+    await update_user_access_groups_service(access_groups_data)
+    return UserAccessGroupsOperationsResponseScheme(data=access_groups_data)
