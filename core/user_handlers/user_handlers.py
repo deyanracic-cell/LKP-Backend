@@ -105,7 +105,7 @@ class UserDBHandler:
             "hashed_password": get_password_hash(u.password),
             "email": u.email,
         }) for u in self.users_data]
-        await engine.save_all(users_list)
+        return await engine.save_all(users_list)
 
     async def select_save_or_change_user(self):
         """
@@ -144,7 +144,7 @@ class AddingRolesUserHandler:
         user = await engine.find_one(User, User.login == role_scheme.email)
         if user and (role_scheme.service not in [p.service for p in user.permissions_1c]):
             user.permissions_1c.append(
-                User1CRole(service=role_scheme.service, name=role_codes[role_scheme.service]))
+                User1CRole(service=role_scheme.service, name=role_codes.get(role_scheme.service)))
             await engine.save(user)
 
     async def delete_user_roles(self, role_scheme):
@@ -159,7 +159,7 @@ class AddingRolesUserHandler:
 
     async def select_add_or_delete_role(self):
         """
-        Метод выбора сохранить или изменить пользователя
+        Метод выбора сохранить или изменить права пользователя
         """
         for role_scheme in self.roles_schemes:
             if role_scheme.transaction_type == "Добавление":

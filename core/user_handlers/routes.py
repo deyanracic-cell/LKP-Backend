@@ -1,15 +1,10 @@
 from typing import List
-
 from fastapi import APIRouter
 from starlette import status
-
 from core.base.schemas.responses import ErrorResponseData
-from core.srv.db.mongodb import engine
-from core.user_handlers.models import AccessGroup
 from core.user_handlers.schemes import NewUserEmailScheme, NewUserSupplierResponseScheme, UserUpdateResponseSchema, \
     NewUserScheme, UserAccessGroupsOperationsScheme, UserAccessGroupsOperationsResponseScheme
 from core.user_handlers.sevices import create_users_service, update_user_service, update_user_access_groups_service
-from core.user_handlers.user_handlers import UserDBHandler
 
 router = APIRouter()
 
@@ -48,5 +43,7 @@ async def update_user_access_groups(
     """
     Запрос на изменение прав пользователя
     """
-    await update_user_access_groups_service(access_groups_data)
-    return UserAccessGroupsOperationsResponseScheme(data=access_groups_data)
+    operations = await update_user_access_groups_service(access_groups_data)
+
+    return UserAccessGroupsOperationsResponseScheme(
+        data=UserAccessGroupsOperationsScheme(email=access_groups_data.email, operations=operations))

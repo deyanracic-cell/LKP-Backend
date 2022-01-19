@@ -56,4 +56,4 @@ class UserAccessGroupsOperationsScheme(BaseModelSchemaODM):
 
 
 class UserAccessGroupsOperationsResponseScheme(SuccessResponseData):
-    data: List[UserAccessGroupsOperationsScheme]
+    data: UserAccessGroupsOperationsScheme
