@@ -48,7 +48,7 @@ function trs_users_list(json){
     var roles = rolelist();
     for (var i=0; i<json.data.length; i++){
         var data = json.data[i];
-        html += tr_users_list(data.name, data.login, data.email, data.phone, data.roles, roles);
+        html += tr_users_list(data.id, data.name, data.login, data.email, data.phone, data.roles, roles);
     }
     return html;
 }
@@ -67,7 +67,7 @@ function rolelist(){
     return objectRole;
 }
 
-function tr_users_list(name, login, email, phone, roles, objroles){
+function tr_users_list(elm_id, name, login, email, phone, roles, objroles){
     var html = '<tr>' +
         '<td>'+(name && name!="None" ? name : '')+'</td>' +
         '<td>'+login+'</td>' +

@@ -24,7 +24,7 @@ async def start_get(request: Request):
     token = request.cookies.get('token')
     userlogin = request.cookies.get('userlogin')
     if token is None or userlogin is None:
-        return RedirectResponse("/login", status_code=303)
+        return RedirectResponse("/admin/login", status_code=303)
 
     user_auth = await engine.find_one(User, User.login == userlogin)
     return templates.TemplateResponse("start.html",
@@ -45,7 +45,7 @@ async def login(request: Request):
             user.access_token = create_access_token(data={"username": user.login})
             user.refresh_token = create_refresh_token(data={"username": user.login})
             await engine.save(user)
-            response = RedirectResponse("/", status_code=303)
+            response = RedirectResponse("/admin", status_code=303)
             response.set_cookie(key="token", value=user.access_token)
             response.set_cookie(key="refresh", value=user.refresh_token)
             response.set_cookie(key="userlogin", value=user.login)
@@ -58,7 +58,7 @@ async def login(request: Request):
 @router.get("/exit")
 async def logout(request: Request):
     user_auth = await get_item_user(request)
-    response = RedirectResponse("/login", status_code=303)
+    response = RedirectResponse("/admin/login", status_code=303)
 
     if user_auth:
         user_auth.access_token = None
