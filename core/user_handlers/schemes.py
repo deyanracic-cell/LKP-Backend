@@ -1,18 +1,18 @@
 from typing import Optional, List
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core.auth.models import User
 from core.base.schemas.odm.core import BaseModelSchemaODM
 from core.base.schemas.responses import SuccessResponseData
-from core.user_handlers.models import AccessGroup
+from core.user_handlers.models import AccessGroupOperation
 
 
 class NewUserScheme(BaseModelSchemaODM):
     counterparty_code: int
     email: str
     password: str
-    full_name: Optional[str] = None
+    full_name: Optional[str]
 
 
 class NewUserEmailScheme(NewUserScheme):
@@ -24,7 +24,7 @@ class Permission1C(BaseModelSchemaODM):
     name: Optional[str] = None
 
 
-class User1CRoleScheme(BaseModelSchemaODM):
+class AccessGroupScheme(BaseModelSchemaODM):
     service: int
     transaction_type: str
     email: str
@@ -42,17 +42,17 @@ class UserResponseScheme(SuccessResponseData):
     data: List[User]
 
 
-class AccessGroupScheme(BaseModelSchemaODM):
+class AccessGroupOperationScheme(BaseModelSchemaODM):
     type: str
     access_group: str
 
     class Meta:
-        odm_class = AccessGroup
+        odm_class = AccessGroupOperation
 
 
 class UserAccessGroupsOperationsScheme(BaseModelSchemaODM):
     email: str
-    operations: List[AccessGroupScheme]
+    operations: List[AccessGroupOperationScheme]
 
 
 class UserAccessGroupsOperationsResponseScheme(SuccessResponseData):

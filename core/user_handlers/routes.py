@@ -43,7 +43,5 @@ async def update_user_access_groups(
     """
     Запрос на изменение прав пользователя
     """
-    operations = await update_user_access_groups_service(access_groups_data)
-
-    return UserAccessGroupsOperationsResponseScheme(
-        data=UserAccessGroupsOperationsScheme(email=access_groups_data.email, operations=operations))
+    await update_user_access_groups_service(access_groups_data)
+    return UserAccessGroupsOperationsResponseScheme(data=access_groups_data)

@@ -7,7 +7,7 @@ from pyexpat import ExpatError
 from typing import List, Optional
 from xml.dom import minidom
 
-from core.user_handlers.schemes import User1CRoleScheme, NewUserEmailScheme
+from core.user_handlers.schemes import AccessGroupScheme, NewUserEmailScheme
 
 
 @dataclass
@@ -21,7 +21,7 @@ class MailUserHandler:
     _xml_obj_dom: any = None
     _xml_obj: any = None
     _processed_user_object: Optional[NewUserEmailScheme] = None
-    _processed_role_objects: List[User1CRoleScheme] = field(default_factory=list)
+    _processed_role_objects: List[AccessGroupScheme] = field(default_factory=list)
 
     @property
     def processed_role_objects(self):
@@ -75,7 +75,7 @@ class MailUserHandler:
         Метод для разбора xml прав
         """
         for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
-            self._processed_role_objects.append(User1CRoleScheme(
+            self._processed_role_objects.append(AccessGroupScheme(
                 service=self.parse_xml_field_value(role.getAttribute("Сервис")),
                 email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
                 transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))

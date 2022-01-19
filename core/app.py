@@ -25,13 +25,12 @@ from core.srv.security.dependencies import verify_token_header
 from core.undersupply.routs import router as undersupply_router
 from core.scheduledelivery.routers import router as scheduledelivery_router
 from core.user_handlers.routes import router as user_router
-from core.srv.config import ROOT_DIR
 from core.srv.config import API_VERSION
 from fastapi import Request, status
 
 app = FastAPI(title=PROJECT_NAME, debug=False, redoc_url=None)
 app.mount(STATIC_URL, StaticFiles(directory=STATIC_DIR), name="static")
-# app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
+app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
 app_log = AppLog(app)
 
 
@@ -83,6 +82,6 @@ app.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'],
 app.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/schedule_delivery', tags=["schedule_delivery"],
                    dependencies=[Depends(verify_token_header)])
 app.include_router(user_router, prefix=f'/user_handlers', tags=["user_handlers"],
-                   )
+                   dependencies=[Depends(verify_token_header)])
 app.include_router(start_router)
 authorized_path_append(app)
