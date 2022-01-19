@@ -5,6 +5,7 @@ from typing import List
 from odmantic import query
 
 from core.auth.models import User
+from core.srv.security.security import get_password_hash
 from core.user_handlers.user_fetch_handlers import MailUserHandler
 from core.user_handlers.models import Supplier, User1CRole, role_codes
 from core.user_handlers.schemes import NewUserEmailScheme, User1CRoleScheme
@@ -75,7 +76,7 @@ class UserDBHandler:
         if not user:
             user = User(
                 login=self.user_data.email,
-                hashed_password=self.user_data.password,
+                hashed_password=get_password_hash(self.user_data.password),
                 name=self.user_data.full_name
             )
         return user
@@ -86,7 +87,7 @@ class UserDBHandler:
         Изменить пользователя
         """
         try:
-            user.hashed_password = self.user_data.password
+            user.hashed_password = get_password_hash(self.user_data.password)
             user.name = self.user_data.full_name
         except AttributeError:
             pass
@@ -101,7 +102,7 @@ class UserDBHandler:
             "login": u.email,
             "name": u.full_name,
             "suppliers": [Supplier(counterparty_code=u.counterparty_code)],
-            "hashed_password": u.password,
+            "hashed_password": get_password_hash(u.password),
             "email": u.email,
         }) for u in self.users_data]
         await engine.save_all(users_list)
