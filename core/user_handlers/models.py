@@ -19,13 +19,12 @@ class Supplier(Model):
     value: Optional[str] = None
 
 
-class User1CRole(Model):
+class AccessGroup(Model):
     service: int = Field(primary_field=True)
     name: Optional[str] = None
 
 
-class AccessGroup(Model):
+class AccessGroupOperation(Model):
     type: str
     access_group: str
     processing: Optional[str] = False
-
