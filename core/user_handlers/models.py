@@ -1,3 +1,4 @@
+from enum import Enum
 from typing import Optional
 from odmantic import Model, Field
 
@@ -21,3 +22,10 @@ class Supplier(Model):
 class User1CRole(Model):
     service: int = Field(primary_field=True)
     name: Optional[str] = None
+
+
+class AccessGroup(Model):
+    type: str
+    access_group: str
+    processing: Optional[str] = False
+
