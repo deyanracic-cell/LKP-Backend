@@ -7,7 +7,7 @@ from pyexpat import ExpatError
 from typing import List, Optional
 from xml.dom import minidom
 
-from core.user_handlers.schemes import User1CRoleScheme, NewUserSupplierScheme
+from core.user_handlers.schemes import User1CRoleScheme, NewUserEmailScheme
 
 
 @dataclass
@@ -20,7 +20,7 @@ class MailUserHandler:
     password: str
     _xml_obj_dom: any = None
     _xml_obj: any = None
-    _processed_user_object: Optional[NewUserSupplierScheme] = None
+    _processed_user_object: Optional[NewUserEmailScheme] = None
     _processed_role_objects: List[User1CRoleScheme] = field(default_factory=list)
 
     @property
@@ -98,7 +98,7 @@ class MailUserHandler:
         """
         node = self._xml_obj_dom.getElementsByTagName("СведенияОПользователе")[0]
 
-        self._processed_user_object = NewUserSupplierScheme(
+        self._processed_user_object = NewUserEmailScheme(
             full_name=self.parse_xml_field_value(node.getAttribute("ФИО")),
             email=self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
             password=self.parse_xml_field_value(node.getAttribute("Пароль")),
