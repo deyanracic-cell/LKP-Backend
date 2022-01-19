@@ -15,7 +15,7 @@ from core.base.schemas.responses import ErrorResponseData
 from core.comm.routers import router as comm_router
 from core.promo.routers import router as promo_router
 from core.srv.app_log import AppLog
-from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL
+from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL, PREFIX_ADMIN
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
 from core.srv.security.container.security import SecurityContainer
@@ -84,5 +84,5 @@ app.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/schedule_deli
                    dependencies=[Depends(verify_token_header)])
 app.include_router(user_router, prefix=f'/user_handlers', tags=["user_handlers"],
                    dependencies=[Depends(verify_token_header)])
-app.include_router(start_router, prefix=f'/admin')
+app.include_router(start_router, prefix=f'{PREFIX_ADMIN}')
 authorized_path_append(app)

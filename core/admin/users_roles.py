@@ -1,4 +1,3 @@
-import os
 import re
 
 from email_validator import EmailNotValidError, validate_email
@@ -6,21 +5,15 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
-
 from core.auth.models import Permission, Role, User
 from core.models import get_item_from_id
-from core.srv.config import ROOT_DIR
+from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
 from core.srv.func.func import to_object_id
-from core.srv.security.security import get_password_hash, verify_password
-from core.srv.security.token import create_access_token, create_refresh_token
-
+from core.srv.security.security import get_password_hash
 from core.srv.func.func import get_item_user
 
-# TODO: Сделать общую функцию для моделей
-dir = os.path.join(str(ROOT_DIR), 'static', 'admin', 'templates')
-# dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
-templates = Jinja2Templates(directory=dir)
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
 
 
@@ -33,7 +26,6 @@ async def users_get(request: Request):
                                                      "users": users,
                                                      'roles': roles,
                                                      'user_auth': user_auth})
-
 
 
 @router.post('/users_search')
@@ -60,7 +52,7 @@ async def users_list(request: Request):
         params["phone"] = phone
     if login and login != '':
         params["_id"] = {"$regex": re.escape(login),
-                           "$options": "i"}  # находит все, включающие логин, без учета регистра
+                         "$options": "i"}  # находит все, включающие логин, без учета регистра
 
     data = await engine.find(User, params, limit=100)
 
@@ -120,10 +112,9 @@ async def user_post(request: Request, login: str):
         if login == 'new':
             user = User(login=form.get('login'))
         else:
-            return {'resultCode': 1, 'messages': ['user not found'], 'data': []}
+            raise HTTPException(400, detail=f'User not found')
 
     try:
-        # user.login = form_fields['login']
         user.name = form.get('name')
         user.email = form.get('email')
         user.phone = form.get('phone')
@@ -145,29 +136,32 @@ async def user_post(request: Request, login: str):
 
         if user.email:
             try:
-                email_valid = validate_email(user.email)
+                validate_email(user.email)
             except EmailNotValidError as e:
-                print(str(e))
-                return {'resultCode': 1, 'messages': [f'invalid email:{str(e)}'], 'data': []}
+                raise HTTPException(400, detail=f'Invalid email: {e}')
 
         await engine.save(user)
 
         return {'resultCode': 0, 'messages': [], 'data': []}
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
     except Exception as e:
-        return {'resultCode': 1, 'messages': [f'Failed to add data:{str(e)}'], 'data': []}
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
 
 
 @router.get('/user-delete/{elm_id}')
 async def user_delete(request: Request, elm_id: str):
     try:
-        user = await engine.find_one(User, User.id == elm_id)
+        user = await engine.find_one(User, User.login == elm_id)
         if user is None:
-            raise HTTPException(404, detail='user not found')
+            raise HTTPException(400, detail='User not found')
         await engine.delete(user)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
     except Exception as e:
-        return {'resultCode': 1, 'messages': ['Ошибка при удалении акции: %s' % e]}
+        raise HTTPException(400, detail=f'Failed to user delete: {e}')
 
-    return RedirectResponse(f'/admin/users')
+    return RedirectResponse(f'{PREFIX_ADMIN}/users')
 
 
 @router.get('/roles')
@@ -216,7 +210,7 @@ async def role_post(request: Request, id):
         if id == 'new':
             item = Role(name=form.get('name'), access=[], disabled=False)
         else:
-            return {'resultCode': 1, 'messages': ['role not found'], 'data': []}
+            raise HTTPException(400, detail=f'Role not found')
 
     try:
         perms_list = []
@@ -226,7 +220,7 @@ async def role_post(request: Request, id):
             perms_list.append(perms.id)
 
         if len(perms_list) == 0:
-            return {'resultCode': 1, 'messages': ['Не выбраны методы'], 'data': []}
+            raise HTTPException(400, detail=f'Permissions not changed')
 
         item.name = form.get('name')
         item.access = perms_list
@@ -234,8 +228,10 @@ async def role_post(request: Request, id):
 
         await engine.save(item)
         return {'resultCode': 0, 'messages': [], 'data': []}
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
     except Exception as e:
-        return {'resultCode': 1, 'messages': [f'Failed to add data:{str(e)}'], 'data': []}
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
 
 
 @router.get('/role-delete/{id}')
@@ -244,7 +240,8 @@ async def role_delete(request: Request):
         item = await get_item_from_id(request, Role)
 
         if item is None:
-            raise HTTPException(404)
+            raise HTTPException(400, detail='Role not found')
+
         await engine.delete(item)
         # Дальше костыль для обновления юзеров, у которых была эта роль
         users = await engine.find(User)
@@ -254,10 +251,12 @@ async def role_delete(request: Request):
                     index = user.roles.index(role)
                     user.roles.pop(index)
                     await engine.save(user)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
     except Exception as e:
-        raise HTTPException(400, detail=f'Failed to add data: {str(e)}')
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
 
-    return RedirectResponse(f'/admin/roles')
+    return RedirectResponse(f'{PREFIX_ADMIN}/roles')
 
 
 @router.get('/permissions')
@@ -286,7 +285,7 @@ async def permissions_post(request: Request):
         if request.path_params['id'] == 'new':
             item = Permission(endpoint='', method='')
         else:
-            raise HTTPException(404, detail='permission not found')
+            raise HTTPException(400, detail='Permission not found')
 
     if request.method == 'POST':
         try:
@@ -297,9 +296,11 @@ async def permissions_post(request: Request):
 
             await engine.save(item)
 
-            return RedirectResponse(f'/admin/permissions', status_code=303)
+            return RedirectResponse(f'{PREFIX_ADMIN}/permissions', status_code=303)
+        except HTTPException as e:
+            raise HTTPException(400, detail=e.detail)
         except Exception as e:
-            raise HTTPException(400, detail=f'Failed to add data: {str(e)}')
+            raise HTTPException(400, detail=f'Failed to add data: {e}')
 
 
 @router.get('/permission-delete/{id}')
@@ -307,7 +308,7 @@ async def permissions_delete(request: Request):
     try:
         item = await engine.find_one(Permission, Permission.id == ObjectId(request.path_params['id']))
         if item is None:
-            raise HTTPException(404)
+            raise HTTPException(400, detail='Permission not found')
 
         await engine.delete(item)
         roles = await engine.find(Role)
@@ -317,8 +318,9 @@ async def permissions_delete(request: Request):
                     index = role.access.index(permis)
                     role.access.pop(index)
                     await engine.save(role)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
     except Exception as e:
-        raise HTTPException(400, detail=f'Failed delete: {str(e)}')
+        raise HTTPException(400, detail=f'Failed to permission delete: {e}')
 
-    return RedirectResponse(f'/admin/permissions')
-
+    return RedirectResponse(f'{PREFIX_ADMIN}/permissions')

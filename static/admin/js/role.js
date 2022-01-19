@@ -24,19 +24,23 @@ $(document).ready(function() {
             cache: false,
             success: function (e) {
                 if ('resultCode' in e && e['resultCode'] === 0 ) {
-                    //if (close == 1){
-                        window.location.href = '/admin/roles';
-                    //}
-                    //else{
-                    //    alert('Данные пользователя успешно сохранены!');
-                    //    $('#modal_phone_confirm').modal('hide');
-                    //}
+                    window.location.href = '/admin/roles';
                 } else {
                     if ('messages' in e )
                         alert(e['messages']);
                     else if ('result' in e)
                         alert(e.result['message']);
-
+                }
+            },
+            error: function(e) {
+                if ('detail' in e.responseJSON){
+                    alert(e.responseJSON.detail);
+                }
+                else if ('messages' in e.responseJSON){
+                    alert(e.responseJSON.messages[0]);
+                }
+                else{
+                    alert(e);
                 }
             }
         });

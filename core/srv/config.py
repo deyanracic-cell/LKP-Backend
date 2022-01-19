@@ -69,7 +69,11 @@ class RedisDatabases(enum.IntEnum):
 STATIC_URL = '/static'
 MEDIA_URL = '/media'
 
+TEMPLATES_DIR = os.path.join(ROOT_DIR, 'static', 'admin', 'templates')
+
 STATIC_DIR = os.path.join(ROOT_DIR, "static")
 MEDIA_DIR = os.getenv("MEDIA_DIR", os.path.join(ROOT_DIR, "media"))
+
+PREFIX_ADMIN = '/admin'
 
 PERMISSIONS_EXPIRES_IN = 600

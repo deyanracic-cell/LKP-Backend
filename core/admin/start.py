@@ -1,21 +1,15 @@
-import os
-
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-from core.srv.config import ROOT_DIR
+from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.auth.models import User
 from core.srv.db.mongodb import engine
-from core.srv.security.security import get_password_hash, verify_password
+from core.srv.security.security import verify_password
 from core.srv.security.token import create_access_token, create_refresh_token
-
 from core.srv.func.func import get_item_user
 
 
-# TODO: Сделать общую функцию для моделей
-dir = os.path.join(str(ROOT_DIR), 'static', 'admin', 'templates')
-# dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
-templates = Jinja2Templates(directory=dir)
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
 
 
@@ -24,7 +18,7 @@ async def start_get(request: Request):
     token = request.cookies.get('token')
     userlogin = request.cookies.get('userlogin')
     if token is None or userlogin is None:
-        return RedirectResponse("/admin/login", status_code=303)
+        return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
 
     user_auth = await engine.find_one(User, User.login == userlogin)
     return templates.TemplateResponse("start.html",
@@ -45,7 +39,7 @@ async def login(request: Request):
             user.access_token = create_access_token(data={"username": user.login})
             user.refresh_token = create_refresh_token(data={"username": user.login})
             await engine.save(user)
-            response = RedirectResponse("/admin", status_code=303)
+            response = RedirectResponse(f'{PREFIX_ADMIN}', status_code=303)
             response.set_cookie(key="token", value=user.access_token)
             response.set_cookie(key="refresh", value=user.refresh_token)
             response.set_cookie(key="userlogin", value=user.login)
@@ -58,7 +52,7 @@ async def login(request: Request):
 @router.get("/exit")
 async def logout(request: Request):
     user_auth = await get_item_user(request)
-    response = RedirectResponse("/admin/login", status_code=303)
+    response = RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
 
     if user_auth:
         user_auth.access_token = None
