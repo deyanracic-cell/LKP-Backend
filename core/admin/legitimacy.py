@@ -1,5 +1,3 @@
-import os
-
 from fastapi import APIRouter, Request
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
@@ -7,15 +5,14 @@ from starlette.templating import Jinja2Templates
 from odmantic import ObjectId
 from datetime import datetime
 from core.base.models import Legitimacy
-from core.srv.config import ROOT_DIR
+from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_item_user
 
 from core.auth.models import User
 
 
-dir = os.path.join(str(ROOT_DIR), 'static', 'admin', 'templates')
-templates = Jinja2Templates(directory=dir)
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
 
 
@@ -41,7 +38,7 @@ async def legitimacy_post(request: Request, id: str):
     disabled = form.get('disabled')
     try:
         if legitimacy is None:
-            raise HTTPException(404, detail='legitimacy not found')
+            raise HTTPException(400, detail='Legitimacy not found')
 
         legitimacy.name = name
         legitimacy.priority = priority
@@ -50,7 +47,9 @@ async def legitimacy_post(request: Request, id: str):
         legitimacy.enabled = not disabled
         await engine.save(legitimacy)
 
-        return RedirectResponse(f'/admin/legitimacy', status_code=303)
+        return RedirectResponse(f'{PREFIX_ADMIN}/legitimacy', status_code=303)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
     except Exception as e:
         raise HTTPException(400, detail=str(e))
 
@@ -71,7 +70,7 @@ async def legitimacy_delete(request: Request, id: str):
     try:
         legitimacy = await engine.find_one(Legitimacy, Legitimacy.id == ObjectId(id))
         if legitimacy is None:
-            raise HTTPException(404, detail='legitimacy not found')
+            raise HTTPException(404, detail='Legitimacy not found')
 
         # Дальше костыль для обновления юзеров, у которых был
         collection = engine.get_collection(User)
@@ -93,4 +92,4 @@ async def legitimacy_delete(request: Request, id: str):
     except Exception as e:
         raise HTTPException(400, detail=str(e))
 
-    return RedirectResponse(f'/admin/legitimacy')
+    return RedirectResponse(f'{PREFIX_ADMIN}/legitimacy')

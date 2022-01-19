@@ -38,3 +38,4 @@ async def first_config() -> None:
                 hashed_password=get_password_hash("admin"),
                 roles=[admin_role.id])
     await engine.save(user)
+

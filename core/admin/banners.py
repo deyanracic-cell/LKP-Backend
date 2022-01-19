@@ -1,18 +1,13 @@
-import os
-
 from fastapi import APIRouter, Request
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
-
 from core.banners.models import Banner
-from core.srv.config import ROOT_DIR
+from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_item_user
 
-dir = os.path.join(str(ROOT_DIR), 'static', 'admin', 'templates')
-# dir = os.path.join(str(ROOT_DIR), 'core', 'admin', 'static', 'templates')
-templates = Jinja2Templates(directory=dir)
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
 
 
@@ -47,7 +42,7 @@ async def banner_post(request: Request, id: str):
             if id == 'new':
                 banner = Banner(id=await new_id(), name=name, title=title)
             else:
-                raise HTTPException(404, detail='banner not found')
+                raise HTTPException(400, detail='Banner not found')
 
         banner.name = name
         banner.title = title
@@ -56,9 +51,11 @@ async def banner_post(request: Request, id: str):
         banner.enabled = not disabled
         await engine.save(banner)
 
-        return RedirectResponse(f'/admin/banners', status_code=303)
+        return RedirectResponse(f'{PREFIX_ADMIN}/banners', status_code=303)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
     except Exception as e:
-        raise HTTPException(400, detail=str(e))
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
 
 
 @router.get('/{id}')
@@ -75,9 +72,11 @@ async def banners_delete(request: Request, id: str):
     try:
         banner = await engine.find_one(Banner, Banner.id == id)
         if banner is None:
-            raise HTTPException(404, detail='banner not found')
+            raise HTTPException(400, detail='Banner not found')
         await engine.delete(banner)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
     except Exception as e:
-        raise HTTPException(400, detail=str(e))
+        raise HTTPException(400, detail=f'Failed to banner delete: {e}')
 
-    return RedirectResponse(f'/admin/banners')
+    return RedirectResponse(f'{PREFIX_ADMIN}/banners')
