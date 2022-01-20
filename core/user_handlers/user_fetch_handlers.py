@@ -76,7 +76,7 @@ class MailUserHandler:
         """
         for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
             self._processed_role_objects.append(AccessGroupScheme(
-                service=self.parse_xml_field_value(role.getAttribute("Сервис")),
+                access_group=self.parse_xml_field_value(role.getAttribute("Сервис")),
                 email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
                 transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))
 
