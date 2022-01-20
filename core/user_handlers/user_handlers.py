@@ -25,17 +25,21 @@ def user_save_decorator(func):
         user = await self.find_user_by_email()
         user = func(self, user)
         try:
-            self.add_suppliers(user)
+            user = self.add_suppliers(user)
             await engine.save(user)
         except AttributeError:
             pass
+
     return wrapper
 
 
-@dataclass
 class UserDBHandler:
-    _user_data: NewUserEmailScheme = None
-    _users_data: List[NewUserEmailScheme] = None
+
+    def __init__(self, user_data: NewUserEmailScheme = None, users_data: List[NewUserEmailScheme] = None):
+        self._user_data = user_data
+        self._users_data = users_data
+        self.mail_user_handler = MailUserHandler(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_IMAP_EMAIL,
+                                                 password=CREATING_USER_PSW_EMAIL)
 
     @property
     def user_data(self):
@@ -66,6 +70,9 @@ class UserDBHandler:
                                                      User.email == self.user_data.email))
 
     def add_suppliers(self, user):
+        """
+        Добавление поставщиков пользователю
+        """
         sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
         if self.user_data.counterparty_code not in sup_ids:
             user.suppliers.append(Supplier(**dict(self.user_data)))
@@ -110,10 +117,8 @@ class UserDBHandler:
         """
         Метод сохраняющий или изменяющий пользователя для каждого письма или добавляющий права пользователю
         """
-        mail_user_handler = MailUserHandler(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_IMAP_EMAIL,
-                                            password=CREATING_USER_PSW_EMAIL)
-        async for user_data in mail_user_handler.get_users_or_role_data():
-            # Подобная логика работы ведет к затруднению добавления нового вида писем
+        async for user_data in self.mail_user_handler.get_users_or_role_data():
+
             if isinstance(user_data, list):
                 adding_roles_user_handler = AddingRolesUserHandler(roles_schemes=user_data)
                 await adding_roles_user_handler.select_add_or_delete_role()

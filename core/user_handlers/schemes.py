@@ -20,9 +20,9 @@ class NewUserEmailScheme(NewUserScheme):
 
 
 class AccessGroupScheme(BaseModelSchemaODM):
-    access_group: int
-    transaction_type: str
-    email: str
+    access_group: int = Field(escription="Код группы доступа")
+    transaction_type: str = Field(escription="Операция Добавление/Изменение")
+    email: str = Field(escription="Электронная почта")
 
 
 class NewUserSupplierResponseScheme(SuccessResponseData):
@@ -38,8 +38,8 @@ class UserResponseScheme(SuccessResponseData):
 
 
 class AccessGroupOperationScheme(BaseModelSchemaODM):
-    type: str
-    access_group: str
+    type: str = Field(escription="Тип операции add/delete")
+    access_group: str = Field(escription="Код группы доступа")
 
     class Meta:
         odm_class = AccessGroupOperation
