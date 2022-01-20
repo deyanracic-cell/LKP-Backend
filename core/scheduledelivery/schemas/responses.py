@@ -50,7 +50,7 @@ class AvailableTempModeSuccessResponseData(SuccessResponseData):
     data: List[ObjectData]
 
 
-class ScheduleDeliveryApplicationSendingSuccessResponseData(SuccessResponseData):
+class ScheduleDeliveryAvailableSendingSuccessResponseData(SuccessResponseData):
     data: List[ObjectData]
 
 
