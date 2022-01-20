@@ -15,6 +15,12 @@ class NewUserScheme(BaseModelSchemaODM):
     full_name: Optional[str] = Field(description="Полное имя")
 
 
+class NewUserFor1CScheme(BaseModelSchemaODM):
+    counterparty_code: int = Field(description="Код поставщика")
+    password: str = Field(description="Пароль")
+    full_name: Optional[str] = Field(description="Полное имя")
+
+
 class NewUserEmailScheme(NewUserScheme):
     transaction_type: Optional[str] = Field(None, description="Тип операции")
 
@@ -47,6 +53,10 @@ class AccessGroupOperationScheme(BaseModelSchemaODM):
 
 class UserAccessGroupsOperationsScheme(BaseModelSchemaODM):
     email: str
+    operations: List[AccessGroupOperationScheme]
+
+
+class UserAccessGroupsOperations1CScheme(BaseModelSchemaODM):
     operations: List[AccessGroupOperationScheme]
 
 
