@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from functools import wraps
-from typing import List
+from typing import List, Optional, Union
 
 from odmantic import query
 
@@ -8,7 +8,8 @@ from core.auth.models import User
 from core.srv.security.security import get_password_hash
 from core.user_handlers.user_fetch_handlers import MailUserHandler
 from core.user_handlers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
-from core.user_handlers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme
+from core.user_handlers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
+    AccessGroupOperationScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
     CREATING_USER_IMAP_EMAIL
 from core.srv.db.mongodb import engine
@@ -22,18 +23,12 @@ def user_save_decorator(func):
     @wraps(func)
     async def wrapper(self):
         user = await self.find_user_by_email()
-
         user = func(self, user)
-
         try:
-            sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
-            if self.user_data.counterparty_code not in sup_ids:
-                user.suppliers.append(Supplier(**dict(self.user_data)))
+            self.add_suppliers(user)
             await engine.save(user)
-
         except AttributeError:
             pass
-
     return wrapper
 
 
@@ -69,6 +64,12 @@ class UserDBHandler:
         """
         return await engine.find_one(User, query.or_(User.login == self.user_data.email,
                                                      User.email == self.user_data.email))
+
+    def add_suppliers(self, user):
+        sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
+        if self.user_data.counterparty_code not in sup_ids:
+            user.suppliers.append(Supplier(**dict(self.user_data)))
+        return user
 
     @user_save_decorator
     def create_suppliers_and_user(self, user):
@@ -121,13 +122,22 @@ class UserDBHandler:
                 await self.select_save_or_change_user()
 
 
-class UserDBHandlerForApi(UserDBHandler):
+class UserDBHandlerForApi:
     """
     Класс для сохранения пользователей черрез API
     """
 
-    # завязан на конкретную реализацию,
-    # а не абстрактный интерфейс, может привести к проблемам если будет меняться класс родитель
+    def __init__(self):
+        self.user_db_handler = UserDBHandler()
+
+    async def find_user_by_email(self):
+        """
+        Найти пользователя по почте
+        """
+        return await self.user_db_handler.find_user_by_email()
+
+    def add_suppliers(self, user):
+        return self.user_db_handler.add_suppliers(user)
 
     @staticmethod
     def check_for_user(user):
@@ -139,24 +149,25 @@ class UserDBHandlerForApi(UserDBHandler):
         if not user:
             raise ValueError("Пользователя с таким email не существует")
 
-    @user_save_decorator
-    def update_user(self, user):
+    async def update_user(self):
         """
         Изменить пользователя
         """
+        user = await self.find_user_by_email()
         self.check_missing_user(user)
-        user.hashed_password = get_password_hash(self.user_data.password)
-        user.name = self.user_data.full_name
-        return user
+        user.hashed_password = get_password_hash(self.user_db_handler.user_data.password)
+        user.name = self.user_db_handler.user_data.full_name
+        user = self.add_suppliers(user)
+        return await engine.save(user)
 
     async def create_users(self):
         """
         Функция дли создания пользователей
         """
         users_list = []
-        for user_data in self.users_data:
-            self.user_data = user_data
-            user = await self.find_user_by_email()
+        for user_data in self.user_db_handler.users_data:
+            self.user_db_handler.user_data = user_data
+            user = await self.user_db_handler.find_user_by_email()
             self.check_for_user(user)
 
             users_list.append(
@@ -173,38 +184,56 @@ class UserDBHandlerForApi(UserDBHandler):
 
 @dataclass
 class AddingRolesUserHandler:
+    user_data: Optional[UserAccessGroupsOperationsScheme] = None
+    user: Optional[User] = None
     roles_schemes: List[AccessGroupScheme] = field(default_factory=list)
+
+    @staticmethod
+    async def find_user_by_email(email: str):
+        """
+        Найти пользователя по почте
+        """
+        return await engine.find_one(User, query.or_(User.login == email,
+                                                     User.email == email))
 
     @staticmethod
     def check_missing_user(user):
         if not user:
             raise ValueError("Пользователя с таким email не существует")
 
-    async def add_roles_to_user(self, role_scheme: AccessGroupScheme):
+    async def add_roles_to_user(self, access_group_scheme: Union[AccessGroupScheme, AccessGroupOperationScheme]):
         """
-        Метод добавления ролей пользователю
+        Метод добавления прав пользователю
         """
-        user = await engine.find_one(User, User.login == role_scheme.email)
-        if user and (role_scheme.service not in [p.service for p in user.access_groups]):
-            user.access_groups.append(
-                AccessGroup(service=role_scheme.service, name=role_codes.get(role_scheme.service)))
-            user.access_group_operations.append(AccessGroupOperation(type="add", access_group=role_scheme.service))
-            await engine.save(user)
+        if not self.user:
+            self.user = await self.find_user_by_email(access_group_scheme.email)
 
-    async def delete_user_roles(self, role_scheme: AccessGroupScheme):
+        access_group = AccessGroup(service=access_group_scheme.access_group,
+                                   name=role_codes.get(access_group_scheme.access_group))
+        if self.user and (access_group not in self.user.access_groups):
+            self.user.access_groups.append(AccessGroup(service=access_group_scheme.access_group,
+                                                       name=role_codes.get(access_group_scheme.access_group)))
+            self.user.access_group_operations.append(AccessGroupOperation(type="add",
+                                                                          access_group=access_group_scheme.access_group))
+            await engine.save(self.user)
+
+    async def delete_user_roles(self, access_group_scheme: Union[AccessGroupScheme, AccessGroupOperationScheme]):
         """
-        Метод удаления ролей у пользователя
+        Метод удаления прав у пользователя
         """
-        user = await engine.find_one(User, User.login == role_scheme.email)
-        if user:
-            user.access_groups = [access_groups for access_groups in
-                                  user.access_groups if access_groups.service != role_scheme.service]
-            user.access_group_operations.append(AccessGroupOperation(type="delete", access_group=role_scheme.service))
-            await engine.save(user)
+        if not self.user:
+            self.user = await self.find_user_by_email(access_group_scheme.email)
+
+        if self.user:
+            self.user.access_groups = [access_groups for access_groups in self.user.access_groups if
+                                       access_groups.service != int(access_group_scheme.access_group)]
+            self.user.access_group_operations.append(
+                AccessGroupOperation(type="delete", access_group=access_group_scheme.access_group))
+            await engine.save(self.user)
 
     async def select_add_or_delete_role(self):
         """
-        Метод выбора сохранить или изменить права пользователя
+       Метод выбора сохранить или удалить права пользователя
         """
         for role_scheme in self.roles_schemes:
             if role_scheme.transaction_type == "Добавление":
@@ -212,21 +241,17 @@ class AddingRolesUserHandler:
             if role_scheme.transaction_type == "Удаление":
                 await self.delete_user_roles(role_scheme)
 
-    async def update_user_access_groups(self, user_data: UserAccessGroupsOperationsScheme):
+    async def update_user_access_groups(self):
         """
-        Метод добавления или изменения прав для api
+        Метод выбора сохранить или удалить права пользователя для API
         """
+        self.user = await self.find_user_by_email(self.user_data.email)
+        self.check_missing_user(self.user)
 
-        user = await engine.find_one(User, query.or_(User.login == user_data.email,
-                                                     User.email == user_data.email))
-        self.check_missing_user(user)
-
-        for operation in user_data.operations:
-            access_group = AccessGroup(service=operation.access_group, name=role_codes.get(operation.access_group))
-            if operation.type == "add" and (access_group not in user.access_groups):
-                user.access_groups.append(access_group)
+        for operation in self.user_data.operations:
+            if operation.type == "add":
+                await self.add_roles_to_user(operation)
             if operation.type == "delete":
-                user.access_groups = [perm for perm in user.access_groups if
-                                      perm.service != int(operation.access_group)]
-            user.access_group_operations.append(AccessGroupOperation(**dict(operation)))
-        return await engine.save(user)
+                await self.delete_user_roles(operation)
+
+# class HandlerForWorkingWithUsersIn1C:

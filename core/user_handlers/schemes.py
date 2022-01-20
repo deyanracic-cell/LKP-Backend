@@ -9,23 +9,18 @@ from core.user_handlers.models import AccessGroupOperation
 
 
 class NewUserScheme(BaseModelSchemaODM):
-    counterparty_code: int
-    email: str
-    password: str
-    full_name: Optional[str]
+    counterparty_code: int = Field(description="Код поставщика")
+    email: str = Field(description="Электронная почта")
+    password: str = Field(description="Пароль")
+    full_name: Optional[str] = Field(description="Полное имя")
 
 
 class NewUserEmailScheme(NewUserScheme):
-    transaction_type: Optional[str] = None
-
-
-class Permission1C(BaseModelSchemaODM):
-    code: int
-    name: Optional[str] = None
+    transaction_type: Optional[str] = Field(None, description="Тип операции")
 
 
 class AccessGroupScheme(BaseModelSchemaODM):
-    service: int
+    access_group: int
     transaction_type: str
     email: str
 

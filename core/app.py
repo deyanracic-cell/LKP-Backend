@@ -30,7 +30,7 @@ from fastapi import Request, status
 
 app = FastAPI(title=PROJECT_NAME, debug=False, redoc_url=None)
 app.mount(STATIC_URL, StaticFiles(directory=STATIC_DIR), name="static")
-app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
+# app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
 app_log = AppLog(app)
 
 
@@ -82,6 +82,6 @@ app.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'],
 app.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/schedule_delivery', tags=["schedule_delivery"],
                    dependencies=[Depends(verify_token_header)])
 app.include_router(user_router, prefix=f'/user_handlers', tags=["user_handlers"],
-                   dependencies=[Depends(verify_token_header)])
+                   )
 app.include_router(start_router)
 authorized_path_append(app)
