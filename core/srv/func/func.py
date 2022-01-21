@@ -70,7 +70,7 @@ async def request_post_to_1c(url: str, request: Request):
         raise HTTPException(status_code=400, detail="недоступен сервер 1с")
 
 
-async def request_post_to_1c_with_body(url: str, body):
+async def request_post_to_1c_with_body(body, url: str):
     try:
         res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=body)
         handle_errors(res.get("status_code"))

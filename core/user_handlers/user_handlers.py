@@ -123,7 +123,7 @@ class UserDBHandler:
         async for user_data in self.mail_user_handler.get_users_or_role_data():
 
             if isinstance(user_data, list):
-                adding_roles_user_handler = AddingRolesUserHandler(roles_schemes=user_data)
+                adding_roles_user_handler = RolesUserHandler(roles_schemes=user_data)
                 await adding_roles_user_handler.select_add_or_delete_role()
             if isinstance(user_data, NewUserEmailScheme):
                 self.user_data = user_data
@@ -139,9 +139,6 @@ class UserDBHandlerForApi:
         self.user_db_handler = UserDBHandler()
 
     async def find_user_by_email(self):
-        """
-        Найти пользователя по почте
-        """
         return await self.user_db_handler.find_user_by_email()
 
     def add_suppliers(self, user):
@@ -149,17 +146,23 @@ class UserDBHandlerForApi:
 
     @staticmethod
     def check_for_user(user):
+        """
+        Проверка наличия пользователя
+        """
         if user:
             raise ValueError("Пользователь с таким email уже существует")
 
     @staticmethod
     def check_missing_user(user):
+        """
+        Проверка отсутствия пользователя
+        """
         if not user:
             raise ValueError("Пользователя с таким email не существует")
 
     async def update_user(self):
         """
-        Изменить пользователя
+        Метод для изменения пользователя
         """
         user = await self.find_user_by_email()
         self.check_missing_user(user)
@@ -170,7 +173,7 @@ class UserDBHandlerForApi:
 
     async def create_users(self):
         """
-        Функция дли создания пользователей
+        Метод для создания пользователей
         """
         users_list = []
         for user_data in self.user_db_handler.users_data:
@@ -191,7 +194,10 @@ class UserDBHandlerForApi:
 
 
 @dataclass
-class AddingRolesUserHandler:
+class RolesUserHandler:
+    """
+    Класс работы с ролями
+    """
     user_data: Optional[UserAccessGroupsOperationsScheme] = None
     user: Optional[User] = None
     roles_schemes: List[AccessGroupScheme] = field(default_factory=list)
@@ -276,26 +282,48 @@ class User1CApi:
         """
         Создать пользователя в 1с
         """
-        for user in engine.find(User, User.upload_to_1c is False):
-            res = await request_post_to_1c_with_body(url=f'{self.base_url}user/', body=NewUserScheme.from_odm(user))
+        for user in await engine.find(User, User.upload_to_1c == False):
+            new_user = NewUserScheme(
+                counterparty_code=user.suppliers,  # !!!
+                email=user.email,
+                password=user.hashed_password,
+                full_name=user.name
+            )
+            res = await request_post_to_1c_with_body(url=f'{self.base_url}user/',
+                                                     body=dict(new_user))
             user.UUID = res.get("guid")
             user.upload_to_1c = True
-            engine.save(user)
+            await engine.save(user)
 
     async def update_users_in_1c(self):
         """
         Обновить пользователя в 1с
         """
-        for user in engine.find(User, User.update_in_1c is True):
+
+        for user in await engine.find(User, User.update_in_1c == True):
+            new_user = NewUserScheme(
+                counterparty_code=user.suppliers,  # !!!
+                password=user.hashed_password,
+                full_name=user.name
+            )
             await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
-                                    body=NewUserFor1CScheme.from_odm(user))
+                                    body=dict(new_user))
             user.update_in_1c = True
-            engine.save(user)
+            await engine.save(user)
 
     async def update_access_group_user_in_1c(self):
         """
         Обновить группы доступа пользователя
         """
-        for user in engine.find(User, User.access_group_operations):
+        for user in await engine.find(User, User.access_group_operations):
             await async_api_client.put(url=f'{self.base_url}user/{user.UUID}/accessGroups', headers=LKP_1C_HEADERS,
-                                       data=UserAccessGroupsOperations1CScheme(operations=user.access_group_operations))
+                                       data=dict(
+                                           UserAccessGroupsOperations1CScheme(operations=user.access_group_operations)))
+
+    async def start_work_cycle(self):
+        """
+        Вызов методов для задачи celery
+        """
+        await self.create_users_in_1c()
+        await self.update_users_in_1c()
+        await self.update_access_group_user_in_1c()
