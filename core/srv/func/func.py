@@ -1,5 +1,6 @@
 import datetime
-from typing import Any, Union
+import json
+from typing import Any, Union, Dict
 from fastapi import FastAPI, Body
 from functools import wraps
 from bson import ObjectId
@@ -58,7 +59,7 @@ async def request_to_1c(url: str):
                                                   'data': content['data']})
 
 
-async def post_to_1c(url: str, data: bytes):
+async def post_to_1c(url: str, data: bytes = None):
     try:
         res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=data)
         # res.encoding = 'utf-8'
@@ -71,11 +72,11 @@ async def post_to_1c(url: str, data: bytes):
 
 
 async def request_post_to_1c(url: str, request: Request):
-    await post_to_1c(url, await request.body())
+    return await post_to_1c(url, await request.body())
 
 
 async def body_post_to_1c(url: str, body: Body(..., embed=True)):
-    await post_to_1c(url, body)
+    return await post_to_1c(url, data=body.json())
 
 
 async def get_user(request: Request = None, raw_token=None):

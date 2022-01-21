@@ -153,14 +153,16 @@ async def api_schedule_delivery_application_add(response: Response,request: Requ
     Сохраняет завявку на изменение графика (Но не отправляет её на согласование !)
     """
     try:
-        url = f"{LKP_1C_URL}schedule_delivery/supplier/application_add"
-        # content = await body_post_to_1c(url, app)
-        # content = await request_post_to_1c(url, request)
+        url = f"{LKP_1C_URL}schedule_delivery/application_add"
+        content = await body_post_to_1c(url, app)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
 
-    return SuccessResponseData()
+    # return SuccessResponseData()
+    return {'resultCode': content.get('error'),
+            'messages': content.get('messages'),
+            'data': content.get('data')}
 
 
 @router.post("/application_send",

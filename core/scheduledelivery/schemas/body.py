@@ -17,15 +17,15 @@ class ScheduleDeliveryBody(BaseModel):
 
 
 class ScheduleDeliveryApplicationData(BaseModel):
-    shop_list: str = Field(description="Список id магазинов", alias="shopList")
+    shops_list: str = Field(description="Список id магазинов", alias="shopList")
     wares_groups: str = Field(description="Список id товарных групп", alias="waresGroups")
     producers: str = Field(description="Список id производителей", alias="producers")
-    temp_mode: str = Field(description="Список id температурных режимов", alias="tempMode")
+    temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
     periodicity: int = Field(..., description="Периодичность поставки. кол-во", alias="periodicity")
     weekends_order: str = Field(..., description="Список выходных дней для заказа", alias="weekendsOrder")
     time_order: Union[datetime.time, str] = Field(..., description="Время до которого нужно сделать заказ", alias="timeOrder")
     sending: str = Field(..., description="Способ отправки, id", alias="sending")
-    count_days_delivery: int = Field(..., description="Срок поставки в днях", alias="countDaysDelivery")
+    # count_days_delivery: int = Field(..., description="Срок поставки в днях", alias="countDaysDelivery")
     day_delivery: str = Field(..., description="Список дней поставки", alias="dayDelivery")
     weekends_delivery: str = Field(..., description="Выходные дни для отгрузки", alias="weekendsDelivery")
     date_from: Union[datetime.date, str] = Field(description="Дата применения графика, если пусто - сразу", alias="dateFrom")
@@ -33,10 +33,10 @@ class ScheduleDeliveryApplicationData(BaseModel):
 
 
 class ScheduleDeliveryApplicationBody(BaseModel):
-    old_data: Optional[Union[ScheduleDeliveryApplicationData, None]] = Field(..., description="Текущие условия поставки", alias="oldData")
+    old_data: Optional[Union[ScheduleDeliveryApplicationData, dict]] = Field(..., description="Текущие условия поставки", alias="oldData")
     new_data: Optional[ScheduleDeliveryApplicationData] = Field(..., description="Новые условия поставки", alias="newData")
     supplier_code: str = Field(..., description="Код поставщика", alias="supplierCode")
-    application_id: str = Field(description="ID заявки", alias="applicationId")
+    sd_application_id: str = Field(description="ID заявки", alias="applicationId")
     applicant_uuid: str = Field(description="UUID создателязаявки", alias="applicantUuid")
 
 
