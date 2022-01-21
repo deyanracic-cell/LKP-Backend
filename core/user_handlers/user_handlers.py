@@ -5,13 +5,15 @@ from typing import List, Optional, Union
 from odmantic import query
 
 from core.auth.models import User
+from core.srv.func.func import async_api_client, request_post_to_1c_with_body, request_put_to_1c
+from core.srv.func.http_client import AsyncBaseApi
 from core.srv.security.security import get_password_hash
 from core.user_handlers.user_fetch_handlers import MailUserHandler
 from core.user_handlers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
 from core.user_handlers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
-    AccessGroupOperationScheme
+    AccessGroupOperationScheme, NewUserScheme, NewUserFor1CScheme, UserAccessGroupsOperations1CScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
-    CREATING_USER_IMAP_EMAIL
+    CREATING_USER_IMAP_EMAIL, LKP_1C_HEADERS, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
 from core.srv.db.mongodb import engine
 
 
@@ -39,7 +41,8 @@ class UserDBHandler:
         self._user_data = user_data
         self._users_data = users_data
         self.mail_user_handler = MailUserHandler(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_IMAP_EMAIL,
-                                                 password=CREATING_USER_PSW_EMAIL)
+                                                 password=CREATING_USER_PSW_EMAIL,
+                                                 delete_letters=CREATING_USER_DELETE_LETTERS)
 
     @property
     def user_data(self):
@@ -259,4 +262,40 @@ class AddingRolesUserHandler:
             if operation.type == "delete":
                 await self.delete_user_roles(operation)
 
-# class HandlerForWorkingWithUsersIn1C:
+
+class User1CApi:
+    """
+    Класс для работы с пользователями в 1с
+    """
+
+    def __init__(self):
+        self.async_api_client = AsyncBaseApi()
+        self.base_url = f'{LKP_1C_URL}/core'
+
+    async def create_users_in_1c(self):
+        """
+        Создать пользователя в 1с
+        """
+        for user in engine.find(User, User.upload_to_1c is False):
+            res = await request_post_to_1c_with_body(url=f'{self.base_url}user/', body=NewUserScheme.from_odm(user))
+            user.UUID = res.get("guid")
+            user.upload_to_1c = True
+            engine.save(user)
+
+    async def update_users_in_1c(self):
+        """
+        Обновить пользователя в 1с
+        """
+        for user in engine.find(User, User.update_in_1c is True):
+            await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
+                                    body=NewUserFor1CScheme.from_odm(user))
+            user.update_in_1c = True
+            engine.save(user)
+
+    async def update_access_group_user_in_1c(self):
+        """
+        Обновить группы доступа пользователя
+        """
+        for user in engine.find(User, User.access_group_operations):
+            await async_api_client.put(url=f'{self.base_url}user/{user.UUID}/accessGroups', headers=LKP_1C_HEADERS,
+                                       data=UserAccessGroupsOperations1CScheme(operations=user.access_group_operations))

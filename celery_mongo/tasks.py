@@ -40,6 +40,15 @@ def user_creation_task():
     return True
 
 
+@celery.task
+def user_to_1c_task():
+    """
+    Задача создания, изменения пользователя
+    """
+
+    return True
+
+
 celery.conf.beat_schedule = {
     'add-every-60-min_exchange_portal': {
         'task': 'celery_mongo.tasks.exchange_portal_task',
