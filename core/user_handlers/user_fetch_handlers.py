@@ -6,7 +6,6 @@ from email import message_from_bytes
 from pyexpat import ExpatError
 from typing import List, Optional
 from xml.dom import minidom
-
 from core.user_handlers.schemes import AccessGroupScheme, NewUserEmailScheme
 
 
@@ -18,6 +17,7 @@ class MailUserHandler:
     email: str
     email_imap: str
     password: str
+    delete_letters: bool
     _xml_obj_dom: any = None
     _xml_obj: any = None
     _processed_user_object: Optional[NewUserEmailScheme] = None
@@ -142,10 +142,11 @@ class MailUserHandler:
 
                     if self._processed_user_object:
                         yield self._processed_user_object
-                        self.delete_letter(i, mail)
 
                     if self._processed_role_objects:
                         yield self._processed_role_objects
+
+                    if self.delete_letters:
                         self.delete_letter(i, mail)
 
                     self._processed_user_object = None

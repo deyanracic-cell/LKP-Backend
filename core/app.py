@@ -6,7 +6,6 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from starlette import status
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
 
@@ -30,7 +29,7 @@ from fastapi import Request, status
 
 app = FastAPI(title=PROJECT_NAME, debug=False, redoc_url=None)
 app.mount(STATIC_URL, StaticFiles(directory=STATIC_DIR), name="static")
-# app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
+app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
 app_log = AppLog(app)
 
 
