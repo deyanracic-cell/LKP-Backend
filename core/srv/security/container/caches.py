@@ -1,7 +1,7 @@
 import aioredis
 from dependency_injector import providers, containers
 
-from core.srv.cache.redis import init_redis_pool
+from core.srv.cache.redis import get_redis_pool_from_storage
 from core.srv.config import RedisDatabases
 
 
@@ -18,7 +18,7 @@ class RedisCacheCoreContainer(CacheCoreContainer):
     db = providers.Object(RedisDatabases.DEFAULT)
 
     pool = providers.Resource(
-        init_redis_pool,
+        get_redis_pool_from_storage,
         db=db
     )
 

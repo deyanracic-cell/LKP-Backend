@@ -5,7 +5,7 @@ from core.admin.banners import router as banner_router
 from core.admin.legitimacy import router as legitimacy_router
 from core.admin.users_roles import router as users_roles_router
 from core.auth.routers import refresh
-from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_ZONE, AUTHORIZED_PATH
+from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_ZONE, AUTHORIZED_PATH, PREFIX_ADMIN
 from core.srv.permissions import Permission as PermissionRouter
 from core.srv.security.dependencies import (endpoint, user_authorized, user_has_access, user_authorized_refresh)
 from core.srv.security.token import decode_token
@@ -17,11 +17,12 @@ class LoginRedirect:
         """
         Инициализация
         """
-        app.include_router(users_roles_router, prefix=f'/admin', tags=["admin/users", AUTHORIZED_ZONE])
-        app.include_router(banner_router, prefix=f'/admin/banners', tags=["admin/banners", AUTHORIZED_ZONE])
-        app.include_router(legitimacy_router, prefix=f'/admin/legitimacy', tags=["admin/legitimacy", AUTHORIZED_ZONE])
+        app.include_router(users_roles_router, prefix=f'{PREFIX_ADMIN}', tags=["admin/users", AUTHORIZED_ZONE])
+        app.include_router(banner_router, prefix=f'/{PREFIX_ADMIN}/banners', tags=["admin/banners", AUTHORIZED_ZONE])
+        app.include_router(legitimacy_router, prefix=f'{PREFIX_ADMIN}/legitimacy', tags=["admin/legitimacy",
+                                                                                         AUTHORIZED_ZONE])
 
-        #подключаем роутеры, в которых особые разрешения
+        # подключаем роутеры, в которых особые разрешения
         PermissionRouter(app)
         self.init_middleware(app)
 
@@ -46,7 +47,7 @@ class LoginRedirect:
                 refresh_token = request.cookies.get('refresh')
 
                 if not token:
-                    return RedirectResponse("/login", status_code=303)
+                    return RedirectResponse('{PREFIX_ADMIN}/login', status_code=303)
 
                 user = await user_authorized(token)
 
@@ -54,7 +55,7 @@ class LoginRedirect:
                     user = await user_authorized_refresh(refresh_token)
 
                 if not user:
-                    return RedirectResponse("/login", status_code=303)
+                    return RedirectResponse('{PREFIX_ADMIN}/login', status_code=303)
 
                 if not await user_has_access(request, user):
                     request.state.error = "Нет прав на операцию"
@@ -67,7 +68,7 @@ class LoginRedirect:
                     if refresh_token:
                         res = await refresh(body=RefreshBody(refreshToken=refresh_token))
                     else:
-                        return RedirectResponse("/login", status_code=303)
+                        return RedirectResponse('{PREFIX_ADMIN}/login', status_code=303)
                 response = await call_next(request)
                 if res and 'data' in res:
                     response.set_cookie(key="token", value=res['data']['accessToken'])
@@ -77,4 +78,3 @@ class LoginRedirect:
 
         response = await call_next(request)
         return response
-

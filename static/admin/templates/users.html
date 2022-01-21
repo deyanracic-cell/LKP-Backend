@@ -87,7 +87,7 @@
                                 arrRoles.push("{{i}}");
                             {% endfor %}
                         {% endif %}
-                        html+=tr_users_list("{{user.name}}","{{user.login}}","{{user.email}}","{{user.phone}}",arrRoles,role);
+                        html+=tr_users_list("{{user.id}}","{{user.name}}","{{user.login}}","{{user.email}}","{{user.phone}}",arrRoles,role);
                     {% endfor %}
                     document.write(html);
                 </script>

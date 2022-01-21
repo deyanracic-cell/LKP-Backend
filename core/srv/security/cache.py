@@ -46,13 +46,16 @@ class PermissionsRedisCache(AbstractPermissionsCache,
         :raises ProcessingCacheExpired: если данные кэша просрочены
         """
 
-        # try:
-        permissions_raw = await self.cache.redis.get(self._key)
-        # except aioredis.exceptions.ConnectionError:
-        #     # Тут необходимо записать ошибку в лог
-        #     return None
-        # except Exception as e:
-        #     return None
+        try:
+            permissions_raw = await self.cache.redis.get(self._key)
+        except aioredis.exceptions.ConnectionError as e:
+            print(f'Ошибка при подключении к Redis при получении доступов: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
+        except Exception as e:
+            print(f'Ошибка при получении доступов из Redis: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
 
         if permissions_raw is None:
             return
@@ -66,6 +69,15 @@ class PermissionsRedisCache(AbstractPermissionsCache,
 
     async def set_permissions(self, permissions: PermissionModel):
         """Сохранить роли и их разрешения в кэш"""
-        data = json.dumps(permissions, default=pydantic_encoder)
-        await self.cache.redis.setex(self._key, self.expires_in, data)
+        try:
+            data = json.dumps(permissions, default=pydantic_encoder)
+            await self.cache.redis.setex(self._key, self.expires_in, data)
+        except aioredis.exceptions.ConnectionError as e:
+            print(f'Ошибка при подключении к Redis при записи доступов: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
+        except Exception as e:
+            print(f'Ошибка при записи доступов в Redis: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
 
