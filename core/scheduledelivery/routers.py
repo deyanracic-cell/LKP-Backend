@@ -4,7 +4,7 @@ import json
 from fastapi import APIRouter, Response, Body, Request
 
 from core.srv.config import LKP_1C_URL
-from core.srv.func.func import request_to_1c, body_post_to_1c
+from core.srv.func.func import request_to_1c, request_post_to_1c_with_body
 from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, \
     ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
     ScheduleDeliveryApplicationStatusSuccessResponseData, ScheduleDeliveryApplicationFromSuccessResponseData, \
@@ -149,7 +149,7 @@ async def api_schedule_delivery_application_add(response: Response,request: Requ
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_add"
-        content = await body_post_to_1c(url, app)
+        content = await request_post_to_1c_with_body(app.json(), url)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -174,7 +174,7 @@ async def api_schedule_delivery_application_send(response: Response,request: Req
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/supplier/application_send"
-        # content = await body_post_to_1c(url, app)
+        # content = await request_post_to_1c_with_body(app.json(), url)
         # content = await request_post_to_1c(url, request)
     except HTTPException as e:
         response.status_code = e.status_code

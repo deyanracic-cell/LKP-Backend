@@ -4,7 +4,7 @@ from celery import Celery
 from celery.schedules import crontab
 
 from core.srv.jobs import run_delete_user_sended_sms_result
-from core.user_handlers.user_handlers import UserDBHandler
+from core.user_handlers.user_handlers import UserDBHandler, User1CApi
 from core.srv.config import MONGODB_URL
 
 BROKER_URL = f'{MONGODB_URL}/celery'
@@ -34,9 +34,24 @@ def delete_user_sended_sms_result():
 
 @celery.task
 def user_creation_task():
+    """
+    Задача для создания юзеров через почту
+    """
     user_suppliers_db_handler = UserDBHandler()
     loop = asyncio.get_event_loop()
     loop.run_until_complete(user_suppliers_db_handler.create_or_update_user_or_save_user_role())
+    return True
+
+
+@celery.task
+def user_to_1c_task():
+    """
+    Задача для создания и изменения пользователя
+    """
+    user_1c_api = User1CApi()
+    loop = asyncio.get_event_loop()
+    loop.run_until_complete(user_1c_api.start_work_cycle())
+
     return True
 
 
@@ -49,9 +64,14 @@ celery.conf.beat_schedule = {
         'task': 'celery_mongo.tasks.delete_user_sended_sms_result',
         'schedule': crontab(minute=20)
     },
-    'add-every-60-min': {
+    'create-user-every-60-min': {
         'task': 'celery_mongo.tasks.user_creation_task',
         'schedule': crontab(minute='*/60')
+    },
+    'user-to-1c-every-10-min': {
+        'task': 'celery_mongo.tasks.user_to_1c_task',
+        'schedule': crontab(minute='*/10'),
+        'options': {'retry': True}
     },
 }
 

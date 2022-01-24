@@ -1,7 +1,6 @@
 import datetime
-import json
-from typing import Any, Union, Dict
-from fastapi import FastAPI, Body
+from typing import Any, Union
+from fastapi import FastAPI
 from functools import wraps
 from bson import ObjectId
 import stringcase
@@ -59,9 +58,9 @@ async def request_to_1c(url: str):
                                                   'data': content['data']})
 
 
-async def post_to_1c(url: str, data: bytes = None):
+async def request_post_to_1c(url: str, request: Request):
     try:
-        res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=data)
+        res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=await request.body())
         # res.encoding = 'utf-8'
         handle_errors(res.get("status_code"))
         return res.get("body")
@@ -71,12 +70,26 @@ async def post_to_1c(url: str, data: bytes = None):
         raise HTTPException(status_code=400, detail="недоступен сервер 1с")
 
 
-async def request_post_to_1c(url: str, request: Request):
-    return await post_to_1c(url, await request.body())
+async def request_post_to_1c_with_body(body, url: str):
+    try:
+        res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=body)
+        handle_errors(res.get("status_code"))
+        return res.get("body")
+    except HTTPException as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="недоступен сервер 1с")
 
 
-async def body_post_to_1c(url: str, body: Body(..., embed=True)):
-    return await post_to_1c(url, data=body.json())
+async def request_put_to_1c(url: str, body, params: dict):
+    try:
+        res = await async_api_client.put(url=url, headers=LKP_1C_HEADERS, data=body, params=params)
+        handle_errors(res.get("status_code"))
+        return res.get("body")
+    except HTTPException as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="недоступен сервер 1с")
 
 
 async def get_user(request: Request = None, raw_token=None):

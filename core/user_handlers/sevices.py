@@ -1,6 +1,8 @@
 from typing import List
+
+from celery_mongo.tasks import user_to_1c_task
 from core.user_handlers.schemes import NewUserEmailScheme, NewUserScheme, UserAccessGroupsOperationsScheme
-from core.user_handlers.user_handlers import UserDBHandlerForApi, AddingRolesUserHandler
+from core.user_handlers.user_handlers import UserDBHandlerForApi, RolesUserHandler
 
 
 async def create_users_service(users_data: List[NewUserScheme]):
@@ -26,5 +28,5 @@ async def update_user_access_groups_service(user_data: UserAccessGroupsOperation
     """
     Обновить права пользователя
     """
-    adding_roles_user_handler = AddingRolesUserHandler(user_data=user_data)
+    adding_roles_user_handler = RolesUserHandler(user_data=user_data)
     await adding_roles_user_handler.update_user_access_groups()
