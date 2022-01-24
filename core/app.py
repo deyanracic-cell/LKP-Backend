@@ -19,7 +19,7 @@ from core.srv.apps.routes import router as apps_router
 
 app = FastAPI(title=PROJECT_NAME, debug=False, redoc_url=None)
 app.mount(STATIC_URL, StaticFiles(directory=STATIC_DIR), name="static")
-# app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
+app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
 app_log = AppLog(app)
 
 
