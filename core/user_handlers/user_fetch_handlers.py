@@ -102,7 +102,7 @@ class MailUserHandler:
             full_name=self.parse_xml_field_value(node.getAttribute("ФИО")),
             email=self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
             password=self.parse_xml_field_value(node.getAttribute("Пароль")),
-            counterparty_code=int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
+            supplier_codes=int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
             transaction_type=self.parse_xml_field_value(node.getAttribute("ТипОперации"))
         )
 
@@ -128,7 +128,6 @@ class MailUserHandler:
         """
         Метод, возвращающий и удаляющий обработанные письма пользователей
         """
-
         try:
             async with self._mail_connection() as mail:
                 all_letters_ids = self.get_all_letters(mail)

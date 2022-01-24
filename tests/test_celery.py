@@ -4,7 +4,7 @@ import pytest
 from motor.motor_asyncio import AsyncIOMotorClient
 from odmantic import AIOEngine
 from core.srv.config import MONGODB_URL, MONGODB_IP, MONGODB_PORT, DB_NAME
-from celery_mongo.tasks import user_creation_task
+from celery_mongo.tasks import user_creation_task, user_to_1c_task
 
 
 @pytest.fixture(scope='session')
@@ -22,7 +22,9 @@ def engine():
     return engine
 
 
-def test_get_products_task(celery_config):
+def test_user_creation_task(celery_config):
     assert user_creation_task.delay().get() is True
 
 
+def test_user_to_1c_task(celery_config):
+    assert user_to_1c_task.delay().get() is True
