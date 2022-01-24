@@ -60,11 +60,6 @@ class UserDBHandler:
     def users_data(self, users_data: List[NewUserEmailScheme]):
         self._users_data = users_data
 
-    def add_suppliers_to_user(self, user, user_data: NewUserEmailScheme):
-        sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
-        if user_data.counterparty_code not in sup_ids:
-            user.suppliers.append(Supplier(**dict(self.user_data)))
-
     async def find_user_by_email(self):
         """
         Найти пользователя по почте
@@ -76,9 +71,10 @@ class UserDBHandler:
         """
         Добавление поставщиков пользователю
         """
-        sup_ids = [sup['counterparty_code'] for sup in user.suppliers]
-        if self.user_data.counterparty_code not in sup_ids:
-            user.suppliers.append(Supplier(**dict(self.user_data)))
+        sup_ids = [sup.get("supplier_code") for sup in user.suppliers]
+        if self.user_data.supplier_codes not in sup_ids:
+            user.suppliers.append(
+                Supplier(supplier_code=self.user_data.supplier_codes))
         return user
 
     @user_save_decorator
@@ -132,7 +128,7 @@ class UserDBHandler:
 
 class UserDBHandlerForApi:
     """
-    Класс для сохранения пользователей черрез API
+    Класс для сохранения пользователей через API
     """
 
     def __init__(self):
@@ -185,7 +181,7 @@ class UserDBHandlerForApi:
                 User(
                     login=user_data.email,
                     name=user_data.full_name,
-                    suppliers=[Supplier(counterparty_code=user_data.counterparty_code)],
+                    suppliers=[Supplier(supplier_code=user_data.supplier_codes)],
                     hashed_password=get_password_hash(user_data.password),
                     email=user_data.email
                 )
@@ -282,9 +278,9 @@ class User1CApi:
         """
         Создать пользователя в 1с
         """
-        for user in await engine.find(User, User.upload_to_1c == False):
+        for user in await engine.find(User, not User.upload_to_1c):
             new_user = NewUserScheme(
-                counterparty_code=user.suppliers,  # !!!
+                supplier_codes=1,
                 email=user.email,
                 password=user.hashed_password,
                 full_name=user.name
@@ -300,9 +296,9 @@ class User1CApi:
         Обновить пользователя в 1с
         """
 
-        for user in await engine.find(User, User.update_in_1c == True):
+        for user in await engine.find(User, User.update_in_1c):
             new_user = NewUserScheme(
-                counterparty_code=user.suppliers,  # !!!
+                supplier_codes=1,
                 password=user.hashed_password,
                 full_name=user.name
             )
