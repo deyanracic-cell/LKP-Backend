@@ -80,6 +80,6 @@ class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
 
 
 class ScheduleDeliveryApplicationConditionSuccessResponseData(BaseModelSchemaODM):
-    old_data: Optional[ScheduleDeliveryConditionData] = Field(description="Текущие условия поставок")
+    old_data: Optional[Union[ScheduleDeliveryConditionData, dict]] = Field(description="Текущие условия поставок")
     new_data: Optional[ScheduleDeliveryConditionData] = Field(description="Новые условия поставок")
     application_id: Optional[str] = Field(description="Заявка на изменение условий поставок")
