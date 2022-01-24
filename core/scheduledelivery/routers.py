@@ -93,16 +93,11 @@ async def api_schedule_delivery_application(response: Response, application_id):
     """
     url = f"{LKP_1C_URL}schedule_delivery/application/{application_id}"
 
-    # result = await request_to_1c(url)
-    # if result.status_code and result.status_code >= 400:
-    #     response.status_code = result.status_code
-    #     return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    # data = json.loads(result.body).get('data')
-    data = {
-        "old_data": {'shop_list': [{'id': '01', 'value': 'Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)', 'city': {'id': '0001', 'value': 'Хабаровск'}, 'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'}}], 'wares_groups': [{'id': 57, 'value': '400 СРЕДСТВА ЛИЧНОЙ ГИГИЕНЫ'}], 'producers': [{'id': 4072, 'value': 'B.V. Koninklijke Nederlandsche'}], 'temp_mode': [], 'periodicity': {'value': 1, 'name': 'каждую неделю'}, 'weekends_order': 'Сб, Вс', 'time_order': '', 'sending': {'id': '002', 'value': 'Прямые отгрузки'}, 'count_days_delivery': 0, 'day_delivery': 'Пн, Ср', 'weekends_delivery': 'Сб, Вс'},
-        "new_data": {'shop_list': [{'id': '12', 'value': 'Самбери 12 (ул.Димитрова, 14, г. Комсомольск-на-Амуре)', 'city': {'id': '', 'value': ''}, 'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'}}, {'id': '13', 'value': 'Самбери 13 (ул.Краснознаменная, 224, г. Уссурийск)', 'city': {'id': '', 'value': ''}, 'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'}}, {'id': '25', 'value': 'Самбери 25 (ул.Калинина, 8, г. Владивосток)', 'city': {'id': '', 'value': ''}, 'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'}}, {'id': '26', 'value': 'Самбери 26 (ул.Тенистая, 160, г. Благовещенск)', 'city': {'id': '', 'value': ''}, 'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'}}], 'wares_groups': [{'id': 57, 'value': '400 СРЕДСТВА ЛИЧНОЙ ГИГИЕНЫ'}, {'id': 56, 'value': '395 СРЕДСТВА ПО УХОДУ ЗА ВОЛОСАМИ'}, {'id': 55, 'value': '390 КОСМЕТИЧЕСКИЕ СРЕДСТВА'}, {'id': 52, 'value': '375 КАНЦЕЛЯРСКИЕ ТОВАРЫ И ТОВАРЫ ДЛЯ ПРАЗДНИКА'}, {'id': 51, 'value': '373 ТОВАРЫ ДЛЯ СПОРТА И ОТДЫХА НА ОТКРЫТОМ ВОЗДУХЕ'}, {'id': 46, 'value': '330 ТОВАРЫ ДЛЯ УБОРКИ И  ВАННОЙ КОМНАТЫ'}, {'id': 81, 'value': '327 БЫТОВАЯ ХИМИЯ ДЛЯ ДОМА'}, {'id': 84, 'value': '345 ТОВАРЫ ДЛЯ МЕЛКОГО РЕМОНТА'}, {'id': 45, 'value': '325 СРЕДСТВА ДЛЯ СТИРКИ И УХОДА ЗА БЕЛЬЕМ, ОДЕЖДОЙ И ОБУВЬЮ'}, {'id': 44, 'value': '320 ЭЛЕКТРОТОВАРЫ'}, {'id': 41, 'value': '305 ТОВАРЫ ДЛЯ АВТОЛЮБИТЕЛЕЙ'}, {'id': 38, 'value': '290 ПРЕДМЕТЫ УХОДА ЗА ДЕТЬМИ'}], 'producers': [{'id': 0, 'value': ''}], 'temp_mode': [], 'periodicity': {'value': 1, 'name': 'каждую неделю'}, 'weekends_order': 'Сб, Вс', 'time_order': '', 'sending': {'id': '', 'value': ''}, 'count_days_delivery': 0, 'day_delivery': 'Пн', 'weekends_delivery': 'Сб, Вс'},
-        "application_id": "4545"
-    }
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    data = json.loads(result.body).get('data')
     return ScheduleDeliveryApplicationConditionSuccessResponseData(data=data)
 
 
