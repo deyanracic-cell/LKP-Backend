@@ -280,7 +280,7 @@ class User1CApi:
         """
         for user in await engine.find(User, not User.upload_to_1c):
             new_user = NewUserScheme(
-                supplier_codes=1,
+                supplier_codes=user.suppliers,
                 email=user.email,
                 password=user.hashed_password,
                 full_name=user.name
@@ -298,7 +298,7 @@ class User1CApi:
 
         for user in await engine.find(User, User.update_in_1c):
             new_user = NewUserScheme(
-                supplier_codes=1,
+                supplier_codes=user.suppliers,
                 password=user.hashed_password,
                 full_name=user.name
             )

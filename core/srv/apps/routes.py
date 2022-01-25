@@ -24,7 +24,7 @@ router.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'
                       dependencies=[Depends(verify_token_header)])
 router.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/schedule_delivery', tags=["schedule_delivery"],
                       dependencies=[Depends(verify_token_header)])
-router.include_router(user_router, prefix=f'/user_handlers', tags=["user_handlers"],
+router.include_router(user_router, prefix=f'{API_VERSION}/user_handlers', tags=["user_handlers"],
                       dependencies=[Depends(verify_token_header)])
 router.include_router(start_router, prefix=f'{PREFIX_ADMIN}')
 router.include_router(document_manager_v_1_0, prefix=f'{API_VERSION}/document/manager', tags=['document_manager'])
