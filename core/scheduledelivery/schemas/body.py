@@ -36,7 +36,7 @@ class ScheduleDeliveryApplicationBody(BaseModel):
     old_data: Optional[Union[ScheduleDeliveryApplicationData, dict]] = Field(..., description="Текущие условия поставки", alias="oldData")
     new_data: Optional[ScheduleDeliveryApplicationData] = Field(..., description="Новые условия поставки", alias="newData")
     supplier_code: str = Field(..., description="Код поставщика", alias="supplierCode")
-    sd_application_id: str = Field(description="ID заявки", alias="applicationId")
+    sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
     applicant_uuid: str = Field(description="UUID создателязаявки", alias="applicantUuid")
 
 

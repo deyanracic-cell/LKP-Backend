@@ -68,6 +68,7 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     day_delivery: Optional[str] = Field(description="Список дней поставки")
     weekends_delivery: Optional[str] = Field(description="Выходные дни для отгрузки")
     temp_mode: List[ObjectData] = Field(description="Список температурных режимов")
+    date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения графика, если пусто - сразу")
 
 
 class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
@@ -82,4 +83,4 @@ class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
 class ScheduleDeliveryApplicationConditionSuccessResponseData(BaseModelSchemaODM):
     old_data: Optional[Union[ScheduleDeliveryConditionData, dict]] = Field(description="Текущие условия поставок")
     new_data: Optional[ScheduleDeliveryConditionData] = Field(description="Новые условия поставок")
-    application_id: Optional[str] = Field(description="Заявка на изменение условий поставок")
+    sd_application_id: Optional[str] = Field(description="Заявка на изменение условий поставок")
