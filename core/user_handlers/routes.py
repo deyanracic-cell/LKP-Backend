@@ -24,7 +24,7 @@ async def create_users(
 @router.put('/update_user', response_model=UserUpdateResponseSchema, status_code=status.HTTP_201_CREATED,
             responses={422: {"model": ErrorResponseData}})
 async def update_user(
-        user_data: NewUserEmailScheme,
+        user_data: NewUserScheme,
 ):
     """
     Запрос на изменение пользователей(добавления поставщиков)
