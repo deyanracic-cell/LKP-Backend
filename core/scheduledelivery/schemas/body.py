@@ -41,6 +41,6 @@ class ScheduleDeliveryApplicationBody(BaseModel):
 
 
 class ScheduleDeliverySendApplicationBody(BaseModel):
-    id: str = Field(description="ID заявки", alias="id")
+    sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
 
 
