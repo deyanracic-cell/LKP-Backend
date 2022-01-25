@@ -65,6 +65,7 @@ class _ProfileData(BaseModel):
     -->
     """
     login: Optional[str]
+    uuid: Optional[str]
     access_token: Optional[str]
     email: Optional[str]
     name: Optional[str]

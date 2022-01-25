@@ -192,7 +192,7 @@ async def sms_sended_result(request: Request, login, phone):
         return SmsResultSuccessResponseData()
 
 
-@router.delete("/login",
+@router.get("/logout",
                responses={
                    200: {"model": SuccessResponseData, "description": "Success logout"},
                    400: {"model": ErrorResponseData, "description": "Logout error"}
