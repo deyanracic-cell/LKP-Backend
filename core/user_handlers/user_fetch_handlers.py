@@ -6,6 +6,8 @@ from email import message_from_bytes
 from pyexpat import ExpatError
 from typing import List, Optional
 from xml.dom import minidom
+
+from core.srv.messages_log import MessagesLog
 from core.user_handlers.schemes import AccessGroupScheme, NewUserEmailScheme
 
 
@@ -80,18 +82,6 @@ class MailUserHandler:
                 email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
                 transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))
 
-    async def parse_letter_to_xml(self, letter_id: str, mail):
-        """
-        Метод для преобразования письма в xml
-        """
-        result, email_data = mail.uid('fetch', letter_id, "(RFC822)")
-        raw_email = email_data[0][1]
-        try:
-            email_message = message_from_bytes(raw_email)
-            self._xml_obj = email_message.get_payload()[1].get_payload(decode=True)
-        except AttributeError:
-            pass
-
     def parse_user_information(self):
         """
         Метод разбора xml сведений о пользователе
@@ -105,6 +95,18 @@ class MailUserHandler:
             supplier_codes=int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
             transaction_type=self.parse_xml_field_value(node.getAttribute("ТипОперации"))
         )
+
+    async def parse_letter_to_xml(self, letter_id: str, mail):
+        """
+        Метод для преобразования письма в xml
+        """
+        result, email_data = mail.uid('fetch', letter_id, "(RFC822)")
+        raw_email = email_data[0][1]
+        try:
+            email_message = message_from_bytes(raw_email)
+            self._xml_obj = email_message.get_payload()[1].get_payload(decode=True)
+        except AttributeError:
+            pass
 
     async def parse_xml_to_supplier(self):
         """
@@ -129,6 +131,7 @@ class MailUserHandler:
         Метод, возвращающий и удаляющий обработанные письма пользователей
         """
         try:
+            print("asd")
             async with self._mail_connection() as mail:
                 all_letters_ids = self.get_all_letters(mail)
 
@@ -150,5 +153,5 @@ class MailUserHandler:
 
                     self._processed_user_object = None
                     self._processed_role_objects = []
-        except ConnectionRefusedError:
+        except ConnectionRefusedError as e:
             pass

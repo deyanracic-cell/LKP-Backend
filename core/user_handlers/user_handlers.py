@@ -278,9 +278,9 @@ class User1CApi:
         """
         Создать пользователя в 1с
         """
-        for user in await engine.find(User, not User.upload_to_1c):
+        for user in await engine.find(User, User.upload_to_1c == False):
             new_user = NewUserScheme(
-                supplier_codes=user.suppliers,
+                supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers],
                 email=user.email,
                 password=user.hashed_password,
                 full_name=user.name
@@ -296,22 +296,22 @@ class User1CApi:
         Обновить пользователя в 1с
         """
 
-        for user in await engine.find(User, User.update_in_1c):
+        for user in await engine.find(User, User.update_in_1c == True):
             new_user = NewUserScheme(
-                supplier_codes=user.suppliers,
+                supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers],
                 password=user.hashed_password,
                 full_name=user.name
             )
             await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
                                     body=dict(new_user))
-            user.update_in_1c = True
+            user.update_in_1c = False
             await engine.save(user)
 
     async def update_access_group_user_in_1c(self):
         """
         Обновить группы доступа пользователя
         """
-        for user in await engine.find(User, User.access_group_operations):
+        for user in await engine.find(User, len(User.access_group_operations) == 0):
             await async_api_client.put(url=f'{self.base_url}user/{user.UUID}/accessGroups', headers=LKP_1C_HEADERS,
                                        data=dict(
                                            UserAccessGroupsOperations1CScheme(operations=user.access_group_operations)))

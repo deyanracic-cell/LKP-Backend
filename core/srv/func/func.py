@@ -73,23 +73,23 @@ async def request_post_to_1c(url: str, request: Request):
 async def request_post_to_1c_with_body(body, url: str):
     try:
         res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=body)
-        handle_errors(res.get("status_code"))
+        # handle_errors(res.get("status_code"))
         return res.get("body")
     except HTTPException as e:
-        raise HTTPException(status_code=e.status_code, detail=e.detail)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail="недоступен сервер 1с")
+        messages_log = MessagesLog()
+        messages_log.error(message=f'Error message: {e.detail}; url: {url}',
+                           definition='request_post_to_1c_with_body')
 
 
 async def request_put_to_1c(url: str, body, params: dict):
     try:
         res = await async_api_client.put(url=url, headers=LKP_1C_HEADERS, data=body, params=params)
-        handle_errors(res.get("status_code"))
+        # handle_errors(res.get("status_code"))
         return res.get("body")
     except HTTPException as e:
-        raise HTTPException(status_code=e.status_code, detail=e.detail)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail="недоступен сервер 1с")
+        messages_log = MessagesLog()
+        messages_log.error(message=f'Error message: {e.detail}; url: {url}',
+                           definition='request_put_to_1c')
 
 
 async def get_user(request: Request = None, raw_token=None):

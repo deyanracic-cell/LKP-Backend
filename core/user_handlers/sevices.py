@@ -1,6 +1,5 @@
 from typing import List
 
-from celery_mongo.tasks import user_to_1c_task
 from core.user_handlers.schemes import NewUserEmailScheme, NewUserScheme, UserAccessGroupsOperationsScheme
 from core.user_handlers.user_handlers import UserDBHandlerForApi, RolesUserHandler
 

@@ -21,19 +21,6 @@ async def create_users(
     return NewUserSupplierResponseScheme(data=users_data)
 
 
-@router.put('/update_user', response_model=UserUpdateResponseSchema, status_code=status.HTTP_201_CREATED,
-            responses={422: {"model": ErrorResponseData}})
-async def update_user(
-        user_data: NewUserScheme,
-):
-    """
-    Запрос на изменение пользователей(добавления поставщиков)
-    """
-
-    await update_user_service(user_data)
-    return UserUpdateResponseSchema(data=user_data)
-
-
 @router.put('/update_access_groups', response_model=UserAccessGroupsOperationsResponseScheme,
             status_code=status.HTTP_201_CREATED,
             responses={422: {"model": ErrorResponseData}})
@@ -45,3 +32,16 @@ async def update_user_access_groups(
     """
     await update_user_access_groups_service(access_groups_data)
     return UserAccessGroupsOperationsResponseScheme(data=access_groups_data)
+
+
+@router.put('/update_user', response_model=UserUpdateResponseSchema, status_code=status.HTTP_201_CREATED,
+            responses={422: {"model": ErrorResponseData}})
+async def update_user(
+        user_data: NewUserScheme,
+):
+    """
+    Запрос на изменение пользователей(добавления поставщиков)
+    """
+
+    await update_user_service(user_data)
+    return UserUpdateResponseSchema(data=user_data)
