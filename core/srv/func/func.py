@@ -89,7 +89,7 @@ async def request_put_to_1c(url: str, body, params: dict):
     except HTTPException as e:
         messages_log = MessagesLog()
         messages_log.error(message=f'Error message: {e.detail}; url: {url}',
-                           definition='request_put_to_1c')
+                           definition='request_post_to_1c_with_body')
 
 
 async def get_user(request: Request = None, raw_token=None):

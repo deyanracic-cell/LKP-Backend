@@ -131,7 +131,6 @@ class MailUserHandler:
         Метод, возвращающий и удаляющий обработанные письма пользователей
         """
         try:
-            print("asd")
             async with self._mail_connection() as mail:
                 all_letters_ids = self.get_all_letters(mail)
 

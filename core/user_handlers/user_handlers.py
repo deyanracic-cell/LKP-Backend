@@ -7,6 +7,7 @@ from odmantic import query
 from core.auth.models import User
 from core.srv.func.func import async_api_client, request_post_to_1c_with_body, request_put_to_1c
 from core.srv.func.http_client import AsyncBaseApi
+from core.srv.messages_log import MessagesLog
 from core.srv.security.security import get_password_hash
 from core.user_handlers.user_fetch_handlers import MailUserHandler
 from core.user_handlers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
@@ -223,6 +224,7 @@ class RolesUserHandler:
         if self.user and (access_group not in self.user.access_groups):
             self.user.access_groups.append(AccessGroup(service=access_group_scheme.access_group,
                                                        name=role_codes.get(access_group_scheme.access_group)))
+            # Добавление операций по которым будут создаваться роли у пользователя в 1с
             self.user.access_group_operations.append(AccessGroupOperation(type="add",
                                                                           access_group=access_group_scheme.access_group))
             await engine.save(self.user)
@@ -237,6 +239,7 @@ class RolesUserHandler:
         if self.user:
             self.user.access_groups = [access_groups for access_groups in self.user.access_groups if
                                        access_groups.service != int(access_group_scheme.access_group)]
+            # Добавление операций по которым будут удаляться роли у пользователя в 1с
             self.user.access_group_operations.append(
                 AccessGroupOperation(type="delete", access_group=access_group_scheme.access_group))
             await engine.save(self.user)
@@ -265,6 +268,11 @@ class RolesUserHandler:
                 await self.delete_user_roles(operation)
 
 
+class User1CApiException(Exception):
+    def __init__(self, text):
+        self.txt = text
+
+
 class User1CApi:
     """
     Класс для работы с пользователями в 1с
@@ -272,46 +280,89 @@ class User1CApi:
 
     def __init__(self):
         self.async_api_client = AsyncBaseApi()
+        self.messages_log = MessagesLog()
         self.base_url = f'{LKP_1C_URL}/core'
+
+    @staticmethod
+    async def _save_user_for_creating(res: dict, user):
+        """
+        Сохранение юзера, установка параметра, что юзер отправлен в 1с, установка UUID
+        """
+        if not isinstance(res, dict):
+            raise User1CApiException("Из 1с получены данные неверного типа")
+        user.UUID = res.get("guid")
+        user.upload_to_1c = True
+        await engine.save(user)
+
+    @staticmethod
+    async def _save_user_for_updating(res: dict, user: User):
+        """
+        Сохранение юзера, установка значения false, означающее, что юзеру не требуется обновление
+        """
+        if not isinstance(res, dict):
+            raise User1CApiException("Из 1с получены данные неверного типа")
+
+        user.update_in_1c = False
+        await engine.save(user)
+
+    @staticmethod
+    def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
+        """
+        Формирование данных для отправки в 1с при создании пользователей
+        """
+        return NewUserScheme(
+            supplier_codes=[dict(sup).get("supplier_code") for sup in user.suppliers if
+                            dict(sup).get("supplier_code")],
+            email=user.email,
+            password=user.hashed_password,
+            full_name=user.name
+        )
+
+    @staticmethod
+    def _generate_data_to_send_on_update(user: User) -> NewUserFor1CScheme:
+        """
+        Формирование данных для отправки в 1с при обновлении пользователей
+        """
+        return NewUserFor1CScheme(
+            supplier_codes=[dict(sup).get("supplier_code") for sup in user.suppliers if
+                            dict(sup).get("supplier_code")],
+            password=user.hashed_password,
+            full_name=user.name
+        )
 
     async def create_users_in_1c(self):
         """
         Создать пользователя в 1с
         """
         for user in await engine.find(User, User.upload_to_1c == False):
-            new_user = NewUserScheme(
-                supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers],
-                email=user.email,
-                password=user.hashed_password,
-                full_name=user.name
-            )
+            new_user = self._generate_data_to_send_on_creation(user)
             res = await request_post_to_1c_with_body(url=f'{self.base_url}user/',
                                                      body=dict(new_user))
-            user.UUID = res.get("guid")
-            user.upload_to_1c = True
-            await engine.save(user)
+            try:
+                await self._save_user_for_creating(res=res, user=user)
+            except User1CApiException as e:
+                self.messages_log.error(message=f'Error message: {e.txt}',
+                                        definition='create_users_in_1c')
 
     async def update_users_in_1c(self):
         """
         Обновить пользователя в 1с
         """
-
         for user in await engine.find(User, User.update_in_1c == True):
-            new_user = NewUserScheme(
-                supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers],
-                password=user.hashed_password,
-                full_name=user.name
-            )
-            await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
-                                    body=dict(new_user))
-            user.update_in_1c = False
-            await engine.save(user)
+            new_user = self._generate_data_to_send_on_update(user)
+            res = await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
+                                          body=dict(new_user))
+            try:
+                await self._save_user_for_updating(res=res, user=user)
+            except User1CApiException as e:
+                self.messages_log.error(message=f'Error message: {e.txt}',
+                                        definition='update_users_in_1c')
 
     async def update_access_group_user_in_1c(self):
         """
         Обновить группы доступа пользователя
         """
-        for user in await engine.find(User, len(User.access_group_operations) == 0):
+        for user in await engine.find(User, User.access_group_operations != []):
             await async_api_client.put(url=f'{self.base_url}user/{user.UUID}/accessGroups', headers=LKP_1C_HEADERS,
                                        data=dict(
                                            UserAccessGroupsOperations1CScheme(operations=user.access_group_operations)))
