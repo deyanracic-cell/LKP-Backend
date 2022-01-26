@@ -24,7 +24,8 @@ class Role(Model):
 
 
 class Service(Model):
-    roles: List[Role] = []
+    name: str = ""
+    roles: List[ObjectId] = []
 
 
 class User(Model):
@@ -40,7 +41,7 @@ class User(Model):
     roles: Optional[List[ObjectId]] = None
     UUID: Optional[str] = None
     email: Optional[str] = None
-    services: Union[list, dict, None] = None  # Список сервисов из 1с
+    services:  Optional[Union[list, dict, List[Service]]] = None  # Список сервисов из 1с
     suppliers: Optional[list] = []  # Список поставщиков из 1с
     access_groups: Optional[List[AccessGroup]] = []
     access_group_operations: Optional[List[AccessGroupOperation]] = []
