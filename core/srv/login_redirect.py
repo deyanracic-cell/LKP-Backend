@@ -18,7 +18,7 @@ class LoginRedirect:
         Инициализация
         """
         app.include_router(users_roles_router, prefix=f'{PREFIX_ADMIN}', tags=["admin/users", AUTHORIZED_ZONE])
-        app.include_router(banner_router, prefix=f'/{PREFIX_ADMIN}/banners', tags=["admin/banners", AUTHORIZED_ZONE])
+        app.include_router(banner_router, prefix=f'{PREFIX_ADMIN}/banners', tags=["admin/banners", AUTHORIZED_ZONE])
         app.include_router(legitimacy_router, prefix=f'{PREFIX_ADMIN}/legitimacy', tags=["admin/legitimacy",
                                                                                          AUTHORIZED_ZONE])
 
