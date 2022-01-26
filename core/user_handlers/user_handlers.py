@@ -3,6 +3,7 @@ from functools import wraps
 from typing import List, Optional, Union
 
 from odmantic import query
+from starlette import status
 
 from core.auth.models import User
 from core.srv.func.func import async_api_client, request_post_to_1c_with_body, request_put_to_1c
@@ -306,6 +307,17 @@ class User1CApi:
         await engine.save(user)
 
     @staticmethod
+    async def _save_user_to_add_roles(res: dict, user: User):
+        """
+        Сохранение юзера, и очищение операций для отправки в 1с
+        """
+        if not isinstance(res, dict):
+            raise User1CApiException("Из 1с получены данные неверного типа")
+
+        user.access_group_operations = []
+        await engine.save(user)
+
+    @staticmethod
     def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
         """
         Формирование данных для отправки в 1с при создании пользователей
@@ -363,9 +375,13 @@ class User1CApi:
         Обновить группы доступа пользователя
         """
         for user in await engine.find(User, User.access_group_operations != []):
-            await async_api_client.put(url=f'{self.base_url}user/{user.UUID}/accessGroups', headers=LKP_1C_HEADERS,
-                                       data=dict(
-                                           UserAccessGroupsOperations1CScheme(operations=user.access_group_operations)))
+            res = await request_put_to_1c(url=f'{self.base_url}user/{user.UUID}/accessGroups', body=dict(
+                UserAccessGroupsOperations1CScheme(operations=user.access_group_operations)))
+            try:
+                await self._save_user_to_add_roles(res=res, user=user)
+            except User1CApiException as e:
+                self.messages_log.error(message=f'Error message: {e.txt}',
+                                        definition='update_users_in_1c')
 
     async def start_work_cycle(self):
         """

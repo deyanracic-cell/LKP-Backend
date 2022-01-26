@@ -73,7 +73,7 @@ async def request_post_to_1c(url: str, request: Request):
 async def request_post_to_1c_with_body(body, url: str):
     try:
         res = await async_api_client.post(url=url, headers=LKP_1C_HEADERS, data=body)
-        # handle_errors(res.get("status_code"))
+        handle_errors(res.get("status_code"))
         return res.get("body")
     except HTTPException as e:
         messages_log = MessagesLog()
@@ -81,10 +81,10 @@ async def request_post_to_1c_with_body(body, url: str):
                            definition='request_post_to_1c_with_body')
 
 
-async def request_put_to_1c(url: str, body, params: dict):
+async def request_put_to_1c(url: str, body, params: dict = None):
     try:
         res = await async_api_client.put(url=url, headers=LKP_1C_HEADERS, data=body, params=params)
-        # handle_errors(res.get("status_code"))
+        handle_errors(res.get("status_code"))
         return res.get("body")
     except HTTPException as e:
         messages_log = MessagesLog()

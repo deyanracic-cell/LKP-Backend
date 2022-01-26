@@ -17,8 +17,7 @@ from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_user, request_to_1c, get_user_legitim
-from core.srv.security.token import (ACCESS_TOKEN_EXPIRE_MINUTES,
-                                     create_access_token, create_refresh_token,
+from core.srv.security.token import (create_access_token, create_refresh_token,
                                      decode_token)
 from core.srv.api.sms import get_info_sms
 
@@ -193,10 +192,10 @@ async def sms_sended_result(request: Request, login, phone):
 
 
 @router.get("/logout",
-               responses={
-                   200: {"model": SuccessResponseData, "description": "Success logout"},
-                   400: {"model": ErrorResponseData, "description": "Logout error"}
-               })
+            responses={
+                200: {"model": SuccessResponseData, "description": "Success logout"},
+                400: {"model": ErrorResponseData, "description": "Logout error"}
+            })
 async def logout(request: Request):
     user = await get_user(request)
     if user is None:

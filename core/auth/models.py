@@ -4,11 +4,9 @@ from starlette.background import BackgroundTasks
 from random import randint
 
 from ..user_handlers.models import AccessGroup, AccessGroupOperation
-from ..srv.security.security import get_password_hash, verify_password
+from ..srv.security.security import verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
-from datetime import datetime
-from pydantic import validator
 import phonenumbers
 from starlette.exceptions import HTTPException
 from core.base.models import Legitimacy
@@ -23,6 +21,10 @@ class Role(Model):
     name: str
     disabled: Optional[bool] = False
     access: List[ObjectId]
+
+
+class Service(Model):
+    roles: List[Role] = []
 
 
 class User(Model):
