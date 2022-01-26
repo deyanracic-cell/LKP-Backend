@@ -7,7 +7,8 @@ from pyexpat import ExpatError
 from typing import List, Optional
 from xml.dom import minidom
 
-from core.user_handlers.schemes import User1CRoleScheme, NewUserEmailScheme
+from core.srv.messages_log import MessagesLog
+from core.user_handlers.schemes import AccessGroupScheme, NewUserEmailScheme
 
 
 @dataclass
@@ -18,10 +19,11 @@ class MailUserHandler:
     email: str
     email_imap: str
     password: str
+    delete_letters: bool
     _xml_obj_dom: any = None
     _xml_obj: any = None
     _processed_user_object: Optional[NewUserEmailScheme] = None
-    _processed_role_objects: List[User1CRoleScheme] = field(default_factory=list)
+    _processed_role_objects: List[AccessGroupScheme] = field(default_factory=list)
 
     @property
     def processed_role_objects(self):
@@ -75,10 +77,24 @@ class MailUserHandler:
         Метод для разбора xml прав
         """
         for role in self._xml_obj_dom.getElementsByTagName("ПраваЛКП"):
-            self._processed_role_objects.append(User1CRoleScheme(
-                service=self.parse_xml_field_value(role.getAttribute("Сервис")),
+            self._processed_role_objects.append(AccessGroupScheme(
+                access_group=self.parse_xml_field_value(role.getAttribute("Сервис")),
                 email=self.parse_xml_field_value(role.getAttribute("ЭлектронныйАдрес")),
                 transaction_type=self.parse_xml_field_value(role.getAttribute("ТипОперации"))))
+
+    def parse_user_information(self):
+        """
+        Метод разбора xml сведений о пользователе
+        """
+        node = self._xml_obj_dom.getElementsByTagName("СведенияОПользователе")[0]
+
+        self._processed_user_object = NewUserEmailScheme(
+            full_name=self.parse_xml_field_value(node.getAttribute("ФИО")),
+            email=self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
+            password=self.parse_xml_field_value(node.getAttribute("Пароль")),
+            supplier_codes=int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
+            transaction_type=self.parse_xml_field_value(node.getAttribute("ТипОперации"))
+        )
 
     async def parse_letter_to_xml(self, letter_id: str, mail):
         """
@@ -91,20 +107,6 @@ class MailUserHandler:
             self._xml_obj = email_message.get_payload()[1].get_payload(decode=True)
         except AttributeError:
             pass
-
-    def parse_user_information(self):
-        """
-        Метод разбора xml сведений о пользователе
-        """
-        node = self._xml_obj_dom.getElementsByTagName("СведенияОПользователе")[0]
-
-        self._processed_user_object = NewUserEmailScheme(
-            full_name=self.parse_xml_field_value(node.getAttribute("ФИО")),
-            email=self.parse_xml_field_value(node.getAttribute("ЭлектронныйАдрес")),
-            password=self.parse_xml_field_value(node.getAttribute("Пароль")),
-            counterparty_code=int(self.parse_xml_field_value(node.getAttribute("КодКонтрагента"))),
-            transaction_type=self.parse_xml_field_value(node.getAttribute("ТипОперации"))
-        )
 
     async def parse_xml_to_supplier(self):
         """
@@ -128,7 +130,6 @@ class MailUserHandler:
         """
         Метод, возвращающий и удаляющий обработанные письма пользователей
         """
-
         try:
             async with self._mail_connection() as mail:
                 all_letters_ids = self.get_all_letters(mail)
@@ -142,13 +143,14 @@ class MailUserHandler:
 
                     if self._processed_user_object:
                         yield self._processed_user_object
-                        self.delete_letter(i, mail)
 
                     if self._processed_role_objects:
                         yield self._processed_role_objects
+
+                    if self.delete_letters:
                         self.delete_letter(i, mail)
 
                     self._processed_user_object = None
                     self._processed_role_objects = []
-        except ConnectionRefusedError:
+        except ConnectionRefusedError as e:
             pass

@@ -1,0 +1,30 @@
+from fastapi import APIRouter, Depends
+from core.admin.start import router as start_router
+from core.auth import routers as auth_router
+from core.banners.routers import router as banner_router
+from core.comm.routers import router as comm_router
+from core.promo.routers import router as promo_router
+from core.srv.config import PREFIX_ADMIN
+from core.srv.security.dependencies import verify_token_header
+from core.undersupply.routs import router as undersupply_router
+from core.scheduledelivery.routers import router as scheduledelivery_router
+from core.user_handlers.routes import router as user_router
+from core.srv.apps.document_manager.routes import v1_0 as document_manager_v_1_0
+from core.srv.config import API_VERSION
+
+router = APIRouter()
+
+router.include_router(auth_router.router, prefix=f'{API_VERSION}/auth', tags=['auth'])
+router.include_router(comm_router, prefix=f'{API_VERSION}/comm', tags=["comm"],
+                      dependencies=[Depends(verify_token_header)])
+router.include_router(undersupply_router, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"],
+                      dependencies=[Depends(verify_token_header)])
+router.include_router(banner_router, prefix=f'{API_VERSION}/banners', tags=['banners'])
+router.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'],
+                      dependencies=[Depends(verify_token_header)])
+router.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/schedule_delivery', tags=["schedule_delivery"],
+                      dependencies=[Depends(verify_token_header)])
+router.include_router(user_router, prefix=f'{API_VERSION}/user_handlers', tags=["user_handlers"],
+                      dependencies=[Depends(verify_token_header)])
+router.include_router(start_router, prefix=f'{PREFIX_ADMIN}')
+router.include_router(document_manager_v_1_0, prefix=f'{API_VERSION}/document/manager', tags=['document_manager'])

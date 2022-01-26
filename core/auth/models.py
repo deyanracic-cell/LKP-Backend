@@ -3,12 +3,10 @@ from odmantic import Field, Model, ObjectId
 from starlette.background import BackgroundTasks
 from random import randint
 
-from ..user_handlers.models import User1CRole
-from ..srv.security.security import get_password_hash, verify_password
+from ..user_handlers.models import AccessGroup, AccessGroupOperation
+from ..srv.security.security import verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
-from datetime import datetime
-from pydantic import validator
 import phonenumbers
 from starlette.exceptions import HTTPException
 from core.base.models import Legitimacy
@@ -25,6 +23,10 @@ class Role(Model):
     access: List[ObjectId]
 
 
+class Service(Model):
+    roles: List[Role] = []
+
+
 class User(Model):
     """
     Модель юзеров
@@ -39,8 +41,10 @@ class User(Model):
     UUID: Optional[str] = None
     email: Optional[str] = None
     services: Union[list, dict, None] = None  # Список сервисов из 1с
-    suppliers: Optional[list] = [] # Список поставщиков из 1с
-    permissions_1c: Optional[List[User1CRole]] = []
+    suppliers: Optional[list] = []  # Список поставщиков из 1с
+    access_groups: Optional[List[AccessGroup]] = []
+    access_group_operations: Optional[List[AccessGroupOperation]] = []
+    # Операции отправки в 1с для добавления прав пользователя
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
     name: Optional[str] = None
     company: Optional[str] = None
@@ -50,6 +54,7 @@ class User(Model):
     obj_legitimacy: Optional[list] = None
     need_chk_legitimacy: Optional[bool] = False
     upload_to_1c: Optional[bool] = False
+    update_in_1c: Optional[bool] = False
 
     def check_password(self, password: str):
         return verify_password(password, self.hashed_password)
@@ -93,13 +98,10 @@ class Post(Model):
     comment: Any
 
 
-
 # class UserPhoneConfirm(Model):
 #     login: str
 #     phone: str
 #     code: str
-
-
 
 
 class Phone:

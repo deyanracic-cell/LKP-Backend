@@ -1,11 +1,18 @@
+from datetime import datetime
 import json
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Response, Body, Request
 
 from core.srv.config import LKP_1C_URL
-from core.srv.func.func import request_to_1c
-from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, ScheduleDeliveryCondSuccessResponseData
-from core.base.schemas.responses import ErrorResponseData
+from core.srv.func.func import request_to_1c, request_post_to_1c_with_body
+from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, \
+    ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
+    ScheduleDeliveryApplicationStatusSuccessResponseData, ScheduleDeliveryApplicationFromSuccessResponseData, \
+    ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliveryApplicationPeriodicitySuccessResponseData, \
+    ScheduleDeliveryApplicationConditionSuccessResponseData
+from core.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliverySendApplicationBody
+from core.base.schemas.responses import ErrorResponseData, SuccessResponseData, ResponseData
+from starlette.exceptions import HTTPException
 
 router = APIRouter()
 
@@ -24,43 +31,171 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    t = json.loads(result.body).get('data')
-    t= [
-{'id': '01', 'value': 'Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)', 'city': {'id': '0001', 'value': 'Хабаровск'}, 'format': {'id': 'Гипермаркет', 'value': 'Гипермаркет'},
-'schedule_delivery': [
-	{'date': '2021-11-15',
-	'props_data': [{
-		'date_order': '2021-11-14',
-		'time_order': '12:00:00',
-		'sending': 'Магазин',
-		'wares_groups': [{'id': 102241, 'value': '170 СЫР ПРИЛАВОК'},{'id': 171467, 'value': '147 ЯЙЦО'}],
-		'producers': [{'id': 54, 'value':'Производитель 1'},{'id': 5254, 'value':'Производитель 2 '}]
-    },{
-		'date_order': '2021-11-14',
-		'time_order': '12:00:00',
-		'sending': 'Магазин',
-		'wares_groups': [{'id': 102241, 'value': '170 СЫР ПРИЛАВОК'},{'id': 171467, 'value': '147 ЯЙЦО'}],
-		'producers': [{'id': 54, 'value':'Производитель 1'},{'id': 5254, 'value':'Производитель 2 '}]
-    }]
-	 }
-]}]
-    r = ScheduleDeliverySuccessResponseData(data=t)
-    return r
+    data = json.loads(result.body).get('data')
+    return ScheduleDeliverySuccessResponseData(data=data)
 
 
-@router.get("/conditions/{supplier_id}/{date_from}/{date_to}/{shops}",
+@router.get("/conditions/{supplier_id}/{shops}",
             responses={
                 200: {"model": ScheduleDeliveryCondSuccessResponseData, "description": "Success api schedule delivery "
                                                                                        "conditions"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions error"}
             })
-async def api_schedule_delivery_conditions(response: Response, supplier_id, date_from, date_to, shops):
+async def api_schedule_delivery_conditions(response: Response, supplier_id, shops):
     """
     Получает условия графика доставки поставщика
     """
-    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{date_from}/{shops}"
+    current_date = datetime.now().date()
+    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/{shops}"
     result = await request_to_1c(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    return ScheduleDeliveryCondSuccessResponseData(data=json.loads(result.body).get('data'))
+    data = json.loads(result.body).get('data')
+    return ScheduleDeliveryCondSuccessResponseData(data=data)
+
+
+@router.get("/applications/{supplier_id}/{date_from}/{date_to}/{shops}/{status}/{applicants}",
+            responses={
+                200: {"model": ScheduleDeliveryApplicationsSuccessResponseData,
+                      "description": "Success api schedule delivery applications"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
+            })
+async def api_schedule_delivery_applications(response: Response, supplier_id, date_from, date_to, shops, status, applicants):
+    """
+    Получает заявки на изменения условий графика доставки поставщика
+    """
+    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/?date_from={date_from}&date_to={date_to}"
+    if shops and shops != '':
+        url += f"&shops={shops}"
+    if status and status != 'None':
+        url += f"&status={status}"
+    if applicants and applicants != 'None':
+        url += f"&applicants={applicants}"
+
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    data = json.loads(result.body).get('data')
+    return ScheduleDeliveryApplicationsSuccessResponseData(data=data)
+
+
+@router.get("/application/{application_id}",
+            responses={
+                200: {"model": ScheduleDeliveryApplicationConditionSuccessResponseData,
+                      "description": "Success api schedule delivery application"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery application error"}
+            })
+async def api_schedule_delivery_application(response: Response, application_id):
+    """
+    Получает текущие и новые данные условий поставок по заявке
+    """
+    url = f"{LKP_1C_URL}schedule_delivery/application/{application_id}"
+
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    data = json.loads(result.body).get('data')
+    return ScheduleDeliveryApplicationConditionSuccessResponseData(data=data)
+
+
+@router.get("/application_status",
+            responses={
+                200: {"model": ScheduleDeliveryApplicationStatusSuccessResponseData,
+                      "description": "Success api schedule delivery applications"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
+            })
+async def api_schedule_delivery_applications_status(response: Response):
+    """
+    Получает статусы заявок на изменения условий графика доставки поставщика
+    """
+    url = f"{LKP_1C_URL}core/application_statuses/schedule_delivery"
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    return ScheduleDeliveryApplicationStatusSuccessResponseData(data=json.loads(result.body).get('data'))
+
+
+@router.get("/application_from/{supplier_id}",
+            responses={
+                200: {"model": ScheduleDeliveryApplicationFromSuccessResponseData,
+                      "description": "Success api schedule delivery applications"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
+            })
+async def api_schedule_delivery_applications_from(response: Response, supplier_id):
+    """
+    Получает список постановщиков заявок на изменения условий графика доставки поставщика
+    """
+    url = f"{LKP_1C_URL}schedule_delivery/applicants/{supplier_id}"
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    return ScheduleDeliveryApplicationFromSuccessResponseData(data=json.loads(result.body).get('data'))
+
+
+@router.post("/application_add",
+            responses={
+                200: {"model": ResponseData,
+                      "description": "Success api add schedule delivery applications"},
+                400: {"model": ErrorResponseData, "description": "Api add schedule delivery applications error"}
+            })
+async def api_schedule_delivery_application_add(response: Response,request: Request, app: ScheduleDeliveryApplicationBody = Body(..., embed=True)):
+    """
+    Сохраняет завявку на изменение графика (Но не отправляет её на согласование !)
+    """
+    try:
+        url = f"{LKP_1C_URL}schedule_delivery/application_add"
+        content = await request_post_to_1c_with_body(app.json(), url)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+
+    return ResponseData(resultCode=content.get('error'),
+                        messages=content.get('messages'),
+                        data={'id': content.get('data')})
+
+
+@router.post("/application_send",
+             responses={
+                200: {"model": ResponseData,
+                      "description": "Success api send schedule delivery applications"},
+                400: {"model": ErrorResponseData, "description": "Api send schedule delivery applications error"}
+             })
+async def api_schedule_delivery_application_send(response: Response,request: Request, app: ScheduleDeliverySendApplicationBody = Body(..., embed=True)):
+    """
+    Отправляет на согласование завявку на изменение графика
+    """
+    try:
+        url = f"{LKP_1C_URL}schedule_delivery/application_send"
+        content = await request_post_to_1c_with_body(app.json(), url)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+
+    return ResponseData(resultCode=content.get('error'),
+                        messages=content.get('messages'),
+                        data={'id': content.get('data')})
+
+
+
+@router.get("/available_sending/{supplier_id}",
+            responses={
+                200: {"model": ScheduleDeliveryAvailableSendingSuccessResponseData,
+                      "description": "Success api schedule delivery applications"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
+            })
+async def api_schedule_delivery_available_sending(response: Response, supplier_id):
+    """
+    Получает способы отправки
+    """
+    url = f"{LKP_1C_URL}schedule_delivery/supplier/available_sending_methods/{supplier_id}"
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+
+    return ScheduleDeliveryAvailableSendingSuccessResponseData(data=json.loads(result.body).get('data'))

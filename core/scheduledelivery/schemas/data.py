@@ -1,29 +1,30 @@
 import datetime
-from typing import List, Optional
+from typing import List, Optional, Union
 from pydantic import Field
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
-class ProducerData(BaseModelSchemaODM):
-    id: Optional[str] = Field(description="Идентификатор производителя")
-    value: Optional[str] = Field(description="Наименование производителя")
+class ObjectData(BaseModelSchemaODM):
+    id: Optional[str] = Field(description="Идентификатор")
+    value: Optional[str] = Field(description="Наименование")
 
 
-class CitiesData(BaseModelSchemaODM):
-    id: Optional[str] = Field(description="Идентификатор города")
-    value: Optional[str] = Field(description="Город")
+class ApplicationStatusData(BaseModelSchemaODM):
+    id: Optional[str] = Field(description="Идентификатор")
+    value: Optional[str] = Field(description="Наименование")
+    editable: Optional[bool] = Field(description="Можно ли редактировать заявки")
 
 
-class FormatData(BaseModelSchemaODM):
-    id: Optional[str] = Field(description="Идентификатор формата магазина")
-    value: Optional[str] = Field(description="Наименование формата магазина")
+class PeriodicityData(BaseModelSchemaODM):
+    value: Optional[int] = Field(description="Кол-во недель")
+    name: Optional[str] = Field(description="Текст")
 
 
 class ShopsData(BaseModelSchemaODM):
     id: Optional[str] = Field(description="Идентификатор магазина")
     value: Optional[str] = Field(description="Наименование магазина")
-    city: Optional[CitiesData] = Field(description="Город")
-    format: Optional[FormatData] = Field(description="Формат магазина")
+    city: Optional[ObjectData] = Field(description="Город")
+    format: Optional[ObjectData] = Field(description="Формат магазина")
 
 
 class WaresGroupData(BaseModelSchemaODM):
@@ -32,11 +33,12 @@ class WaresGroupData(BaseModelSchemaODM):
 
 
 class SchedulePropsData(BaseModelSchemaODM):
-    date_order: Optional[datetime.date] = Field(description="Дата заказа (на основании срока поставки)")
-    time_order: Optional[datetime.time] = Field(description="Время до которого нужно сделать заказ")
-    sending: Optional[str] = Field(description="Способ отправки")
+    date_order: Optional[Union[datetime.date, str]] = Field(description="Дата заказа (на основании срока поставки)")
+    time_order: Optional[Union[datetime.time, str]] = Field(description="Время до которого нужно сделать заказ")
+    sending: Optional[ObjectData] = Field(description="Способ отправки")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
-    producers: List[ProducerData] = Field(description="Список производителей")
+    producers: List[ObjectData] = Field(description="Список производителей")
+    temp_mode: List[ObjectData] = Field(description="Список температурных режимов")
 
 
 class ScheduleData(BaseModelSchemaODM):
@@ -48,19 +50,37 @@ class ScheduleDeliveryData(BaseModelSchemaODM):
     # shop: Optional[ShopsData] = Field(description="Магазин")
     id: Optional[str] = Field(description="Идентификатор магазина")
     value: Optional[str] = Field(description="Наименование магазина")
-    city: Optional[CitiesData] = Field(description="Город")
-    format: Optional[FormatData] = Field(description="Формат магазина")
-    schedule_delivery: Optional[List[ScheduleData]] = Field(description="Список всех дат в периоде")
+    city: Optional[ObjectData] = Field(description="Город")
+    format: Optional[ObjectData] = Field(description="Формат магазина")
+    schedule_delivery: Optional[List[ScheduleData]] = Field(description="Список дат с графиками в периоде")
 
 
 class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     shop_list: List[ShopsData] = Field(description="Список магазинов")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
-    producers: List[ProducerData] = Field(description="Список производителей")
-    periodicity: Optional[str] = Field(description="Периодичность поставки")
+    producers: List[ObjectData] = Field(description="Список производителей")
+    # periodicity: Optional[str] = Field(description="Периодичность поставки")
+    periodicity: Optional[PeriodicityData] = Field(description="Периодичность поставки")
     weekends_order: Optional[str] = Field(description="Список выходных дней для заказа")
-    time_order: Optional[datetime.time] = Field(description="Время до которого нужно сделать заказ")
-    sending: Optional[str] = Field(description="Способ отправки")
+    time_order: Optional[Union[datetime.time, str]] = Field(description="Время до которого нужно сделать заказ")
+    sending: Optional[ObjectData] = Field(description="Способ отправки")
     count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
     day_delivery: Optional[str] = Field(description="Список дней поставки")
     weekends_delivery: Optional[str] = Field(description="Выходные дни для отгрузки")
+    temp_mode: List[ObjectData] = Field(description="Список температурных режимов")
+    date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения графика, если пусто - сразу")
+
+
+class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
+    id: Optional[str] = Field(description="Идентификатор заявки")
+    number: Optional[str] = Field(description="Наименование заявки")
+    date: Optional[datetime.datetime] = Field(description="Дата заявки")
+    status: Optional[ApplicationStatusData] = Field(description="Статус заявки")
+    applicant: Optional[ObjectData] = Field(description="Создатель заявки")
+    comment: Optional[str] = Field(description="Коментарий")
+
+
+class ScheduleDeliveryApplicationConditionSuccessResponseData(BaseModelSchemaODM):
+    old_data: Optional[Union[ScheduleDeliveryConditionData, dict]] = Field(description="Текущие условия поставок")
+    new_data: Optional[ScheduleDeliveryConditionData] = Field(description="Новые условия поставок")
+    sd_application_id: Optional[str] = Field(description="Заявка на изменение условий поставок")

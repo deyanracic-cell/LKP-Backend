@@ -1,4 +1,3 @@
-from enum import Enum
 from typing import Optional
 from odmantic import Model, Field
 
@@ -15,17 +14,15 @@ role_codes = {
 
 
 class Supplier(Model):
-    counterparty_code: int = Field(primary_field=True)
+    supplier_code: int = Field(primary_field=True)
     value: Optional[str] = None
 
 
-class User1CRole(Model):
+class AccessGroup(Model):
     service: int = Field(primary_field=True)
     name: Optional[str] = None
 
 
-class AccessGroup(Model):
+class AccessGroupOperation(Model):
     type: str
     access_group: str
-    processing: Optional[str] = False
-
