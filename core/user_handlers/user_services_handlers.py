@@ -45,6 +45,7 @@ class UserServiceHandler:
         """
         for serv in self._user.services:
             for new_serv in self._new_services:
+                # найти сервис
                 if serv.name == new_serv.name:
                     yield Service(name=serv.name, roles=[*serv.roles, *self.get_role_ids([r for r in new_serv.roles])])
 
