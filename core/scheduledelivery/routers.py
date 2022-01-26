@@ -11,7 +11,7 @@ from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessRespo
     ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliveryApplicationPeriodicitySuccessResponseData, \
     ScheduleDeliveryApplicationConditionSuccessResponseData
 from core.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliverySendApplicationBody
-from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.base.schemas.responses import ErrorResponseData, SuccessResponseData, ResponseData
 from starlette.exceptions import HTTPException
 
 router = APIRouter()
@@ -139,7 +139,7 @@ async def api_schedule_delivery_applications_from(response: Response, supplier_i
 
 @router.post("/application_add",
             responses={
-                200: {"model": SuccessResponseData,
+                200: {"model": ResponseData,
                       "description": "Success api add schedule delivery applications"},
                 400: {"model": ErrorResponseData, "description": "Api add schedule delivery applications error"}
             })
@@ -154,33 +154,32 @@ async def api_schedule_delivery_application_add(response: Response,request: Requ
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
 
-    # return SuccessResponseData()
-    return {'resultCode': content.get('error'),
-            'messages': content.get('messages'),
-            'data': content.get('data')}
+    return ResponseData(resultCode=content.get('error'),
+                        messages=content.get('messages'),
+                        data={'id': content.get('data')})
 
 
 @router.post("/application_send",
-            responses={
-                200: {"model": SuccessResponseData,
+             responses={
+                200: {"model": ResponseData,
                       "description": "Success api send schedule delivery applications"},
                 400: {"model": ErrorResponseData, "description": "Api send schedule delivery applications error"}
-            })
-
-
+             })
 async def api_schedule_delivery_application_send(response: Response,request: Request, app: ScheduleDeliverySendApplicationBody = Body(..., embed=True)):
     """
     Отправляет на согласование завявку на изменение графика
     """
     try:
-        url = f"{LKP_1C_URL}schedule_delivery/supplier/application_send"
-        # content = await request_post_to_1c_with_body(app.json(), url)
-        # content = await request_post_to_1c(url, request)
+        url = f"{LKP_1C_URL}schedule_delivery/application_send"
+        content = await request_post_to_1c_with_body(app.json(), url)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
 
-    return SuccessResponseData()
+    return ResponseData(resultCode=content.get('error'),
+                        messages=content.get('messages'),
+                        data={'id': content.get('data')})
+
 
 
 @router.get("/available_sending/{supplier_id}",
