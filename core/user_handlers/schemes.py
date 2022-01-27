@@ -16,7 +16,7 @@ class NewUserScheme(BaseModelSchemaODM):
 
 
 class NewUserFor1CScheme(BaseModelSchemaODM):
-    supplier_code: Optional[int] = Field(description="Код поставщика")
+    supplier_codes: Optional[Union[int, List[int]]] = Field(description="Код/коды поставщика")
     password: str = Field(description="Пароль")
     full_name: Optional[str] = Field(description="Полное имя")
 
