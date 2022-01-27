@@ -81,6 +81,27 @@ async def api_schedule_delivery_applications(response: Response, supplier_id, da
     return ScheduleDeliveryApplicationsSuccessResponseData(data=data)
 
 
+@router.get("/application_info/{supplier_id}/{sd_application_id}",
+            responses={
+                200: {"model": ScheduleDeliveryApplicationsSuccessResponseData,
+                      "description": "Success api schedule delivery application"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery application error"}
+            })
+async def api_schedule_delivery_application_info(response: Response, supplier_id, sd_application_id):
+    """
+    Получает заявку на изменения условий графика доставки поставщика
+    """
+    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/?sd_application_id={sd_application_id}"
+
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    data = json.loads(result.body).get('data')
+    # data =[{'id': '44c292c6-7a83-11ec-8138-005056911f200251', 'number': '000000014', 'date': '2022-01-21T16:27:56', 'status': {'id': 'creation', 'value': 'Формирование', 'editable': True}, 'applicant': {'id': 'a121fd56-6c85-451b-aac7-a43b911651f8', 'value': 'Новиков Никита'}, 'comment': 'тестирую обновление!!'}]
+    return ScheduleDeliveryApplicationsSuccessResponseData(data=data)
+
+
 @router.get("/application/{application_id}",
             responses={
                 200: {"model": ScheduleDeliveryApplicationConditionSuccessResponseData,
@@ -178,7 +199,7 @@ async def api_schedule_delivery_application_send(response: Response,request: Req
 
     return ResponseData(resultCode=content.get('error'),
                         messages=content.get('messages'),
-                        data={'id': content.get('data')})
+                        data={'id': app.sd_application_id})
 
 
 
