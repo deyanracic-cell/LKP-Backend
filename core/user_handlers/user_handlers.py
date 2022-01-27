@@ -13,7 +13,7 @@ from core.srv.security.security import get_password_hash
 from core.user_handlers.user_fetch_handlers import MailUserHandler
 from core.user_handlers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
 from core.user_handlers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
-    AccessGroupOperationScheme, NewUserScheme, NewUserFor1CScheme, UserAccessGroupsOperations1CScheme
+    AccessGroupOperationScheme, UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
     CREATING_USER_IMAP_EMAIL, LKP_1C_HEADERS, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
 from core.srv.db.mongodb import engine
@@ -166,6 +166,7 @@ class UserDBHandlerForApi:
         self.check_missing_user(user)
         user.hashed_password = get_password_hash(self.user_db_handler.user_data.password)
         user.name = self.user_db_handler.user_data.full_name
+        user.update_in_1c = True
         user = self.add_suppliers(user)
         return await engine.save(user)
 
@@ -282,40 +283,40 @@ class User1CApi:
     def __init__(self):
         self.async_api_client = AsyncBaseApi()
         self.messages_log = MessagesLog()
-        self.base_url = f'{LKP_1C_URL}/core'
+        self.base_url = f'{LKP_1C_URL}core/'
 
     @staticmethod
     async def _save_user_for_creating(res: dict, user):
         """
-        Сохранение юзера, установка параметра, что юзер отправлен в 1с, установка UUID
+        Установка параметра, что юзер отправлен в 1с, установка UUID
         """
-        if not isinstance(res, dict):
-            raise User1CApiException("Из 1с получены данные неверного типа")
-        user.UUID = res.get("guid")
+        if res.get("guid"):
+            user.UUID = res.get("guid")
         user.upload_to_1c = True
         await engine.save(user)
 
     @staticmethod
-    async def _save_user_for_updating(res: dict, user: User):
+    async def _save_user_for_updating(user: User):
         """
-        Сохранение юзера, установка значения false, означающее, что юзеру не требуется обновление
+        Установка значения false, означающее, что юзеру не требуется обновление
         """
-        if not isinstance(res, dict):
-            raise User1CApiException("Из 1с получены данные неверного типа")
-
         user.update_in_1c = False
         await engine.save(user)
 
     @staticmethod
-    async def _save_user_to_add_roles(res: dict, user: User):
+    async def _save_user_to_add_roles(user: User):
         """
         Сохранение юзера, и очищение операций для отправки в 1с
         """
-        if not isinstance(res, dict):
-            raise User1CApiException("Из 1с получены данные неверного типа")
-
         user.access_group_operations = []
         await engine.save(user)
+
+    @staticmethod
+    def _error_handler(res):
+        if not isinstance(res, dict):
+            raise User1CApiException("Из 1с получены данные неверного типа")
+        if res.get("error"):
+            raise User1CApiException(res.get("messages"))
 
     @staticmethod
     def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
@@ -323,21 +324,18 @@ class User1CApi:
         Формирование данных для отправки в 1с при создании пользователей
         """
         return NewUserScheme(
-            supplier_codes=[dict(sup).get("supplier_code") for sup in user.suppliers if
-                            dict(sup).get("supplier_code")],
-            email=user.email,
+            supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers],
             password=user.hashed_password,
-            full_name=user.name
-        )
+            full_name=user.name,
+            email=user.email or user.login)
 
     @staticmethod
     def _generate_data_to_send_on_update(user: User) -> NewUserFor1CScheme:
         """
-        Формирование данных для отправки в 1с при обновлении пользователей
+        Формирование данных для отправки в 1с при обновлении ролей
         """
         return NewUserFor1CScheme(
-            supplier_codes=[dict(sup).get("supplier_code") for sup in user.suppliers if
-                            dict(sup).get("supplier_code")],
+            supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers],
             password=user.hashed_password,
             full_name=user.name
         )
@@ -349,8 +347,9 @@ class User1CApi:
         for user in await engine.find(User, User.upload_to_1c == False):
             new_user = self._generate_data_to_send_on_creation(user)
             res = await request_post_to_1c_with_body(url=f'{self.base_url}user/',
-                                                     body=dict(new_user))
+                                                     body=new_user.dict(by_alias=True))
             try:
+                self._error_handler(res)
                 await self._save_user_for_creating(res=res, user=user)
             except User1CApiException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
@@ -363,9 +362,10 @@ class User1CApi:
         for user in await engine.find(User, User.update_in_1c == True):
             new_user = self._generate_data_to_send_on_update(user)
             res = await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
-                                          body=dict(new_user))
+                                          body=new_user.dict(by_alias=True))
             try:
-                await self._save_user_for_updating(res=res, user=user)
+                self._error_handler(res)
+                await self._save_user_for_updating(user=user)
             except User1CApiException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
@@ -375,10 +375,12 @@ class User1CApi:
         Обновить группы доступа пользователя
         """
         for user in await engine.find(User, User.access_group_operations != []):
-            res = await request_put_to_1c(url=f'{self.base_url}user/{user.UUID}/accessGroups', body=dict(
-                UserAccessGroupsOperations1CScheme(operations=user.access_group_operations)))
+            res = await request_put_to_1c(url=f'{self.base_url}user/{user.UUID}/accessGroups',
+                                          body=UserAccessGroupsOperations1CScheme(
+                                              operation=user.access_group_operations).dict(by_alias=True))
             try:
-                await self._save_user_to_add_roles(res=res, user=user)
+                self._error_handler(res)
+                await self._save_user_to_add_roles(user=user)
             except User1CApiException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
