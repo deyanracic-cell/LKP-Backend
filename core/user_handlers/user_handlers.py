@@ -3,10 +3,8 @@ from functools import wraps
 from typing import List, Optional, Union
 
 from odmantic import query
-from starlette import status
-
 from core.auth.models import User
-from core.srv.func.func import async_api_client, request_post_to_1c_with_body, request_put_to_1c
+from core.srv.func.func import request_post_to_1c_with_body, request_put_to_1c
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
 from core.srv.security.security import get_password_hash
@@ -15,7 +13,7 @@ from core.user_handlers.models import Supplier, AccessGroup, role_codes, AccessG
 from core.user_handlers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
     AccessGroupOperationScheme, NewUserScheme, NewUserFor1CScheme, UserAccessGroupsOperations1CScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
-    CREATING_USER_IMAP_EMAIL, LKP_1C_HEADERS, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
+    CREATING_USER_IMAP_EMAIL, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
 from core.srv.db.mongodb import engine
 
 

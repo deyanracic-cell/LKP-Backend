@@ -24,7 +24,7 @@ class Role(Model):
 
 
 class Service(Model):
-    name: str = ""
+    name: str = Field(primary_field=True)
     roles: List[ObjectId] = []
 
 
