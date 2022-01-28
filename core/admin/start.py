@@ -6,10 +6,8 @@ from core.auth.models import User
 from core.srv.db.mongodb import engine
 from core.srv.security.container.security import SecurityContainer
 from core.srv.security.exceptions import SecurityExceedingLimitLoginException
-from core.srv.security.security import verify_password
 from core.srv.security.token import create_access_token, create_refresh_token
 from core.srv.func.func import get_item_user
-
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
@@ -36,13 +34,12 @@ async def login(request: Request):
         login = form.__getitem__('username')
         user = await engine.find_one(User, User.login == login)
         try:
-            if user is None:
-                error = 'Invalid login!'
-            elif not await security_container.login_service().verify_password(request.client.host,
-                                                                              login,
-                                                                              form.__getitem__('password'),
-                                                                              user.hashed_password):
-                error = 'Invalid password!'
+            if user is None or not await security_container.login_service().verify_password(request.client.host,
+                                                                                            login,
+                                                                                            form.__getitem__(
+                                                                                                'password'),
+                                                                                            user.hashed_password):
+                error = 'Invalid login or password!'
             else:
                 user.access_token = create_access_token(data={"username": user.login})
                 user.refresh_token = create_refresh_token(data={"username": user.login})

@@ -1,40 +1,39 @@
 import json
 from datetime import datetime
-
 from fastapi import APIRouter, Body, Request, status
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import Response
 from starlette.exceptions import HTTPException
 from phonenumbers import NumberParseException
-from starlette.status import HTTP_400_BAD_REQUEST
 from starlette.background import BackgroundTasks
 from core.auth.schemas.body import AuthBySmsBody, ConfirmSmsBody, RefreshBody, AuthLoginBody, LegitimacyBody
-from core.auth.schemas.data import TokenData, ProfileData, AuthUserData
+from core.auth.schemas.data import TokenData, ProfileData, AuthUserData, SmsResultData
 from core.auth.schemas.responses import AuthBySmsSuccessResponseData, \
     ConfirmSmsSuccessResponseData, RefreshTokenSuccessResponseData, AuthLoginSuccessResponseData, \
     AuthMeSuccessResponseData, CheckFormSuccessResponseData, SmsResultSuccessResponseData
 
 from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
-from core.srv.config import LKP_1C_URL
+from core.srv.config import LKP_1C_URL, FAILED_LOGINS_EXPIRES_IN, FAILED_LOGINS_COUNT
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_user, request_to_1c, get_user_legitim
 from core.srv.security.token import (create_access_token, create_refresh_token,
                                      decode_token)
 from core.srv.api.sms import get_info_sms
-
 from .models import User, Phone
+from ..srv.security.container.security import SecurityContainer
+from ..srv.security.exceptions import SecurityExceedingLimitLoginException
 
 router = APIRouter()
+security_container = SecurityContainer()
 
 
-async def user_get_services(dbuser):
-    await dbuser.check_need_chk_legitimacy()
+async def user_get_services(user):
+    await user.check_need_chk_legitimacy()
     services = []
-    if dbuser.need_chk_legitimacy is False:
+    if user.need_chk_legitimacy is False:
         """
         Заполнение доступных сервисов
         """
-        # url = LKP_1C_URL + 'core/services/' + "4e2cff84-09f1-4ee0-8eb9-6f4cad5fad66"
-        url = LKP_1C_URL + 'core/services/' + dbuser.UUID
+        url = LKP_1C_URL + 'core/services/' + user.UUID
         result = await request_to_1c(url)
 
         status_code = result.status_code
@@ -47,21 +46,21 @@ async def user_get_services(dbuser):
 
         if services_1C.get('resultCode') == 1:
             raise HTTPException(
-                status_code=HTTP_400_BAD_REQUEST, detail=services_1C['messages']
+                status_code=status.HTTP_400_BAD_REQUEST, detail=services_1C['messages']
             )
         services = services_1C.get('data')
     return services
 
 
-async def authorizate(dbuser):
-    if not dbuser.UUID:
-        dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
-    dbuser.services = await user_get_services(dbuser)
+async def authorizate(user):
+    if not user.UUID:
+        user.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
+    user.services = await user_get_services(user)
 
     """
     Заполнение списка поставщиков
     """
-    url = LKP_1C_URL + 'core/user/suppliers/' + dbuser.UUID
+    url = LKP_1C_URL + 'core/user/suppliers/' + user.UUID
     result = await request_to_1c(url)
     status_code = result.status_code
     if status_code and status_code >= 400:
@@ -70,15 +69,16 @@ async def authorizate(dbuser):
     suppliers = json.loads(result.body)
     if suppliers['resultCode'] == 1:
         raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST, detail=suppliers['messages']
+            status_code=status.HTTP_400_BAD_REQUEST, detail=suppliers['messages']
         )
 
-    dbuser.suppliers = suppliers.get('data').get('suppliers')
-    dbuser.current_supplier = suppliers.get('data').get('currentSupplier')
-    dbuser.access_token = create_access_token(data={"username": dbuser.login})
-    dbuser.refresh_token = create_refresh_token(data={"username": dbuser.login})
-    await engine.save(dbuser)
-    return dbuser
+    user.suppliers = suppliers.get('data').get('suppliers')
+    user.current_supplier = suppliers.get('data').get('currentSupplier')
+    user.access_token = create_access_token(data={"username": user.login})
+    user.refresh_token = create_refresh_token(data={"username": user.login})
+    await engine.save(user)
+
+    return user
 
 
 @router.post("/login",
@@ -86,14 +86,25 @@ async def authorizate(dbuser):
                  200: {"model": AuthLoginSuccessResponseData, "description": "Success authorization"},
                  400: {"model": ErrorResponseData, "description": "Authorization error"}
              })
-async def login(user: AuthLoginBody = Body(..., embed=True)):
-    dbuser = await engine.find_one(User, User.login == user.login)
-    if not dbuser or not dbuser.check_password(user.password):
+async def login(request: Request, user: AuthLoginBody = Body(..., embed=True)):
+    db_user = await engine.find_one(User, User.login == user.login)
+    try:
+        if not db_user or not await security_container.login_service().verify_password(request.client.host,
+                                                                                       login,
+                                                                                       user.password,
+                                                                                       db_user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный логин или пароль"
+            )
+    except SecurityExceedingLimitLoginException:
         raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect email or password"
+
+            status_code=status.HTTP_400_BAD_REQUEST, detail=f'Вы ввели неверный пароль {FAILED_LOGINS_COUNT} '
+                                                            f'раза. Пожалуйста, попробуйте ещё раз через'
+                                                            f' {int(FAILED_LOGINS_EXPIRES_IN / 60)} минут.'
         )
-    dbuser = await authorizate(dbuser)
-    data = TokenData.create_from_user(user=dbuser)
+    user_data = await authorizate(db_user)
+    data = TokenData.create_from_user(user=user_data)
     return AuthLoginSuccessResponseData(data=data)
 
 
@@ -104,13 +115,13 @@ async def login(user: AuthLoginBody = Body(..., embed=True)):
              })
 async def confirm_sms(response: Response,
                       body: ConfirmSmsBody = Body(...)):
-    dbuser = await engine.find_one(User, User.login == body.login)
-    if not dbuser:
+    db_user = await engine.find_one(User, User.login == body.login)
+    if not db_user:
         raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден"
         )
     try:
-        await dbuser.check_authorization_code(body.code)
+        await db_user.check_authorization_code(body.code)
         phone = Phone(body.phone)
         phone.is_valid_number()
     except HTTPException as e:
@@ -120,11 +131,12 @@ async def confirm_sms(response: Response,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=["Введенные данные не похожи на номер телефона. "
                                            "Проверьте правильность введенных данных."])
-    dbuser.phone = phone.number
-    dbuser.code = None
-    await engine.save(dbuser)
-    dbuser = await authorizate(dbuser)
-    data = TokenData.create_from_user(user=dbuser)
+    db_user.phone = phone.number
+    db_user.code = None
+    await engine.save(db_user)
+    user_data = await authorizate(db_user)
+    data = TokenData.create_from_user(user=user_data)
+
     return ConfirmSmsSuccessResponseData(data=data)
 
 
@@ -133,13 +145,14 @@ async def confirm_sms(response: Response,
                 200: {"model": CheckFormSuccessResponseData, "description": "Success found user"},
                 400: {"model": ErrorResponseData, "description": "Found user error"}
             })
-async def check_form(login):
-    dbuser = await engine.find_one(User, User.login == login)
-    if not dbuser:
+async def check_form(login: str):
+    db_user = await engine.find_one(User, User.login == login)
+    if not db_user:
         raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login"
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден"
         )
-    data = ProfileData.create_from_user(user=dbuser)
+    data = ProfileData.create_from_user(user=db_user)
+
     return CheckFormSuccessResponseData(data=data)
 
 
@@ -151,9 +164,9 @@ async def check_form(login):
 async def sendsms(response: Response, background_tasks: BackgroundTasks, body: AuthBySmsBody = Body(...)):
     try:
         phone = Phone(body.phone)
-        dbuser = await engine.find_one(User, User.login == body.login)
-        if not dbuser:
-            raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail="Incorrect login")
+        db_user = await engine.find_one(User, User.login == body.login)
+        if not db_user:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден")
         phone.is_valid_number()
     except HTTPException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
@@ -163,9 +176,10 @@ async def sendsms(response: Response, background_tasks: BackgroundTasks, body: A
         return ErrorResponseData(messages=["Введенные данные не похожи на номер телефона. "
                                            "Проверьте правильность введенных данных."])
 
-    await dbuser.send_code(background_tasks, phone.number)
-    data = AuthUserData.create_from_user(user=dbuser)
-    return AuthBySmsSuccessResponseData(messages=["Успешно"],
+    await db_user.send_code(background_tasks, phone.number)
+    data = AuthUserData.create_from_user(user=db_user)
+
+    return AuthBySmsSuccessResponseData(messages=["Сообщение отправлено"],
                                         data=data)
 
 
@@ -177,18 +191,18 @@ async def sendsms(response: Response, background_tasks: BackgroundTasks, body: A
 async def sms_sended_result(request: Request, login, phone):
     user = await engine.find_one(User, User.login == login)
     if user is None:
-        raise HTTPException(status_code=401, detail="Пользователь не найден")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Пользователь не найден")
 
-    item = await get_info_sms(phone=phone, code=user.code)
-    if item:
-        await engine.delete(item)
-        if item.sended == False:
-            raise HTTPException(status_code=401, detail=item.text)
+    info_sms = await get_info_sms(phone=phone, code=user.code)
+    if info_sms:
+        await engine.delete(info_sms)
+        if not info_sms.sended:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=info_sms.text)
         else:
-            return SmsResultSuccessResponseData(data=item)
+            return SmsResultSuccessResponseData(data=info_sms)
 
     else:
-        return SmsResultSuccessResponseData()
+        return SmsResultSuccessResponseData(data=SmsResultData())
 
 
 @router.get("/logout",
@@ -199,11 +213,12 @@ async def sms_sended_result(request: Request, login, phone):
 async def logout(request: Request):
     user = await get_user(request)
     if user is None:
-        raise HTTPException(status_code=401, detail="Неверный токен")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный токен")
     else:
         user.access_token = None
         user.refresh_token = None
         await engine.save(user)
+
         return SuccessResponseData()
 
 
@@ -219,13 +234,13 @@ async def refresh(body: RefreshBody = Body(...)):
     refresh_token = body.refreshToken
 
     if not refresh_token:
-        raise HTTPException(status_code=401, detail="Не передан токен")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Не передан токен")
 
     decode_token(refresh_token)
     try:
         user = await engine.find_one(User, User.refresh_token == refresh_token)
         if user is None:
-            raise HTTPException(status_code=401, detail="unauthorized user")
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized user")
         user.access_token = create_access_token(data={"username": user.login})
         user.refresh_token = create_refresh_token(data={"username": user.login})
         await engine.save(user)
@@ -233,6 +248,7 @@ async def refresh(body: RefreshBody = Body(...)):
         raise HTTPException(status_code=401, detail="Неверный токен")
 
     data = TokenData.create_from_user(user=user)
+
     return RefreshTokenSuccessResponseData(data=data)
 
 
@@ -244,11 +260,12 @@ async def refresh(body: RefreshBody = Body(...)):
 async def me(request: Request):
     user = await get_user_legitim(request)
     if user is None:
-        raise HTTPException(status_code=401, detail="Неверный токен")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный токен")
     else:
         user.services = await user_get_services(user)
         await engine.save(user)
         data = ProfileData.create_from_user(user=user)
+
         return AuthMeSuccessResponseData(data=data)
 
 
@@ -266,4 +283,5 @@ async def send_legitimacy(request: Request, body: LegitimacyBody = Body(...)):
     user.chk_legitimacy = user.chk_legitimacy + arr
     user.services = await user_get_services(user)
     await engine.save(user)
+
     return SuccessResponseData()
