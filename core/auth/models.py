@@ -2,14 +2,13 @@ from typing import Any, List, Optional, Union
 from odmantic import Field, Model, ObjectId
 from starlette.background import BackgroundTasks
 from random import randint
-
 from ..user_handlers.models import AccessGroup, AccessGroupOperation
-from ..srv.security.security import verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
 import phonenumbers
 from starlette.exceptions import HTTPException
 from core.base.models import Legitimacy
+from fastapi import status
 
 
 class Permission(Model):
@@ -56,14 +55,9 @@ class User(Model):
     upload_to_1c: Optional[bool] = False
     update_in_1c: Optional[bool] = False
 
-    def check_password(self, password: str):
-        return verify_password(password, self.hashed_password)
-
     async def check_authorization_code(self, code: str):
         if self.code != code:
-            # sended_sms = SendedSms(date=datetime.now(), phone=self.phone)
-            # await engine.save(sended_sms)
-            raise HTTPException(status_code=400, detail="Неверный код или номер телефона")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный код или номер телефона")
 
     async def send_code(self, background_tasks: BackgroundTasks, phone=None):
         code = randint(1000, 9999)
@@ -98,22 +92,12 @@ class Post(Model):
     comment: Any
 
 
-# class UserPhoneConfirm(Model):
-#     login: str
-#     phone: str
-#     code: str
-
-
 class Phone:
     number = None
 
     def __init__(self, phone: str):
         self.number = phone
 
-    # async def check_number_input_try(self):
-    #     if await engine.count(SendedSms, SendedSms.phone == self.number) >= 3:
-    #         raise HTTPException(status_code=400, detail='Превышено число попыток. Пожалуйста, попробуйте через час')
-
     def is_valid_number(self):
         if not phonenumbers.is_valid_number(phonenumbers.parse(self.number, 'RU')):
-            raise HTTPException(status_code=400, detail='Номер не прошел SMS-валидацию')
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Номер не прошел SMS-валидацию')
