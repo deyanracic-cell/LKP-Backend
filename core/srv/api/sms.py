@@ -37,7 +37,7 @@ async def send_sms(phone, message, code):
     await engine.save(user_sms)
 
 
-async def get_info_sms(phone, code):
+async def get_info_sms(phone: str, code: str):
     user_sms = await engine.find_one(UserSendedSmsResult,
                                      UserSendedSmsResult.phone == phone,
                                      UserSendedSmsResult.code == code,
