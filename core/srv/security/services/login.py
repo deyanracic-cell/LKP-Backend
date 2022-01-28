@@ -1,0 +1,96 @@
+import abc
+import datetime
+import json
+from typing import Union
+from passlib.context import CryptContext
+import aioredis
+from pydantic import parse_obj_as
+from pydantic.json import pydantic_encoder
+from core.srv.security.exceptions import SecurityExceedingLimitLoginException
+from core.srv.security.shemas import FailedLoginsList, FailedLogin
+
+
+class AbstractLogin(abc.ABC):
+    redis: aioredis.Redis
+    expires_in: int
+
+    @abc.abstractmethod
+    async def verify_password(self, client: str,
+                              login: str,
+                              plain_password: Union[str, bytes],
+                              hashed_password: Union[str, bytes]):
+        """Метод для сверки переданного пароля и хеша с ограничением количества неуспешных попыток входа"""
+
+
+class LoginService(AbstractLogin):
+    _key = "security:failed_logins"
+
+    def __init__(self, cache_container, expires_in: int):
+        self.redis = cache_container.redis
+        self.expires_in = expires_in
+        self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+    def __client_key(self, client: str, login: str):
+        return f'{self._key}_{client}_{login}'
+
+    async def __get_failed_logins(self, client: str, login: str) -> FailedLoginsList or None:
+        failed_logins_raw = await self.redis.get(self.__client_key(client, login))
+        if not failed_logins_raw:
+            return None
+        failed_logins_data = json.loads(failed_logins_raw)
+
+        return parse_obj_as(FailedLoginsList, failed_logins_data) if failed_logins_raw else None
+
+    async def __set_failed_login(self, client: str, login: str, failed_logins: FailedLoginsList):
+        try:
+            _failed_logins = failed_logins if failed_logins else FailedLoginsList(login=[])
+            if not _failed_logins.login:
+                _failed_logins.login = []
+            _failed_logins.login.append(FailedLogin(time=datetime.datetime.now()))
+
+            data = json.dumps(_failed_logins, default=pydantic_encoder)
+            await self.redis.setex(self.__client_key(client, login), self.expires_in, data)
+        except aioredis.exceptions.ConnectionError as e:
+            print(f'Ошибка при подключении к Redis при записи доступов: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
+        except Exception as e:
+            print(f'Ошибка при записи доступов в Redis: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
+
+    async def __clear_failed_login(self, client: str, login: str):
+        try:
+            await self.redis.delete(self.__client_key(client, login))
+        except aioredis.exceptions.ConnectionError as e:
+            print(f'Ошибка при подключении к Redis при записи доступов: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
+        except Exception as e:
+            print(f'Ошибка при записи доступов в Redis: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
+
+    async def verify_password(self, client, login, plain_password, hashed_password):
+        try:
+            failed_logins = await self.__get_failed_logins(client, login)
+        except aioredis.exceptions.ConnectionError as e:
+            print(f'Ошибка при подключении к Redis при получении неуспешных попыток входа в админ-панель: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
+        except Exception as e:
+            print(f'Ошибка при получении количества неуспешных попыток входа из Redis: {e}')
+            # TODO Тут необходимо записать ошибку в лог
+            return
+
+        if failed_logins and len(failed_logins.login) >= 3:
+            print(f'Превышен лимит ошибочных попыток входа. '
+                  f'client: {client}, login: {login}, time: {datetime.datetime.now()}')
+            # TODO Тут необходимо записать ошибку в лог
+            raise SecurityExceedingLimitLoginException
+
+        if self.pwd_context.verify(plain_password, hashed_password):
+            await self.__clear_failed_login(client, login)
+            return True
+        else:
+            await self.__set_failed_login(client, login, failed_logins)

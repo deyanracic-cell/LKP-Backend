@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
+from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN, FAILED_LOGINS_EXPIRES_IN
 from core.auth.models import User
 from core.srv.db.mongodb import engine
+from core.srv.security.container.security import SecurityContainer
+from core.srv.security.exceptions import SecurityExceedingLimitLoginException
 from core.srv.security.security import verify_password
 from core.srv.security.token import create_access_token, create_refresh_token
 from core.srv.func.func import get_item_user
@@ -11,6 +13,7 @@ from core.srv.func.func import get_item_user
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
+security_container = SecurityContainer()
 
 
 @router.get('/')
@@ -30,23 +33,31 @@ async def login(request: Request):
     form = await request.form()
     error = None
     if request.method == 'POST':
-        user = await engine.find_one(User, User.login == form._dict['username'])
-        if user is None:
-            error = 'Неверный логин!'
-        elif not verify_password(form._dict['password'], user.hashed_password):
-            error = 'Неверный пароль!'
-        else:
-            user.access_token = create_access_token(data={"username": user.login})
-            user.refresh_token = create_refresh_token(data={"username": user.login})
-            await engine.save(user)
-            response = RedirectResponse(f'{PREFIX_ADMIN}', status_code=303)
-            response.set_cookie(key="token", value=user.access_token)
-            response.set_cookie(key="refresh", value=user.refresh_token)
-            response.set_cookie(key="userlogin", value=user.login)
-            return response
+        login = form.__getitem__('username')
+        user = await engine.find_one(User, User.login == login)
+        try:
+            if user is None:
+                error = 'Invalid login!'
+            elif not await security_container.login_service().verify_password(request.client.host,
+                                                                              login,
+                                                                              form.__getitem__('password'),
+                                                                              user.hashed_password):
+                error = 'Invalid password!'
+            else:
+                user.access_token = create_access_token(data={"username": user.login})
+                user.refresh_token = create_refresh_token(data={"username": user.login})
+                await engine.save(user)
+                response = RedirectResponse(f'{PREFIX_ADMIN}', status_code=303)
+                response.set_cookie(key="token", value=user.access_token)
+                response.set_cookie(key="refresh", value=user.refresh_token)
+                response.set_cookie(key="userlogin", value=user.login)
+
+                return response
+        except SecurityExceedingLimitLoginException:
+            error = f'Failed login attempts limit exceeded. Please try again in {FAILED_LOGINS_EXPIRES_IN} minutes...'
+
     return templates.TemplateResponse('login.html', context={'error': error,
-                                                             'request': request,
-                                                             'user_name': 'Admin'})
+                                                             'request': request})
 
 
 @router.get("/exit")

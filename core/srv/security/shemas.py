@@ -1,3 +1,4 @@
+import datetime
 from typing import Optional, List
 from pydantic import BaseModel
 
@@ -16,3 +17,11 @@ class RoleModel(BaseModel):
 
 class PermissionModel(BaseModel):
     roles: List[RoleModel]
+
+
+class FailedLogin(BaseModel):
+    time: datetime.datetime
+
+
+class FailedLoginsList(BaseModel):
+    login: List[FailedLogin]

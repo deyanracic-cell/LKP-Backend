@@ -1,18 +1,13 @@
-/**
- * Created by kashko.iu on 26.08.2021.
- */
 
 $(document).ready(function() {
     makeChain( $('#role_group'), $('#role_group thead input[type=checkbox]')[0]);
-    //makeChain( $('#supplier_group'), $('#supplier_group thead input[type=checkbox]')[0]);
-    //makeChain( $('#service_group'), $('#service_group thead input[type=checkbox]')[0]);
 
     $('form[name="user"]').unbind('submit').submit(function(e){
        // Запрещаем стандартное поведение для кнопки submit
        e.preventDefault();
        if (!$(this).closest('form')[0].checkValidity()) {
           e.stopPropagation();
-          alert('Введите корректные данные!');
+          alert('Enter valid data!');
            return false;
        }
        var params = $(this).kFormSubmitParam();

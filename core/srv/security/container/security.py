@@ -1,14 +1,21 @@
 from dependency_injector import containers, providers
 
+from core.srv.config import FAILED_LOGINS_EXPIRES_IN
+from core.srv.security.container.caches import RedisCacheCoreContainer
 from core.srv.security.container.permission_creator import PermissionCreatorContainer
-from core.srv.security.container.permissions import PermissionsContainer
+from core.srv.security.container.permissions import PermissionsContainer, SecurityRedisCache
+from core.srv.security.services.login import LoginService
 from core.srv.security.services.security import SecurityService
 
 
 class SecurityContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения Security"""
 
-    service = providers.Factory(
+    _cache = providers.Container(
+        RedisCacheCoreContainer
+    )
+
+    permissions_service = providers.Factory(
         SecurityService,
         cache_container=providers.Singleton(
             PermissionsContainer
@@ -16,4 +23,13 @@ class SecurityContainer(containers.DeclarativeContainer):
         permission_creator_container=providers.Singleton(
             PermissionCreatorContainer
         )
+    )
+
+    login_service = providers.Factory(
+        LoginService,
+        cache_container=providers.Singleton(
+            SecurityRedisCache,
+            redis=_cache.client
+        ),
+        expires_in=FAILED_LOGINS_EXPIRES_IN
     )
