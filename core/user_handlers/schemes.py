@@ -9,14 +9,14 @@ from core.user_handlers.models import AccessGroupOperation
 
 
 class NewUserScheme(BaseModelSchemaODM):
-    supplier_codes: Optional[Union[int, List[int]]] = Field(description="Код/коды поставщика")
+    supplier_codes: Optional[Union[int, List[Union[int, str]]]] = Field(None, description="Код/коды поставщика")
     email: str = Field(description="Электронная почта")
-    password: str = Field(description="Пароль")
-    full_name: Optional[str] = Field(description="Полное имя")
+    password: Optional[str] = Field(None, description="Пароль")
+    full_name: Optional[str] = Field(None, description="Полное имя")
 
 
 class NewUserFor1CScheme(BaseModelSchemaODM):
-    supplier_codes: Optional[Union[int, List[int]]] = Field(description="Код/коды поставщика")
+    supplier_codes: Optional[Union[int, List[Union[int, str]]]] = Field(description="Код/коды поставщика")
     password: str = Field(description="Пароль")
     full_name: Optional[str] = Field(description="Полное имя")
 

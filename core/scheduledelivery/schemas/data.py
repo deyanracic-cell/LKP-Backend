@@ -64,7 +64,7 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     weekends_order: Optional[str] = Field(description="Список выходных дней для заказа")
     time_order: Optional[Union[datetime.time, str]] = Field(description="Время до которого нужно сделать заказ")
     sending: Optional[ObjectData] = Field(description="Способ отправки")
-    count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
+    # count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
     day_delivery: Optional[str] = Field(description="Список дней поставки")
     weekends_delivery: Optional[str] = Field(description="Выходные дни для отгрузки")
     temp_mode: List[ObjectData] = Field(description="Список температурных режимов")

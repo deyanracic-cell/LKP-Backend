@@ -1,9 +1,4 @@
 $(document).ready(function() {
-
-//    if (typeof window['makeChain'] == 'undefined'){
-//    debugger
-//      $('<script/>').attr('type', 'text/javascript').attr('src', '/static/js/base.js').appendTo($(document.body))
-//    }
     if ($('#role_group').length)
         makeChain( $('#role_group'), $('#role_group input[type=checkbox][name=all]')[0]);
     if ($('#permissions_group').length)

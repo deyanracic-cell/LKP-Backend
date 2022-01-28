@@ -6,8 +6,6 @@ from email import message_from_bytes
 from pyexpat import ExpatError
 from typing import List, Optional
 from xml.dom import minidom
-
-from core.srv.messages_log import MessagesLog
 from core.user_handlers.schemes import AccessGroupScheme, NewUserEmailScheme
 
 
