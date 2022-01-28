@@ -1,11 +1,12 @@
 import abc
 import datetime
 import json
+import aioredis
 from typing import Union
 from passlib.context import CryptContext
-import aioredis
 from pydantic import parse_obj_as
 from pydantic.json import pydantic_encoder
+from core.srv.config import FAILED_LOGINS_COUNT
 from core.srv.security.exceptions import SecurityExceedingLimitLoginException
 from core.srv.security.shemas import FailedLoginsList, FailedLogin
 
@@ -83,7 +84,7 @@ class LoginService(AbstractLogin):
             # TODO Тут необходимо записать ошибку в лог
             return
 
-        if failed_logins and len(failed_logins.login) >= 3:
+        if failed_logins and len(failed_logins.login) >= FAILED_LOGINS_COUNT:
             print(f'Превышен лимит ошибочных попыток входа. '
                   f'client: {client}, login: {login}, time: {datetime.datetime.now()}')
             # TODO Тут необходимо записать ошибку в лог
