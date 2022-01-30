@@ -99,9 +99,9 @@ async def login(request: Request, user: AuthLoginBody = Body(..., embed=True)):
     except SecurityExceedingLimitLoginException:
         raise HTTPException(
 
-            status_code=status.HTTP_400_BAD_REQUEST, detail=f'Вы ввели неверный пароль {FAILED_LOGINS_COUNT} '
-                                                            f'раза. Пожалуйста, попробуйте ещё раз через'
-                                                            f' {int(FAILED_LOGINS_EXPIRES_IN / 60)} минут.'
+            status_code=status.HTTP_400_BAD_REQUEST, detail=f'Вы ввели неверный пароль {FAILED_LOGINS_COUNT} раз(а). '
+                                                            f'Пожалуйста, попробуйте через '
+                                                            f'{int(FAILED_LOGINS_EXPIRES_IN / 60)} минут.'
         )
     user_data = await authorizate(db_user)
     data = TokenData.create_from_user(user=user_data)
