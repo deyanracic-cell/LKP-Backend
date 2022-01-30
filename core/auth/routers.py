@@ -100,7 +100,7 @@ async def login(request: Request, user: AuthLoginBody = Body(..., embed=True)):
         raise HTTPException(
 
             status_code=status.HTTP_400_BAD_REQUEST, detail=f'Вы ввели неверный пароль {FAILED_LOGINS_COUNT} '
-                                                            f'раза. Пожалуйста, попробуйте ещё раз через'
+                                                            f'раз(а). Пожалуйста, попробуйте ещё раз через'
                                                             f' {int(FAILED_LOGINS_EXPIRES_IN / 60)} минут.'
         )
     user_data = await authorizate(db_user)
