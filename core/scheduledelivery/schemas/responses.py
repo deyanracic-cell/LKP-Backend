@@ -1,7 +1,7 @@
 from typing import Optional, List
 from core.scheduledelivery.schemas.data import ObjectData, ShopsData, ScheduleDeliveryData, \
     ScheduleDeliveryConditionData, ScheduleDeliveryApplicationsData, WaresGroupData, \
-    ApplicationStatusData, ScheduleDeliveryApplicationConditionSuccessResponseData
+    ApplicationStatusData, ScheduleDeliveryApplicationConditionSuccessResponseData, ApplicationsStatisticsData
 from core.base.schemas.responses import SuccessResponseData
 
 
@@ -56,4 +56,8 @@ class ScheduleDeliveryAvailableSendingSuccessResponseData(SuccessResponseData):
 
 class ScheduleDeliveryApplicationPeriodicitySuccessResponseData(SuccessResponseData):
     data: List[ObjectData]
+
+
+class ScheduleDeliveryApplicationsStatisticsSuccessResponseData(SuccessResponseData):
+    data: ApplicationsStatisticsData
 
