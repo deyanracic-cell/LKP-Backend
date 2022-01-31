@@ -78,9 +78,17 @@ class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
     status: Optional[ApplicationStatusData] = Field(description="Статус заявки")
     applicant: Optional[ObjectData] = Field(description="Создатель заявки")
     comment: Optional[str] = Field(description="Коментарий")
+    need_approval_supplier: Optional[bool] = Field(description="Статус и создатель заявки позволяет согласовать "
+                                                               "поставщику")
 
 
 class ScheduleDeliveryApplicationConditionSuccessResponseData(BaseModelSchemaODM):
     old_data: Optional[Union[ScheduleDeliveryConditionData, dict]] = Field(description="Текущие условия поставок")
     new_data: Optional[ScheduleDeliveryConditionData] = Field(description="Новые условия поставок")
     sd_application_id: Optional[str] = Field(description="Заявка на изменение условий поставок")
+
+
+class ApplicationsStatisticsData(BaseModelSchemaODM):
+    creating: Optional[int] = Field(description="Кол-во созданных заявок")
+    to_be_agreed: Optional[int] = Field(description="Кол-во заявок, требующих согласование")
+    overdue: Optional[int] = Field(description="Кол-во просроченных заявок")

@@ -9,8 +9,9 @@ from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessRespo
     ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
     ScheduleDeliveryApplicationStatusSuccessResponseData, ScheduleDeliveryApplicationFromSuccessResponseData, \
     ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliveryApplicationPeriodicitySuccessResponseData, \
-    ScheduleDeliveryApplicationConditionSuccessResponseData
-from core.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliverySendApplicationBody
+    ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData
+from core.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliverySendApplicationBody, \
+    ScheduleDeliveryChgApprovalApplicationBody
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData, ResponseData
 from starlette.exceptions import HTTPException
 
@@ -61,7 +62,8 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
                       "description": "Success api schedule delivery applications"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
             })
-async def api_schedule_delivery_applications(response: Response, supplier_id, date_from, date_to, shops, status, applicants):
+async def api_schedule_delivery_applications(response: Response, supplier_id, date_from, date_to, shops, status,
+                                             applicants):
     """
     Получает заявки на изменения условий графика доставки поставщика
     """
@@ -98,7 +100,6 @@ async def api_schedule_delivery_application_info(response: Response, supplier_id
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
     data = json.loads(result.body).get('data')
-    # data =[{'id': '44c292c6-7a83-11ec-8138-005056911f200251', 'number': '000000014', 'date': '2022-01-21T16:27:56', 'status': {'id': 'creation', 'value': 'Формирование', 'editable': True}, 'applicant': {'id': 'a121fd56-6c85-451b-aac7-a43b911651f8', 'value': 'Новиков Никита'}, 'comment': 'тестирую обновление!!'}]
     return ScheduleDeliveryApplicationsSuccessResponseData(data=data)
 
 
@@ -159,12 +160,13 @@ async def api_schedule_delivery_applications_from(response: Response, supplier_i
 
 
 @router.post("/application_add",
-            responses={
-                200: {"model": ResponseData,
-                      "description": "Success api add schedule delivery applications"},
-                400: {"model": ErrorResponseData, "description": "Api add schedule delivery applications error"}
-            })
-async def api_schedule_delivery_application_add(response: Response,request: Request, app: ScheduleDeliveryApplicationBody = Body(..., embed=True)):
+             responses={
+                 200: {"model": ResponseData,
+                       "description": "Success api add schedule delivery applications"},
+                 400: {"model": ErrorResponseData, "description": "Api add schedule delivery applications error"}
+             })
+async def api_schedule_delivery_application_add(response: Response, request: Request,
+                                                app: ScheduleDeliveryApplicationBody = Body(..., embed=True)):
     """
     Сохраняет завявку на изменение графика (Но не отправляет её на согласование !)
     """
@@ -182,11 +184,12 @@ async def api_schedule_delivery_application_add(response: Response,request: Requ
 
 @router.post("/application_send",
              responses={
-                200: {"model": ResponseData,
-                      "description": "Success api send schedule delivery applications"},
-                400: {"model": ErrorResponseData, "description": "Api send schedule delivery applications error"}
+                 200: {"model": ResponseData,
+                       "description": "Success api send schedule delivery applications"},
+                 400: {"model": ErrorResponseData, "description": "Api send schedule delivery applications error"}
              })
-async def api_schedule_delivery_application_send(response: Response,request: Request, app: ScheduleDeliverySendApplicationBody = Body(..., embed=True)):
+async def api_schedule_delivery_application_send(response: Response, request: Request,
+                                                 app: ScheduleDeliverySendApplicationBody = Body(..., embed=True)):
     """
     Отправляет на согласование завявку на изменение графика
     """
@@ -200,7 +203,6 @@ async def api_schedule_delivery_application_send(response: Response,request: Req
     return ResponseData(resultCode=content.get('error'),
                         messages=content.get('messages'),
                         data={'id': app.sd_application_id})
-
 
 
 @router.get("/available_sending/{supplier_id}",
@@ -220,3 +222,48 @@ async def api_schedule_delivery_available_sending(response: Response, supplier_i
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
 
     return ScheduleDeliveryAvailableSendingSuccessResponseData(data=json.loads(result.body).get('data'))
+
+
+@router.post("/application_change_approval",
+             responses={
+                 200: {"model": ResponseData,
+                       "description": "Success api change approval schedule application"},
+                 400: {"model": ErrorResponseData, "description": "Api change approval schedule application error"}
+             })
+async def api_schedule_delivery_application_change_approval(response: Response,
+                                                            app: ScheduleDeliveryChgApprovalApplicationBody = Body(...,
+                                                                                                            embed=True)):
+    """
+    Изменяет статус согласования
+    """
+    # try:
+    #     url = f"{LKP_1C_URL}schedule_delivery/application_change_approval"
+    #     content = await request_post_to_1c_with_body(app.json(), url)
+    # except HTTPException as e:
+    #     response.status_code = e.status_code
+    #     return ErrorResponseData(messages=[e.detail])
+    #
+    # return ResponseData(resultCode=content.get('error'),
+    #                     messages=content.get('messages'),
+    #                     data={'id': app.sd_application_id})
+    return ResponseData(resultCode=0,
+                        data={'id': app.sd_application_id})
+
+
+@router.get("/applications/statistics/supplier/{supplier_id}",
+            responses={
+                200: {"model": ScheduleDeliveryApplicationsStatisticsSuccessResponseData,
+                      "description": "Success api schedule delivery applications"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
+            })
+async def api_schedule_delivery_applications_statistics(response: Response, supplier_id):
+    """
+    Получает информацию по заявкам для виджета
+    """
+    url = f"{LKP_1C_URL}schedule_delivery/applications_statistics/{supplier_id}"
+    result = await request_to_1c(url)
+    if result.status_code and result.status_code >= 400:
+        response.status_code = result.status_code
+        return ErrorResponseData(messages=json.loads(result.body).get('messages'))
+    data = json.loads(result.body).get('data')
+    return ScheduleDeliveryApplicationsStatisticsSuccessResponseData(data=data)
