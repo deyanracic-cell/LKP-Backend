@@ -7,16 +7,22 @@ import asyncio
 async def to_db():
     df = pd.read_csv("users.csv", delimiter='\t')
     users = df.to_dict('records')
-    role = await engine.find_one(Role, Role.name == 'common')
+    role = await engine.find_one(Role, Role.name == 'comm')
     for user in users[1:]:
-        dbuser = User(login=user.get('E-mail'),
-                      hashed_password=user.get('Пароль'),
-                      roles=[role.id],
-                      name=str(user.get('Имя'))+' '+str(user.get('Фамилия')) if user.get('Фамилия') else user.get('Имя'),
-                      email=user.get('E-mail'),
-                      company=user.get('Организация').replace('"', ''),
-                      UUID=user.get('UUID'))
-        await engine.save(dbuser)
+        surname = None if user.get('Фамилия') == '0' else user.get('Пароль'),
+        first_name = None if user.get('Имя') == '0' else user.get('Имя'),
+
+        dbuser = User(
+            disabled=user.get('Недействителен'),
+            login=None if user.get('E-mail') == '0' else user.get('E-mail'),
+            hashed_password=None if user.get('Пароль') == '0' else user.get('Пароль'),
+            roles=[role.id],
+            name=str(first_name) + ' ' + str(surname) if surname else first_name,
+            email=None if user.get('E-mail') == '0' else user.get('E-mail'),
+            company=None if user.get('Организация') == '0' else user.get('Организация'),
+            UUID=None if user.get('UUID') == '0' else user.get('UUID')
+        ),
+        await engine.save(dbuser[0])
 
 
 loop = asyncio.get_event_loop()
