@@ -9,7 +9,7 @@ class UserServiceManager:
     Класс для работы с сервисами и ролями пользователя
     """
 
-    def __init__(self, new_services: List[Service], user: User):
+    def __init__(self, new_services: List[str], user: User):
         self._new_services = new_services
         self._user = user
         self._roles = []
@@ -30,21 +30,17 @@ class UserServiceManager:
     def user(self, user):
         self._user = user
 
-    def _services_roles_gen(self):
-        for new_serv in self._new_services:
-            for r in new_serv.roles:
-                yield r
-
     async def join_new_and_old_services(self):
         """
-        Метод для объединения сервисов
+        Метод для объединения сервисов пользователя
         """
-        for serv in self._user.services:
-            old_serv = await engine.find_one(Service, Service.name == serv)
-            for new_serv_name in self._new_services:
-                new_serv = await engine.find_one(Service, Service.name == str(new_serv_name))
-                if not new_serv:
-                    new_serv = await engine.save(Service(name=new_serv_name))
-                if old_serv.name != new_serv.name:
-                    self._user.services.remove(old_serv.name)
+        for old_serv in self._user.services:
+            if old_serv not in self._new_services:
+                self._user.services.remove(old_serv)
+        self._user.services = list({*self._user.services, *self._new_services})
+
+    async def save_user(self):
+        """
+        Метод сохранения пользователя после объединения
+        """
         await engine.save(self._user)

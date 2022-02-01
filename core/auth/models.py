@@ -3,7 +3,7 @@ from odmantic import Field, Model, ObjectId
 from starlette.background import BackgroundTasks
 from random import randint
 
-from ..user_handlers.models import AccessGroup, AccessGroupOperation
+from ..user_managers.models import AccessGroup, AccessGroupOperation
 from ..srv.security.security import verify_password
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine

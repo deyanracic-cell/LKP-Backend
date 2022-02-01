@@ -22,7 +22,7 @@ from core.srv.security.token import (create_access_token, create_refresh_token,
 from core.srv.api.sms import get_info_sms
 
 from .models import User, Phone
-from ..user_handlers.user_services_managers import UserServiceManager
+from ..user_managers.user_services_managers import UserServiceManager
 
 router = APIRouter()
 
@@ -57,11 +57,12 @@ async def user_get_services(dbuser):
 async def authorizate(dbuser):
     if not dbuser.UUID:
         dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
-    new_services = await user_get_services(dbuser)
-
+        # await user_get_services(dbuser)
+    new_services = ["supplier-undersupply"]
     user_service_manager = UserServiceManager(user=dbuser, new_services=new_services)
     await user_service_manager.join_new_and_old_services()
-    """
+    await user_service_manager.save_user()
+    """ 
     Заполнение списка поставщиков
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + dbuser.UUID
