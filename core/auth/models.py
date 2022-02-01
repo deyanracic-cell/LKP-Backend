@@ -2,7 +2,7 @@ from typing import Any, List, Optional, Union
 from odmantic import Field, Model, ObjectId
 from starlette.background import BackgroundTasks
 from random import randint
-from ..user_handlers.models import AccessGroup, AccessGroupOperation
+from ..user_managers.models import AccessGroup, AccessGroupOperation
 from core.srv.api.sms import send_sms
 from core.srv.db.mongodb import engine
 import phonenumbers
@@ -23,7 +23,8 @@ class Role(Model):
 
 
 class Service(Model):
-    roles: List[Role] = []
+    name: str = Field(primary_field=True)
+    roles: List[ObjectId] = []
 
 
 class User(Model):
@@ -39,7 +40,7 @@ class User(Model):
     roles: Optional[List[ObjectId]] = None
     UUID: Optional[str] = None
     email: Optional[str] = None
-    services: Union[list, dict, None] = None  # Список сервисов из 1с
+    services:  Optional[Union[list, dict, List[Service]]] = None  # Список сервисов из 1с
     suppliers: Optional[list] = []  # Список поставщиков из 1с
     access_groups: Optional[List[AccessGroup]] = []
     access_group_operations: Optional[List[AccessGroupOperation]] = []

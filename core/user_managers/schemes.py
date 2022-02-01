@@ -5,7 +5,7 @@ from pydantic import Field
 from core.auth.models import User
 from core.base.schemas.odm.core import BaseModelSchemaODM
 from core.base.schemas.responses import SuccessResponseData
-from core.user_handlers.models import AccessGroupOperation
+from core.user_managers.models import AccessGroupOperation
 
 
 class NewUserScheme(BaseModelSchemaODM):
