@@ -117,3 +117,5 @@ dmypy.json
 /Include/
 /logs/
 /media
+
+/var/share/logs
