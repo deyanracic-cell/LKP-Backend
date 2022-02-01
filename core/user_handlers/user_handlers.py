@@ -4,6 +4,7 @@ from typing import List, Optional, Union
 
 from odmantic import query
 from starlette import status
+from starlette.exceptions import HTTPException
 
 from core.auth.models import User
 from core.srv.func.func import async_api_client, request_post_to_1c_with_body, request_put_to_1c
@@ -346,9 +347,8 @@ class User1CApi:
         """
         for user in await engine.find(User, User.upload_to_1c == False):
             new_user = self._generate_data_to_send_on_creation(user)
-            res = await request_post_to_1c_with_body(url=f'{self.base_url}user/',
-                                                     body=new_user.dict(by_alias=True))
             try:
+                res = await request_post_to_1c_with_body(url=f'{self.base_url}user/', body=new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_for_creating(res=res, user=user)
             except User1CApiException as e:
@@ -361,9 +361,9 @@ class User1CApi:
         """
         for user in await engine.find(User, User.update_in_1c == True):
             new_user = self._generate_data_to_send_on_update(user)
-            res = await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
-                                          body=new_user.dict(by_alias=True))
             try:
+                res = await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
+                                              body=new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_for_updating(user=user)
             except User1CApiException as e:
@@ -375,15 +375,18 @@ class User1CApi:
         Обновить группы доступа пользователя
         """
         for user in await engine.find(User, User.access_group_operations != []):
-            res = await request_put_to_1c(url=f'{self.base_url}user/{user.UUID}/accessGroups',
-                                          body=UserAccessGroupsOperations1CScheme(
-                                              operation=user.access_group_operations).dict(by_alias=True))
             try:
+                res = await request_put_to_1c(url=f'{self.base_url}user/{user.UUID}/accessGroups',
+                                              body=UserAccessGroupsOperations1CScheme(
+                                                  operation=user.access_group_operations).dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_to_add_roles(user=user)
             except User1CApiException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
+            except HTTPException as e:
+                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
+                                        definition='request_post_to_1c_with_body')
 
     async def start_work_cycle(self):
         """
