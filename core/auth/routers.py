@@ -57,11 +57,9 @@ async def user_get_services(dbuser):
 async def authorizate(dbuser):
     if not dbuser.UUID:
         dbuser.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
-        # await user_get_services(dbuser)
-    new_services = ["supplier-undersupply"]
-    user_service_manager = UserServiceManager(user=dbuser, new_services=new_services)
-    await user_service_manager.join_new_and_old_services()
-    await user_service_manager.save_user()
+
+    dbuser.services = await user_get_services(dbuser)
+
     """ 
     Заполнение списка поставщиков
     """

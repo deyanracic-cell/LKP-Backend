@@ -30,7 +30,7 @@ class UserServiceManager:
     def user(self, user):
         self._user = user
 
-    async def join_new_and_old_services(self):
+    async def _join_new_and_old_services(self):
         """
         Метод для объединения сервисов пользователя
         """
@@ -39,8 +39,25 @@ class UserServiceManager:
                 self._user.services.remove(old_serv)
         self._user.services = list({*self._user.services, *self._new_services})
 
-    async def save_user(self):
+    async def _save_new_services(self):
+        """
+        Сохранение сервисов в отдельные модели
+        """
+        for new_serv in self._new_services:
+            engine.save(Service(name=new_serv))
+
+
+    async def _save_user(self):
         """
         Метод сохранения пользователя после объединения
         """
         await engine.save(self._user)
+
+    async def start_join_serv_and_save_user(self):
+        """
+        Запуск алгоритма работы с сервисами
+        """
+        await self._join_new_and_old_services()
+        await self._save_new_services()
+        await self._save_user()
+
