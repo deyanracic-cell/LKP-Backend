@@ -354,6 +354,9 @@ class User1CApi:
             except User1CApiException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='create_users_in_1c')
+            except HTTPException as e:
+                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
+                                        definition='request_post_to_1c_with_body')
 
     async def update_users_in_1c(self):
         """
@@ -369,6 +372,9 @@ class User1CApi:
             except User1CApiException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
+            except HTTPException as e:
+                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
+                                        definition='request_post_to_1c_with_body')
 
     async def update_access_group_user_in_1c(self):
         """
