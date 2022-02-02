@@ -23,13 +23,15 @@ class ScheduleDeliveryApplicationData(BaseModel):
     temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
     periodicity: int = Field(..., description="Периодичность поставки. кол-во", alias="periodicity")
     weekends_order: str = Field(..., description="Список выходных дней для заказа", alias="weekendsOrder")
-    time_order: Union[datetime.time, str] = Field(..., description="Время до которого нужно сделать заказ",
+    time_order: str = Field(..., description="Время до которого нужно сделать заказ",
+    # time_order: Union[datetime.time, str] = Field(..., description="Время до которого нужно сделать заказ",
                                                   alias="timeOrder")
     sending: str = Field(..., description="Способ отправки, id", alias="sending")
     # count_days_delivery: int = Field(..., description="Срок поставки в днях", alias="countDaysDelivery")
     day_delivery: str = Field(..., description="Список дней поставки", alias="dayDelivery")
     weekends_delivery: str = Field(..., description="Выходные дни для отгрузки", alias="weekendsDelivery")
-    date_from: Union[datetime.date, str] = Field(description="Дата применения графика, если пусто - сразу",
+    date_from: str = Field(description="Дата применения графика, если пусто - сразу",
+    # date_from: Union[datetime.date, str] = Field(description="Дата применения графика, если пусто - сразу",
                                                  alias="dateFrom")
     comment: str = Field(description="Комментарий", alias="comment")
 

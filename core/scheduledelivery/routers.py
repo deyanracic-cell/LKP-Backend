@@ -172,7 +172,7 @@ async def api_schedule_delivery_application_add(response: Response, request: Req
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_add"
-        content = await request_post_to_1c_with_body(app.json(), url)
+        content = await request_post_to_1c_with_body(app.dict(), url)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -195,7 +195,7 @@ async def api_schedule_delivery_application_send(response: Response, request: Re
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_send"
-        content = await request_post_to_1c_with_body(app.json(), url)
+        content = await request_post_to_1c_with_body(app.dict(), url)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -238,7 +238,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
     """
     # try:
     #     url = f"{LKP_1C_URL}schedule_delivery/application_change_approval"
-    #     content = await request_post_to_1c_with_body(app.json(), url)
+    #     content = await request_post_to_1c_with_body(app.dict(), url)
     # except HTTPException as e:
     #     response.status_code = e.status_code
     #     return ErrorResponseData(messages=[e.detail])
