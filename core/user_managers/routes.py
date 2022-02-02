@@ -2,9 +2,9 @@ from typing import List
 from fastapi import APIRouter
 from starlette import status
 from core.base.schemas.responses import ErrorResponseData
-from core.user_handlers.schemes import NewUserEmailScheme, NewUserSupplierResponseScheme, UserUpdateResponseSchema, \
+from core.user_managers.schemes import NewUserEmailScheme, NewUserSupplierResponseScheme, UserUpdateResponseSchema, \
     NewUserScheme, UserAccessGroupsOperationsScheme, UserAccessGroupsOperationsResponseScheme
-from core.user_handlers.sevices import create_users_service, update_user_service, update_user_access_groups_service
+from core.user_managers.handlers import create_users_handler, update_user_handler, update_user_access_groups_handler
 
 router = APIRouter()
 
@@ -17,7 +17,7 @@ async def create_users(
     """
     Запрос на создание новых пользователей
     """
-    await create_users_service(users_data)
+    await create_users_handler(users_data)
     return NewUserSupplierResponseScheme(data=users_data)
 
 
@@ -30,7 +30,7 @@ async def update_user_access_groups(
     """
     Запрос на изменение прав пользователя
     """
-    await update_user_access_groups_service(access_groups_data)
+    await update_user_access_groups_handler(access_groups_data)
     return UserAccessGroupsOperationsResponseScheme(data=access_groups_data)
 
 
@@ -43,5 +43,5 @@ async def update_user(
     Запрос на изменение пользователей(добавления поставщиков)
     """
 
-    await update_user_service(user_data)
+    await update_user_handler(user_data)
     return UserUpdateResponseSchema(data=user_data)

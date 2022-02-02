@@ -4,19 +4,20 @@ from typing import List, Optional, Union
 
 from odmantic import query
 from starlette import status
+from starlette.exceptions import HTTPException
 
 from core.auth.models import User
-from core.srv.func.func import async_api_client, request_post_to_1c_with_body, request_put_to_1c
+from core.srv.db.mongodb import engine
+from core.srv.func.func import request_post_to_1c_with_body, request_put_to_1c
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
 from core.srv.security.security import get_password_hash
-from core.user_handlers.user_fetch_handlers import MailUserHandler
-from core.user_handlers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
-from core.user_handlers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
+from core.user_managers.user_fetch_managers import MailUserManager
+from core.user_managers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
+from core.user_managers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
     AccessGroupOperationScheme, UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
-    CREATING_USER_IMAP_EMAIL, LKP_1C_HEADERS, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
-from core.srv.db.mongodb import engine
+    CREATING_USER_IMAP_EMAIL, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
 
 
 def user_save_decorator(func):
@@ -37,12 +38,12 @@ def user_save_decorator(func):
     return wrapper
 
 
-class UserDBHandler:
+class UserDBManager:
 
     def __init__(self, user_data: NewUserEmailScheme = None, users_data: List[NewUserEmailScheme] = None):
         self._user_data = user_data
         self._users_data = users_data
-        self.mail_user_handler = MailUserHandler(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_IMAP_EMAIL,
+        self.mail_user_handler = MailUserManager(email=CREATING_USER_EMAIL, email_imap=CREATING_USER_IMAP_EMAIL,
                                                  password=CREATING_USER_PSW_EMAIL,
                                                  delete_letters=CREATING_USER_DELETE_LETTERS)
 
@@ -121,20 +122,20 @@ class UserDBHandler:
         async for user_data in self.mail_user_handler.get_users_or_role_data():
 
             if isinstance(user_data, list):
-                adding_roles_user_handler = RolesUserHandler(roles_schemes=user_data)
+                adding_roles_user_handler = RolesUserManager(roles_schemes=user_data)
                 await adding_roles_user_handler.select_add_or_delete_role()
             if isinstance(user_data, NewUserEmailScheme):
                 self.user_data = user_data
                 await self.select_save_or_change_user()
 
 
-class UserDBHandlerForApi:
+class UserDBManagerForApi:
     """
     Класс для сохранения пользователей через API
     """
 
     def __init__(self):
-        self.user_db_handler = UserDBHandler()
+        self.user_db_handler = UserDBManager()
 
     async def find_user_by_email(self):
         return await self.user_db_handler.find_user_by_email()
@@ -193,7 +194,7 @@ class UserDBHandlerForApi:
 
 
 @dataclass
-class RolesUserHandler:
+class RolesUserManager:
     """
     Класс работы с ролями
     """
@@ -270,12 +271,12 @@ class RolesUserHandler:
                 await self.delete_user_roles(operation)
 
 
-class User1CApiException(Exception):
+class User1CApiManagerException(Exception):
     def __init__(self, text):
         self.txt = text
 
 
-class User1CApi:
+class User1CApiManager:
     """
     Класс для работы с пользователями в 1с
     """
@@ -314,9 +315,9 @@ class User1CApi:
     @staticmethod
     def _error_handler(res):
         if not isinstance(res, dict):
-            raise User1CApiException("Из 1с получены данные неверного типа")
+            raise User1CApiManagerException("Из 1с получены данные неверного типа")
         if res.get("error"):
-            raise User1CApiException(res.get("messages"))
+            raise User1CApiManagerException(res.get("messages"))
 
     @staticmethod
     def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
@@ -346,14 +347,16 @@ class User1CApi:
         """
         for user in await engine.find(User, User.upload_to_1c == False):
             new_user = self._generate_data_to_send_on_creation(user)
-            res = await request_post_to_1c_with_body(url=f'{self.base_url}user/',
-                                                     body=new_user.dict(by_alias=True))
             try:
+                res = await request_post_to_1c_with_body(url=f'{self.base_url}user/', body=new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_for_creating(res=res, user=user)
-            except User1CApiException as e:
+            except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='create_users_in_1c')
+            except HTTPException as e:
+                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
+                                        definition='request_post_to_1c_with_body')
 
     async def update_users_in_1c(self):
         """
@@ -361,29 +364,35 @@ class User1CApi:
         """
         for user in await engine.find(User, User.update_in_1c == True):
             new_user = self._generate_data_to_send_on_update(user)
-            res = await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
-                                          body=new_user.dict(by_alias=True))
             try:
+                res = await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
+                                              body=new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_for_updating(user=user)
-            except User1CApiException as e:
+            except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
+            except HTTPException as e:
+                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
+                                        definition='request_post_to_1c_with_body')
 
     async def update_access_group_user_in_1c(self):
         """
         Обновить группы доступа пользователя
         """
         for user in await engine.find(User, User.access_group_operations != []):
-            res = await request_put_to_1c(url=f'{self.base_url}user/{user.UUID}/accessGroups',
-                                          body=UserAccessGroupsOperations1CScheme(
-                                              operation=user.access_group_operations).dict(by_alias=True))
             try:
+                res = await request_put_to_1c(url=f'{self.base_url}user/{user.UUID}/accessGroups',
+                                              body=UserAccessGroupsOperations1CScheme(
+                                                  operation=user.access_group_operations).dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_to_add_roles(user=user)
-            except User1CApiException as e:
+            except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
+            except HTTPException as e:
+                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
+                                        definition='request_post_to_1c_with_body')
 
     async def start_work_cycle(self):
         """

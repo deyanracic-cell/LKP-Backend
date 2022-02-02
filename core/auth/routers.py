@@ -21,6 +21,7 @@ from core.srv.api.sms import get_info_sms
 from .models import User, Phone
 from ..srv.security.container.security import SecurityContainer
 from ..srv.security.exceptions import SecurityExceedingLimitLoginException
+from ..user_managers.user_services_managers import UserServiceManager
 
 router = APIRouter()
 security_container = SecurityContainer()
@@ -56,8 +57,7 @@ async def authorizate(user):
     if not user.UUID:
         user.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
     user.services = await user_get_services(user)
-
-    """
+    """ 
     Заполнение списка поставщиков
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + user.UUID

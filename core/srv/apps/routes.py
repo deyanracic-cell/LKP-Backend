@@ -8,7 +8,7 @@ from core.srv.config import PREFIX_ADMIN
 from core.srv.security.dependencies import verify_token_header
 from core.undersupply.routs import router as undersupply_router
 from core.scheduledelivery.routers import router as scheduledelivery_router
-from core.user_handlers.routes import router as user_router
+from core.user_managers.routes import router as user_router
 from core.srv.apps.document_manager.routes import v1_0 as document_manager_v_1_0
 from core.srv.config import API_VERSION
 
