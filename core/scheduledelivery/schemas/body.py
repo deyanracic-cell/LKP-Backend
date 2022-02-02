@@ -42,11 +42,12 @@ class ScheduleDeliveryApplicationBody(BaseModel):
                                                                 alias="newData")
     supplier_code: str = Field(..., description="Код поставщика", alias="supplierCode")
     sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
-    applicant_uuid: str = Field(description="UUID создателязаявки", alias="applicantUuid")
+    user_uuid: str = Field(description="UUID создателязаявки", alias="userUuid")
 
 
 class ScheduleDeliverySendApplicationBody(BaseModel):
     sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
+    user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
 
 
 class ScheduleDeliveryChgApprovalApplicationBody(BaseModel):
