@@ -301,9 +301,6 @@ class User1CApiManager:
         """
         Установка значения false, означающее, что юзеру не требуется обновление
         """
-        if not isinstance(res, dict):
-            raise User1CApiManagerException("Из 1с получены данные неверного типа")
-
         user.update_in_1c = False
         await engine.save(user)
 
@@ -318,9 +315,9 @@ class User1CApiManager:
     @staticmethod
     def _error_handler(res):
         if not isinstance(res, dict):
-            raise User1CApiException("Из 1с получены данные неверного типа")
+            raise User1CApiManagerException("Из 1с получены данные неверного типа")
         if res.get("error"):
-            raise User1CApiException(res.get("messages"))
+            raise User1CApiManagerException(res.get("messages"))
 
     @staticmethod
     def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
@@ -372,7 +369,7 @@ class User1CApiManager:
                                               body=new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_for_updating(user=user)
-            except User1CApiException as e:
+            except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
             except HTTPException as e:
@@ -390,7 +387,7 @@ class User1CApiManager:
                                                   operation=user.access_group_operations).dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_to_add_roles(user=user)
-            except User1CApiException as e:
+            except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
             except HTTPException as e:
