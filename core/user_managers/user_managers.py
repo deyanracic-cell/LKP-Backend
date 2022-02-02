@@ -7,6 +7,7 @@ from starlette import status
 from starlette.exceptions import HTTPException
 
 from core.auth.models import User
+from core.srv.db.mongodb import engine
 from core.srv.func.func import request_post_to_1c_with_body, request_put_to_1c
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
@@ -17,7 +18,6 @@ from core.user_managers.schemes import NewUserEmailScheme, AccessGroupScheme, Us
     AccessGroupOperationScheme, UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
     CREATING_USER_IMAP_EMAIL, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
-from core.srv.db.mongodb import engine
 
 
 def user_save_decorator(func):
