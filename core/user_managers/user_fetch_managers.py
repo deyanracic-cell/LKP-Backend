@@ -6,11 +6,11 @@ from email import message_from_bytes
 from pyexpat import ExpatError
 from typing import List, Optional
 from xml.dom import minidom
-from core.user_handlers.schemes import AccessGroupScheme, NewUserEmailScheme
+from core.user_managers.schemes import AccessGroupScheme, NewUserEmailScheme
 
 
 @dataclass
-class MailUserHandler:
+class MailUserManager:
     """
     Класс для работы с почтой
     """

@@ -58,6 +58,6 @@ app.add_middleware(
 
 containers = {
     "security_container": SecurityContainer()
-              }
+}
 app.include_router(apps_router)
 authorized_path_append(app)
