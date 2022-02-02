@@ -47,17 +47,9 @@ class UserServiceManager:
             engine.save(Service(name=new_serv))
 
 
-    async def _save_user(self):
-        """
-        Метод сохранения пользователя после объединения
-        """
-        await engine.save(self._user)
-
     async def start_join_serv_and_save_user(self):
         """
         Запуск алгоритма работы с сервисами
         """
         await self._join_new_and_old_services()
         await self._save_new_services()
-        await self._save_user()
-

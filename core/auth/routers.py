@@ -56,7 +56,12 @@ async def user_get_services(user):
 async def authorizate(user):
     if not user.UUID:
         user.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
-    user.services = await user_get_services(user)
+    # user.services = await user_get_services(user)
+    user.services = ['test1', 'test2']
+    user_service_manager = UserServiceManager(user=user, new_services=['test1', 'test2'])
+
+    await user_service_manager.start_join_serv_and_save_user()
+    user = user_service_manager.user
 
     """ 
     Заполнение списка поставщиков
