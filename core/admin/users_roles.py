@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
-from core.auth.models import Permission, Role, User
+from core.auth.models import Permission, Role, User, Service
 from core.models import get_item_from_id
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
@@ -265,6 +265,7 @@ async def permissions_get(request: Request):
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("permissions.html", {'request': request,
                                                            'items': items,
+
                                                            'user_auth': user_auth})
 
 
@@ -324,3 +325,23 @@ async def permissions_delete(request: Request):
         raise HTTPException(400, detail=f'Failed to permission delete: {e}')
 
     return RedirectResponse(f'{PREFIX_ADMIN}/permissions')
+
+
+@router.get('/services')
+async def services_get(request: Request):
+    services = await engine.find(Service)
+    roles = await engine.find(Role)
+    user_auth = await get_item_user(request)
+    return templates.TemplateResponse("services.html", {'request': request,
+                                                        'services': services,
+                                                        'roles': roles,
+                                                        'user_auth': user_auth})
+
+
+@router.get('/services/{id}')
+async def service_get(request: Request):
+    items = await engine.find(Service)
+    user_auth = await get_item_user(request)
+    return templates.TemplateResponse("service.html", {'request': request,
+                                                       'items': items,
+                                                       'user_auth': user_auth})
