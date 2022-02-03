@@ -338,10 +338,29 @@ async def services_get(request: Request):
                                                         'user_auth': user_auth})
 
 
-@router.get('/services/{id}')
-async def service_get(request: Request):
-    items = await engine.find(Service)
+@router.get('/services/{role_name}')
+async def service_get(request: Request, role_name):
+    roles = await engine.find(Role)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("service.html", {'request': request,
-                                                       'items': items,
+                                                       'roles': roles,
+                                                       'role_name': role_name,
                                                        'user_auth': user_auth})
+
+
+@router.post('/services')
+async def services_post(request: Request):
+    # service = await engine.find(Service, Service.name == role_name)
+    try:
+        # form = await request.form()
+        # form_fields = form._dict
+        # print(form_fields)
+        # service.roles = form_fields['endpoint']
+        #
+        # await engine.save(service)
+
+        return RedirectResponse(f'{PREFIX_ADMIN}/services/', status_code=303)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
+    except Exception as e:
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
