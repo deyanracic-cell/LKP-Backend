@@ -46,7 +46,6 @@ class UserServiceManager:
         for new_serv in self._new_services:
             engine.save(Service(name=new_serv))
 
-
     async def start_join_serv_and_save_user(self):
         """
         Запуск алгоритма работы с сервисами
