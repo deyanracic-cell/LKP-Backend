@@ -1,6 +1,6 @@
 from typing import Optional, List, Union
 
-from pydantic import Field
+from pydantic import Field, validator
 
 from core.auth.models import User
 from core.base.schemas.odm.core import BaseModelSchemaODM
@@ -9,7 +9,7 @@ from core.user_managers.models import AccessGroupOperation
 
 
 class NewUserScheme(BaseModelSchemaODM):
-    supplier_codes: Optional[Union[int, List[Union[int, str]]]] = Field(None, description="Код/коды поставщика")
+    supplier_codes: Union[int, List[Union[int, str]]] = Field(description="Код/коды поставщика")
     email: str = Field(description="Электронная почта")
     password: Optional[str] = Field(None, description="Пароль")
     full_name: Optional[str] = Field(None, description="Полное имя")

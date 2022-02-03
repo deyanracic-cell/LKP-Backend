@@ -25,9 +25,15 @@ app_log = AppLog(app)
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    error = exc.errors()[0]
+    loc = ''
+    if error.get('loc'):
+        loc = ','.join(map(str, error.get('loc')))
+
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content=jsonable_encoder(ErrorResponseData(result_сode=1, messages=[f"{exc.errors()[0].get('msg')}"])),
+        content=jsonable_encoder(
+            ErrorResponseData(result_сode=1, messages=[f"{error.get('msg')}; {error.get('type')}; {loc}"])),
     )
 
 

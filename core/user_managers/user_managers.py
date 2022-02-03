@@ -348,6 +348,9 @@ class User1CApiManager:
         for user in await engine.find(User, User.upload_to_1c == False):
             new_user = self._generate_data_to_send_on_creation(user)
             try:
+                if not new_user.supplier_codes:
+                    raise User1CApiManagerException("Отсутствуют поставщики")
+
                 res = await request_post_to_1c_with_body(url=f'{self.base_url}user/', body=new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_for_creating(res=res, user=user)
