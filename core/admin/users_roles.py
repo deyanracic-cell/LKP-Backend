@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
 from core.auth.models import Permission, Role, User, Service
+from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
@@ -265,7 +266,6 @@ async def permissions_get(request: Request):
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("permissions.html", {'request': request,
                                                            'items': items,
-
                                                            'user_auth': user_auth})
 
 
@@ -338,28 +338,32 @@ async def services_get(request: Request):
                                                         'user_auth': user_auth})
 
 
-@router.get('/services/{role_name}')
-async def service_get(request: Request, role_name):
-    roles = await engine.find(Role)
+@router.get('/services/{service_name}')
+async def service_get(request: Request, service_name):
+    # roles = await engine.find(Role)
+    service = await engine.find_one(Service, Service.name == service_name)
+
+    selected_roles = await roles_with_selected(service.roles)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("service.html", {'request': request,
-                                                       'roles': roles,
-                                                       'role_name': role_name,
+                                                       'roles': selected_roles,
+                                                       'service_name': service_name,
                                                        'user_auth': user_auth})
 
 
-@router.post('/services')
-async def services_post(request: Request):
-    # service = await engine.find(Service, Service.name == role_name)
+@router.post('/services/{role_name}')
+async def services_post(request: Request, role_name):
+    service = await engine.find_one(Service, Service.name == role_name)
+    form = await request.form()
     try:
-        # form = await request.form()
-        # form_fields = form._dict
-        # print(form_fields)
-        # service.roles = form_fields['endpoint']
-        #
-        # await engine.save(service)
+        role_list = list(map(ObjectId, form.getlist('roles[]')))
 
-        return RedirectResponse(f'{PREFIX_ADMIN}/services/', status_code=303)
+        if not role_list:
+            raise HTTPException(400, detail=f'Permissions not changed')
+        service.roles = role_list
+
+        await engine.save(service)
+        return SuccessResponseData()
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
     except Exception as e:

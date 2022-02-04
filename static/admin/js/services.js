@@ -19,25 +19,28 @@ function success_result(e) {
     }
 }
 
+function save_on_click(e) {
+    e.preventDefault();
+    if (!$(this).closest('form')[0].checkValidity()) {
+        e.stopPropagation();
+        alert('Введите корректные данные!');
+        return false;
+    }
+    let params = $(this).kFormSubmitParam();
+    params["roles[]"] = $('#roles_group').get_chk_id();
+
+    $.ajax({
+        url: `/admin/services/${params.old_service}`,
+        type: 'POST',
+        data: params,
+        cache: false,
+        success: success_result,
+        error: error_result
+    });
+
+}
+
 $(document).ready(function () {
     makeChain($('#roles_group'), $('#roles_group thead input[type=checkbox]')[0]);
-
-    $('form[name="service"]').unbind('submit').submit(function (e) {
-        e.preventDefault();
-        if (!$(this).closest('form')[0].checkValidity()) {
-            e.stopPropagation();
-            alert('Введите корректные данные!');
-            return false;
-        }
-        let params = $(this).kFormSubmitParam();
-        params["roles"] = $('#roles_group').get_chk_id();
-        $.ajax({
-            url: `/admin/services`,
-            type: 'POST',
-            data: params,
-            cache: false,
-            success: success_result,
-            error: error_result
-        });
-    })
+    $('form[name="service"]').unbind('submit').submit(save_on_click)
 });
