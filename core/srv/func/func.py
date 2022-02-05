@@ -210,7 +210,7 @@ def keys_to_camelcase(data: Union[list, dict, Model]) -> Any:
     Функция для преобразования snake_case в camelCase
     """
     if not isinstance(data, (list, dict, Model)):
-        if isinstance(data, bson.objectid.ObjectId):
+        if isinstance(data, ObjectId):
             return str(data)
         else:
             return data

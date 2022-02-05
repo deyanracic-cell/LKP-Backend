@@ -9,7 +9,7 @@ from core.srv.security.dependencies import verify_token_header
 from core.undersupply.routs import router as undersupply_router
 from core.scheduledelivery.routers import router as scheduledelivery_router
 from core.user_managers.routes import router as user_router
-from core.srv.apps.document_manager.routes import v1_0 as document_manager_v_1_0
+from core.srv.apps.invoices.routes import v1_0 as invoices_v_1_0
 from core.srv.config import API_VERSION
 
 router = APIRouter()
@@ -27,4 +27,5 @@ router.include_router(scheduledelivery_router, prefix=f'{API_VERSION}/schedule_d
 router.include_router(user_router, prefix=f'{API_VERSION}/user_managers', tags=["user_managers"],
                       dependencies=[Depends(verify_token_header)])
 router.include_router(start_router, prefix=f'{PREFIX_ADMIN}')
-router.include_router(document_manager_v_1_0, prefix=f'{API_VERSION}/document/manager', tags=['document_manager'])
+router.include_router(invoices_v_1_0, prefix=f'{API_VERSION}/invoices', tags=['invoices'],
+                      dependencies=[Depends(verify_token_header)])
