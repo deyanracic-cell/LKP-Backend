@@ -32,7 +32,7 @@ class UserServiceManager:
 
     def _exclude_services_gen(self):
         """
-        Исключение старых сервисов которых нет в новых
+        Исключение старых сервисов
         """
         for old_serv in self._user.services:
             if old_serv in self._new_services:

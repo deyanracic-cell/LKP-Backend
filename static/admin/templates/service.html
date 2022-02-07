@@ -8,9 +8,29 @@
     <script src="/static/admin/js/services.js"></script>
 
     <div class="block1 row mb-3">
-        <h3 class="page-header col-md-6">Service: {{ service_name }}</h3>
-        <form name="service" class="needs-validation was-validated" novalidate>
+        <h3 class="page-header col-md-6">
+            {% if service != None %}
+                Edit service: {{ service.name }}
+            {% else %}
+                Add new role
+            {% endif %}
+        </h3>
 
+        <form name="service" class="needs-validation was-validated" novalidate>
+            {% if service == None %}
+                <div class="row col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text">Name:</span>
+                        <input id="nameInput" required type="text" name="name" class="form-control"
+                               value={{ service.name }}>
+                        <div class="invalid-feedback">
+                            Please enter name
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div></div>
+            {% endif %}
 
             <br/>
             <div class="row col-md-4 group_block" style=" max-height: 25rem;  overflow: auto;">

@@ -212,7 +212,6 @@ async def role_post(request: Request, id):
             item = Role(name=form.get('name'), access=[], disabled=False)
         else:
             raise HTTPException(400, detail=f'Role not found')
-
     try:
         perms_list = []
         form_perms = form.getlist('permissions[]')
@@ -340,31 +339,54 @@ async def services_get(request: Request):
 
 @router.get('/services/{service_name}')
 async def service_get(request: Request, service_name):
-    # roles = await engine.find(Role)
     service = await engine.find_one(Service, Service.name == service_name)
 
-    selected_roles = await roles_with_selected(service.roles)
+    selected_roles = await roles_with_selected(service.roles if service else [])
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("service.html", {'request': request,
                                                        'roles': selected_roles,
+                                                       'service': service,
                                                        'service_name': service_name,
                                                        'user_auth': user_auth})
 
 
-@router.post('/services/{role_name}')
-async def services_post(request: Request, role_name):
-    service = await engine.find_one(Service, Service.name == role_name)
-    form = await request.form()
+@router.post('/services/{service_name}')
+async def services_post(request: Request, service_name):
     try:
+        form = await request.form()
+        service = await engine.find_one(Service, Service.name == service_name)
+
+        if service is None:
+            if service_name == 'new':
+                service = Service(name=form.get('name'))
+            else:
+                raise HTTPException(400, detail=f'service not found')
+
         role_list = list(map(ObjectId, form.getlist('roles[]')))
 
         if not role_list:
-            raise HTTPException(400, detail=f'Permissions not changed')
+            raise HTTPException(400, detail=f'Roles not changed')
         service.roles = role_list
-
         await engine.save(service)
+
         return SuccessResponseData()
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
     except Exception as e:
         raise HTTPException(400, detail=f'Failed to add data: {e}')
+
+
+@router.get('/services/delete/{role_name}')
+async def delete_service(request: Request, role_name):
+    try:
+        service = await engine.find_one(Service, Service.name == role_name)
+
+        if service is None:
+            raise HTTPException(400, detail='Service not found')
+
+        await engine.delete(service)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
+    except Exception as e:
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
+    return RedirectResponse(f'{PREFIX_ADMIN}/services')
