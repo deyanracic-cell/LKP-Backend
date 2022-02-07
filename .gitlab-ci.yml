@@ -16,8 +16,8 @@ before_script:
  # Добавляем файл с закрытым ключом нашему ssh-agent
  - ssh-add ~/.ssh/id_rsa
  # Добавляем открытый ключ хоста в наш SSH клиент
- # - ssh-keyscan -H rsa rn-lkp02 > ~/.ssh/known_hosts
- - ssh-keygen -R rn-lkp02
+ - ssh-keyscan -H rsa rn-lkp02 > ~/.ssh/known_hosts
+ # - ssh-keygen -R rn-lkp02
  # В config отключаем строгую проверку ключа на хосте для текущего пользователя
  - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
  - chmod 644 ~/.ssh/known_hosts
