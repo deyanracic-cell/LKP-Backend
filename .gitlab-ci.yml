@@ -1,10 +1,33 @@
 stages:
-- deploy
-variables:
- GIT_STRATEGY: clone
-deploy:
+ - deploy
+
+before_script:
+ # Находим в системе ssh-agent
+ - 'which ssh-agent'
+ # Создаем каталог ssh
+ - mkdir -p ~/.ssh
+ # Добавляем ключ из переменной $PROD_SSH_KEY в файл id_rsa
+ # опцию tr используем чтобы исправить оканчание строк в ключе благодаря этому не придется кодировать ключ в base64
+ - echo "$PROD_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+ # Задаем разрешение, чтобы только владелец мог использовать id_rsa
+ - chmod 700 ~/.ssh/id_rsa
+ # Запуск ssh агента
+ - eval $(ssh-agent -s)
+ # Добавляем файл с закрытым ключом нашему ssh-agent
+ - ssh-add ~/.ssh/id_rsa
+ # Добавляем открытый ключ хоста в наш SSH клиент
+ - ssh-keyscan -H rsa rn-lkp02 > ~/.ssh/known_hosts
+ # В config отключаем строгую проверку ключа на хосте для текущего пользователя
+ - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
+ - chmod 644 ~/.ssh/known_hosts
+
+testing:
  stage: deploy
+ variables:
+  GIT_STRATEGY: clone
  script:
- - ansible-playbook -i .inventory .playbook.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
- only:
- - develop
+  - ansible all -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev
+  - ansible-playbook --private-key "$PROD_SSH_KEY" --user dev --inventory .inventory .playbook.yml
+ rules:
+  - if: '$CI_COMMIT_BRANCH == "master"'
+    when: on_success
