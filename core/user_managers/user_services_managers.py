@@ -6,13 +6,12 @@ from core.srv.db.mongodb import engine
 
 class UserServiceManager:
     """
-    Класс для работы с сервисами и ролями пользователя
+    Класс для работы с сервисами пользователя
     """
 
     def __init__(self, new_services: List[str], user: User):
         self._new_services = new_services
         self._user = user
-        self._roles = []
 
     @property
     def new_services(self):
@@ -74,3 +73,35 @@ class UserServiceManager:
         await self._join_new_and_old_services()
         await self._save_new_services()
         await self._set_roles_by_services()
+
+
+class UserServiceRoleDBManger:
+    """
+    Класс для взаимодействия ролей и сервисов пользователя
+    """
+
+    def __init__(self, new_services: List[str], user: User):
+        self._new_services = new_services
+        self._user = user
+        self._roles = []
+
+    def delete_services_of_user(self):
+        """
+        Удалить сервисы пользователя
+        """
+        pass
+
+    def change_user_roles_by_service(self):
+        """
+        Метод для обновления ролей по сервису
+        """
+        # {
+        #     services: {$ in: ["test"]}
+        # }
+        # {
+        #   $set: {roles: {
+        #                     "$concatArrays": [new_roles, "$roles"],
+        #                 }}
+        # }
+
+        pass

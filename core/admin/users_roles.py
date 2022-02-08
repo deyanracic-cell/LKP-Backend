@@ -358,7 +358,7 @@ async def services_post(request: Request, service_name):
 
         if service is None:
             if service_name == 'new':
-                service = Service(name=form.get('name'))
+                service = Service(name=form.get('name').strip())
             else:
                 raise HTTPException(400, detail=f'service not found')
 
@@ -380,6 +380,7 @@ async def services_post(request: Request, service_name):
 async def delete_service(request: Request, role_name):
     try:
         service = await engine.find_one(Service, Service.name == role_name)
+        print(service)
 
         if service is None:
             raise HTTPException(400, detail='Service not found')
