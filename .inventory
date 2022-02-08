@@ -1,2 +1,5 @@
-[test]
+[prod]
 rn-lkp02
+
+[dev]
+rn-lkp-fe02-test
