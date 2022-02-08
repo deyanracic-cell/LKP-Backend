@@ -1,5 +1,6 @@
 stages:
- - deploy
+ - deployProd
+ - deployDev
 
 before_script:
  # Находим в системе ssh-agent
@@ -22,13 +23,23 @@ before_script:
  - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
  - chmod 644 ~/.ssh/known_hosts
 
-testing:
- stage: deploy
+deploy-prod:
+ stage: deployProd
  variables:
   GIT_STRATEGY: clone
  script:
-  - ansible all -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev
-  - ansible-playbook --private-key "$PROD_SSH_KEY" --user dev --inventory .inventory .playbook.yml
+  - ansible prod -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev
+  - ansible-playbook --private-key "$PROD_SSH_KEY" --user dev --inventory .inventory .playbook-prod.yml
  rules:
   - if: '$CI_COMMIT_BRANCH == "master"'
+    when: on_success
+
+deploy-dev:
+ stage: deployDev
+ variables:
+  GIT_STRATEGY: clone
+ script:
+  - ansible-playbook -i .inventory .playbook-dev.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
+ rules:
+  - if: '$CI_COMMIT_BRANCH == "develop"'
     when: on_success
