@@ -1,6 +1,6 @@
 ---
-- name: test
-  hosts: all
+- name: DeployDev
+  hosts: dev
   gather_facts: no
   become: yes
   tasks:
@@ -14,7 +14,7 @@
       rsync_opts:
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
-      - "--chmod=F777,D777"
+      #- "--chmod=F777,D777"
   - pip:
       requirements: /home/dev/www/lkp_fa/requirements.txt
       virtualenv: /home/dev/www/lkp_fa/env
