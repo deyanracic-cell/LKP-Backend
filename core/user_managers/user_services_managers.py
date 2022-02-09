@@ -1,3 +1,4 @@
+from datetime import time
 from typing import List
 
 from core.auth.models import Service, User
@@ -80,10 +81,9 @@ class UserServiceRoleDBManger:
     Класс для взаимодействия ролей и сервисов пользователя
     """
 
-    def __init__(self, new_services: List[str], user: User):
-        self._new_services = new_services
-        self._user = user
-        self._roles = []
+    def __init__(self, service: Service, new_roles: list):
+        self.service = service
+        self._new_roles = new_roles
 
     def delete_services_of_user(self):
         """
@@ -91,17 +91,43 @@ class UserServiceRoleDBManger:
         """
         pass
 
-    def change_user_roles_by_service(self):
+    async def change_user_roles(self):
+        """
+        Неоптимальная заготовка
+        """
+
+        users = await engine.find(User, User.services.in_([self.service.name]))
+
+        for user in users:
+            user.roles = self._new_roles
+            for role in user.roles:
+                for serv_name in user.services:
+                    service = await engine.find_one(Service, Service.name == serv_name)
+                    if role in service.roles:
+                        user.roles.append(role)
+
+        await engine.save_all(users)
+
+    async def change_user_roles_by_service(self):
         """
         Метод для обновления ролей по сервису
         """
-        # {
-        #     services: {$ in: ["test"]}
-        # }
-        # {
-        #   $set: {roles: {
-        #                     "$concatArrays": [new_roles, "$roles"],
-        #                 }}
-        # }
 
-        pass
+        pipeline = [
+            {
+                '$match': {'services': {'$in': [self.service.name]}}
+            },
+            # {
+            #     '$addFields': {'roles': [self._new_roles]}
+            # },
+            {
+                '$addFields': {'roles': {
+                    "$concatArrays": [self._new_roles, "$roles"]
+                }}
+            }
+        ]
+
+        collection = engine.get_collection(User)
+        documents = await collection.aggregate(pipeline).to_list(length=None)
+        users = [User.parse_doc(doc) for doc in documents]
+        await engine.save_all(users)

@@ -13,6 +13,7 @@ from core.srv.db.mongodb import engine
 from core.srv.func.func import to_object_id
 from core.srv.security.security import get_password_hash
 from core.srv.func.func import get_item_user
+from core.user_managers.user_services_managers import UserServiceRoleDBManger
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
@@ -363,6 +364,8 @@ async def services_post(request: Request, service_name):
                 raise HTTPException(400, detail=f'service not found')
 
         role_list = list(map(ObjectId, form.getlist('roles[]')))
+        user_service_role_db_manger = UserServiceRoleDBManger(new_roles=role_list, service=service)
+        await user_service_role_db_manger.change_user_roles_by_service()
 
         if not role_list:
             raise HTTPException(400, detail=f'Roles not changed')

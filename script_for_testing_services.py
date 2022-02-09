@@ -7,8 +7,8 @@ async def to_db():
 
     async for user in engine.find(User):
         user.services = []
-        if user.services:
-            user.services = ['test']
+        if not user.refresh_token:
+            user.services = ['test', 'new_service']
         await engine.save(user)
 
 
