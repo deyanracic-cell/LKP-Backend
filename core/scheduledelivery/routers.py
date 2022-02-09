@@ -56,18 +56,19 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
     return ScheduleDeliveryCondSuccessResponseData(data=data)
 
 
-@router.get("/applications/{supplier_id}/{date_from}/{date_to}/{shops}/{status}/{applicants}",
+@router.get("/applications/{supplier_id}/{user_uuid}/{date_from}/{date_to}/{shops}/{status}/{applicants}",
             responses={
                 200: {"model": ScheduleDeliveryApplicationsSuccessResponseData,
                       "description": "Success api schedule delivery applications"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
             })
-async def api_schedule_delivery_applications(response: Response, supplier_id, date_from, date_to, shops, status,
-                                             applicants):
+async def api_schedule_delivery_applications(response: Response, supplier_id, user_uuid, date_from, date_to, shops,
+                                             status, applicants):
     """
     Получает заявки на изменения условий графика доставки поставщика
     """
-    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/?date_from={date_from}&date_to={date_to}"
+    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/{user_uuid}/" \
+          f"?date_from={date_from}&date_to={date_to}"
     if shops and shops != '':
         url += f"&shops={shops}"
     if status and status != 'None':
@@ -83,17 +84,17 @@ async def api_schedule_delivery_applications(response: Response, supplier_id, da
     return ScheduleDeliveryApplicationsSuccessResponseData(data=data)
 
 
-@router.get("/application_info/{supplier_id}/{sd_application_id}",
+@router.get("/application_info/{supplier_id}/{user_uuid}/{sd_application_id}",
             responses={
                 200: {"model": ScheduleDeliveryApplicationsSuccessResponseData,
                       "description": "Success api schedule delivery application"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery application error"}
             })
-async def api_schedule_delivery_application_info(response: Response, supplier_id, sd_application_id):
+async def api_schedule_delivery_application_info(response: Response, supplier_id, user_uuid, sd_application_id):
     """
     Получает заявку на изменения условий графика доставки поставщика
     """
-    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/?sd_application_id={sd_application_id}"
+    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/{user_uuid}/?sd_application_id={sd_application_id}"
 
     result = await request_to_1c(url)
     if result.status_code and result.status_code >= 400:
@@ -172,7 +173,7 @@ async def api_schedule_delivery_application_add(response: Response, request: Req
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_add"
-        content = await request_post_to_1c_with_body(app.json(), url)
+        content = await request_post_to_1c_with_body(app.dict(), url)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -195,7 +196,7 @@ async def api_schedule_delivery_application_send(response: Response, request: Re
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_send"
-        content = await request_post_to_1c_with_body(app.json(), url)
+        content = await request_post_to_1c_with_body(app.dict(), url)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -236,18 +237,18 @@ async def api_schedule_delivery_application_change_approval(response: Response,
     """
     Изменяет статус согласования
     """
-    # try:
-    #     url = f"{LKP_1C_URL}schedule_delivery/application_change_approval"
-    #     content = await request_post_to_1c_with_body(app.json(), url)
-    # except HTTPException as e:
-    #     response.status_code = e.status_code
-    #     return ErrorResponseData(messages=[e.detail])
-    #
-    # return ResponseData(resultCode=content.get('error'),
-    #                     messages=content.get('messages'),
-    #                     data={'id': app.sd_application_id})
-    return ResponseData(resultCode=0,
+    try:
+        url = f"{LKP_1C_URL}schedule_delivery/application_change_approval"
+        content = await request_post_to_1c_with_body(app.dict(), url)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+
+    return ResponseData(resultCode=content.get('error'),
+                        messages=content.get('messages'),
                         data={'id': app.sd_application_id})
+    # return ResponseData(resultCode=0,
+    #                     data={'id': app.sd_application_id})
 
 
 @router.get("/applications/statistics/supplier/{supplier_id}",

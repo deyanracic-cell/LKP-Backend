@@ -11,7 +11,6 @@ from core.srv.db.mongodb import engine
 from core.srv.func.func import request_post_to_1c_with_body, request_put_to_1c
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
-from core.srv.security.security import get_password_hash
 from core.user_managers.user_fetch_managers import MailUserManager
 from core.user_managers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
 from core.user_managers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
@@ -88,7 +87,7 @@ class UserDBManager:
         if not user:
             user = User(
                 login=self.user_data.email,
-                hashed_password=get_password_hash(self.user_data.password),
+                hashed_password=self.user_data.password,
                 name=self.user_data.full_name
             )
         return user
@@ -99,7 +98,7 @@ class UserDBManager:
         Изменить пользователя
         """
         try:
-            user.hashed_password = get_password_hash(self.user_data.password)
+            user.hashed_password = self.user_data.password
             user.name = self.user_data.full_name
         except AttributeError:
             pass
@@ -165,7 +164,7 @@ class UserDBManagerForApi:
         """
         user = await self.find_user_by_email()
         self.check_missing_user(user)
-        user.hashed_password = get_password_hash(self.user_db_handler.user_data.password)
+        user.hashed_password = self.user_db_handler.user_data.password
         user.name = self.user_db_handler.user_data.full_name
         user.update_in_1c = True
         user = self.add_suppliers(user)
@@ -186,7 +185,7 @@ class UserDBManagerForApi:
                     login=user_data.email,
                     name=user_data.full_name,
                     suppliers=[Supplier(supplier_code=user_data.supplier_codes)],
-                    hashed_password=get_password_hash(user_data.password),
+                    hashed_password=user_data.password,
                     email=user_data.email
                 )
             )
@@ -348,6 +347,9 @@ class User1CApiManager:
         for user in await engine.find(User, User.upload_to_1c == False):
             new_user = self._generate_data_to_send_on_creation(user)
             try:
+                if not new_user.supplier_codes:
+                    raise User1CApiManagerException("Отсутствуют поставщики")
+
                 res = await request_post_to_1c_with_body(url=f'{self.base_url}user/', body=new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_for_creating(res=res, user=user)
