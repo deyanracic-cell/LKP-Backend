@@ -365,7 +365,7 @@ async def services_post(request: Request, service_name):
 
         role_list = list(map(ObjectId, form.getlist('roles[]')))
         user_service_role_db_manger = UserServiceRoleDBManger(new_roles=role_list, service=service)
-        await user_service_role_db_manger.change_user_roles_by_service()
+        await user_service_role_db_manger.change_user_roles()
 
         if not role_list:
             raise HTTPException(400, detail=f'Roles not changed')
@@ -379,11 +379,12 @@ async def services_post(request: Request, service_name):
         raise HTTPException(400, detail=f'Failed to add data: {e}')
 
 
-@router.get('/services/delete/{role_name}')
-async def delete_service(request: Request, role_name):
+@router.get('/services/delete/{service_name}')
+async def delete_service(request: Request, service_name):
     try:
-        service = await engine.find_one(Service, Service.name == role_name)
-        print(service)
+        service = await engine.find_one(Service, Service.name == service_name)
+        user_service_role_db_manger = UserServiceRoleDBManger(new_roles=[], service=service)
+        await user_service_role_db_manger.delete_services_of_user()
 
         if service is None:
             raise HTTPException(400, detail='Service not found')
