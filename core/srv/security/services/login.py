@@ -2,6 +2,7 @@ import abc
 import datetime
 import json
 import aioredis
+import hashlib
 from typing import Union
 from passlib.context import CryptContext
 from pydantic import parse_obj_as
@@ -72,6 +73,16 @@ class LoginService(AbstractLogin):
             # TODO Тут необходимо записать ошибку в лог
             return
 
+    @staticmethod
+    def __verify_password( plain_password, hashed_password) -> bool:
+        """
+        Сравнение введенного пароля с хэшем
+        """
+        salt = hashed_password[:len(hashed_password) - 32]
+        hash_object = salt + str(hashlib.md5(bytes(salt, encoding='utf-8') +
+                                             bytes(plain_password, encoding='utf-8')).hexdigest())
+        return hashed_password == hash_object
+
     async def verify_password(self, client, login, plain_password, hashed_password):
         try:
             failed_logins = await self.__get_failed_logins(client, login)
@@ -90,7 +101,8 @@ class LoginService(AbstractLogin):
             # TODO Тут необходимо записать ошибку в лог
             raise SecurityExceedingLimitLoginException
 
-        if self.pwd_context.verify(plain_password, hashed_password):
+        # if self.pwd_context.verify(plain_password, hashed_password):
+        if self.__verify_password(plain_password, hashed_password):
             await self.__clear_failed_login(client, login)
             return True
         else:

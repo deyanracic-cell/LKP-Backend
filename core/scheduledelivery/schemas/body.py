@@ -30,10 +30,9 @@ class ScheduleDeliveryApplicationData(BaseModel):
     # count_days_delivery: int = Field(..., description="Срок поставки в днях", alias="countDaysDelivery")
     day_delivery: str = Field(..., description="Список дней поставки", alias="dayDelivery")
     weekends_delivery: str = Field(..., description="Выходные дни для отгрузки", alias="weekendsDelivery")
-    date_from: str = Field(description="Дата применения графика, если пусто - сразу",
-    # date_from: Union[datetime.date, str] = Field(description="Дата применения графика, если пусто - сразу",
-                                                 alias="dateFrom")
+    date_from: str = Field(description="Дата применения графика, если пусто - сразу", alias="dateFrom")
     comment: str = Field(description="Комментарий", alias="comment")
+    order_days: Optional[int] = Field(description="За сколько дней заказ")
 
 
 class ScheduleDeliveryApplicationBody(BaseModel):

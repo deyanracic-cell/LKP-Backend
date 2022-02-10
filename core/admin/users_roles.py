@@ -19,7 +19,7 @@ router = APIRouter()
 
 @router.get('/users')
 async def users_get(request: Request):
-    users = await engine.find(User)
+    users = await engine.find(User, limit=100)
     roles = await engine.find(Role)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("users.html", {"request": request,

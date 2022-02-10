@@ -1,5 +1,5 @@
 email-validator==1.1.3
-fastapi==0.72.0
+fastapi==0.73.0
 fastapi-utils==0.2.1
 passlib==1.7.4
 pycparser==2.21
@@ -8,19 +8,19 @@ pymongo==3.12.1
 jinja2==3.0.3
 odmantic==0.3.5
 itsdangerous==2.0.1
-loguru==0.5.3
-pandas==1.3.5
+loguru==0.6.0
+pandas==1.4.0
 uvicorn==0.14.0
-requests==2.26.0
+requests==2.27.1
 aiofiles==0.8.0
 python-multipart==0.0.5
-exchangelib==4.7.1
+exchangelib==4.7.2
 gunicorn==20.1.0
 aiohttp==3.8.1
-redis==4.1.1
+redis==4.1.2
 aioredis==2.0.1
 celery==5.2.3
-phonenumbers==8.12.41
+phonenumbers==8.12.42
 stringcase==1.2.0
-dependency-injector==4.37.0
+dependency-injector==4.38.0
 
