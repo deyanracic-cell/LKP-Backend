@@ -4,7 +4,7 @@ import json
 from fastapi import APIRouter, Response, Body, Request
 
 from core.srv.config import LKP_1C_URL
-from core.srv.func.func import request_to_1c, request_post_to_1c_with_body
+from core.srv.func.func import request_to_1c, request_post_to_1c_with_body, request_put_to_1c_with_body
 from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, \
     ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
     ScheduleDeliveryApplicationStatusSuccessResponseData, ScheduleDeliveryApplicationFromSuccessResponseData, \
@@ -268,3 +268,27 @@ async def api_schedule_delivery_applications_statistics(response: Response, supp
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
     data = json.loads(result.body).get('data')
     return ScheduleDeliveryApplicationsStatisticsSuccessResponseData(data=data)
+
+
+@router.post("/application_delete",
+             responses={
+                 200: {"model": ResponseData,
+                       "description": "Success api change approval schedule application"},
+                 400: {"model": ErrorResponseData, "description": "Api change approval schedule application error"}
+             })
+async def api_schedule_delivery_application_change_approval(response: Response,
+                                                            app: ScheduleDeliverySendApplicationBody = Body(...,
+                                                                                                            embed=True)):
+    """
+    Удаляет, если возможно, заявку
+    """
+    try:
+        url = f"{LKP_1C_URL}schedule_delivery/application_delete"
+        content = await request_put_to_1c_with_body(app.dict(), url)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+
+    return ResponseData(resultCode=content.get('error'),
+                        messages=content.get('messages'),
+                        data={'id': app.sd_application_id})
