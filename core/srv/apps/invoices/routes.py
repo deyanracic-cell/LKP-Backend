@@ -1,6 +1,6 @@
 import datetime
 from typing import Optional
-from fastapi import APIRouter, Response, Body, Request
+from fastapi import APIRouter, Response, Body, Request, Depends
 from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, ResponseData
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody

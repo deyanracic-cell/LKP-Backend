@@ -13,7 +13,6 @@ from core.srv.app_log import AppLog
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
-from core.srv.security.container.security import SecurityContainer
 from fastapi import Request, status
 from core.srv.apps.routes import router as apps_router
 
@@ -56,8 +55,5 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-containers = {
-    "security_container": SecurityContainer()
-}
 app.include_router(apps_router)
 authorized_path_append(app)
