@@ -5,13 +5,15 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
-from core.auth.models import Permission, Role, User
+from core.auth.models import Permission, Role, User, Service
+from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
 from core.srv.func.func import to_object_id
 from core.srv.security.security import get_password_hash
 from core.srv.func.func import get_item_user
+from core.user_managers.user_services_managers import UserServiceRoleDBManger
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
@@ -211,7 +213,6 @@ async def role_post(request: Request, id):
             item = Role(name=form.get('name'), access=[], disabled=False)
         else:
             raise HTTPException(400, detail=f'Role not found')
-
     try:
         perms_list = []
         form_perms = form.getlist('permissions[]')
@@ -324,3 +325,75 @@ async def permissions_delete(request: Request):
         raise HTTPException(400, detail=f'Failed to permission delete: {e}')
 
     return RedirectResponse(f'{PREFIX_ADMIN}/permissions')
+
+
+@router.get('/services')
+async def services_get(request: Request):
+    services = await engine.find(Service)
+    roles = await engine.find(Role)
+    user_auth = await get_item_user(request)
+    return templates.TemplateResponse("services.html", {'request': request,
+                                                        'services': services,
+                                                        'roles': roles,
+                                                        'user_auth': user_auth})
+
+
+@router.get('/services/{service_name}')
+async def service_get(request: Request, service_name):
+    service = await engine.find_one(Service, Service.name == service_name)
+
+    selected_roles = await roles_with_selected(service.roles if service else [])
+    user_auth = await get_item_user(request)
+    return templates.TemplateResponse("service.html", {'request': request,
+                                                       'roles': selected_roles,
+                                                       'service': service,
+                                                       'service_name': service_name,
+                                                       'user_auth': user_auth})
+
+
+@router.post('/services/{service_name}')
+async def services_post(request: Request, service_name):
+    try:
+        form = await request.form()
+        service = await engine.find_one(Service, Service.name == service_name)
+
+        if service is None:
+            if service_name == 'new':
+                service = Service(name=form.get('name').strip())
+            else:
+                raise HTTPException(400, detail=f'service not found')
+
+        role_list = list(map(ObjectId, form.getlist('roles[]')))
+        user_service_role_db_manger = UserServiceRoleDBManger(new_roles=role_list, service=service)
+        await user_service_role_db_manger.change_user_roles()
+
+        if not role_list:
+            raise HTTPException(400, detail=f'Roles not changed')
+        service.roles = role_list
+        await engine.save(service)
+
+        return SuccessResponseData()
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
+    except Exception as e:
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
+
+
+@router.get('/services/delete/{service_name}')
+async def delete_service(request: Request, service_name):
+    try:
+        service = await engine.find_one(Service, Service.name == service_name)
+        user_service_role_db_manger = UserServiceRoleDBManger(new_roles=[], service=service)
+        await user_service_role_db_manger.change_user_roles()
+        await user_service_role_db_manger.delete_services_of_user()
+
+
+        if service is None:
+            raise HTTPException(400, detail='Service not found')
+
+        await engine.delete(service)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
+    except Exception as e:
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
+    return RedirectResponse(f'{PREFIX_ADMIN}/services')
