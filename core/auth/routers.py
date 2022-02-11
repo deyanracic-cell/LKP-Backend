@@ -19,6 +19,7 @@ from core.srv.api.sms import get_info_sms
 from .models import User, Phone
 from ..containers import containers
 from ..srv.security.exceptions import SecurityExceedingLimitLoginException
+from ..user_managers.user_services_managers import UserServiceManager
 
 router = APIRouter()
 
@@ -53,7 +54,7 @@ async def authorizate(user):
     if not user.UUID:
         user.UUID = 'db171404-b2f0-4928-a23c-f2ffba7593e0'
     services = await user_get_services(user)
-    user_service_manager = UserServiceManager(user=user, new_services=['test'])
+    user_service_manager = UserServiceManager(user=user, new_services=services)
     await user_service_manager.get_started_with_services()
 
     """ 
