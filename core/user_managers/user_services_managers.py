@@ -65,7 +65,7 @@ class UserServiceManager:
             serv = await engine.find_one(Service, Service.name == new_serv)
             if serv:
                 new_user_role.extend(serv.roles)
-        self._user.roles = new_user_role
+        self._user.roles = list({*self._user.roles, *new_user_role})
 
     async def get_started_with_services(self):
         """
