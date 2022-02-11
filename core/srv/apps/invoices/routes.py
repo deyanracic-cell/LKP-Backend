@@ -3,14 +3,17 @@ from typing import Optional
 from fastapi import APIRouter, Response, Body, Request, Depends
 from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, ResponseData
+from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody
-from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData
+from core.srv.apps.invoices.service_v1 import InvoiceService, RegisterService
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import request_post_to_1c_with_body
 from core.srv.security.security import api_key_header
 from starlette.exceptions import HTTPException
+from dependency_injector.wiring import inject, Provide
+
 
 v1_0 = APIRouter()
 
@@ -19,15 +22,17 @@ v1_0 = APIRouter()
     200: {"model": GetInvoicesSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
+@inject
 async def api_get_invoices(response: Response,
                            authorization: str = Security(api_key_header),
                            supplier_id: str = Query(None, description="Код поставщика"),
                            date_from: Optional[datetime.date] = Query(None, description="Период с..."),
-                           date_to: Optional[datetime.date] = Query(None, description="Период по...")):
+                           date_to: Optional[datetime.date] = Query(None, description="Период по..."),
+                           service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
     """
-    data = [InvoiceData(id='12345678', number=1000000)]
+    data = await service.get_invoices(supplier_id, date_from, date_to)
     return GetInvoicesSuccessResponseData(data=data)
 
 
@@ -37,11 +42,12 @@ async def api_get_invoices(response: Response,
 })
 async def api_get_invoice(response: Response,
                           authorization: str = Security(api_key_header),
-                          id: str = None):
+                          id: str = None,
+                          service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает данные накладной
     """
-    data = InvoiceData(id='12345678', number=1000000)
+    data = await service.get_invoice(id)
     return GetInvoiceSuccessResponseData(data=data)
 
 
@@ -51,11 +57,14 @@ async def api_get_invoice(response: Response,
 })
 async def api_get_invoices_registers(response: Response,
                                      authorization: str = Security(api_key_header),
-                                     id: str = None):
+                                     supplier_id: str = Query(None, description="Код поставщика"),
+                                     date_from: Optional[datetime.date] = Query(None, description="Период с..."),
+                                     date_to: Optional[datetime.date] = Query(None, description="Период по..."),
+                                     service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Получает список реестров накладных
     """
-    data = InvoicesRegisterData(id='12345678', number=1000000)
+    data = await service.get_invoices_registers(supplier_id, date_from, date_to)
     return GetInvoicesRegistersSuccessResponseData(data=data)
 
 
@@ -65,11 +74,12 @@ async def api_get_invoices_registers(response: Response,
 })
 async def api_get_invoices_register(response: Response,
                                     authorization: str = Security(api_key_header),
-                                    id: str = None):
+                                    id: str = None,
+                                    service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Получает данные реестра накладных
     """
-    data = InvoicesRegisterData(id='12345678', number=1000000)
+    data = await service.get_invoices_register(id)
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
@@ -80,13 +90,13 @@ async def api_get_invoices_register(response: Response,
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
 async def api_register_add_edit(response: Response, request: Request,
-                                body: InvoicesRegisterAddBody = Body(..., embed=True)):
+                                body: InvoicesRegisterAddBody = Body(..., embed=True),
+                                service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Сохраняет реестр накладных
     """
     try:
-        url = f"{LKP_1C_URL}invoices/register"
-        content = await request_post_to_1c_with_body(body.json(), url)
+        content = await service.save_register(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -103,13 +113,13 @@ async def api_register_add_edit(response: Response, request: Request,
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
 async def api_register_send(response: Response, request: Request,
-                            body: InvoicesRegisterAddBody = Body(..., embed=True)):
+                            body: InvoicesRegisterAddBody = Body(..., embed=True),
+                            service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Отправляет реестр накладных на обработку в бухгалтерию
     """
     try:
-        url = f"{LKP_1C_URL}invoices/register/send"
-        content = await request_post_to_1c_with_body(body.json(), url)
+        content = await service.send_register(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -117,3 +127,5 @@ async def api_register_send(response: Response, request: Request,
     return ResponseData(resultCode=content.get('error'),
                         messages=content.get('messages'),
                         data={'id': content.get('data')})
+
+
