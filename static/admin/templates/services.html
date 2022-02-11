@@ -5,8 +5,7 @@
     {% set active_nav = 'services' %}
     {% set username = user_auth.name %}
     {% include "includes/navbar.html" %}
-    <link href="/static/admin/css/services.css" rel="stylesheet">
-    <script src="/static/admin/js/services.js"></script>
+    <script src="{{ url_for('static', path='admin/js/services.js') }}"></script>
 
     <div class="block1 row mb-3">
         <h3 class="page-header col-md-2">Services</h3>
