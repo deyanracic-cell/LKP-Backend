@@ -13,6 +13,7 @@ $(document).ready(function() {
           alert('Введите корректные данные!');
            return false;
        }
+
        var params = $(this).kFormSubmitParam();
        params["permissions[]"] = $('#permiss_group').get_chk_id();
        params.disabled = checked_val("[name='disabled']");
