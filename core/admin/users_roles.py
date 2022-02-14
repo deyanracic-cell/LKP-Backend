@@ -365,7 +365,7 @@ async def services_post(request: Request, service_name):
 
         role_list = list(map(ObjectId, form.getlist('roles[]')))
         user_service_role_db_manger = UserServiceRoleDBManger(new_roles=role_list, service=service)
-        await user_service_role_db_manger.change_user_roles()
+        await user_service_role_db_manger.change_user_roles_by_service()
 
         if not role_list:
             raise HTTPException(400, detail=f'Roles not changed')
@@ -386,7 +386,6 @@ async def delete_service(request: Request, service_name):
         user_service_role_db_manger = UserServiceRoleDBManger(new_roles=[], service=service)
         await user_service_role_db_manger.change_user_roles()
         await user_service_role_db_manger.delete_services_of_user()
-
 
         if service is None:
             raise HTTPException(400, detail='Service not found')

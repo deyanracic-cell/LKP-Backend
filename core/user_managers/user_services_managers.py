@@ -1,6 +1,6 @@
 from datetime import time
+from functools import reduce
 from typing import List
-
 from core.auth.models import Service, User
 from core.srv.db.mongodb import engine
 
@@ -136,19 +136,27 @@ class UserServiceRoleDBManger:
         """
         pipeline = [
             {
-                '$match': {'services': {'$in': [self.service.name]}}
+                'path': '$services',
+                'preserveNullAndEmptyArrays': True
             },
             {
-                '$addFields': {'roles': self._new_roles}
+                'from': 'service',
+                'localField': 'services',
+                'foreignField': '_id',
+                'as': 'services'
             },
-            # {
-            #     '$addFields': {'roles': {
-            #         "$concatArrays": [self._new_roles, "$roles"]
-            #     }}
-            # }
+            {
+                '_id': '$_id',
+                'services': {
+                    '$push': {'$first': "$services"}
+                }
+
+            }
         ]
 
         collection = engine.get_collection(User)
-        documents = await collection.aggregate(pipeline).to_list(length=None)
-        users = [User.parse_doc(doc) for doc in documents]
-        await engine.save_all(users)
+        user_documents = await collection.aggregate(pipeline).to_list(length=None)
+        roles = list(reduce(lambda i, j: i.roles + j.roles, user_documents))
+
+        collection.update_many({'services': {'$in': [self.service.name]}},
+                               {'$set': {'roles': self._new_roles}})
