@@ -1,6 +1,9 @@
 from datetime import time
 from functools import reduce
 from typing import List
+
+from fastapi import HTTPException
+
 from core.auth.models import Service, User
 from core.srv.db.mongodb import engine
 
@@ -34,9 +37,12 @@ class UserServiceManager:
         """
         Исключение старых сервисов
         """
-        for old_serv in self._user.services:
-            if old_serv in self._new_services:
-                yield old_serv
+        try:
+            for old_serv in self._user.services:
+                if old_serv in self._new_services:
+                    yield old_serv
+        except TypeError:
+            pass
 
     async def _join_new_and_old_services(self):
         """
@@ -156,7 +162,7 @@ class UserServiceRoleDBManger:
 
         collection = engine.get_collection(User)
         user_documents = await collection.aggregate(pipeline).to_list(length=None)
-        roles = list(reduce(lambda i, j: i.roles + j.roles, user_documents))
+        self._new_roles = list(reduce(lambda i, j: i.roles + j.roles, user_documents))
 
         collection.update_many({'services': {'$in': [self.service.name]}},
                                {'$set': {'roles': self._new_roles}})

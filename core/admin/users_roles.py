@@ -387,6 +387,7 @@ async def delete_service(request: Request, service_name):
         await user_service_role_db_manger.change_user_roles()
         await user_service_role_db_manger.delete_services_of_user()
 
+
         if service is None:
             raise HTTPException(400, detail='Service not found')
 
