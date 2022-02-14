@@ -1,11 +1,9 @@
-from datetime import time
 from functools import reduce
 from typing import List
 
-from fastapi import HTTPException
-
 from core.auth.models import Service, User
 from core.srv.db.mongodb import engine
+from core.user_managers.pipelines import get_user_roles_pipeline
 
 
 class UserServiceManager:
@@ -37,12 +35,10 @@ class UserServiceManager:
         """
         Исключение старых сервисов
         """
-        try:
+        if self._user.services:
             for old_serv in self._user.services:
                 if old_serv in self._new_services:
                     yield old_serv
-        except TypeError:
-            pass
 
     async def _join_new_and_old_services(self):
         """
@@ -140,29 +136,28 @@ class UserServiceRoleDBManger:
         """
         Метод для обновления ролей по сервису
         """
-        pipeline = [
-            {
-                'path': '$services',
-                'preserveNullAndEmptyArrays': True
-            },
-            {
-                'from': 'service',
-                'localField': 'services',
-                'foreignField': '_id',
-                'as': 'services'
-            },
-            {
-                '_id': '$_id',
-                'services': {
-                    '$push': {'$first': "$services"}
-                }
+        # pipeline = get_user_roles_pipeline(self.service.name)
 
-            }
-        ]
+        # service_roles = await collection.aggregate(pipeline).to_list(length=None)
+        #
+        # services = [i.get('services') for i in service_roles]
+        #
+        # roles = list({*sum(sum(services, []), [])})
+        #
+        # new_roles = list({*self._new_roles, *roles})
+        #
+        # collection.update_many({'services': {'$in': [self.service.name]}},
+        #                        {'$set': {'roles': new_roles}})
 
+        # ToDo Такая версия работает лучше но может быть оптимизирована еще
         collection = engine.get_collection(User)
-        user_documents = await collection.aggregate(pipeline).to_list(length=None)
-        self._new_roles = list(reduce(lambda i, j: i.roles + j.roles, user_documents))
+        users = await engine.find(User, User.services.in_([self.service.name]))
 
-        collection.update_many({'services': {'$in': [self.service.name]}},
-                               {'$set': {'roles': self._new_roles}})
+        for user in users:
+            roles = []
+            for serv_name in user.services:
+                if serv_name != self.service.name:
+                    service = await engine.find_one(Service, Service.name == serv_name)
+                    roles = list({*service.roles, *roles})
+
+            collection.update_one({'_id': user.login}, {'$set': {'roles': list({*self._new_roles, *roles})}})
