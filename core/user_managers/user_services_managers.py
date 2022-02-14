@@ -34,9 +34,12 @@ class UserServiceManager:
         """
         Исключение старых сервисов
         """
-        for old_serv in self._user.services:
-            if old_serv in self._new_services:
-                yield old_serv
+        try:
+            for old_serv in self._user.services:
+                if old_serv in self._new_services:
+                    yield old_serv
+        except TypeError:
+            pass
 
     async def _join_new_and_old_services(self):
         """
