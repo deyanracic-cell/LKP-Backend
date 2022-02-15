@@ -2,7 +2,9 @@
  * Created by kashko.iu on 26.08.2021.
  */
 $(document).ready(function() {
-    $("#input").cleditor({colors: // colors in the color popup
+    $("#input").cleditor({
+                height: 450,
+                colors: // colors in the color popup
                   "FFF FCC FC9 FF9 FFC 9F9 9FF CFF CCF FCF " +
                   "CCC F66 F96 FF6 FF3 6F9 3FF 6FF 99F F9F " +
                   "BBB F00 F90 FC6 FF0 3F3 6CC 3CF 66C C6C " +
