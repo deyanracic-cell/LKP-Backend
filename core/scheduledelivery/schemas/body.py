@@ -32,7 +32,7 @@ class ScheduleDeliveryApplicationData(BaseModel):
     weekends_delivery: str = Field(..., description="Выходные дни для отгрузки", alias="weekendsDelivery")
     date_from: str = Field(description="Дата применения графика, если пусто - сразу", alias="dateFrom")
     comment: str = Field(description="Комментарий", alias="comment")
-    order_days: Optional[int] = Field(description="За сколько дней заказ")
+    order_days: Optional[int] = Field(description="За сколько дней заказ", alias="orderDays")
 
 
 class ScheduleDeliveryApplicationBody(BaseModel):

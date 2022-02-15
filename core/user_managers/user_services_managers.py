@@ -3,7 +3,7 @@ from typing import List
 
 from core.auth.models import Service, User
 from core.srv.db.mongodb import engine
-from core.user_managers.pipelines import get_user_roles_pipeline
+
 
 
 class UserServiceManager:
