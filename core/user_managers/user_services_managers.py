@@ -91,28 +91,17 @@ class UserServiceRoleDBManger:
         """
         Удалить сервисы пользователя
         """
-        pipeline = [
-            {
-                '$match': {'services': {'$in': [self.service.name]}}
-            },
-            {
-                '$addFields': {
-                    'services': {
-                        '$filter': {
-                            'input': "$services",
-                            'as': "services",
-                            'cond': {'$ne': [self.service.name, '$$services']}
-                        }
-                    },
-
-                }
-            }
-        ]
 
         collection = engine.get_collection(User)
-        documents = await collection.aggregate(pipeline).to_list(length=None)
-        users = [User.parse_doc(doc) for doc in documents]
-        await engine.save_all(users)
+        collection.update_many({'services': {'$in': [self.service.name]}}, [{'$addFields': {
+            'services': {
+                '$filter': {
+                    'input': "$services",
+                    'as': "services",
+                    'cond': {'$ne': [self.service.name, '$$services']}
+                }
+            },
+        }}])
 
     async def change_user_roles(self):
         """
@@ -136,20 +125,7 @@ class UserServiceRoleDBManger:
         """
         Метод для обновления ролей по сервису
         """
-        # pipeline = get_user_roles_pipeline(self.service.name)
-
-        # service_roles = await collection.aggregate(pipeline).to_list(length=None)
-        #
-        # services = [i.get('services') for i in service_roles]
-        #
-        # roles = list({*sum(sum(services, []), [])})
-        #
-        # new_roles = list({*self._new_roles, *roles})
-        #
-        # collection.update_many({'services': {'$in': [self.service.name]}},
-        #                        {'$set': {'roles': new_roles}})
-
-        # ToDo Такая версия работает лучше но может быть оптимизирована еще
+        # ToDo Такая версия работает работает быстрее, но может работать лучше если использовать update_many
         collection = engine.get_collection(User)
         users = await engine.find(User, User.services.in_([self.service.name]))
 
@@ -158,6 +134,7 @@ class UserServiceRoleDBManger:
             for serv_name in user.services:
                 if serv_name != self.service.name:
                     service = await engine.find_one(Service, Service.name == serv_name)
-                    roles = list({*service.roles, *roles})
+                    if service:
+                        roles = list({*service.roles, *roles})
 
             collection.update_one({'_id': user.login}, {'$set': {'roles': list({*self._new_roles, *roles})}})
