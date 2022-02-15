@@ -1,8 +1,9 @@
-from datetime import time
+from functools import reduce
 from typing import List
 
 from core.auth.models import Service, User
 from core.srv.db.mongodb import engine
+
 
 
 class UserServiceManager:
@@ -34,12 +35,10 @@ class UserServiceManager:
         """
         Исключение старых сервисов
         """
-        try:
+        if self._user.services:
             for old_serv in self._user.services:
                 if old_serv in self._new_services:
                     yield old_serv
-        except TypeError:
-            pass
 
     async def _join_new_and_old_services(self):
         """
@@ -92,28 +91,17 @@ class UserServiceRoleDBManger:
         """
         Удалить сервисы пользователя
         """
-        pipeline = [
-            {
-                '$match': {'services': {'$in': [self.service.name]}}
-            },
-            {
-                '$addFields': {
-                    'services': {
-                        '$filter': {
-                            'input': "$services",
-                            'as': "services",
-                            'cond': {'$ne': [self.service.name, '$$services']}
-                        }
-                    },
-
-                }
-            }
-        ]
 
         collection = engine.get_collection(User)
-        documents = await collection.aggregate(pipeline).to_list(length=None)
-        users = [User.parse_doc(doc) for doc in documents]
-        await engine.save_all(users)
+        collection.update_many({'services': {'$in': [self.service.name]}}, [{'$addFields': {
+            'services': {
+                '$filter': {
+                    'input': "$services",
+                    'as': "services",
+                    'cond': {'$ne': [self.service.name, '$$services']}
+                }
+            },
+        }}])
 
     async def change_user_roles(self):
         """
@@ -137,21 +125,16 @@ class UserServiceRoleDBManger:
         """
         Метод для обновления ролей по сервису
         """
-        pipeline = [
-            {
-                '$match': {'services': {'$in': [self.service.name]}}
-            },
-            {
-                '$addFields': {'roles': self._new_roles}
-            },
-            # {
-            #     '$addFields': {'roles': {
-            #         "$concatArrays": [self._new_roles, "$roles"]
-            #     }}
-            # }
-        ]
-
+        # ToDo Такая версия работает работает быстрее, но может работать лучше если использовать update_many
         collection = engine.get_collection(User)
-        documents = await collection.aggregate(pipeline).to_list(length=None)
-        users = [User.parse_doc(doc) for doc in documents]
-        await engine.save_all(users)
+        users = await engine.find(User, User.services.in_([self.service.name]))
+
+        for user in users:
+            roles = []
+            for serv_name in user.services:
+                if serv_name != self.service.name:
+                    service = await engine.find_one(Service, Service.name == serv_name)
+                    if service:
+                        roles = list({*service.roles, *roles})
+
+            collection.update_one({'_id': user.login}, {'$set': {'roles': list({*self._new_roles, *roles})}})
