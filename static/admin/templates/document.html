@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'documents' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+
+
+
+
+<link rel="stylesheet" href="/static/common/css/cleditor/jquery.cleditor.css">
+<script src="/static/common/js/cleditor/jquery.cleditor.min.js"></script>
+<script src="/static/admin/js/banner.js"></script>
+<style>
+    .input-group-text {
+        width: 5rem;
+    }
+</style>
+<div class="block1 row mb-3">
+    <h3 class="page-header col-md-2">Document</h3>
+    <form action="" method="POST" >
+
+<!--        <div class="row col-md-4">-->
+<!--            <div class="input-group">-->
+<!--                <span  class="input-group-text">Name:</span>-->
+<!--                <input type="text" name="name" class="form-control" value="{{data.name}}" required>-->
+<!--            </div>-->
+<!--        </div>-->
+<!--        <br>-->
+
+        <div class="row col-md-4">
+            <div class="input-group">
+                <span  class="input-group-text">Code:</span>
+                <input type="text" name="code" class="form-control" value="{{data.code}}" required>
+            </div>
+        </div>
+        <br>
+
+        <div class="row col-md-4">
+            <div class="input-group">
+                <span  class="input-group-text">Title:</span>
+                <input type="text" name="title" class="form-control" value="{{data.title}}" required>
+            </div>
+        </div>
+        <br>
+
+        <div class="row col-md-4">
+            <div>
+                <textarea id="input" name="innerHTML">{{data.innerHTML}}</textarea>
+            </div>
+        </div>
+
+        <br>
+
+        <div class="form-check" style="margin-top: 5">
+            <input class="form-check-input" name="disabled" type="checkbox"  value="{{data.enabled}}"
+                   {% if data.enabled == False %}checked="checked"{% endif %}
+                   id="disabledInput">
+            <label class="form-check-label" for="disabledInput">Disabled</label>
+        </div>
+        <br>
+        <div class="col-12">
+            <button class="btn btn-small btn-primary" type="submit">Save</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
