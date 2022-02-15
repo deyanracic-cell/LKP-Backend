@@ -13,7 +13,7 @@ from core.base.models import UserSendedSmsResult
 from core.srv.messages_log import MessagesLog
 from core.srv.config import LKP_1C_HEADERS
 from core.srv.db.mongodb import engine
-from core.srv.security.dependencies import (user_authorized, has_access)
+from core.srv.services.security.dependencies import (user_authorized, has_access)
 from core.srv.config import AUTHORIZED_ZONE, AUTHORIZED_PATH
 from fastapi import status
 from core.srv.func.http_client import AsyncBaseApi

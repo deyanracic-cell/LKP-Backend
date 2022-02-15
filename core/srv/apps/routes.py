@@ -5,7 +5,7 @@ from core.banners.routers import router as banner_router
 from core.comm.routers import router as comm_router
 from core.promo.routers import router as promo_router
 from core.srv.config import PREFIX_ADMIN
-from core.srv.security.dependencies import verify_token_header
+from core.srv.services.security.dependencies import verify_token_header
 from core.undersupply.routs import router as undersupply_router
 from core.scheduledelivery.routers import router as scheduledelivery_router
 from core.user_managers.routes import router as user_router

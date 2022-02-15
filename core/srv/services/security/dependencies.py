@@ -4,7 +4,7 @@ from core.containers import containers
 from core.auth.models import User
 from core.srv.config import API_VERSION
 from core.srv.db.mongodb import engine
-from core.srv.security.token import ExpiredSignatureError, decode_token
+from core.srv.services.security.token import ExpiredSignatureError, decode_token
 
 
 def endpoint(request: Request) -> str:

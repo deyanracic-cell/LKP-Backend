@@ -8,9 +8,7 @@ from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData
 from core.srv.apps.invoices.service_v1 import InvoiceService, RegisterService
-from core.srv.config import LKP_1C_URL
-from core.srv.func.func import request_post_to_1c_with_body
-from core.srv.security.security import api_key_header
+from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 
@@ -111,6 +109,7 @@ async def api_register_add_edit(response: Response, request: Request,
                200: {"model": ResponseData,
                      "description": "OK"},
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
+
            })
 async def api_register_send(response: Response, request: Request,
                             body: InvoicesRegisterAddBody = Body(..., embed=True),

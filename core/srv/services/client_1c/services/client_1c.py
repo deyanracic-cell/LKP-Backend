@@ -1,0 +1,101 @@
+import abc
+
+from typing import Dict, Union
+from fastapi import status
+from starlette.responses import JSONResponse
+from starlette.exceptions import HTTPException
+from core.srv.config import LKP_AUTHORIZATION
+from core.srv.func.http_client import AbstractAsyncHTTP
+from core.srv.messages_log import AbstractLogger
+
+
+class AbstractSecurity(abc.ABC):
+    api_client: AbstractAsyncHTTP
+    logger: AbstractLogger
+    headers: {}
+
+    @abc.abstractmethod
+    async def get(self, url: str):
+        """Метод для выполнения get-запроса к сервисам 1С"""
+
+    @abc.abstractmethod
+    async def post(self, url: str, data: Union[Dict, list, str] = None):
+        """Метод для выполнения post-запроса к сервисам 1С"""
+
+    @abc.abstractmethod
+    async def put(self, url: str, data: Union[Dict, list, str] = None, params: dict = None):
+        """Метод для выполнения put-запроса к сервисам 1С"""
+
+
+class Client1cService(AbstractSecurity):
+
+    def __init__(self, api_client: AbstractAsyncHTTP, logger: AbstractLogger):
+        self.api_client = api_client
+        self.logger = logger
+        self.headers = {'Authorization': f'Basic {LKP_AUTHORIZATION}'}
+
+    @staticmethod
+    def __handle_errors(code):
+        if code == status.HTTP_404_NOT_FOUND:
+            raise HTTPException(status_code=404, detail="Not found")
+        elif code == status.HTTP_500_INTERNAL_SERVER_ERROR:
+            raise HTTPException(status_code=500, detail='непредвиденная ошибка')
+
+    async def get(self, url: str):
+        res = None
+        try:
+            res = await self.api_client.get(url=url, headers=self.headers)
+            status_code = res.get("status_code")
+            self.__handle_errors(status_code)
+            content = res.get("body")
+            if status_code is None:
+                err_mess = res.get("error").message if not res.get("error") is None else ''
+                self.logger.error(message=f'Error message: {err_mess}; url: {url}',
+                                  definition='request_to_1c')
+
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='недоступен сервер 1с')
+
+        except HTTPException as e:
+            return JSONResponse(status_code=e.status_code,
+                                content={'resultCode': 1,
+                                         'messages': [e.detail] if res is None else [e.detail, res.get("body")],
+                                         'data': []})
+        except Exception:
+            return JSONResponse(status_code=400, content={'resultCode': 1,
+                                                          'messages': ['недоступен сервер 1с'],
+                                                          'data': []})
+
+        return JSONResponse(status_code=200, content={'resultCode': content['error'],
+                                                      'messages': content['messages'],
+                                                      'data': content['data']})
+
+    async def post(self, url, data=None):
+        _data = data if isinstance(data, str) else None
+        _json = None if isinstance(data, str) else data
+
+        try:
+            res = await self.api_client.post(url=url, headers=self.headers, data=_data, json=_json)
+            self.__handle_errors(res.get("status_code"))
+            body = res.get("body")
+            if body.get("error"):
+                raise HTTPException(status_code=400, detail=body.get("messages")[0] or res.get("error"))
+            return body
+        except HTTPException as e:
+            raise HTTPException(status_code=e.status_code, detail=e.detail)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail="недоступен сервер 1с")
+
+    async def put(self, url, data=None, params=None):
+        _data = data if isinstance(data, str) else None
+        _json = None if isinstance(data, str) else data
+        try:
+            res = await self.api_client.put(url=url, headers=self.headers, data=_data, json=_json, params=params)
+            self.__handle_errors(res.get("status_code"))
+            body = res.get("body")
+            if body and body.get("error"):
+                raise HTTPException(status_code=400, detail=body.get("messages")[0] or res.get("error"))
+            return body
+        except HTTPException as e:
+            raise HTTPException(status_code=e.status_code, detail=e.detail)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail='недоступен сервер 1с')

@@ -14,11 +14,11 @@ from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
 from core.srv.config import LKP_1C_URL, FAILED_LOGINS_EXPIRES_IN, FAILED_LOGINS_COUNT
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_user, request_to_1c, get_user_legitim
-from core.srv.security.token import (create_access_token, create_refresh_token, decode_token)
+from core.srv.services.security import (create_access_token, create_refresh_token, decode_token)
 from core.srv.api.sms import get_info_sms
 from .models import User, Phone
 from ..containers import containers
-from ..srv.security.exceptions import SecurityExceedingLimitLoginException
+from core.srv.services.security import SecurityExceedingLimitLoginException
 from ..user_managers.user_services_managers import UserServiceManager
 
 router = APIRouter()

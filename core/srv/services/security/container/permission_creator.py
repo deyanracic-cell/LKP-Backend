@@ -1,5 +1,5 @@
 from dependency_injector import containers, providers
-from core.srv.security.services.permission_creator import PermissionCreatorService
+from core.srv.services.security.services.permission_creator import PermissionCreatorService
 
 
 class PermissionCreatorContainer(containers.DeclarativeContainer):

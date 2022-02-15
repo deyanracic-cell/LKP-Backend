@@ -4,7 +4,7 @@
 from core.srv.db.mongodb import engine
 
 from ...auth.models import Permission, Role, User
-from ..security.security import get_password_hash
+from core.srv.services.security import get_password_hash
 
 
 async def first_config() -> None:

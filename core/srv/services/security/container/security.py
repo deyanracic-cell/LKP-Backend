@@ -1,10 +1,10 @@
 from dependency_injector import containers, providers
 from core.srv.config import FAILED_LOGINS_EXPIRES_IN
-from core.srv.security.container.caches import RedisCacheCoreContainer
-from core.srv.security.container.permission_creator import PermissionCreatorContainer
-from core.srv.security.container.permissions import PermissionsContainer, SecurityRedisCache
-from core.srv.security.services.login import LoginService
-from core.srv.security.services.security import SecurityService
+from core.srv.services.security.container.caches import RedisCacheCoreContainer
+from core.srv.services.security.container.permission_creator import PermissionCreatorContainer
+from core.srv.services.security.container.permissions import PermissionsContainer, SecurityRedisCache
+from core.srv.services.security.services.login import LoginService
+from core.srv.services.security.services import SecurityService
 
 
 class SecurityContainer(containers.DeclarativeContainer):
