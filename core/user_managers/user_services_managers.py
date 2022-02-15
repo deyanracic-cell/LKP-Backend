@@ -103,29 +103,11 @@ class UserServiceRoleDBManger:
             },
         }}])
 
-    async def change_user_roles(self):
+    async def change_user_roles_by_service_v1(self):
         """
-        Неоптимальная заготовка
+        Метод для обновления ролей по сервису, медленная версия, без выгрузки в память
         """
-
-        users = await engine.find(User, User.services.in_([self.service.name]))
-
-        for user in users:
-            roles = []
-            for serv_name in user.services:
-                if serv_name != self.service.name:
-                    service = await engine.find_one(Service, Service.name == serv_name)
-                    roles = list({*service.roles, *roles})
-
-            user.roles = list({*self._new_roles, *roles})
-
-        await engine.save_all(users)
-
-    async def change_user_roles_by_service(self):
-        """
-        Метод для обновления ролей по сервису
-        """
-        # ToDo Такая версия работает работает быстрее, но может работать лучше если использовать update_many
+        # ToDo Может работать быстрее если использовать update_many
         collection = engine.get_collection(User)
         users = await engine.find(User, User.services.in_([self.service.name]))
 
@@ -138,3 +120,24 @@ class UserServiceRoleDBManger:
                         roles = list({*service.roles, *roles})
 
             collection.update_one({'_id': user.login}, {'$set': {'roles': list({*self._new_roles, *roles})}})
+
+    async def change_user_roles_by_service_v2(self):
+        """
+        Метод для обновления ролей по сервису, через пайплайн, с выгрузкой в память
+        """
+        # ToDo Требуется доработка, может работать быстрее и без выгрузки в память если использовать update_many
+        #  или использовать { '$out': "user"} при версии совместимости 4.4
+        collection = engine.get_collection(User)
+
+        docs = await collection.aggregate(get_user_roles_pipeline(self.service.name)).to_list(length=None)
+
+        await engine.save_all([User.parse_doc(d) for d in docs])
+
+    async def change_user_roles_by_service_v3(self):
+        """
+        Просто метод для обновления ролей по сервису, не учитывает наличие ролей в других сервисах, но работает быстро
+        """
+        collection = engine.get_collection(User)
+
+        collection.update_many({'services': {'$in': [self.service.name]}},
+                               {'$set': {'roles': self._new_roles}})

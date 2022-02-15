@@ -5,11 +5,10 @@ import asyncio
 
 async def to_db():
 
-    async for user in engine.find(User):
-        user.services = []
-        if not user.refresh_token:
-            user.services = ["test"]
-        await engine.save(user)
+    collection = engine.get_collection(User)
+
+    collection.update_many({'refresh_token': None},
+                           {'$set': {'services': ["test"]}})
 
 
 loop = asyncio.get_event_loop()
