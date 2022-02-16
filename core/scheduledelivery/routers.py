@@ -27,7 +27,7 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     """
     Получает график доставки поставщика
     """
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/{shops}'
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/?shops={shops}'
     result = await request_to_1c(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -47,7 +47,7 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
     Получает условия графика доставки поставщика
     """
     current_date = datetime.now().date()
-    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/{shops}"
+    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/?shops={shops}"
     result = await request_to_1c(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
