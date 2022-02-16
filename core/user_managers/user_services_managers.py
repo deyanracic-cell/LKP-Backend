@@ -1,4 +1,3 @@
-
 from typing import List
 from core.auth.models import Service, User, Role
 from core.srv.db.mongodb import engine
@@ -60,8 +59,8 @@ class UserServiceManager:
         for role in self._user.roles:
             role = await engine.find_one(Role, Role.id == role)
             if role.name == "admin":
-                return role.id
-
+                return [role.id]
+        return []
 
     async def _set_roles_by_services(self):
         """
@@ -75,11 +74,7 @@ class UserServiceManager:
                 new_user_role.extend(serv.roles)
 
         admin_role = await self._get_admin_role_in_user_roles()
-
-        if admin_role:
-            self._user.roles = list({admin_role, *new_user_role})
-        else:
-            self._user.roles = list({*new_user_role})
+        self._user.roles = list({*admin_role, *new_user_role})
 
     async def get_started_with_services(self):
         """
