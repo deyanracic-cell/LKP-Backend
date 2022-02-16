@@ -138,7 +138,7 @@ async def user_post(request: Request, login: str):
 
         if user.email:
             try:
-                validate_email(user.email)
+                validate_email(user.email, check_deliverability=False)
             except EmailNotValidError as e:
                 raise HTTPException(400, detail=f'Invalid email: {e}')
 
