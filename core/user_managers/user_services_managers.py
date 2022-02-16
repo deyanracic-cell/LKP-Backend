@@ -55,12 +55,13 @@ class UserServiceManager:
                 new_services.append(Service(name=new_serv))
         await engine.save_all(new_services)
 
-    async def _get_admin_role_in_user_roles(self):
+    async def _get_excluded_roles(self):
+        excluded_roles = []
         for role in self._user.roles:
             role = await engine.find_one(Role, Role.id == role)
-            if role.name == "admin":
-                return [role.id]
-        return []
+            if role.name == "admin" or role.name == "comm":
+                excluded_roles.append(role.id)
+        return excluded_roles
 
     async def _set_roles_by_services(self):
         """
@@ -73,8 +74,8 @@ class UserServiceManager:
             if serv:
                 new_user_role.extend(serv.roles)
 
-        admin_role = await self._get_admin_role_in_user_roles()
-        self._user.roles = list({*admin_role, *new_user_role})
+        excluded_roles = await self._get_excluded_roles()
+        self._user.roles = list({*excluded_roles, *new_user_role})
 
     async def get_started_with_services(self):
         """
