@@ -1,6 +1,6 @@
 
 from typing import List
-from core.auth.models import Service, User
+from core.auth.models import Service, User, Role
 from core.srv.db.mongodb import engine
 from core.user_managers.pipelines import get_user_roles_pipeline
 
@@ -56,6 +56,12 @@ class UserServiceManager:
                 new_services.append(Service(name=new_serv))
         await engine.save_all(new_services)
 
+    async def _get_admin_role_in_user_roles(self):
+        for role in self._user.roles:
+            role = await engine.find_one(Role, Role.id == role)
+            if role.name == "admin":
+                return role.id
+
     async def _set_roles_by_services(self):
         """
         Установка ролей пользователю по сервисам
@@ -66,7 +72,9 @@ class UserServiceManager:
             serv = await engine.find_one(Service, Service.name == new_serv)
             if serv:
                 new_user_role.extend(serv.roles)
-        self._user.roles = list({*self._user.roles, *new_user_role})
+
+        admin_role = await self._get_admin_role_in_user_roles()
+        self._user.roles = list({admin_role, *new_user_role})
 
     async def get_started_with_services(self):
         """
