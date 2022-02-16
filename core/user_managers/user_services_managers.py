@@ -62,6 +62,7 @@ class UserServiceManager:
             if role.name == "admin":
                 return role.id
 
+
     async def _set_roles_by_services(self):
         """
         Установка ролей пользователю по сервисам
@@ -74,7 +75,11 @@ class UserServiceManager:
                 new_user_role.extend(serv.roles)
 
         admin_role = await self._get_admin_role_in_user_roles()
-        self._user.roles = list({admin_role, *new_user_role})
+
+        if admin_role:
+            self._user.roles = list({admin_role, *new_user_role})
+        else:
+            self._user.roles = list({*new_user_role})
 
     async def get_started_with_services(self):
         """
