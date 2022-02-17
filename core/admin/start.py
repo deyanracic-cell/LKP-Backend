@@ -5,8 +5,8 @@ from core.containers import containers
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN, FAILED_LOGINS_EXPIRES_IN
 from core.auth.models import User
 from core.srv.db.mongodb import engine
-from core.srv.security.exceptions import SecurityExceedingLimitLoginException
-from core.srv.security.token import create_access_token, create_refresh_token
+from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
+from core.srv.services.security.token import create_access_token, create_refresh_token
 from core.srv.func.func import get_item_user
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -33,7 +33,7 @@ async def login(request: Request):
         login = form.__getitem__('username')
         user = await engine.find_one(User, User.login == login)
         try:
-            if user is None or not await containers['security_container'].login_service().verify_password(
+            if user is None or not await containers['security'].login_service().verify_password(
                     request.client.host,
                     login,
                     form.__getitem__(

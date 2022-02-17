@@ -11,7 +11,7 @@ from core.models import get_item_from_id
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
 from core.srv.func.func import to_object_id
-from core.srv.security.security import get_password_hash
+from core.srv.services.security.security import get_password_hash
 from core.srv.func.func import get_item_user
 from core.user_managers.user_services_managers import UserServiceRoleDBManger
 

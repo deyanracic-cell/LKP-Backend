@@ -1,7 +1,7 @@
 import abc
 
-from core.srv.security.cache import AbstractPermissionsCache
-from core.srv.security.services.permission_creator import AbstractPermissionCreator
+from core.srv.services.security.cache import AbstractPermissionsCache
+from core.srv.services.security.services.permission_creator import AbstractPermissionCreator
 
 
 class AbstractSecurity(abc.ABC):

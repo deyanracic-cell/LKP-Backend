@@ -2,9 +2,12 @@ from fastapi import Request
 from datetime import date
 from fastapi import APIRouter
 from core.srv.config import LKP_1C_URL
-from core.srv.func.func import request_to_1c, request_post_to_1c
+from core.srv.services.client_1c.containers import Client1cContainer
 
 router = APIRouter()
+
+# ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
+client1c = Client1cContainer().service()
 
 
 @router.post("/excel/upload")
@@ -13,7 +16,7 @@ async def upload_undersupply_from_excel(request: Request):
     Загрузить информацию о недопоставках из excel
     """
     url = LKP_1C_URL + 'undersupply/excel/'
-    content = await request_post_to_1c(url, request)
+    content = await client1c.post(url, await request.body())
 
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
@@ -26,7 +29,7 @@ async def save_undersupply_to_excel(state, contr_code, shops_code, nom_code, ord
     Сохранить данные рабочего стола недопоставок(Менеджер)
     """
     url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
-    return await request_to_1c(url)
+    return await client1c.get(url)
 
 
 @router.get("/reports/actual_service_level/{supplier_id}")
@@ -36,7 +39,7 @@ async def api_undersupply_table(supplier_id, start: date, end: date):
     # """
 
     url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{start}/{end}/'
-    return await request_to_1c(url)
+    return await client1c.get(url)
 
 
 @router.post("/order/status")
@@ -45,7 +48,7 @@ async def api_set_status(request: Request):
     Поменять статус заказа
     """
     url = LKP_1C_URL + 'undersupply/order/status/'
-    content = await request_post_to_1c(url, request)
+    content = await client1c.post(url, await request.body())
 
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
@@ -58,7 +61,7 @@ async def api_confirm_registry(request: Request):
     Сформировать счет на оплату
     """
     url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/confirm'
-    content = await request_post_to_1c(url, request)
+    content = await client1c.post(url, await request.body())
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
@@ -71,7 +74,7 @@ async def get_penalty(code):
     """
     url = LKP_1C_URL + f'/undersupply/penalty/information/supplier/{code}'
 
-    return await request_to_1c(url)
+    return await client1c.get(url)
 
 
 @router.get("/penalty/registry/supplier/{contr_code}/{start}/{end}")
@@ -80,7 +83,7 @@ async def get_registry(contr_code, start, end):
     Получить состав реестра штрафов поставщика
     """
     url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{contr_code}/{start}/{end}'
-    return await request_to_1c(url)
+    return await client1c.get(url)
 
 
 @router.get("/reason/all")
@@ -89,7 +92,7 @@ async def api_reason_all():
     Получить причину недопоставки
     """
     url = LKP_1C_URL + 'undersupply/reason/all/'
-    return await request_to_1c(url)
+    return await client1c.get(url)
 
 
 @router.get("/penalty/supplier/paymentoptions")
@@ -98,7 +101,7 @@ async def get_payment():
     Получить значения перечисления "ВариантыОплатыШтрафа"
     """
     url = LKP_1C_URL + f'/undersupply/penalty/supplier/paymentOptions'
-    return await request_to_1c(url)
+    return await client1c.get(url)
 
 
 @router.post("/penalty/registry/supplier/save")
@@ -107,7 +110,7 @@ async def api_save_registry(request: Request):
     Записать изменения формы реестра штрафов поставщика
     """
     url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/save'
-    content = await request_post_to_1c(url, request)
+    content = await client1c.post(url, await request.body())
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
@@ -125,7 +128,7 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     else:
         url = f'{LKP_1C_URL}undersupply/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/' \
               f'{arrive_date}/'
-    return await request_to_1c(url)
+    return await client1c.get(url)
 
 
 @router.get("/supplier/tablecomposition/{supplier_id}/{status}/{start}/{end}")
@@ -134,4 +137,4 @@ async def api_undersupply_table(supplier_id, status, start, end):
     Получить состав таблицы рабочего стола поставщика
     """
     url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{start}/{end}/'
-    return await request_to_1c(url)
+    return await client1c.get(url)

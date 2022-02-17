@@ -2,8 +2,8 @@ import aioredis as aioredis
 
 from dependency_injector import containers, providers
 from core.srv.config import PERMISSIONS_EXPIRES_IN
-from core.srv.security.cache import PermissionsRedisCache
-from core.srv.security.container.caches import RedisCacheCoreContainer
+from core.srv.services.security.cache import PermissionsRedisCache
+from core.srv.services.security.container.caches import RedisCacheCoreContainer
 
 
 class SecurityRedisCache:

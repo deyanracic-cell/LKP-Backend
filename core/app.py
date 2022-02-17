@@ -10,6 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.app_log import AppLog
+from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
@@ -20,6 +21,9 @@ app = FastAPI(title=PROJECT_NAME, debug=False, redoc_url=None)
 app.mount(STATIC_URL, StaticFiles(directory=STATIC_DIR), name="static")
 app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
 app_log = AppLog(app)
+
+invoice_container = InvoiceContainer()
+app.container = invoice_container
 
 
 @app.exception_handler(RequestValidationError)

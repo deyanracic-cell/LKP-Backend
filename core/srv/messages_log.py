@@ -1,10 +1,21 @@
+import abc
 import os
-from typing import Any
+from typing import Any, Dict
 from loguru import logger
 from core.srv.config import LOGS_DIR
 
 
-class MessagesLog:
+class AbstractLogger(abc.ABC):
+    @abc.abstractmethod
+    async def info(self, **kwargs: Any):
+        pass
+
+    @abc.abstractmethod
+    def error(self, **kwargs: Any):
+        pass
+
+
+class MessagesLog(AbstractLogger):
     _instance = None
     _my_logger = None
     _extra = {'client': '', 'user': '', 'method': '', 'path': '', 'code': '', 'duration': 0}
