@@ -1,12 +1,15 @@
 import abc
 import datetime
-from typing import Union, Optional
+from typing import Optional
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import request_post_to_1c_with_body
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
 class AbstractInvoice(abc.ABC):
+    __client1C: AbstractClient1c
+
     @abc.abstractmethod
     async def get_invoices(self, supplier_id: str = None,
                            date_from: Optional[datetime.date] = None,
@@ -20,8 +23,8 @@ class AbstractInvoice(abc.ABC):
 
 class InvoiceService(AbstractInvoice):
 
-    def __init__(self):
-        pass
+    def __init__(self, client1c_container):
+        self.__client1C = client1c_container.service()
 
     async def get_invoices(self, supplier_id=None, date_from=None, date_to=None):
         data = [InvoiceData(id='12345678', number=1000000)]
@@ -35,6 +38,8 @@ class InvoiceService(AbstractInvoice):
 
 
 class AbstractRegister(abc.ABC):
+    __client1C: AbstractClient1c
+
     @abc.abstractmethod
     async def get_invoices_registers(self, supplier_id: str = None,
                                      date_from: Optional[datetime.date] = None,
@@ -56,8 +61,8 @@ class AbstractRegister(abc.ABC):
 
 class RegisterService(AbstractRegister):
 
-    def __init__(self):
-        pass
+    def __init__(self, client1c_container):
+        self.__client1C = client1c_container.service()
 
     async def get_invoices_registers(self, supplier_id=None, date_from=None, date_to=None):
         data = [InvoiceData(id='12345678', number=1000000)]
@@ -71,12 +76,12 @@ class RegisterService(AbstractRegister):
 
     async def save_register(self, body):
         url = f"{LKP_1C_URL}invoices/register"
-        content = await request_post_to_1c_with_body(body.json(), url)
+        content = await self.__client1C.post(url, body.json())
 
         return content
 
     async def send_register(self, body):
         url = f"{LKP_1C_URL}invoices/register/send"
-        content = await request_post_to_1c_with_body(body.json(), url)
+        content = await self.__client1C.post(url, body.json())
 
         return content

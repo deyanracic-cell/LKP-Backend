@@ -20,6 +20,7 @@ from .models import User, Phone
 from ..containers import containers
 from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
 from ..user_managers.user_services_managers import UserServiceManager
+from core.srv.services.client_1c.containers import Client1cContainer
 
 router = APIRouter()
 
@@ -89,7 +90,7 @@ async def authorizate(user):
 async def login(request: Request, user: AuthLoginBody = Body(..., embed=True)):
     db_user = await engine.find_one(User, User.login == user.login)
     try:
-        if not db_user or not await containers['security_container'].login_service().verify_password(
+        if not db_user or not await containers['security'].login_service().verify_password(
                 request.client.host,
                 login,
                 user.password,

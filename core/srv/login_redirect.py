@@ -8,7 +8,7 @@ from core.auth.routers import refresh
 from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_ZONE, AUTHORIZED_PATH, PREFIX_ADMIN
 from core.srv.permissions import Permission as PermissionRouter
 from core.srv.services.security.dependencies import (endpoint, user_authorized, user_has_access, user_authorized_refresh)
-from core.srv.services.security import decode_token
+from core.srv.services.security.token import decode_token
 from core.auth.schemas.body import RefreshBody
 
 

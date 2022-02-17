@@ -38,6 +38,7 @@ async def api_get_invoices(response: Response,
     200: {"model": GetInvoiceSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
+@inject
 async def api_get_invoice(response: Response,
                           authorization: str = Security(api_key_header),
                           id: str = None,
@@ -53,6 +54,7 @@ async def api_get_invoice(response: Response,
     200: {"model": GetInvoicesRegistersSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
+@inject
 async def api_get_invoices_registers(response: Response,
                                      authorization: str = Security(api_key_header),
                                      supplier_id: str = Query(None, description="Код поставщика"),
@@ -70,6 +72,7 @@ async def api_get_invoices_registers(response: Response,
     200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
+@inject
 async def api_get_invoices_register(response: Response,
                                     authorization: str = Security(api_key_header),
                                     id: str = None,
@@ -87,6 +90,7 @@ async def api_get_invoices_register(response: Response,
                      "description": "OK"},
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
+@inject
 async def api_register_add_edit(response: Response, request: Request,
                                 body: InvoicesRegisterAddBody = Body(..., embed=True),
                                 service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
@@ -111,6 +115,7 @@ async def api_register_add_edit(response: Response, request: Request,
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
 
            })
+@inject
 async def api_register_send(response: Response, request: Request,
                             body: InvoicesRegisterAddBody = Body(..., embed=True),
                             service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):

@@ -8,7 +8,7 @@ from core.srv.config import LKP_AUTHORIZATION
 class Client1cContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения Client1C"""
 
-    Client1c_service = providers.Factory(
+    service = providers.Factory(
         Client1cService,
         authorization=f'Basic {LKP_AUTHORIZATION}',
         api_client=AsyncBaseApi(),

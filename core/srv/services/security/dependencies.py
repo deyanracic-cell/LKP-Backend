@@ -24,7 +24,7 @@ async def user_has_access(request: Request, user: User) -> bool:
 
 
 async def has_access(user: User, endpnt: str, method: str) -> bool:
-    return await containers['security_container'].permissions_service().user_has_access(user, endpnt, method)
+    return await containers['security'].permissions_service().user_has_access(user, endpnt, method)
 
 
 async def user_authorized(token):
