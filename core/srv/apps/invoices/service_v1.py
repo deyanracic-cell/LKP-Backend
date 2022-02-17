@@ -3,7 +3,6 @@ import datetime
 from typing import Optional
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData
 from core.srv.config import LKP_1C_URL
-from core.srv.func.func import request_post_to_1c_with_body
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 

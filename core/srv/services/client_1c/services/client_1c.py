@@ -4,7 +4,6 @@ from typing import Dict, Union
 from fastapi import status
 from starlette.responses import JSONResponse
 from starlette.exceptions import HTTPException
-from core.srv.config import LKP_AUTHORIZATION
 from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.messages_log import AbstractLogger
 

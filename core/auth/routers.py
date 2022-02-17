@@ -13,7 +13,7 @@ from core.auth.schemas.responses import AuthBySmsSuccessResponseData, \
 from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
 from core.srv.config import LKP_1C_URL, FAILED_LOGINS_EXPIRES_IN, FAILED_LOGINS_COUNT
 from core.srv.db.mongodb import engine
-from core.srv.func.func import get_user, request_to_1c, get_user_legitim
+from core.srv.func.func import get_user, get_user_legitim
 from core.srv.services.security.token import (create_access_token, create_refresh_token, decode_token)
 from core.srv.api.sms import get_info_sms
 from .models import User, Phone
@@ -24,6 +24,9 @@ from core.srv.services.client_1c.containers import Client1cContainer
 
 router = APIRouter()
 
+# ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
+client1c = Client1cContainer().service()
+
 
 async def user_get_services(user):
     await user.check_need_chk_legitimacy()
@@ -33,8 +36,7 @@ async def user_get_services(user):
         Заполнение доступных сервисов
         """
         url = LKP_1C_URL + 'core/services/' + user.UUID
-        result = await request_to_1c(url)
-
+        result = await client1c.get(url)
         status_code = result.status_code
         if status_code and status_code >= 400:
             raise HTTPException(
@@ -62,7 +64,7 @@ async def authorizate(user):
     Заполнение списка поставщиков
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + user.UUID
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     status_code = result.status_code
     if status_code and status_code >= 400:
         return result

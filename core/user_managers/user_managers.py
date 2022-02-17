@@ -1,22 +1,22 @@
 from dataclasses import dataclass, field
 from functools import wraps
 from typing import List, Optional, Union
-
 from odmantic import query
-from starlette import status
 from starlette.exceptions import HTTPException
-
 from core.auth.models import User
 from core.srv.db.mongodb import engine
-from core.srv.func.func import request_post_to_1c_with_body, request_put_to_1c
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
+from core.srv.services.client_1c.containers import Client1cContainer
 from core.user_managers.user_fetch_managers import MailUserManager
 from core.user_managers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
 from core.user_managers.schemes import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
     AccessGroupOperationScheme, UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
     CREATING_USER_IMAP_EMAIL, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
+
+# ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
+client1c = Client1cContainer().service()
 
 
 def user_save_decorator(func):
@@ -350,7 +350,7 @@ class User1CApiManager:
                 if not new_user.supplier_codes:
                     raise User1CApiManagerException("Отсутствуют поставщики")
 
-                res = await request_post_to_1c_with_body(url=f'{self.base_url}user/', body=new_user.dict(by_alias=True))
+                res = await client1c.post(f'{self.base_url}user/', new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_for_creating(res=res, user=user)
             except User1CApiManagerException as e:
@@ -358,7 +358,7 @@ class User1CApiManager:
                                         definition='create_users_in_1c')
             except HTTPException as e:
                 self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
-                                        definition='request_post_to_1c_with_body')
+                                        definition='client1c.post')
 
     async def update_users_in_1c(self):
         """
@@ -367,8 +367,8 @@ class User1CApiManager:
         for user in await engine.find(User, User.update_in_1c == True):
             new_user = self._generate_data_to_send_on_update(user)
             try:
-                res = await request_put_to_1c(url=f'{self.base_url}user/accessGroups', params={"guid": user.UUID},
-                                              body=new_user.dict(by_alias=True))
+                res = await client1c.put(f'{self.base_url}user/accessGroups', new_user.dict(by_alias=True),
+                                         {"guid": user.UUID})
                 self._error_handler(res)
                 await self._save_user_for_updating(user=user)
             except User1CApiManagerException as e:
@@ -376,7 +376,7 @@ class User1CApiManager:
                                         definition='update_users_in_1c')
             except HTTPException as e:
                 self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
-                                        definition='request_post_to_1c_with_body')
+                                        definition='client1c.put')
 
     async def update_access_group_user_in_1c(self):
         """
@@ -384,9 +384,9 @@ class User1CApiManager:
         """
         for user in await engine.find(User, User.access_group_operations != []):
             try:
-                res = await request_put_to_1c(url=f'{self.base_url}user/{user.UUID}/accessGroups',
-                                              body=UserAccessGroupsOperations1CScheme(
-                                                  operation=user.access_group_operations).dict(by_alias=True))
+                res = await client1c.put(f'{self.base_url}user/{user.UUID}/accessGroups',
+                                         UserAccessGroupsOperations1CScheme(
+                                             operation=user.access_group_operations).dict(by_alias=True))
                 self._error_handler(res)
                 await self._save_user_to_add_roles(user=user)
             except User1CApiManagerException as e:
@@ -394,7 +394,7 @@ class User1CApiManager:
                                         definition='update_users_in_1c')
             except HTTPException as e:
                 self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
-                                        definition='request_post_to_1c_with_body')
+                                        definition='client1c.put')
 
     async def start_work_cycle(self):
         """

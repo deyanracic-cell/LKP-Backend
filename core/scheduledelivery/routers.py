@@ -1,10 +1,8 @@
-from datetime import datetime
 import json
 
+from datetime import datetime
 from fastapi import APIRouter, Response, Body, Request
-
 from core.srv.config import LKP_1C_URL
-from core.srv.func.func import request_to_1c, request_post_to_1c_with_body, request_put_to_1c_with_body
 from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, \
     ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
     ScheduleDeliveryApplicationStatusSuccessResponseData, ScheduleDeliveryApplicationFromSuccessResponseData, \
@@ -12,10 +10,15 @@ from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessRespo
     ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData
 from core.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliverySendApplicationBody, \
     ScheduleDeliveryChgApprovalApplicationBody
-from core.base.schemas.responses import ErrorResponseData, SuccessResponseData, ResponseData
+from core.base.schemas.responses import ErrorResponseData, ResponseData
 from starlette.exceptions import HTTPException
 
+from core.srv.services.client_1c.containers import Client1cContainer
+
 router = APIRouter()
+
+# ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
+client1c = Client1cContainer().service()
 
 
 @router.get("/comm/{supplier_id}/{date_from}/{date_to}/{shops}",
@@ -28,7 +31,7 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     Получает график доставки поставщика
     """
     url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/?shops={shops}'
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -48,7 +51,7 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
     """
     current_date = datetime.now().date()
     url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/?shops={shops}"
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -76,7 +79,7 @@ async def api_schedule_delivery_applications(response: Response, supplier_id, us
     if applicants and applicants != 'None':
         url += f"&applicants={applicants}"
 
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -96,7 +99,7 @@ async def api_schedule_delivery_application_info(response: Response, supplier_id
     """
     url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/{user_uuid}/?sd_application_id={sd_application_id}"
 
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -116,7 +119,7 @@ async def api_schedule_delivery_application(response: Response, application_id):
     """
     url = f"{LKP_1C_URL}schedule_delivery/application/{application_id}"
 
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -135,7 +138,7 @@ async def api_schedule_delivery_applications_status(response: Response):
     Получает статусы заявок на изменения условий графика доставки поставщика
     """
     url = f"{LKP_1C_URL}core/application_statuses/schedule_delivery"
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -153,7 +156,7 @@ async def api_schedule_delivery_applications_from(response: Response, supplier_i
     Получает список постановщиков заявок на изменения условий графика доставки поставщика
     """
     url = f"{LKP_1C_URL}schedule_delivery/applicants/{supplier_id}"
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -173,7 +176,7 @@ async def api_schedule_delivery_application_add(response: Response, request: Req
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_add"
-        content = await request_post_to_1c_with_body(app.dict(), url)
+        content = await client1c.post(url, app.dict())
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -196,7 +199,7 @@ async def api_schedule_delivery_application_send(response: Response, request: Re
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_send"
-        content = await request_post_to_1c_with_body(app.dict(), url)
+        content = await client1c.post(url, app.dict())
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -217,7 +220,7 @@ async def api_schedule_delivery_available_sending(response: Response, supplier_i
     Получает способы отправки
     """
     url = f"{LKP_1C_URL}schedule_delivery/supplier/available_sending_methods/{supplier_id}"
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -231,15 +234,15 @@ async def api_schedule_delivery_available_sending(response: Response, supplier_i
                        "description": "Success api change approval schedule application"},
                  400: {"model": ErrorResponseData, "description": "Api change approval schedule application error"}
              })
-async def api_schedule_delivery_application_change_approval(response: Response,
-                                                            app: ScheduleDeliveryChgApprovalApplicationBody = Body(...,
-                                                                                                            embed=True)):
+async def application_change_approval(response: Response,
+                                      app: ScheduleDeliveryChgApprovalApplicationBody = Body(...,
+                                                                                             embed=True)):
     """
     Изменяет статус согласования
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_change_approval"
-        content = await request_post_to_1c_with_body(app.dict(), url)
+        content = await client1c.post(url, app.dict())
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -262,7 +265,7 @@ async def api_schedule_delivery_applications_statistics(response: Response, supp
     Получает информацию по заявкам для виджета
     """
     url = f"{LKP_1C_URL}schedule_delivery/applications_statistics/{supplier_id}"
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
@@ -284,7 +287,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
     """
     try:
         url = f"{LKP_1C_URL}schedule_delivery/application_delete"
-        content = await request_put_to_1c_with_body(app.dict(), url)
+        content = await client1c.put(url, app.dict())
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
