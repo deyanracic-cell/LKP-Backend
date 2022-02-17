@@ -1,4 +1,5 @@
 import json
+import jwt
 from datetime import datetime
 from fastapi import APIRouter, Body, Request, status
 from fastapi.responses import Response
@@ -239,7 +240,13 @@ async def refresh(body: RefreshBody = Body(...)):
     if not refresh_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Не передан токен")
 
-    decode_token(refresh_token)
+    try:
+        decode_token(refresh_token)
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="token expired")
+    except Exception:
+        raise HTTPException(status_code=401, detail="invalid token")
+
     try:
         user = await engine.find_one(User, User.refresh_token == refresh_token)
         if user is None:

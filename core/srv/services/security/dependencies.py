@@ -1,10 +1,12 @@
+import jwt
+
 from fastapi import Request
 from starlette.exceptions import HTTPException
 from core.containers import containers
 from core.auth.models import User
 from core.srv.config import API_VERSION
 from core.srv.db.mongodb import engine
-from core.srv.services.security.token import ExpiredSignatureError, decode_token
+from core.srv.services.security.token import decode_token
 
 
 def endpoint(request: Request) -> str:
@@ -62,5 +64,5 @@ async def verify_token_header(request: Request):
 
     try:
         decode_token(token)
-    except ExpiredSignatureError:
+    except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Истек срок действия токена")

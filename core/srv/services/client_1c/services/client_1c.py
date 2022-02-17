@@ -68,8 +68,8 @@ class Client1cService(AbstractClient1c):
                                                       'data': content['data']})
 
     async def post(self, url, data=None):
-        _json = data if isinstance(data, str) else None
-        _data = None if isinstance(data, str) else data
+        _data = data if isinstance(data, str) else None
+        _json = None if isinstance(data, str) else data
 
         try:
             res = await self.__api_client.post(url=url, headers=self.__headers, data=_data, json=_json)

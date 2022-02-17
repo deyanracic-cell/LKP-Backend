@@ -1,9 +1,6 @@
 from datetime import datetime, timedelta
 
 import jwt
-from jwt import ExpiredSignatureError, PyJWTError
-from starlette.exceptions import HTTPException
-from starlette.status import HTTP_403_FORBIDDEN
 
 from core.srv.config import (ACCESS_TOKEN_EXPIRE_MINUTES,
                              REFRESH_TOKEN_EXPIRE_MINUTES)
@@ -32,10 +29,5 @@ def create_refresh_token(*, data: dict):
 
 
 def decode_token(token):
-    try:
-        payload = jwt.decode(token, str(SECRET_KEY), algorithms=[ALGORITHM])
-        return payload
-    except PyJWTError:
-        raise HTTPException(
-            status_code=HTTP_403_FORBIDDEN, detail="Неверный токен"
-        )
+    payload = jwt.decode(token, str(SECRET_KEY), algorithms=[ALGORITHM])
+    return payload
