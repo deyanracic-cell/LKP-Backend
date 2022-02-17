@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from core.admin.banners import router as banner_router
+from core.admin.documents import router as documents_router
 from core.admin.legitimacy import router as legitimacy_router
 from core.admin.users_roles import router as users_roles_router
 from core.auth.routers import refresh
@@ -21,6 +22,8 @@ class LoginRedirect:
         app.include_router(banner_router, prefix=f'{PREFIX_ADMIN}/banners', tags=["admin/banners", AUTHORIZED_ZONE])
         app.include_router(legitimacy_router, prefix=f'{PREFIX_ADMIN}/legitimacy', tags=["admin/legitimacy",
                                                                                          AUTHORIZED_ZONE])
+        app.include_router(documents_router, prefix=f'{PREFIX_ADMIN}/documents', tags=["admin/documents",
+                                                                                       AUTHORIZED_ZONE])
 
         # подключаем роутеры, в которых особые разрешения
         PermissionRouter(app)
