@@ -282,6 +282,8 @@ async def send_legitimacy(request: Request, body: LegitimacyBody = Body(...)):
         arr.append({'id': i, 'datetime': dt})
     user.chk_legitimacy = user.chk_legitimacy + arr
     user.services = await user_get_services(user)
+    user_service_manager = UserServiceManager(user=user, new_services=user.services)
+    await user_service_manager.get_started_with_services()
     await engine.save(user)
 
     return SuccessResponseData()
