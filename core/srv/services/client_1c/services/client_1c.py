@@ -84,8 +84,8 @@ class Client1cService(AbstractClient1c):
             raise HTTPException(status_code=400, detail="недоступен сервер 1с")
 
     async def put(self, url, data=None, params=None):
-        _json = data if isinstance(data, str) else None
-        _data = None if isinstance(data, str) else data
+        _data = data if isinstance(data, str) else None
+        _json = None if isinstance(data, str) else data
 
         try:
             res = await self.__api_client.put(url=url, headers=self.__headers, data=_data, json=_json, params=params)
