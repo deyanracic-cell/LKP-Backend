@@ -1,6 +1,8 @@
 import abc
 import datetime
 from typing import Optional
+
+from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData
 from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
@@ -60,6 +62,21 @@ class AbstractRegister(abc.ABC):
 
 class RegisterService(AbstractRegister):
 
+    @staticmethod
+    def _register_validate(content):
+        if content.get('error'):
+            raise Exception(*content.get('messages'))
+
+        data = content.get('data')
+
+        if data is None:
+            raise Exception('при получении реестра накладных произошла ошибка')
+
+        if data.get('id') is None:
+            raise RegisterWithoutIdException
+        if data.get('status') is None:
+            raise RegisterWithoutStatusException
+
     def __init__(self, client1c_container):
         self.__client1C = client1c_container.service()
 
@@ -77,10 +94,16 @@ class RegisterService(AbstractRegister):
         url = f"{LKP_1C_URL}invoices/register"
         content = await self.__client1C.post(url, body.json())
 
-        return content
+        self._register_validate(content)
+
+        data = content.get('data')
+        return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
 
     async def send_register(self, body):
         url = f"{LKP_1C_URL}invoices/register/send"
         content = await self.__client1C.post(url, body.json())
 
-        return content
+        self._register_validate(content)
+
+        data = content.get('data')
+        return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
