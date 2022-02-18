@@ -21,3 +21,8 @@ class GetInvoicesRegistersSuccessResponseData(SuccessResponseData):
 class GetInvoicesRegisterSuccessResponseData(SuccessResponseData):
     """Данные реестра"""
     data: InvoicesRegisterData
+
+
+class GetStatusRegisterSuccessResponseData(SuccessResponseData):
+    """Статус реестра"""
+    data: InvoicesRegisterData

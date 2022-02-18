@@ -1,12 +1,13 @@
 import datetime
 from typing import Optional
-from fastapi import APIRouter, Response, Body, Request, Depends
+from fastapi import APIRouter, Response, Body, Request, Depends, status
 from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, ResponseData
 from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
-    GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData
+    GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
+    GetStatusRegisterSuccessResponseData
 from core.srv.apps.invoices.service_v1 import InvoiceService, RegisterService
 from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
@@ -86,7 +87,7 @@ async def api_get_invoices_register(response: Response,
 
 @v1_0.post("/register",
            responses={
-               200: {"model": ResponseData,
+               200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
@@ -98,19 +99,20 @@ async def api_register_add_edit(response: Response, request: Request,
     Сохраняет реестр накладных
     """
     try:
-        content = await service.save_register(body)
+        data = await service.save_register(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
+    except Exception as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
 
-    return ResponseData(resultCode=content.get('error'),
-                        messages=content.get('messages'),
-                        data={'id': content.get('data')})
+    return ResponseData(data=data)
 
 
 @v1_0.post("/register/send",
            responses={
-               200: {"model": ResponseData,
+               200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
 
@@ -123,13 +125,14 @@ async def api_register_send(response: Response, request: Request,
     Отправляет реестр накладных на обработку в бухгалтерию
     """
     try:
-        content = await service.send_register(body)
+        data = await service.send_register(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
+    except Exception as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
 
-    return ResponseData(resultCode=content.get('error'),
-                        messages=content.get('messages'),
-                        data={'id': content.get('data')})
+    return ResponseData(data=data)
 
 
