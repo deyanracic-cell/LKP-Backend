@@ -1,7 +1,7 @@
 import abc
 import datetime
 from typing import Optional
-from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData
+from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData
 from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
@@ -42,19 +42,19 @@ class AbstractRegister(abc.ABC):
     @abc.abstractmethod
     async def get_invoices_registers(self, supplier_id: str = None,
                                      date_from: Optional[datetime.date] = None,
-                                     date_to: Optional[datetime.date] = None) -> [InvoiceData]:
+                                     date_to: Optional[datetime.date] = None) -> [InvoicesRegisterData]:
         """Метод для получения списка реестров накладных"""
 
     @abc.abstractmethod
-    async def get_invoices_register(self, id: str = None) -> InvoiceData:
+    async def get_invoices_register(self, id: str = None) -> InvoicesRegisterData:
         """Метод для получения данных реестра накладных"""
 
     @abc.abstractmethod
-    async def save_register(self, body):
+    async def save_register(self, body) -> InvoicesRegisterStatusData:
         """Метод для сохранения реестра накладных"""
 
     @abc.abstractmethod
-    async def send_register(self, body):
+    async def send_register(self, body) -> InvoicesRegisterStatusData:
         """Метод для отправки реестра накладных на обработку в бухгалтерию"""
 
 

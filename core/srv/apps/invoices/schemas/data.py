@@ -33,3 +33,8 @@ class InvoicesRegisterData(BaseModelSchemaODM):
     completed: Optional[int] = Field(description="Отработано накладных в реестре")
     errors: Optional[str] = Field(description="В накладных реестра имеются ошибки")
     items: Optional[List[InvoicesRegisterItemData]]
+
+
+class InvoicesRegisterStatusData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор реестра")
+    status: Optional[str] = Field(description="Статус реестра")
