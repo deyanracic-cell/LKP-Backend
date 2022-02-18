@@ -55,7 +55,7 @@ async def api_set_status(request: Request):
             'data': []}
 
 
-@router.post('/undersupply/penalty/registry/supplier/confirm')
+@router.post('/penalty/registry/supplier/confirm')
 async def api_confirm_registry(request: Request):
     """
     Сформировать счет на оплату
