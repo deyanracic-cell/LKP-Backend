@@ -16,7 +16,7 @@ async def upload_undersupply_from_excel(request: Request):
     Загрузить информацию о недопоставках из excel
     """
     url = LKP_1C_URL + 'undersupply/excel/'
-    content = await client1c.post(url, await request.body())
+    content = await client1c.post(url, (await request.body()).decode("utf-8"))
 
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
@@ -48,7 +48,7 @@ async def api_set_status(request: Request):
     Поменять статус заказа
     """
     url = LKP_1C_URL + 'undersupply/order/status/'
-    content = await client1c.post(url, await request.body())
+    content = await client1c.post(url, (await request.body()).decode("utf-8"))
 
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
@@ -61,7 +61,7 @@ async def api_confirm_registry(request: Request):
     Сформировать счет на оплату
     """
     url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/confirm'
-    content = await client1c.post(url, await request.body())
+    content = await client1c.post(url, (await request.body()).decode("utf-8"))
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
@@ -110,7 +110,7 @@ async def api_save_registry(request: Request):
     Записать изменения формы реестра штрафов поставщика
     """
     url = LKP_1C_URL + 'undersupply/penalty/registry/supplier/save'
-    content = await client1c.post(url, await request.body())
+    content = await client1c.post(url, (await request.body()).decode("utf-8"))
     return {'resultCode': content.get('error'),
             'messages': content.get('messages'),
             'data': []}
