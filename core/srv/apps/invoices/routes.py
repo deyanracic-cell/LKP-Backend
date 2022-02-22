@@ -13,7 +13,6 @@ from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 
-
 v1_0 = APIRouter()
 
 
@@ -93,6 +92,7 @@ async def api_get_invoices_register(response: Response,
            })
 @inject
 async def api_register_add_edit(response: Response, request: Request,
+                                authorization: str = Security(api_key_header),
                                 body: InvoicesRegisterAddBody = Body(..., embed=True),
                                 service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
@@ -100,6 +100,30 @@ async def api_register_add_edit(response: Response, request: Request,
     """
     try:
         data = await service.save_register(body)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except Exception as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return ResponseData(data=data)
+
+
+@v1_0.delete("/register/{id}", responses={
+    200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+@inject
+async def api_register_delete(response: Response, request: Request,
+                              authorization: str = Security(api_key_header),
+                              id: str = None,
+                              service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
+    """
+    Сохраняет реестр накладных
+    """
+    try:
+        data = await service.delete_register(id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -119,6 +143,7 @@ async def api_register_add_edit(response: Response, request: Request,
            })
 @inject
 async def api_register_send(response: Response, request: Request,
+                            authorization: str = Security(api_key_header),
                             body: InvoicesRegisterAddBody = Body(..., embed=True),
                             service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
@@ -134,5 +159,3 @@ async def api_register_send(response: Response, request: Request,
         return ErrorResponseData(messages=e.args)
 
     return ResponseData(data=data)
-
-
