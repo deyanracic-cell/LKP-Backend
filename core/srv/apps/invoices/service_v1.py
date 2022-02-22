@@ -56,6 +56,10 @@ class AbstractRegister(abc.ABC):
         """Метод для сохранения реестра накладных"""
 
     @abc.abstractmethod
+    async def delete_register(self, id: str) -> bool:
+        """Метод для удаления реестра накладных"""
+
+    @abc.abstractmethod
     async def send_register(self, body) -> InvoicesRegisterStatusData:
         """Метод для отправки реестра накладных на обработку в бухгалтерию"""
 
@@ -98,6 +102,14 @@ class RegisterService(AbstractRegister):
 
         data = content.get('data')
         return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
+
+    async def delete_register(self, id):
+        url = f"{LKP_1C_URL}invoices/register"
+        content = await self.__client1C.delete(url, {'id': id})
+
+        self._register_validate(content)
+
+        return True
 
     async def send_register(self, body):
         url = f"{LKP_1C_URL}invoices/register/send"

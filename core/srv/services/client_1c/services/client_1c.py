@@ -25,6 +25,10 @@ class AbstractClient1c(abc.ABC):
     async def put(self, url: str, data: Union[Dict, list, str] = None, params: dict = None):
         """Метод для выполнения put-запроса к сервисам 1С"""
 
+    @abc.abstractmethod
+    async def delete(self, url: str, params: dict = None):
+        """Метод для выполнения delete-запроса к сервисам 1С"""
+
 
 class Client1cService(AbstractClient1c):
     def __init__(self, authorization: str, api_client: AbstractAsyncHTTP, logger: AbstractLogger):
@@ -89,6 +93,19 @@ class Client1cService(AbstractClient1c):
 
         try:
             res = await self.__api_client.put(url=url, headers=self.__headers, data=_data, json=_json, params=params)
+            self.__handle_errors(res.get("status_code"))
+            body = res.get("body")
+            if body and body.get("error"):
+                raise HTTPException(status_code=400, detail=body.get("messages")[0] or res.get("error"))
+            return body
+        except HTTPException as e:
+            raise HTTPException(status_code=e.status_code, detail=e.detail)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail='недоступен сервер 1с')
+
+    async def delete(self, url, params=None):
+        try:
+            res = await self.__api_client.delete(url, params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
             if body and body.get("error"):
