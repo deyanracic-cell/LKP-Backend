@@ -94,4 +94,6 @@ class ScheduleDeliveryApplicationConditionSuccessResponseData(BaseModelSchemaODM
 class ApplicationsStatisticsData(BaseModelSchemaODM):
     creating: Optional[int] = Field(description="Кол-во созданных заявок")
     to_be_agreed: Optional[int] = Field(description="Кол-во заявок, требующих согласование")
+    to_be_agreed_supplier: Optional[int] = Field(description="Кол-во заявок, требующих согласование поставщика")
+    to_be_agreed_manager: Optional[int] = Field(description="Кол-во заявок, требующих согласование менеджера")
     overdue: Optional[int] = Field(description="Кол-во просроченных заявок")
