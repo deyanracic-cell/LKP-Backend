@@ -2,7 +2,7 @@ import abc
 
 from core.auth.models import Role, Permission
 from core.srv.db.mongodb import engine
-from core.srv.security.shemas import PermissionModel, AccessModel, RoleModel
+from core.srv.services.security.shemas import PermissionModel, AccessModel, RoleModel
 
 
 class AbstractPermissionCreator(abc.ABC):

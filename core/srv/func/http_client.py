@@ -1,3 +1,4 @@
+import abc
 import asyncio
 import os
 import time
@@ -20,8 +21,32 @@ http_client_logger = logger.add(os.path.join(LOGS_DIR, 'http_client.tsv'),
                                 )
 
 
+class AbstractAsyncHTTP(abc.ABC):
+    @abc.abstractmethod
+    async def get(self, url: str = None, headers: dict = None, params: Dict = None) -> Dict[str, any]:
+        pass
+
+    @abc.abstractmethod
+    async def post(
+            self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
+            json: Union[Dict, list] = None
+    ) -> Dict[str, any]:
+        pass
+
+    @abc.abstractmethod
+    async def put(
+            self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
+            json: Union[Dict, list] = None
+    ) -> Dict[str, any]:
+        pass
+
+    @abc.abstractmethod
+    async def delete(self, url: str = None, params: Dict = None) -> Dict[str, any]:
+        pass
+
+
 @dataclass
-class AsyncBaseApi:
+class AsyncBaseApi(AbstractAsyncHTTP):
     headers: dict = field(default_factory=dict)
     aiohttp_client: Optional[ClientSession] = field(default=None)
 

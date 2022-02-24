@@ -1,6 +1,6 @@
 from typing import List
 from core.base.schemas.responses import SuccessResponseData
-from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData
+from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData
 
 
 class GetInvoicesSuccessResponseData(SuccessResponseData):
@@ -21,3 +21,8 @@ class GetInvoicesRegistersSuccessResponseData(SuccessResponseData):
 class GetInvoicesRegisterSuccessResponseData(SuccessResponseData):
     """Данные реестра"""
     data: InvoicesRegisterData
+
+
+class GetStatusRegisterSuccessResponseData(SuccessResponseData):
+    """Статус реестра"""
+    data: InvoicesRegisterStatusData

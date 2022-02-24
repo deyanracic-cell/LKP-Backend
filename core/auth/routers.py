@@ -1,4 +1,5 @@
 import json
+import jwt
 from datetime import datetime
 from fastapi import APIRouter, Body, Request, status
 from fastapi.responses import Response
@@ -13,15 +14,19 @@ from core.auth.schemas.responses import AuthBySmsSuccessResponseData, \
 from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
 from core.srv.config import LKP_1C_URL, FAILED_LOGINS_EXPIRES_IN, FAILED_LOGINS_COUNT
 from core.srv.db.mongodb import engine
-from core.srv.func.func import get_user, request_to_1c, get_user_legitim
-from core.srv.security.token import (create_access_token, create_refresh_token, decode_token)
+from core.srv.func.func import get_user, get_user_legitim
+from core.srv.services.security.token import (create_access_token, create_refresh_token, decode_token)
 from core.srv.api.sms import get_info_sms
 from .models import User, Phone
 from ..containers import containers
-from ..srv.security.exceptions import SecurityExceedingLimitLoginException
+from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
 from ..user_managers.user_services_managers import UserServiceManager
+from core.srv.services.client_1c.containers import Client1cContainer
 
 router = APIRouter()
+
+# ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
+client1c = Client1cContainer().service()
 
 
 async def user_get_services(user):
@@ -32,8 +37,7 @@ async def user_get_services(user):
         Заполнение доступных сервисов
         """
         url = LKP_1C_URL + 'core/services/' + user.UUID
-        result = await request_to_1c(url)
-
+        result = await client1c.get(url)
         status_code = result.status_code
         if status_code and status_code >= 400:
             raise HTTPException(
@@ -61,7 +65,7 @@ async def authorizate(user):
     Заполнение списка поставщиков
     """
     url = LKP_1C_URL + 'core/user/suppliers/' + user.UUID
-    result = await request_to_1c(url)
+    result = await client1c.get(url)
     status_code = result.status_code
     if status_code and status_code >= 400:
         return result
@@ -89,7 +93,7 @@ async def authorizate(user):
 async def login(request: Request, user: AuthLoginBody = Body(..., embed=True)):
     db_user = await engine.find_one(User, User.login == user.login)
     try:
-        if not db_user or not await containers['security_container'].login_service().verify_password(
+        if not db_user or not await containers['security'].login_service().verify_password(
                 request.client.host,
                 login,
                 user.password,
@@ -236,7 +240,13 @@ async def refresh(body: RefreshBody = Body(...)):
     if not refresh_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Не передан токен")
 
-    decode_token(refresh_token)
+    try:
+        decode_token(refresh_token)
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="token expired")
+    except Exception:
+        raise HTTPException(status_code=401, detail="invalid token")
+
     try:
         user = await engine.find_one(User, User.refresh_token == refresh_token)
         if user is None:
