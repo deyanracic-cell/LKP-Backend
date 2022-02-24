@@ -23,12 +23,32 @@ async def upload_undersupply_from_excel(request: Request):
             'data': []}
 
 
-@router.get("/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}")
-async def save_undersupply_to_excel(state, contr_code, shops_code, nom_code, order_code, order_date):
+@router.get("/excel/supplier/{state}/{contr_code}/{shops_code}/{wares_code}/{order_code}/{order_date}")
+async def save_undersupply_to_excel(state, contr_code, shops_code, wares_code, order_code, order_date):
     """
     Сохранить данные рабочего стола недопоставок(Менеджер)
     """
-    url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/{shops_code}/{nom_code}/{order_code}/{order_date}'
+    url = LKP_1C_URL + f'undersupply/excel/supplier/{state}/{contr_code}/'
+    flag_1_param = True
+    if order_date and order_date != 'null':
+        p = "?" if flag_1_param else "&"
+        flag_1_param = False
+        url += f"{p}orderDate={order_date}"
+
+    if order_code and order_code != 'null':
+        p = "?" if flag_1_param else "&"
+        flag_1_param = False
+        url += f"{p}orderNumber={order_code}"
+
+    if wares_code and wares_code != 'null':
+        p = "?" if flag_1_param else "&"
+        flag_1_param = False
+        url += f"{p}wares={wares_code}"
+
+    if shops_code and shops_code != 'null':
+        p = "?" if flag_1_param else "&"
+        flag_1_param = False
+        url += f"{p}shops={shops_code}"
     return await client1c.get(url)
 
 
