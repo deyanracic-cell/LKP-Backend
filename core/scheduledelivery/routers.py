@@ -30,7 +30,9 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     """
     Получает график доставки поставщика
     """
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/?shops={shops}'
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/'
+    if shops and shops != 'None':
+        url += f"?shops={shops}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -48,8 +50,9 @@ async def excel_schedule_delivery(response: Response, supplier_id, date_from, da
     """
     Получает отчет excel график доставки поставщика
     """
-    # url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/?shops={shops}'
-    url = LKP_1C_URL + f'undersupply/excel/supplier/undersupply/7258/null/null/null/null'
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/excel/{supplier_id}/{date_from}/{date_to}/'
+    if shops and shops != 'None':
+        url += f"?shops={shops}"
     return await client1c.get(url)
 
 
@@ -64,7 +67,9 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
     Получает условия графика доставки поставщика
     """
     current_date = datetime.now().date()
-    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/?shops={shops}"
+    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/"
+    if shops and shops != 'None':
+        url += f"?shops={shops}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -84,8 +89,9 @@ async def excel_schedule_delivery_conditions(response: Response, supplier_id, sh
     Получает отчет excel  условия графика доставки поставщика
     """
     current_date = datetime.now().date()
-    # url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/?shops={shops}"
-    url = LKP_1C_URL + f'undersupply/excel/supplier/undersupply/7258/null/null/null/null'
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/'
+    if shops and shops != 'None':
+        url += f"?shops={shops}"
     return await client1c.get(url)
 
 
@@ -102,7 +108,7 @@ async def api_schedule_delivery_applications(response: Response, supplier_id, us
     """
     url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/{user_uuid}/" \
           f"?date_from={date_from}&date_to={date_to}"
-    if shops and shops != '':
+    if shops and shops != 'None':
         url += f"&shops={shops}"
     if status and status != 'None':
         url += f"&status={status}"

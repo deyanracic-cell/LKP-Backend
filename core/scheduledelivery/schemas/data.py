@@ -70,6 +70,7 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     temp_mode: List[ObjectData] = Field(description="Список температурных режимов")
     date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения графика, если пусто - сразу")
     order_days: Optional[int] = Field(description="За сколько дней заказ")
+    is_common: Optional[bool] = Field(description="Признак общий или индивидуальный график")
 
 
 class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
