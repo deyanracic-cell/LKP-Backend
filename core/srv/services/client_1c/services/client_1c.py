@@ -1,11 +1,16 @@
 import abc
-
+from enum import Enum
 from typing import Dict, Union
 from fastapi import status
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.messages_log import AbstractLogger
+
+
+class MethodResult(int, Enum):
+    JSONResponse = 0
+    Data = 1
 
 
 class AbstractClient1c(abc.ABC):
@@ -14,7 +19,7 @@ class AbstractClient1c(abc.ABC):
     __headers: {}
 
     @abc.abstractmethod
-    async def get(self, url: str):
+    async def get(self, url: str, method_result: int):
         """Метод для выполнения get-запроса к сервисам 1С"""
 
     @abc.abstractmethod
@@ -38,12 +43,14 @@ class Client1cService(AbstractClient1c):
 
     @staticmethod
     def __handle_errors(code):
-        if code == status.HTTP_404_NOT_FOUND:
-            raise HTTPException(status_code=404, detail="Not found")
+        if code == status.HTTP_401_UNAUTHORIZED:
+            raise HTTPException(status_code=400, detail="server authorisation error")
+        elif code == status.HTTP_404_NOT_FOUND:
+            raise HTTPException(status_code=404, detail="not found")
         elif code == status.HTTP_500_INTERNAL_SERVER_ERROR:
-            raise HTTPException(status_code=500, detail='непредвиденная ошибка')
+            raise HTTPException(status_code=400, detail='unexpected error')
 
-    async def get(self, url: str):
+    async def get(self, url: str, method_resul=MethodResult.JSONResponse):
         res = None
         try:
             res = await self.__api_client.get(url=url, headers=self.__headers)
@@ -58,18 +65,21 @@ class Client1cService(AbstractClient1c):
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='недоступен сервер 1с')
 
         except HTTPException as e:
-            return JSONResponse(status_code=e.status_code,
-                                content={'resultCode': 1,
-                                         'messages': [e.detail] if res is None else [e.detail, res.get("body")],
-                                         'data': []})
+            return Response(status_code=e.status_code,
+                            content={'resultCode': 1,
+                                     'messages': [e.detail] if res is None else [e.detail, res.get("body")],
+                                     'data': []})
         except Exception:
             return JSONResponse(status_code=400, content={'resultCode': 1,
                                                           'messages': ['недоступен сервер 1с'],
                                                           'data': []})
 
-        return JSONResponse(status_code=200, content={'resultCode': content['error'],
-                                                      'messages': content['messages'],
-                                                      'data': content['data']})
+        if method_resul == MethodResult.JSONResponse:
+            return JSONResponse(status_code=200, content={'resultCode': content['error'],
+                                                          'messages': content['messages'],
+                                                          'data': content['data']})
+        else:
+            return content
 
     async def post(self, url, data=None):
         _data = data if isinstance(data, str) else None

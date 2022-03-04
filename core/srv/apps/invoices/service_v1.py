@@ -39,11 +39,11 @@ class InvoiceService(AbstractInvoice):
             raise Exception('при получении с-ф произошла ошибка')
 
     async def get_invoices(self, supplier_id=None, date_from=None, date_to=None, with_errors=True):
-        data = [InvoiceData(id='12345678', number=1000), InvoiceData(id='13579246', number=10000)]
-        return data
+        # data = [InvoiceData(id='12345678', number=1000), InvoiceData(id='13579246', number=10000)]
+        # return data
 
-        url = f"{LKP_1C_URL}invoices/"
-        content = await self.__client1C.get(url)
+        url = f"{LKP_1C_URL}invoices/{supplier_id}/{date_from}/{date_to}/{with_errors}"
+        content = await self.__client1C.get(url, 1)
 
         self._validate(content)
 
