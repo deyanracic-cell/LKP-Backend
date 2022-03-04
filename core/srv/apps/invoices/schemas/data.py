@@ -17,12 +17,20 @@ class InvoiceData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата накладной")
     sum: Optional[float] = Field(description="Сумма накладной")
     vat_amount: Optional[float] = Field(description="Сумма НДС")
+    supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика")
+    supplier_invoice_date: Optional[datetime.date] = Field(description="Дата ТТН поставщика")
+    supplier_invoice_sum: Optional[float] = Field(description="Сумма ТТН поставщика")
     firm: Optional[str] = Field(description="Организация")
+    shop: Optional[str] = Field(description="Магазин")
+    errors: Optional[str] = Field(description="Категории ошибок")
+    status: Optional[str] = Field(description="Статус")
     items: Optional[List[InvoiceItem]] = Field(description="Табличная часть")
 
 
 class InvoicesRegisterItemData(BaseModelSchemaODM):
     invoice_id: str = Field(description="Идентификатор накладной")
+    number: Optional[str] = Field(description="Номер накладной")
+    supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика")
 
 
 class InvoicesRegisterData(BaseModelSchemaODM):

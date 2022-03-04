@@ -30,13 +30,30 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     """
     Получает график доставки поставщика
     """
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/?shops={shops}'
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/'
+    if shops and shops != 'None':
+        url += f"?shops={shops}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
     data = json.loads(result.body).get('data')
     return ScheduleDeliverySuccessResponseData(data=data)
+
+
+@router.get("/excel/comm/{supplier_id}/{date_from}/{date_to}/{shops}",
+            responses={
+                200: {"model": ScheduleDeliverySuccessResponseData, "description": "Success api schedule delivery"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery error"}
+            })
+async def excel_schedule_delivery(response: Response, supplier_id, date_from, date_to, shops):
+    """
+    Получает отчет excel график доставки поставщика
+    """
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/excel/{supplier_id}/{date_from}/{date_to}/'
+    if shops and shops != 'None':
+        url += f"?shops={shops}"
+    return await client1c.get(url)
 
 
 @router.get("/conditions/{supplier_id}/{shops}",
@@ -50,13 +67,32 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
     Получает условия графика доставки поставщика
     """
     current_date = datetime.now().date()
-    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/?shops={shops}"
+    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/"
+    if shops and shops != 'None':
+        url += f"?shops={shops}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
     data = json.loads(result.body).get('data')
     return ScheduleDeliveryCondSuccessResponseData(data=data)
+
+
+@router.get("/excel/conditions/{supplier_id}/{shops}",
+            responses={
+                200: {"model": ScheduleDeliveryCondSuccessResponseData, "description": "Success api schedule delivery "
+                                                                                       "conditions"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions error"}
+            })
+async def excel_schedule_delivery_conditions(response: Response, supplier_id, shops):
+    """
+    Получает отчет excel  условия графика доставки поставщика
+    """
+    current_date = datetime.now().date()
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/'
+    if shops and shops != 'None':
+        url += f"?shops={shops}"
+    return await client1c.get(url)
 
 
 @router.get("/applications/{supplier_id}/{user_uuid}/{date_from}/{date_to}/{shops}/{status}/{applicants}",
@@ -72,7 +108,7 @@ async def api_schedule_delivery_applications(response: Response, supplier_id, us
     """
     url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/{user_uuid}/" \
           f"?date_from={date_from}&date_to={date_to}"
-    if shops and shops != '':
+    if shops and shops != 'None':
         url += f"&shops={shops}"
     if status and status != 'None':
         url += f"&status={status}"
@@ -250,8 +286,6 @@ async def application_change_approval(response: Response,
     return ResponseData(resultCode=content.get('error'),
                         messages=content.get('messages'),
                         data={'id': app.sd_application_id})
-    # return ResponseData(resultCode=0,
-    #                     data={'id': app.sd_application_id})
 
 
 @router.get("/applications/statistics/supplier/{supplier_id}",

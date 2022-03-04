@@ -9,9 +9,9 @@ class SupplierBody(BaseModel):
 
 
 class ScheduleDeliveryBody(BaseModel):
-    id: str = Field(..., description="ID поставщика")
-    date_from: str = Field(..., description="Дата начала поиска")
-    date_to: str = Field(..., description="Дата окончания поиска")
+    id: str = Field(description="ID поставщика")
+    date_from: str = Field(description="Дата начала поиска")
+    date_to: str = Field(description="Дата окончания поиска")
     formats_shops: str = Field(description="Форматы магазинов")
     shops: str = Field(description="Список магазинов")
 
@@ -21,27 +21,23 @@ class ScheduleDeliveryApplicationData(BaseModel):
     wares_groups: str = Field(description="Список id товарных групп", alias="waresGroups")
     producers: str = Field(description="Список id производителей", alias="producers")
     temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
-    periodicity: int = Field(..., description="Периодичность поставки. кол-во", alias="periodicity")
-    weekends_order: str = Field(..., description="Список выходных дней для заказа", alias="weekendsOrder")
-    time_order: str = Field(..., description="Время до которого нужно сделать заказ",
-    # time_order: Union[datetime.time, str] = Field(..., description="Время до которого нужно сделать заказ",
-                                                  alias="timeOrder")
-    sending: str = Field(..., description="Способ отправки, id", alias="sending")
-    # count_days_delivery: int = Field(..., description="Срок поставки в днях", alias="countDaysDelivery")
-    day_delivery: str = Field(..., description="Список дней поставки", alias="dayDelivery")
-    weekends_delivery: str = Field(..., description="Выходные дни для отгрузки", alias="weekendsDelivery")
+    periodicity: int = Field(description="Периодичность поставки. кол-во", alias="periodicity")
+    weekends_order: str = Field(description="Список выходных дней для заказа", alias="weekendsOrder")
+    time_order: str = Field(description="Время до которого нужно сделать заказ", alias="timeOrder")
+    sending: str = Field(description="Способ отправки, id", alias="sending")
+    day_delivery: str = Field(description="Список дней поставки", alias="dayDelivery")
+    weekends_delivery: str = Field(description="Выходные дни для отгрузки", alias="weekendsDelivery")
     date_from: str = Field(description="Дата применения графика, если пусто - сразу", alias="dateFrom")
     comment: str = Field(description="Комментарий", alias="comment")
     order_days: Optional[int] = Field(description="За сколько дней заказ", alias="orderDays")
 
 
 class ScheduleDeliveryApplicationBody(BaseModel):
-    old_data: Optional[Union[ScheduleDeliveryApplicationData, dict]] = Field(...,
-                                                                             description="Текущие условия поставки",
-                                                                             alias="oldData")
-    new_data: Optional[ScheduleDeliveryApplicationData] = Field(..., description="Новые условия поставки",
+    old_data: Optional[ScheduleDeliveryApplicationData] = Field(description="Текущие условия поставки",
+                                                                alias="oldData")
+    new_data: ScheduleDeliveryApplicationData = Field(description="Новые условия поставки",
                                                                 alias="newData")
-    supplier_code: str = Field(..., description="Код поставщика", alias="supplierCode")
+    supplier_code: str = Field(description="Код поставщика", alias="supplierCode")
     sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
     user_uuid: str = Field(description="UUID создателязаявки", alias="userUuid")
 

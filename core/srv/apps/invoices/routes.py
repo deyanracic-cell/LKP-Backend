@@ -26,11 +26,12 @@ async def api_get_invoices(response: Response,
                            supplier_id: str = Query(None, description="Код поставщика"),
                            date_from: Optional[datetime.date] = Query(None, description="Период с..."),
                            date_to: Optional[datetime.date] = Query(None, description="Период по..."),
+                           error: Optional[bool] = Query(True, description="С ошибками"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
     """
-    data = await service.get_invoices(supplier_id, date_from, date_to)
+    data = await service.get_invoices(supplier_id, date_from, date_to, error)
     return GetInvoicesSuccessResponseData(data=data)
 
 
