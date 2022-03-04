@@ -16,7 +16,7 @@ from dependency_injector.wiring import inject, Provide
 v1_0 = APIRouter()
 
 
-@v1_0.get("/", responses={
+@v1_0.get("/{supplier_id}/{date_from}/{date_to}/{error}", responses={
     200: {"model": GetInvoicesSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -51,7 +51,7 @@ async def api_get_invoice(response: Response,
     return GetInvoiceSuccessResponseData(data=data)
 
 
-@v1_0.get("/register", responses={
+@v1_0.get("/register/{supplier_id}/{date_from}/{date_to}", responses={
     200: {"model": GetInvoicesRegistersSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
