@@ -20,7 +20,7 @@ aiohttp==3.8.1
 redis==4.1.4
 aioredis==2.0.1
 celery==5.2.3
-phonenumbers==8.12.43
+phonenumbers==8.12.44
 stringcase==1.2.0
 dependency-injector==4.38.0
 
