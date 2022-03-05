@@ -19,7 +19,7 @@ class AbstractClient1c(abc.ABC):
     __headers: {}
 
     @abc.abstractmethod
-    async def get(self, url: str, method_result: int):
+    async def get(self, url: str, method_result: MethodResult):
         """Метод для выполнения get-запроса к сервисам 1С"""
 
     @abc.abstractmethod

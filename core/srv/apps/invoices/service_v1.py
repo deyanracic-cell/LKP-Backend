@@ -5,7 +5,7 @@ from typing import Optional
 from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData
 from core.srv.config import LKP_1C_URL
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
 class AbstractInvoice(abc.ABC):
@@ -40,18 +40,19 @@ class InvoiceService(AbstractInvoice):
 
     async def get_invoices(self, supplier_id=None, date_from=None, date_to=None, with_errors=True):
         url = f"{LKP_1C_URL}invoices/{supplier_id}/{date_from}/{date_to}/{with_errors}"
-        content = await self.__client1C.get(url, 1)
+        content = await self.__client1C.get(url, MethodResult.Data)
 
         self._validate(content)
 
-        data = content.get('data')
+        return content.get('data')
 
-        return data
+    async def get_invoice(self, id=None):
+        url = f"{LKP_1C_URL}invoices/{id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
 
-    async def get_invoice(self, supplier_id=None, date_from=None, date_to=None):
-        data = InvoiceData(id='12345678', number=1000000)
+        self._validate(content)
 
-        return data
+        return content.get('data')
 
 
 class AbstractRegister(abc.ABC):
@@ -111,26 +112,20 @@ class RegisterService(AbstractRegister):
         self.__client1C = client1c_container.service()
 
     async def get_invoices_registers(self, supplier_id=None, date_from=None, date_to=None):
-
-        data = [InvoiceData(id='12345678', number=1000000)]
-
-        return data
-
-        url = f"{LKP_1C_URL}invoice/register/{supplier_id}/{date_from}/{date_to}"
-        content = await self.__client1C.get(url)
+        url = f"{LKP_1C_URL}invoices/registers/{supplier_id}/{date_from}/{date_to}"
+        content = await self.__client1C.get(url, MethodResult.Data)
 
         self._validate(content)
 
-        data = content.get('data')
+        return content.get('data')
 
-        return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
+    async def get_invoices_register(self, id=None):
+        url = f"{LKP_1C_URL}invoices/registers/{id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
 
-        # [InvoicesRegisterData]
+        self._validate(content)
 
-    async def get_invoices_register(self, supplier_id=None, date_from=None, date_to=None):
-        data = InvoiceData(id='12345678', number=1000000)
-
-        return data
+        return content.get('data')
 
     async def save_register(self, body):
         url = f"{LKP_1C_URL}invoice/register"
@@ -142,7 +137,7 @@ class RegisterService(AbstractRegister):
         return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
 
     async def delete_register(self, id):
-        url = f"{LKP_1C_URL}invoice/register"
+        url = f"{LKP_1C_URL}invoices/register"
         content = await self.__client1C.delete(url, {'id': id})
 
         self._register_validate(content)

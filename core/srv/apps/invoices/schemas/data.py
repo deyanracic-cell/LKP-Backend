@@ -9,6 +9,7 @@ class InvoiceItem(BaseModelSchemaODM):
     product_name: Optional[str] = Field(description="Наименование товара")
     amount: Optional[float] = Field(description="Количество товара")
     unit: Optional[str] = Field(description="Наименование единицы")
+    price: Optional[str] = Field(description="Цена товара")
 
 
 class InvoiceData(BaseModelSchemaODM):

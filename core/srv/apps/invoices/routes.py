@@ -16,7 +16,7 @@ from dependency_injector.wiring import inject, Provide
 v1_0 = APIRouter()
 
 
-@v1_0.get("/{supplier_id}/{date_from}/{date_to}/{error}", responses={
+@v1_0.get("/", responses={
     200: {"model": GetInvoicesSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -51,7 +51,7 @@ async def api_get_invoice(response: Response,
     return GetInvoiceSuccessResponseData(data=data)
 
 
-@v1_0.get("/register/{supplier_id}/{date_from}/{date_to}", responses={
+@v1_0.get("/registers", responses={
     200: {"model": GetInvoicesRegistersSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -69,7 +69,7 @@ async def api_get_invoices_registers(response: Response,
     return GetInvoicesRegistersSuccessResponseData(data=data)
 
 
-@v1_0.get("/register/{id}", responses={
+@v1_0.get("/registers/{id}", responses={
     200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -85,7 +85,7 @@ async def api_get_invoices_register(response: Response,
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
-@v1_0.post("/register",
+@v1_0.post("/registers",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
@@ -111,7 +111,7 @@ async def api_register_add_edit(response: Response, request: Request,
     return ResponseData(data=data)
 
 
-@v1_0.delete("/register/{id}", responses={
+@v1_0.delete("/registers/{id}", responses={
     200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -135,7 +135,7 @@ async def api_register_delete(response: Response, request: Request,
     return ResponseData(data=data)
 
 
-@v1_0.post("/register/send",
+@v1_0.post("/registers/send",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
