@@ -3,8 +3,7 @@ from socket import gethostname
 
 
 def is_production():
-    return True
-    production_servers = ['rn-lkp02', 'lkp-new']
+`    production_servers = ['rn-lkp02', 'lkp-new']
     return gethostname().lower() in production_servers
 
 
