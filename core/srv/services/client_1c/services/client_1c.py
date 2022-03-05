@@ -2,7 +2,7 @@ import abc
 from enum import Enum
 from typing import Dict, Union
 from fastapi import status
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.messages_log import AbstractLogger
@@ -50,7 +50,7 @@ class Client1cService(AbstractClient1c):
         elif code == status.HTTP_500_INTERNAL_SERVER_ERROR:
             raise HTTPException(status_code=400, detail='unexpected error')
 
-    async def get(self, url: str, method_resul=MethodResult.JSONResponse):
+    async def get(self, url: str, method_result=MethodResult.JSONResponse):
         res = None
         try:
             res = await self.__api_client.get(url=url, headers=self.__headers)
@@ -65,16 +65,16 @@ class Client1cService(AbstractClient1c):
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='недоступен сервер 1с')
 
         except HTTPException as e:
-            return Response(status_code=e.status_code,
-                            content={'resultCode': 1,
-                                     'messages': [e.detail] if res is None else [e.detail, res.get("body")],
-                                     'data': []})
+            return JSONResponse(status_code=e.status_code,
+                                content={'resultCode': 1,
+                                         'messages': [e.detail] if res is None else [e.detail, res.get("body")],
+                                         'data': []})
         except Exception:
             return JSONResponse(status_code=400, content={'resultCode': 1,
                                                           'messages': ['недоступен сервер 1с'],
                                                           'data': []})
 
-        if method_resul == MethodResult.JSONResponse:
+        if method_result == MethodResult.JSONResponse:
             return JSONResponse(status_code=200, content={'resultCode': content['error'],
                                                           'messages': content['messages'],
                                                           'data': content['data']})
