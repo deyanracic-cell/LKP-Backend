@@ -37,6 +37,7 @@ class InvoicesRegisterItemData(BaseModelSchemaODM):
     invoice_id: str = Field(description="Идентификатор накладной")
     number: Optional[str] = Field(description="Номер накладной")
     supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика")
+    errors: Optional[bool] = Field(description="В накладной реестра имеются ошибки")
 
 
 class InvoicesRegisterData(BaseModelSchemaODM):
@@ -46,7 +47,6 @@ class InvoicesRegisterData(BaseModelSchemaODM):
     status: Optional[str] = Field(description="Статус реестра")
     number_documents: Optional[int] = Field(description="Количество документов в реестре")
     completed: Optional[int] = Field(description="Отработано накладных в реестре")
-    errors: Optional[str] = Field(description="В накладных реестра имеются ошибки")
     date_start: Optional[datetime.date] = Field(description="Дата начала работы с реестром")
     items: Optional[List[InvoicesRegisterItemData]]
 
