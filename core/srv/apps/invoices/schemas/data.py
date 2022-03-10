@@ -43,11 +43,11 @@ class InvoicesRegisterItemData(BaseModelSchemaODM):
 class InvoicesRegisterData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор реестра")
     number: Optional[str] = Field(description="Номер реестра")
-    date: Optional[datetime.date] = Field(description="Дата реестра")
+    date: Optional[datetime.datetime] = Field(description="Дата реестра")
     status: Optional[str] = Field(description="Статус реестра")
     number_documents: Optional[int] = Field(description="Количество документов в реестре")
     completed: Optional[int] = Field(description="Отработано накладных в реестре")
-    date_start: Optional[datetime.date] = Field(description="Дата начала работы с реестром")
+    date_start: Optional[datetime.datetime] = Field(description="Дата начала работы с реестром")
     items: Optional[List[InvoicesRegisterItemData]]
 
 
