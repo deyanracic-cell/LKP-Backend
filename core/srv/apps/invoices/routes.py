@@ -16,7 +16,7 @@ from dependency_injector.wiring import inject, Provide
 v1_0 = APIRouter()
 
 
-@v1_0.get("/", responses={
+@v1_0.get("/documents/invoices", responses={
     200: {"model": GetInvoicesSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -35,7 +35,7 @@ async def api_get_invoices(response: Response,
     return GetInvoicesSuccessResponseData(data=data)
 
 
-@v1_0.get("/{id}", responses={
+@v1_0.get("/documents/invoices/{id}", responses={
     200: {"model": GetInvoiceSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -51,7 +51,7 @@ async def api_get_invoice(response: Response,
     return GetInvoiceSuccessResponseData(data=data)
 
 
-@v1_0.get("/registers", responses={
+@v1_0.get("/documents/registers", responses={
     200: {"model": GetInvoicesRegistersSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -69,7 +69,7 @@ async def api_get_invoices_registers(response: Response,
     return GetInvoicesRegistersSuccessResponseData(data=data)
 
 
-@v1_0.get("/registers/{id}", responses={
+@v1_0.get("/documents/registers/{id}", responses={
     200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -85,7 +85,7 @@ async def api_get_invoices_register(response: Response,
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
-@v1_0.post("/registers",
+@v1_0.post("/documents/registers",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
@@ -111,7 +111,7 @@ async def api_register_add_edit(response: Response, request: Request,
     return ResponseData(data=data)
 
 
-@v1_0.delete("/registers/{id}", responses={
+@v1_0.delete("/documents/registers/{id}", responses={
     200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -135,7 +135,7 @@ async def api_register_delete(response: Response, request: Request,
     return ResponseData(data=data)
 
 
-@v1_0.post("/registers/send",
+@v1_0.post("/documents/registers/send",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},

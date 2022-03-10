@@ -30,6 +30,9 @@ class InvoiceService(AbstractInvoice):
 
     @staticmethod
     def _validate(content):
+        if not content:
+            raise Exception(f'при получении с-ф произошла ошибка')
+
         if content.get('error'):
             raise Exception(*content.get('messages'))
 
@@ -39,7 +42,7 @@ class InvoiceService(AbstractInvoice):
             raise Exception('при получении с-ф произошла ошибка')
 
     async def get_invoices(self, supplier_id=None, date_from=None, date_to=None, with_errors=True):
-        url = f"{LKP_1C_URL}invoices/{supplier_id}/{date_from}/{date_to}/{with_errors}"
+        url = f"{LKP_1C_URL}invoices/documents/invoices/{supplier_id}/{date_from}/{date_to}/{with_errors}"
         content = await self.__client1C.get(url, MethodResult.Data)
 
         self._validate(content)
@@ -47,7 +50,7 @@ class InvoiceService(AbstractInvoice):
         return content.get('data')
 
     async def get_invoice(self, id=None):
-        url = f"{LKP_1C_URL}invoices/{id}"
+        url = f"{LKP_1C_URL}invoices/documents/invoices/{id}"
         content = await self.__client1C.get(url, MethodResult.Data)
 
         self._validate(content)
@@ -85,16 +88,22 @@ class RegisterService(AbstractRegister):
 
     @staticmethod
     def _validate(content):
+        if not content:
+            raise Exception(f'при получении реестров с-ф произошла ошибка')
+
         if content.get('error'):
             raise Exception(*content.get('messages'))
 
         data = content.get('data')
 
         if data is None:
-            raise Exception('при получении с-ф произошла ошибка')
+            raise Exception('при получении реестров с-ф произошла ошибка')
 
     @staticmethod
     def _register_validate(content):
+        if not content:
+            raise Exception(f'при получении реестров с-ф произошла ошибка')
+
         if content.get('error'):
             raise Exception(*content.get('messages'))
 
@@ -112,7 +121,7 @@ class RegisterService(AbstractRegister):
         self.__client1C = client1c_container.service()
 
     async def get_invoices_registers(self, supplier_id=None, date_from=None, date_to=None):
-        url = f"{LKP_1C_URL}invoices/registers/{supplier_id}/{date_from}/{date_to}"
+        url = f"{LKP_1C_URL}invoices/documents/registers/{supplier_id}/{date_from}/{date_to}"
         content = await self.__client1C.get(url, MethodResult.Data)
 
         self._validate(content)
@@ -120,7 +129,7 @@ class RegisterService(AbstractRegister):
         return content.get('data')
 
     async def get_invoices_register(self, id=None):
-        url = f"{LKP_1C_URL}invoices/registers/{id}"
+        url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
         content = await self.__client1C.get(url, MethodResult.Data)
 
         self._validate(content)
@@ -137,7 +146,7 @@ class RegisterService(AbstractRegister):
         return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
 
     async def delete_register(self, id):
-        url = f"{LKP_1C_URL}invoices/register"
+        url = f"{LKP_1C_URL}invoices/documents/register"
         content = await self.__client1C.delete(url, {'id': id})
 
         self._register_validate(content)
@@ -145,7 +154,7 @@ class RegisterService(AbstractRegister):
         return True
 
     async def send_register(self, body):
-        url = f"{LKP_1C_URL}invoice/register/send"
+        url = f"{LKP_1C_URL}invoice/documents/register/send"
         content = await self.__client1C.post(url, body.json())
 
         self._register_validate(content)
