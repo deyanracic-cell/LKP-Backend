@@ -35,7 +35,7 @@ class InvoiceData(BaseModelSchemaODM):
 
 class InvoicesRegisterItemData(BaseModelSchemaODM):
     invoice_id: str = Field(description="Идентификатор накладной")
-    number: Optional[str] = Field(description="Номер накладной")
+    invoice_number: Optional[str] = Field(description="Номер накладной")
     supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика")
     errors: Optional[bool] = Field(description="В накладной реестра имеются ошибки")
 
