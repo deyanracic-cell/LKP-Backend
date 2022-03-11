@@ -49,6 +49,7 @@ class InvoicesRegisterData(BaseModelSchemaODM):
     number_documents: Optional[int] = Field(description="Количество документов в реестре")
     completed: Optional[int] = Field(description="Отработано накладных в реестре")
     date_start: Optional[datetime.datetime] = Field(description="Дата начала работы с реестром")
+    errors: Optional[bool] = Field(description="В накладных реестра имеются ошибки")
     items: Optional[List[InvoicesRegisterItemData]]
 
 
