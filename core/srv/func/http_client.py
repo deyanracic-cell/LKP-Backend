@@ -72,7 +72,7 @@ class AsyncBaseApi(AbstractAsyncHTTP):
     @classmethod
     def get_aiohttp_client(cls) -> ClientSession:
         if cls.aiohttp_client is None:
-            timeout = ClientTimeout(total=240)
+            timeout = ClientTimeout(total=540)
             connector = TCPConnector(family=AF_INET, limit_per_host=100)
             cls.aiohttp_client = ClientSession(timeout=timeout, connector=connector)
 
