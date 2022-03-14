@@ -85,6 +85,22 @@ async def api_get_invoices_register(response: Response,
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
+@v1_0.get("/documents/registers/statistic", responses={
+    200: {"model": GetInvoicesRegistersSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+@inject
+async def api_get_invoices_registers(response: Response,
+                                     authorization: str = Security(api_key_header),
+                                     supplier_id: str = Query(None, description="Код поставщика"),
+                                     service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
+    """
+    Получает список реестров накладных
+    """
+    data = await service.get_invoices_registers(supplier_id, date_from, date_to)
+    return GetInvoicesRegistersSuccessResponseData(data=data)
+
+
 @v1_0.post("/documents/registers",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
