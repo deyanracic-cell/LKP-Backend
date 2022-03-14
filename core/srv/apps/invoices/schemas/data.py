@@ -54,6 +54,7 @@ class InvoicesRegisterData(BaseModelSchemaODM):
 
 
 class InvoicesStatisticData(BaseModelSchemaODM):
+    reporting_date: Optional[datetime.datetime] = Field(description="Дата начала статистики")
     sent: Optional[int] = Field(description="Количество отправленных поставщиком реестров")
     accepted: Optional[int] = Field(description="Количество принятых бухгалтером реестров")
     completed: Optional[int] = Field(description="Отработано накладных в реестрах")
