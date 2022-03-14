@@ -7,7 +7,7 @@ from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
-    GetStatusRegisterSuccessResponseData
+    GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData
 from core.srv.apps.invoices.service_v1 import InvoiceService, RegisterService
 from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
@@ -85,20 +85,20 @@ async def api_get_invoices_register(response: Response,
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
-@v1_0.get("/documents/registers/statistic", responses={
-    200: {"model": GetInvoicesRegistersSuccessResponseData, "description": "OK"},
+@v1_0.get("/statistic", responses={
+    200: {"model": GetInvoicesStatisticSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_invoices_registers(response: Response,
+async def api_get_invoices_statistic(response: Response,
                                      authorization: str = Security(api_key_header),
                                      supplier_id: str = Query(None, description="Код поставщика"),
                                      service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
-    Получает список реестров накладных
+    Получает статистику для виджета на главном экране
     """
-    data = await service.get_invoices_registers(supplier_id, date_from, date_to)
-    return GetInvoicesRegistersSuccessResponseData(data=data)
+    data = await service.get_invoices_statistic(supplier_id)
+    return GetInvoicesStatisticSuccessResponseData(data=data)
 
 
 @v1_0.post("/documents/registers",

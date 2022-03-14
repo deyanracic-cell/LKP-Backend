@@ -53,7 +53,7 @@ class InvoicesRegisterData(BaseModelSchemaODM):
     items: Optional[List[InvoicesRegisterItemData]]
 
 
-class InvoicesRegisterStatisticData(BaseModelSchemaODM):
+class InvoicesStatisticData(BaseModelSchemaODM):
     sent: Optional[int] = Field(description="Количество отправленных поставщиком реестров")
     accepted: Optional[int] = Field(description="Количество принятых бухгалтером реестров")
     completed: Optional[int] = Field(description="Отработано накладных в реестрах")

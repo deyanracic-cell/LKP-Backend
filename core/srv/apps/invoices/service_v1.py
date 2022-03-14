@@ -3,7 +3,8 @@ import datetime
 
 from typing import Optional
 from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException
-from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData
+from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
+    InvoicesStatisticData
 from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
@@ -72,6 +73,10 @@ class AbstractRegister(abc.ABC):
         """Метод для получения данных реестра накладных"""
 
     @abc.abstractmethod
+    async def get_invoices_statistic(self, supplier_id: str = None) -> InvoicesStatisticData:
+        """Метод для получения статистики сервиса"""
+
+    @abc.abstractmethod
     async def save_register(self, body) -> InvoicesRegisterStatusData:
         """Метод для сохранения реестра накладных"""
 
@@ -130,6 +135,14 @@ class RegisterService(AbstractRegister):
 
     async def get_invoices_register(self, id=None):
         url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
+
+        self._validate(content)
+
+        return content.get('data')
+
+    async def get_invoices_statistic(self, supplier_id=None):
+        url = f"{LKP_1C_URL}invoices/statistic/{supplier_id}"
         content = await self.__client1C.get(url, MethodResult.Data)
 
         self._validate(content)
