@@ -7,7 +7,7 @@ from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
-    GetStatusRegisterSuccessResponseData
+    GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData
 from core.srv.apps.invoices.service_v1 import InvoiceService, RegisterService
 from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
@@ -16,7 +16,7 @@ from dependency_injector.wiring import inject, Provide
 v1_0 = APIRouter()
 
 
-@v1_0.get("/", responses={
+@v1_0.get("/documents/invoices", responses={
     200: {"model": GetInvoicesSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -35,7 +35,7 @@ async def api_get_invoices(response: Response,
     return GetInvoicesSuccessResponseData(data=data)
 
 
-@v1_0.get("/{id}", responses={
+@v1_0.get("/documents/invoices/{id}", responses={
     200: {"model": GetInvoiceSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -51,7 +51,7 @@ async def api_get_invoice(response: Response,
     return GetInvoiceSuccessResponseData(data=data)
 
 
-@v1_0.get("/register", responses={
+@v1_0.get("/documents/registers", responses={
     200: {"model": GetInvoicesRegistersSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -69,7 +69,7 @@ async def api_get_invoices_registers(response: Response,
     return GetInvoicesRegistersSuccessResponseData(data=data)
 
 
-@v1_0.get("/register/{id}", responses={
+@v1_0.get("/documents/registers/{id}", responses={
     200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -85,7 +85,23 @@ async def api_get_invoices_register(response: Response,
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
-@v1_0.post("/register",
+@v1_0.get("/statistic", responses={
+    200: {"model": GetInvoicesStatisticSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+@inject
+async def api_get_invoices_statistic(response: Response,
+                                     authorization: str = Security(api_key_header),
+                                     supplier_id: str = Query(None, description="Код поставщика"),
+                                     service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
+    """
+    Получает статистику для виджета на главном экране
+    """
+    data = await service.get_invoices_statistic(supplier_id)
+    return GetInvoicesStatisticSuccessResponseData(data=data)
+
+
+@v1_0.post("/documents/registers",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
@@ -111,7 +127,7 @@ async def api_register_add_edit(response: Response, request: Request,
     return ResponseData(data=data)
 
 
-@v1_0.delete("/register/{id}", responses={
+@v1_0.delete("/documents/registers/{id}", responses={
     200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -135,7 +151,7 @@ async def api_register_delete(response: Response, request: Request,
     return ResponseData(data=data)
 
 
-@v1_0.post("/register/send",
+@v1_0.post("/documents/registers/send",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
