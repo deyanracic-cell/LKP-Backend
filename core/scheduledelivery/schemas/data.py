@@ -55,6 +55,11 @@ class ScheduleDeliveryData(BaseModelSchemaODM):
     schedule_delivery: Optional[List[ScheduleData]] = Field(description="Список дат с графиками в периоде")
 
 
+class ScheduleDeliveryDaysData(BaseModelSchemaODM):
+    day: Optional[str] = Field(description="День недели доставки")
+    order_days: Optional[int] = Field(description="За сколько дней заказ")
+
+
 class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     shop_list: List[ShopsData] = Field(description="Список магазинов")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
@@ -65,12 +70,13 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     time_order: Optional[Union[datetime.time, str]] = Field(description="Время до которого нужно сделать заказ")
     sending: Optional[ObjectData] = Field(description="Способ отправки")
     # count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
-    day_delivery: Optional[str] = Field(description="Список дней поставки")
+    # day_delivery: Optional[str] = Field(description="Список дней поставки")
     weekends_delivery: Optional[str] = Field(description="Выходные дни для отгрузки")
     temp_mode: List[ObjectData] = Field(description="Список температурных режимов")
     date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения графика, если пусто - сразу")
-    order_days: Optional[int] = Field(description="За сколько дней заказ")
+    # order_days: Optional[int] = Field(description="За сколько дней заказ")
     is_common: Optional[bool] = Field(description="Признак общий или индивидуальный график")
+    delivery_days: Optional[List[ScheduleDeliveryDaysData]] = Field(description="Список дней поставки")
 
 
 class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
@@ -85,7 +91,7 @@ class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
     comment_status: Optional[str] = Field(description="Статус комментария заявки")
 
 
-class ScheduleDeliveryApplicationConditionSuccessResponseData(BaseModelSchemaODM):
+class ScheduleDeliveryApplicationConditionSuccessData(BaseModelSchemaODM):
     old_data: Optional[Union[ScheduleDeliveryConditionData, dict]] = Field(description="Текущие условия поставок")
     new_data: Optional[ScheduleDeliveryConditionData] = Field(description="Новые условия поставок")
     sd_application_id: Optional[str] = Field(description="Заявка на изменение условий поставок")
