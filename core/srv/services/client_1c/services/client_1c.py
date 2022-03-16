@@ -6,7 +6,7 @@ from starlette.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.messages_log import AbstractLogger
-
+import json
 
 class MethodResult(int, Enum):
     JSONResponse = 0

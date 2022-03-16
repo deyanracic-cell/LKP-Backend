@@ -1,8 +1,10 @@
 import abc
 import datetime
+import json
 
 from typing import Optional
-from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException
+from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException, \
+    InvoicesException
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
     InvoicesStatisticData
 from core.srv.config import LKP_1C_URL
@@ -34,13 +36,16 @@ class InvoiceService(AbstractInvoice):
         if not content:
             raise Exception(f'при получении с-ф произошла ошибка')
 
+        if not isinstance(content, dict) and content.status_code == 400:
+            raise InvoicesException(*json.loads(content.body).get('messages'))
+
         if content.get('error'):
-            raise Exception(*content.get('messages'))
+            raise InvoicesException(*content.get('messages'))
 
         data = content.get('data')
 
         if data is None:
-            raise Exception('при получении с-ф произошла ошибка')
+            raise InvoicesException('при получении с-ф произошла ошибка')
 
     async def get_invoices(self, supplier_id=None, date_from=None, date_to=None, with_errors=True):
         url = f"{LKP_1C_URL}invoices/documents/invoices/{supplier_id}/{date_from}/{date_to}/{with_errors}"
@@ -94,28 +99,31 @@ class RegisterService(AbstractRegister):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception(f'при получении реестров с-ф произошла ошибка')
+            raise InvoicesException(f'при получении реестров с-ф произошла ошибка')
+
+        if not isinstance(content, dict) and content.status_code == 400:
+            raise InvoicesException(*json.loads(content.body).get('messages'))
 
         if content.get('error'):
-            raise Exception(*content.get('messages'))
+            raise InvoicesException(*content.get('messages'))
 
         data = content.get('data')
 
         if data is None:
-            raise Exception('при получении реестров с-ф произошла ошибка')
+            raise InvoicesException('при получении реестров с-ф произошла ошибка')
 
     @staticmethod
     def _register_validate(content):
         if not content:
-            raise Exception(f'при получении реестров с-ф произошла ошибка')
+            raise InvoicesException(f'при получении реестров с-ф произошла ошибка')
 
         if content.get('error'):
-            raise Exception(*content.get('messages'))
+            raise InvoicesException(*content.get('messages'))
 
         data = content.get('data')
 
         if data is None:
-            raise Exception('при получении реестра накладных произошла ошибка')
+            raise InvoicesException('при получении реестра накладных произошла ошибка')
 
         if data.get('id') is None:
             raise RegisterWithoutIdException

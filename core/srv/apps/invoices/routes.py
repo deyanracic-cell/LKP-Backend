@@ -1,9 +1,11 @@
 import datetime
+import json
 from typing import Optional
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, ResponseData
 from core.srv.apps.invoices.containers import InvoiceContainer
+from core.srv.apps.invoices.exceptions import InvoicesException
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
@@ -31,7 +33,11 @@ async def api_get_invoices(response: Response,
     """
     Получает список накладных
     """
-    data = await service.get_invoices(supplier_id, date_from, date_to, error)
+    try:
+        data = await service.get_invoices(supplier_id, date_from, date_to, error)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoicesSuccessResponseData(data=data)
 
 
@@ -47,7 +53,11 @@ async def api_get_invoice(response: Response,
     """
     Получает данные накладной
     """
-    data = await service.get_invoice(id)
+    try:
+        data = await service.get_invoice(id)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoiceSuccessResponseData(data=data)
 
 
@@ -65,7 +75,11 @@ async def api_get_invoices_registers(response: Response,
     """
     Получает список реестров накладных
     """
-    data = await service.get_invoices_registers(supplier_id, date_from, date_to)
+    try:
+        data = await service.get_invoices_registers(supplier_id, date_from, date_to)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoicesRegistersSuccessResponseData(data=data)
 
 
@@ -81,7 +95,11 @@ async def api_get_invoices_register(response: Response,
     """
     Получает данные реестра накладных
     """
-    data = await service.get_invoices_register(id)
+    try:
+        data = await service.get_invoices_register(id)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
@@ -97,7 +115,11 @@ async def api_get_invoices_statistic(response: Response,
     """
     Получает статистику для виджета на главном экране
     """
-    data = await service.get_invoices_statistic(supplier_id)
+    try:
+        data = await service.get_invoices_statistic(supplier_id)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoicesStatisticSuccessResponseData(data=data)
 
 
@@ -120,7 +142,7 @@ async def api_register_add_edit(response: Response, request: Request,
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
-    except Exception as e:
+    except InvoicesException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
@@ -144,7 +166,7 @@ async def api_register_delete(response: Response, request: Request,
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
-    except Exception as e:
+    except InvoicesException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
@@ -171,7 +193,7 @@ async def api_register_send(response: Response, request: Request,
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
-    except Exception as e:
+    except InvoicesException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
