@@ -57,10 +57,11 @@ class UserServiceManager:
 
     async def _get_excluded_roles(self):
         excluded_roles = []
-        for role in self._user.roles:
-            role = await engine.find_one(Role, Role.id == role)
-            if role.name == "admin" or role.name == "comm":
-                excluded_roles.append(role.id)
+        if self._user.roles:
+            for role in self._user.roles:
+                role = await engine.find_one(Role, Role.id == role)
+                if role.name == "admin" or role.name == "comm":
+                    excluded_roles.append(role.id)
         return excluded_roles
 
     async def _set_roles_by_services(self):
