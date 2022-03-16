@@ -30,6 +30,7 @@ class InvoiceData(BaseModelSchemaODM):
     errors: Optional[str] = Field(description="Категории ошибок")
     status: Optional[str] = Field(description="Статус")
     payment_orders: Optional[str] = Field(description="Номера платежных поручений")
+    payer: Optional[str] = Field(description="Плательщик")
     items: Optional[List[InvoiceItem]] = Field(description="Табличная часть")
 
 
