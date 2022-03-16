@@ -5,7 +5,7 @@ from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, ResponseData
 from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.apps.invoices.exceptions import InvoicesException
-from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody
+from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody, InvoicesRegisterEditBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
     GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData
@@ -129,10 +129,36 @@ async def api_get_invoices_statistic(response: Response,
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
 @inject
-async def api_register_add_edit(response: Response, request: Request,
-                                authorization: str = Security(api_key_header),
-                                body: InvoicesRegisterAddBody = Body(..., embed=True),
-                                service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
+async def api_register_add(response: Response, request: Request,
+                           authorization: str = Security(api_key_header),
+                           body: InvoicesRegisterAddBody = Body(...),
+                           service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
+    """
+    Добавляет реестр накладных
+    """
+    try:
+        data = await service.add_register(body)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except InvoicesException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return ResponseData(data=data)
+
+
+@v1_0.put("/documents/registers/{id}",
+          responses={
+              200: {"model": GetStatusRegisterSuccessResponseData,
+                    "description": "OK"},
+              400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
+          })
+@inject
+async def api_register_edit(response: Response, request: Request,
+                            authorization: str = Security(api_key_header),
+                            body: InvoicesRegisterEditBody = Body(...),
+                            service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Сохраняет реестр накладных
     """
@@ -172,7 +198,7 @@ async def api_register_delete(response: Response, request: Request,
     return ResponseData(data=data)
 
 
-@v1_0.post("/documents/registers/send",
+@v1_0.post("/documents/registers/{id}/send",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
@@ -182,13 +208,13 @@ async def api_register_delete(response: Response, request: Request,
 @inject
 async def api_register_send(response: Response, request: Request,
                             authorization: str = Security(api_key_header),
-                            body: InvoicesRegisterAddBody = Body(..., embed=True),
+                            id: str = None,
                             service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Отправляет реестр накладных на обработку в бухгалтерию
     """
     try:
-        data = await service.send_register(body)
+        data = await service.send_register(id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])

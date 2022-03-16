@@ -82,15 +82,19 @@ class AbstractRegister(abc.ABC):
         """Метод для получения статистики сервиса"""
 
     @abc.abstractmethod
-    async def save_register(self, body) -> InvoicesRegisterStatusData:
-        """Метод для сохранения реестра накладных"""
+    async def add_register(self, body) -> InvoicesRegisterStatusData:
+        """Метод для создания реестра накладных"""
+
+    @abc.abstractmethod
+    async def save_register(self, body, id: str = None) -> InvoicesRegisterStatusData:
+        """Метод для изменения существующего реестра накладных"""
 
     @abc.abstractmethod
     async def delete_register(self, id: str) -> bool:
         """Метод для удаления реестра накладных"""
 
     @abc.abstractmethod
-    async def send_register(self, body) -> InvoicesRegisterStatusData:
+    async def send_register(self, id: str) -> InvoicesRegisterStatusData:
         """Метод для отправки реестра накладных на обработку в бухгалтерию"""
 
 
@@ -157,8 +161,8 @@ class RegisterService(AbstractRegister):
 
         return content.get('data')
 
-    async def save_register(self, body):
-        url = f"{LKP_1C_URL}invoice/register"
+    async def add_register(self, body):
+        url = f"{LKP_1C_URL}invoices/documents/registers"
         content = await self.__client1C.post(url, body.json())
 
         self._register_validate(content)
@@ -166,17 +170,26 @@ class RegisterService(AbstractRegister):
         data = content.get('data')
         return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
 
+    async def save_register(self, body, id=None):
+        url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
+        content = await self.__client1C.put(url, body.json())
+
+        self._register_validate(content)
+
+        data = content.get('data')
+        return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
+
     async def delete_register(self, id):
-        url = f"{LKP_1C_URL}invoices/documents/register"
-        content = await self.__client1C.delete(url, {'id': id})
+        url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
+        content = await self.__client1C.delete(url)
 
         self._register_validate(content)
 
         return True
 
-    async def send_register(self, body):
-        url = f"{LKP_1C_URL}invoice/documents/register/send"
-        content = await self.__client1C.post(url, body.json())
+    async def send_register(self, id):
+        url = f"{LKP_1C_URL}invoice/documents/registers/{id}/send"
+        content = await self.__client1C.post(url)
 
         self._register_validate(content)
 

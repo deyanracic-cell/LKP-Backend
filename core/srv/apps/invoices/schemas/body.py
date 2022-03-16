@@ -8,8 +8,12 @@ class InvoicesRegisterItem(BaseModel):
 
 
 class InvoicesRegisterAddBody(BaseModel):
-    id: str = Field(description="Идентификатор реестра")
     date: Optional[datetime.date] = Field(description="Дата реестра")
+    supplier_id: str = Field(description="Код поставщика")
+    items: Optional[List[InvoicesRegisterItem]]
+
+
+class InvoicesRegisterEditBody(BaseModel):
     items: Optional[List[InvoicesRegisterItem]]
 
 
