@@ -145,7 +145,7 @@ async def api_register_add(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ResponseData(data=data)
+    return GetStatusRegisterSuccessResponseData(data=data)
 
 
 @v1_0.put("/documents/registers/{id}",
@@ -157,13 +157,14 @@ async def api_register_add(response: Response, request: Request,
 @inject
 async def api_register_edit(response: Response, request: Request,
                             authorization: str = Security(api_key_header),
+                            id: str = None,
                             body: InvoicesRegisterEditBody = Body(...),
                             service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Сохраняет реестр накладных
     """
     try:
-        data = await service.save_register(body)
+        data = await service.save_register(body, id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -171,7 +172,7 @@ async def api_register_edit(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ResponseData(data=data)
+    return GetStatusRegisterSuccessResponseData(data=data)
 
 
 @v1_0.delete("/documents/registers/{id}", responses={
