@@ -188,8 +188,8 @@ class RegisterService(AbstractRegister):
         return True
 
     async def send_register(self, id):
-        url = f"{LKP_1C_URL}invoice/documents/registers/{id}/send"
-        content = await self.__client1C.post(url)
+        url = f"{LKP_1C_URL}invoices/documents/registers/{id}/send"
+        content = await self.__client1C.put(url)
 
         self._register_validate(content)
 

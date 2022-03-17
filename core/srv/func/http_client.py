@@ -41,7 +41,7 @@ class AbstractAsyncHTTP(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def delete(self, url: str = None, params: Dict = None) -> Dict[str, any]:
+    async def delete(self, url: str = None, headers: dict = None, params: Dict = None) -> Dict[str, any]:
         pass
 
 
@@ -118,12 +118,12 @@ class AsyncBaseApi(AbstractAsyncHTTP):
             json=json
         )
 
-    async def delete(self, url: str = None, params: Dict = None) -> Dict[str, any]:
+    async def delete(self, url: str = None, headers: dict = None, params: Dict = None) -> Dict[str, any]:
         return await self._execute_request(
             method="DELETE",
             url=url,
             params=params,
-            headers=self.headers,
+            headers=headers,
         )
 
     @classmethod

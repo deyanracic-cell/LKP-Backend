@@ -2,7 +2,7 @@ import datetime
 from typing import Optional
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from fastapi.params import Security, Query
-from core.base.schemas.responses import ErrorResponseData, ResponseData
+from core.base.schemas.responses import ErrorResponseData, ResponseData, SuccessResponseData
 from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.apps.invoices.exceptions import InvoicesException
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody, InvoicesRegisterEditBody
@@ -161,7 +161,7 @@ async def api_register_edit(response: Response, request: Request,
                             body: InvoicesRegisterEditBody = Body(...),
                             service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
-    Сохраняет реестр накладных
+    Редактирует реестр накладных
     """
     try:
         data = await service.save_register(body, id)
@@ -176,7 +176,7 @@ async def api_register_edit(response: Response, request: Request,
 
 
 @v1_0.delete("/documents/registers/{id}", responses={
-    200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
+    200: {"model": SuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
@@ -185,7 +185,7 @@ async def api_register_delete(response: Response, request: Request,
                               id: str = None,
                               service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
-    Сохраняет реестр накладных
+    Удаляет реестр накладных
     """
     try:
         data = await service.delete_register(id)
@@ -196,7 +196,7 @@ async def api_register_delete(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ResponseData(data=data)
+    return SuccessResponseData()
 
 
 @v1_0.post("/documents/registers/{id}/send",
@@ -223,4 +223,4 @@ async def api_register_send(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ResponseData(data=data)
+    return GetStatusRegisterSuccessResponseData(data=data)

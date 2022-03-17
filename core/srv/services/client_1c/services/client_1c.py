@@ -116,7 +116,7 @@ class Client1cService(AbstractClient1c):
 
     async def delete(self, url, params=None):
         try:
-            res = await self.__api_client.delete(url, params)
+            res = await self.__api_client.delete(url=url, headers=self.__headers, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
             if body and body.get("error"):
