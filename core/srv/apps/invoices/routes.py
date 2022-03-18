@@ -28,12 +28,23 @@ async def api_get_invoices(response: Response,
                            date_from: Optional[datetime.date] = Query(None, description="Период с..."),
                            date_to: Optional[datetime.date] = Query(None, description="Период по..."),
                            error: Optional[bool] = Query(True, description="С ошибками"),
+                           limit: Optional[int] = Query(None, description="Количество записей"),
+                           offset: Optional[int] = Query(None, description="Сдвиг"),
+                           sort: Optional[str] = Query(None, description="Поле сортировки"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
     """
     try:
-        data = await service.get_invoices(supplier_id, date_from, date_to, error)
+        params = {}
+        if limit:
+            params['limit'] = limit
+        if not offset is None:
+            params['offset'] = offset
+        if sort:
+            params['sort'] = sort
+
+        data = await service.get_invoices(supplier_id, date_from, date_to, error, params)
     except InvoicesException as e:
         return ErrorResponseData(messages=e.args)
 

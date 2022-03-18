@@ -34,6 +34,11 @@ class InvoiceData(BaseModelSchemaODM):
     items: Optional[List[InvoiceItem]] = Field(description="Табличная часть")
 
 
+class InvoicesData(BaseModelSchemaODM):
+    total_count: int = Field(description="Общее количество ТТН")
+    invoices: Optional[List[InvoiceData]] = Field(description="Список ТТН")
+
+
 class InvoicesRegisterItemData(BaseModelSchemaODM):
     invoice_id: str = Field(description="Идентификатор накладной")
     invoice_number: Optional[str] = Field(description="Номер накладной")

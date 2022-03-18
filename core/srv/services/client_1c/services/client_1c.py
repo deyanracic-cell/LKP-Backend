@@ -20,11 +20,11 @@ class AbstractClient1c(abc.ABC):
     __headers: {}
 
     @abc.abstractmethod
-    async def get(self, url: str, method_result: MethodResult):
+    async def get(self, url: str, method_result: MethodResult, params: dict = None):
         """Метод для выполнения get-запроса к сервисам 1С"""
 
     @abc.abstractmethod
-    async def post(self, url: str, data: Union[Dict, list, str] = None):
+    async def post(self, url: str, data: Union[Dict, list, str] = None, params: dict = None):
         """Метод для выполнения post-запроса к сервисам 1С"""
 
     @abc.abstractmethod
@@ -51,10 +51,10 @@ class Client1cService(AbstractClient1c):
         elif code == status.HTTP_500_INTERNAL_SERVER_ERROR:
             raise HTTPException(status_code=400, detail='unexpected error')
 
-    async def get(self, url: str, method_result=MethodResult.JSONResponse):
+    async def get(self, url: str, method_result=MethodResult.JSONResponse, params: dict = None):
         res = None
         try:
-            res = await self.__api_client.get(url=url, headers=self.__headers)
+            res = await self.__api_client.get(url=url, headers=self.__headers, params=params)
             status_code = res.get("status_code")
             self.__handle_errors(status_code)
             content = res.get("body")
@@ -82,12 +82,12 @@ class Client1cService(AbstractClient1c):
         else:
             return content
 
-    async def post(self, url, data=None):
+    async def post(self, url, data=None, params: dict = None):
         _data = data if isinstance(data, str) else None
         _json = None if isinstance(data, str) else data
 
         try:
-            res = await self.__api_client.post(url=url, headers=self.__headers, data=_data, json=_json)
+            res = await self.__api_client.post(url=url, headers=self.__headers, data=_data, json=_json, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
             if body.get("error"):
@@ -98,7 +98,7 @@ class Client1cService(AbstractClient1c):
         except Exception as e:
             raise HTTPException(status_code=400, detail="недоступен сервер 1с")
 
-    async def put(self, url, data=None, params=None):
+    async def put(self, url, data=None, params: dict = None):
         _data = data if isinstance(data, str) else None
         _json = None if isinstance(data, str) else data
 
@@ -114,7 +114,7 @@ class Client1cService(AbstractClient1c):
         except Exception as e:
             raise HTTPException(status_code=400, detail='недоступен сервер 1с')
 
-    async def delete(self, url, params=None):
+    async def delete(self, url, params: dict = None):
         try:
             res = await self.__api_client.delete(url=url, headers=self.__headers, params=params)
             self.__handle_errors(res.get("status_code"))
