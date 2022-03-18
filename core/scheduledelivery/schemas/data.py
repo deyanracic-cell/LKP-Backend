@@ -47,7 +47,6 @@ class ScheduleData(BaseModelSchemaODM):
 
 
 class ScheduleDeliveryData(BaseModelSchemaODM):
-    # shop: Optional[ShopsData] = Field(description="Магазин")
     id: Optional[str] = Field(description="Идентификатор магазина")
     value: Optional[str] = Field(description="Наименование магазина")
     city: Optional[ObjectData] = Field(description="Город")
@@ -64,17 +63,12 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     shop_list: List[ShopsData] = Field(description="Список магазинов")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
     producers: List[ObjectData] = Field(description="Список производителей")
-    # periodicity: Optional[str] = Field(description="Периодичность поставки")
     periodicity: Optional[PeriodicityData] = Field(description="Периодичность поставки")
     weekends_order: Optional[str] = Field(description="Список выходных дней для заказа")
     time_order: Optional[Union[datetime.time, str]] = Field(description="Время до которого нужно сделать заказ")
     sending: Optional[ObjectData] = Field(description="Способ отправки")
-    # count_days_delivery: Optional[int] = Field(description="Срок поставки в днях")
-    # day_delivery: Optional[str] = Field(description="Список дней поставки")
-    weekends_delivery: Optional[str] = Field(description="Выходные дни для отгрузки")
     temp_mode: List[ObjectData] = Field(description="Список температурных режимов")
     date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения графика, если пусто - сразу")
-    # order_days: Optional[int] = Field(description="За сколько дней заказ")
     is_common: Optional[bool] = Field(description="Признак общий или индивидуальный график")
     delivery_days: Optional[List[ScheduleDeliveryDaysData]] = Field(description="Список дней поставки")
 
