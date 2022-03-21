@@ -1,8 +1,10 @@
 import abc
 import datetime
+import json
 
 from typing import Optional
-from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException
+from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException, \
+    InvoicesException
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
     InvoicesStatisticData
 from core.srv.config import LKP_1C_URL
@@ -16,7 +18,8 @@ class AbstractInvoice(abc.ABC):
     async def get_invoices(self, supplier_id: str = None,
                            date_from: Optional[datetime.date] = None,
                            date_to: Optional[datetime.date] = None,
-                           with_errors: Optional[bool] = True) -> [InvoiceData]:
+                           with_errors: Optional[bool] = True,
+                           params: Optional[dict] = None) -> [InvoiceData]:
         """Метод для получения списка накладных"""
 
     @abc.abstractmethod
@@ -34,17 +37,24 @@ class InvoiceService(AbstractInvoice):
         if not content:
             raise Exception(f'при получении с-ф произошла ошибка')
 
+        if not isinstance(content, dict) and content.status_code == 400:
+            raise InvoicesException(*json.loads(content.body).get('messages'))
+
         if content.get('error'):
-            raise Exception(*content.get('messages'))
+            raise InvoicesException(*content.get('messages'))
 
         data = content.get('data')
 
         if data is None:
-            raise Exception('при получении с-ф произошла ошибка')
+            raise InvoicesException('при получении с-ф произошла ошибка')
 
-    async def get_invoices(self, supplier_id=None, date_from=None, date_to=None, with_errors=True):
+    async def get_invoices(self, supplier_id=None,
+                           date_from=None,
+                           date_to=None,
+                           with_errors=True,
+                           params: Optional[dict] = None):
         url = f"{LKP_1C_URL}invoices/documents/invoices/{supplier_id}/{date_from}/{date_to}/{with_errors}"
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
 
         self._validate(content)
 
@@ -77,15 +87,19 @@ class AbstractRegister(abc.ABC):
         """Метод для получения статистики сервиса"""
 
     @abc.abstractmethod
-    async def save_register(self, body) -> InvoicesRegisterStatusData:
-        """Метод для сохранения реестра накладных"""
+    async def add_register(self, body) -> InvoicesRegisterStatusData:
+        """Метод для создания реестра накладных"""
+
+    @abc.abstractmethod
+    async def save_register(self, body, id: str = None) -> InvoicesRegisterStatusData:
+        """Метод для изменения существующего реестра накладных"""
 
     @abc.abstractmethod
     async def delete_register(self, id: str) -> bool:
         """Метод для удаления реестра накладных"""
 
     @abc.abstractmethod
-    async def send_register(self, body) -> InvoicesRegisterStatusData:
+    async def send_register(self, id: str) -> InvoicesRegisterStatusData:
         """Метод для отправки реестра накладных на обработку в бухгалтерию"""
 
 
@@ -94,28 +108,31 @@ class RegisterService(AbstractRegister):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception(f'при получении реестров с-ф произошла ошибка')
+            raise InvoicesException(f'при получении реестров с-ф произошла ошибка')
+
+        if not isinstance(content, dict) and content.status_code == 400:
+            raise InvoicesException(*json.loads(content.body).get('messages'))
 
         if content.get('error'):
-            raise Exception(*content.get('messages'))
+            raise InvoicesException(*content.get('messages'))
 
         data = content.get('data')
 
         if data is None:
-            raise Exception('при получении реестров с-ф произошла ошибка')
+            raise InvoicesException('при получении реестров с-ф произошла ошибка')
 
     @staticmethod
     def _register_validate(content):
         if not content:
-            raise Exception(f'при получении реестров с-ф произошла ошибка')
+            raise InvoicesException(f'при получении реестров с-ф произошла ошибка')
 
         if content.get('error'):
-            raise Exception(*content.get('messages'))
+            raise InvoicesException(*content.get('messages'))
 
         data = content.get('data')
 
         if data is None:
-            raise Exception('при получении реестра накладных произошла ошибка')
+            raise InvoicesException('при получении реестра накладных произошла ошибка')
 
         if data.get('id') is None:
             raise RegisterWithoutIdException
@@ -149,8 +166,8 @@ class RegisterService(AbstractRegister):
 
         return content.get('data')
 
-    async def save_register(self, body):
-        url = f"{LKP_1C_URL}invoice/register"
+    async def add_register(self, body):
+        url = f"{LKP_1C_URL}invoices/documents/registers"
         content = await self.__client1C.post(url, body.json())
 
         self._register_validate(content)
@@ -158,17 +175,26 @@ class RegisterService(AbstractRegister):
         data = content.get('data')
         return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
 
+    async def save_register(self, body, id=None):
+        url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
+        content = await self.__client1C.put(url, body.json())
+
+        self._register_validate(content)
+
+        data = content.get('data')
+        return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
+
     async def delete_register(self, id):
-        url = f"{LKP_1C_URL}invoices/documents/register"
-        content = await self.__client1C.delete(url, {'id': id})
+        url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
+        content = await self.__client1C.delete(url)
 
         self._register_validate(content)
 
         return True
 
-    async def send_register(self, body):
-        url = f"{LKP_1C_URL}invoice/documents/register/send"
-        content = await self.__client1C.post(url, body.json())
+    async def send_register(self, id):
+        url = f"{LKP_1C_URL}invoices/documents/registers/{id}/send"
+        content = await self.__client1C.put(url)
 
         self._register_validate(content)
 

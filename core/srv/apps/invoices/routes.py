@@ -2,9 +2,10 @@ import datetime
 from typing import Optional
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from fastapi.params import Security, Query
-from core.base.schemas.responses import ErrorResponseData, ResponseData
+from core.base.schemas.responses import ErrorResponseData, ResponseData, SuccessResponseData
 from core.srv.apps.invoices.containers import InvoiceContainer
-from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody
+from core.srv.apps.invoices.exceptions import InvoicesException
+from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody, InvoicesRegisterEditBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
     GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData
@@ -27,11 +28,26 @@ async def api_get_invoices(response: Response,
                            date_from: Optional[datetime.date] = Query(None, description="Период с..."),
                            date_to: Optional[datetime.date] = Query(None, description="Период по..."),
                            error: Optional[bool] = Query(True, description="С ошибками"),
+                           limit: Optional[int] = Query(None, description="Количество записей"),
+                           offset: Optional[int] = Query(None, description="Сдвиг"),
+                           sort: Optional[str] = Query(None, description="Поле сортировки"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
     """
-    data = await service.get_invoices(supplier_id, date_from, date_to, error)
+    try:
+        params = {}
+        if limit:
+            params['limit'] = limit
+        if not offset is None:
+            params['offset'] = offset
+        if sort:
+            params['sort'] = sort
+
+        data = await service.get_invoices(supplier_id, date_from, date_to, error, params)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoicesSuccessResponseData(data=data)
 
 
@@ -47,7 +63,11 @@ async def api_get_invoice(response: Response,
     """
     Получает данные накладной
     """
-    data = await service.get_invoice(id)
+    try:
+        data = await service.get_invoice(id)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoiceSuccessResponseData(data=data)
 
 
@@ -65,7 +85,11 @@ async def api_get_invoices_registers(response: Response,
     """
     Получает список реестров накладных
     """
-    data = await service.get_invoices_registers(supplier_id, date_from, date_to)
+    try:
+        data = await service.get_invoices_registers(supplier_id, date_from, date_to)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoicesRegistersSuccessResponseData(data=data)
 
 
@@ -81,7 +105,11 @@ async def api_get_invoices_register(response: Response,
     """
     Получает данные реестра накладных
     """
-    data = await service.get_invoices_register(id)
+    try:
+        data = await service.get_invoices_register(id)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
@@ -97,7 +125,11 @@ async def api_get_invoices_statistic(response: Response,
     """
     Получает статистику для виджета на главном экране
     """
-    data = await service.get_invoices_statistic(supplier_id)
+    try:
+        data = await service.get_invoices_statistic(supplier_id)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
     return GetInvoicesStatisticSuccessResponseData(data=data)
 
 
@@ -108,27 +140,54 @@ async def api_get_invoices_statistic(response: Response,
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
 @inject
-async def api_register_add_edit(response: Response, request: Request,
-                                authorization: str = Security(api_key_header),
-                                body: InvoicesRegisterAddBody = Body(..., embed=True),
-                                service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
+async def api_register_add(response: Response, request: Request,
+                           authorization: str = Security(api_key_header),
+                           body: InvoicesRegisterAddBody = Body(...),
+                           service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
-    Сохраняет реестр накладных
+    Добавляет реестр накладных
     """
     try:
-        data = await service.save_register(body)
+        data = await service.add_register(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
-    except Exception as e:
+    except InvoicesException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ResponseData(data=data)
+    return GetStatusRegisterSuccessResponseData(data=data)
+
+
+@v1_0.put("/documents/registers/{id}",
+          responses={
+              200: {"model": GetStatusRegisterSuccessResponseData,
+                    "description": "OK"},
+              400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
+          })
+@inject
+async def api_register_edit(response: Response, request: Request,
+                            authorization: str = Security(api_key_header),
+                            id: str = None,
+                            body: InvoicesRegisterEditBody = Body(...),
+                            service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
+    """
+    Редактирует реестр накладных
+    """
+    try:
+        data = await service.save_register(body, id)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except InvoicesException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return GetStatusRegisterSuccessResponseData(data=data)
 
 
 @v1_0.delete("/documents/registers/{id}", responses={
-    200: {"model": GetInvoicesRegisterSuccessResponseData, "description": "OK"},
+    200: {"model": SuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
@@ -137,21 +196,21 @@ async def api_register_delete(response: Response, request: Request,
                               id: str = None,
                               service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
-    Сохраняет реестр накладных
+    Удаляет реестр накладных
     """
     try:
         data = await service.delete_register(id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
-    except Exception as e:
+    except InvoicesException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ResponseData(data=data)
+    return SuccessResponseData()
 
 
-@v1_0.post("/documents/registers/send",
+@v1_0.post("/documents/registers/{id}/send",
            responses={
                200: {"model": GetStatusRegisterSuccessResponseData,
                      "description": "OK"},
@@ -161,18 +220,18 @@ async def api_register_delete(response: Response, request: Request,
 @inject
 async def api_register_send(response: Response, request: Request,
                             authorization: str = Security(api_key_header),
-                            body: InvoicesRegisterAddBody = Body(..., embed=True),
+                            id: str = None,
                             service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Отправляет реестр накладных на обработку в бухгалтерию
     """
     try:
-        data = await service.send_register(body)
+        data = await service.send_register(id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
-    except Exception as e:
+    except InvoicesException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ResponseData(data=data)
+    return GetStatusRegisterSuccessResponseData(data=data)

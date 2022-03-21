@@ -1,12 +1,12 @@
 from typing import List
 from core.base.schemas.responses import SuccessResponseData
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
-    InvoicesStatisticData
+    InvoicesStatisticData, InvoicesData
 
 
 class GetInvoicesSuccessResponseData(SuccessResponseData):
     """Список накладных"""
-    data: List[InvoiceData]
+    data: InvoicesData
 
 
 class GetInvoiceSuccessResponseData(SuccessResponseData):

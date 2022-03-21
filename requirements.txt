@@ -7,7 +7,7 @@ PyJWT==2.3.0
 pymongo==3.12.1
 jinja2==3.0.3
 odmantic==0.3.5
-itsdangerous==2.1.0
+itsdangerous==2.1.1
 loguru==0.6.0
 pandas==1.4.1
 uvicorn==0.14.0
@@ -20,7 +20,7 @@ aiohttp==3.8.1
 redis==4.1.4
 aioredis==2.0.1
 celery==5.2.3
-phonenumbers==8.12.44
+phonenumbers==8.12.45
 stringcase==1.2.0
 dependency-injector==4.38.0
 
