@@ -6,13 +6,20 @@ from typing import Optional
 from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException, \
     InvoicesException
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
-    InvoicesStatisticData
+    InvoicesStatisticData, InvoicesFiltersData
 from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
 class AbstractInvoice(abc.ABC):
     __client1C: AbstractClient1c
+
+    @abc.abstractmethod
+    async def get_filters(self, supplier_id: str = None,
+                          date_from: Optional[datetime.date] = None,
+                          date_to: Optional[datetime.date] = None,
+                          with_errors: Optional[bool] = True) -> InvoicesFiltersData:
+        """Метод для получения списков доступных значений фильтров"""
 
     @abc.abstractmethod
     async def get_invoices(self, supplier_id: str = None,
@@ -47,6 +54,17 @@ class InvoiceService(AbstractInvoice):
 
         if data is None:
             raise InvoicesException('при получении с-ф произошла ошибка')
+
+    async def get_filters(self, supplier_id=None,
+                          date_from=None,
+                          date_to=None,
+                          with_errors=True):
+        url = f"{LKP_1C_URL}invoices/filters/{supplier_id}/{date_from}/{date_to}/{with_errors}"
+        content = await self.__client1C.get(url, MethodResult.Data)
+
+        self._validate(content)
+
+        return content.get('data')
 
     async def get_invoices(self, supplier_id=None,
                            date_from=None,

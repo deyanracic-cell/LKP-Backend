@@ -4,6 +4,16 @@ from pydantic import Field
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
+class InvoicesFiltersData(BaseModelSchemaODM):
+    firms: Optional[List[str]] = Field(description="Список организаций")
+    cities: Optional[List[str]] = Field(description="Список городов")
+    stores: Optional[List[str]] = Field(description="Список магазинов")
+    store_formats: Optional[List[str]] = Field(description="Список направлений торговой сети")
+    storages: Optional[List[str]] = Field(description="Список складов")
+    errors: Optional[List[str]] = Field(description="Список категорий ошибок")
+    statuses: Optional[List[str]] = Field(description="Список статусов")
+
+
 class InvoiceItem(BaseModelSchemaODM):
     line: Optional[int] = Field(description="Номер строки")
     product_name: Optional[str] = Field(description="Наименование товара")
