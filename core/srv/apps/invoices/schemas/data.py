@@ -1,17 +1,19 @@
 import datetime
 from typing import List, Optional
 from pydantic import Field
+
+from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
 class InvoicesFiltersData(BaseModelSchemaODM):
-    firms: Optional[List[str]] = Field(description="Список организаций")
-    cities: Optional[List[str]] = Field(description="Список городов")
-    stores: Optional[List[str]] = Field(description="Список магазинов")
-    store_formats: Optional[List[str]] = Field(description="Список направлений торговой сети")
-    storages: Optional[List[str]] = Field(description="Список складов")
-    errors: Optional[List[str]] = Field(description="Список категорий ошибок")
-    statuses: Optional[List[str]] = Field(description="Список статусов")
+    firms: Optional[List[ObjectData]] = Field(description="Список организаций")
+    cities: Optional[List[ObjectData]] = Field(description="Список городов")
+    stores: Optional[List[ObjectData]] = Field(description="Список магазинов")
+    store_formats: Optional[List[ObjectData]] = Field(description="Список направлений торговой сети")
+    storages: Optional[List[ObjectData]] = Field(description="Список складов")
+    errors: Optional[List[ObjectData]] = Field(description="Список категорий ошибок")
+    statuses: Optional[List[ObjectData]] = Field(description="Список статусов")
 
 
 class InvoiceItem(BaseModelSchemaODM):
