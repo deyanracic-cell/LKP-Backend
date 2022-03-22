@@ -54,6 +54,13 @@ async def api_get_invoices(response: Response,
                            limit: Optional[int] = Query(None, description="Количество записей"),
                            offset: Optional[int] = Query(None, description="Сдвиг"),
                            sort: Optional[str] = Query(None, description="Поле сортировки"),
+                           firms: Optional[str] = Query(None, description="Список организаций"),
+                           cities: Optional[str] = Query(None, description="Список городов"),
+                           stores: Optional[str] = Query(None, description="Список магазинов"),
+                           store_formats: Optional[str] = Query(None, description="Список кодов направлений сети"),
+                           storages: Optional[str] = Query(None, description="Список складов"),
+                           errors: Optional[str] = Query(None, description="Список ошибок"),
+                           statuses: Optional[str] = Query(None, description="Список статусов"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
@@ -66,6 +73,20 @@ async def api_get_invoices(response: Response,
             params['offset'] = offset
         if sort:
             params['sort'] = sort
+        if firms:
+            params['firms'] = firms
+        if cities:
+            params['cities'] = cities
+        if stores:
+            params['stores'] = stores
+        if store_formats:
+            params['store_formats'] = store_formats
+        if storages:
+            params['storages'] = storages
+        if errors:
+            params['errors'] = errors
+        if statuses:
+            params['statuses'] = statuses
 
         data = await service.get_invoices(supplier_id, date_from, date_to, error, params)
     except InvoicesException as e:
