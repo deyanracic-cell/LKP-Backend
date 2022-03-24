@@ -65,29 +65,25 @@ async def api_get_invoices(response: Response,
     """
     Получает список накладных
     """
-    try:
-        params = {}
-        if limit:
-            params['limit'] = limit
-        if not offset is None:
-            params['offset'] = offset
-        if sort:
-            params['sort'] = sort
-        if firms:
-            params['firms'] = firms
-        if cities:
-            params['cities'] = cities
-        if stores:
-            params['stores'] = stores
-        if store_formats:
-            params['store_formats'] = store_formats
-        if storages:
-            params['storages'] = storages
-        if errors:
-            params['errors'] = errors
-        if statuses:
-            params['statuses'] = statuses
+    params = {}
 
+    def add_parameter(name: str, value):
+        if value:
+            params[name] = value
+
+    add_parameter('limit', limit)
+    add_parameter('sort', sort)
+    add_parameter('firms', firms)
+    add_parameter('cities', cities)
+    add_parameter('stores', stores)
+    add_parameter('store_formats', store_formats)
+    add_parameter('storages', storages)
+    add_parameter('errors', errors)
+    add_parameter('statuses', statuses)
+
+    if not offset is None:
+        params['offset'] = offset
+    try:
         data = await service.get_invoices(supplier_id, date_from, date_to, error, params)
     except InvoicesException as e:
         return ErrorResponseData(messages=e.args)
