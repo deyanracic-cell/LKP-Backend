@@ -39,6 +39,7 @@ class InvoiceData(BaseModelSchemaODM):
     store_format: Optional[str] = Field(description="Направление торговой сети")
     storage: Optional[str] = Field(description="Склад")
     errors: Optional[str] = Field(description="Категории ошибок")
+    payment_suspended: Optional[str] = Field(description="Платеж по документу приостановлен")
     status: Optional[str] = Field(description="Статус")
     payment_orders: Optional[str] = Field(description="Номера платежных поручений")
     payer: Optional[str] = Field(description="Плательщик")
