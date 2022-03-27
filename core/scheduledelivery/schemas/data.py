@@ -1,12 +1,8 @@
 import datetime
 from typing import List, Optional, Union
 from pydantic import Field
+from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
-
-
-class ObjectData(BaseModelSchemaODM):
-    id: Optional[str] = Field(description="Идентификатор")
-    value: Optional[str] = Field(description="Наименование")
 
 
 class ApplicationStatusData(BaseModelSchemaODM):

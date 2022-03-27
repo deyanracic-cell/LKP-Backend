@@ -1,7 +1,18 @@
 import datetime
 from typing import List, Optional
 from pydantic import Field
+from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
+
+
+class InvoicesFiltersData(BaseModelSchemaODM):
+    firms: Optional[List[ObjectData]] = Field(description="Список организаций")
+    cities: Optional[List[ObjectData]] = Field(description="Список городов")
+    stores: Optional[List[ObjectData]] = Field(description="Список магазинов")
+    store_formats: Optional[List[ObjectData]] = Field(description="Список направлений торговой сети")
+    storages: Optional[List[ObjectData]] = Field(description="Список складов")
+    errors: Optional[List[ObjectData]] = Field(description="Список категорий ошибок")
+    statuses: Optional[List[ObjectData]] = Field(description="Список статусов")
 
 
 class InvoiceItem(BaseModelSchemaODM):
@@ -28,6 +39,7 @@ class InvoiceData(BaseModelSchemaODM):
     store_format: Optional[str] = Field(description="Направление торговой сети")
     storage: Optional[str] = Field(description="Склад")
     errors: Optional[str] = Field(description="Категории ошибок")
+    payment_suspended: Optional[bool] = Field(description="Платеж по документу приостановлен")
     status: Optional[str] = Field(description="Статус")
     payment_orders: Optional[str] = Field(description="Номера платежных поручений")
     payer: Optional[str] = Field(description="Плательщик")
@@ -56,6 +68,7 @@ class InvoicesRegisterData(BaseModelSchemaODM):
     completed: Optional[int] = Field(description="Отработано накладных в реестре")
     date_start: Optional[datetime.datetime] = Field(description="Дата начала работы с реестром")
     errors: Optional[bool] = Field(description="В накладных реестра имеются ошибки")
+    editable: Optional[bool] = Field(description="Доступность реестра для редактирования")
     items: Optional[List[InvoicesRegisterItemData]]
 
 

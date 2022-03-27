@@ -1,7 +1,12 @@
 from typing import List
 from core.base.schemas.responses import SuccessResponseData
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
-    InvoicesStatisticData, InvoicesData
+    InvoicesStatisticData, InvoicesData, InvoicesFiltersData
+
+
+class GetInvoicesFiltersSuccessResponseData(SuccessResponseData):
+    """Списки допустимых значений фильтров"""
+    data: InvoicesFiltersData
 
 
 class GetInvoicesSuccessResponseData(SuccessResponseData):

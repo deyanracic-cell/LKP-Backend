@@ -8,13 +8,36 @@ from core.srv.apps.invoices.exceptions import InvoicesException
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody, InvoicesRegisterEditBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
-    GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData
+    GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData, GetInvoicesFiltersSuccessResponseData
 from core.srv.apps.invoices.service_v1 import InvoiceService, RegisterService
 from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()
+
+
+@v1_0.get("/filters", responses={
+    200: {"model": GetInvoicesFiltersSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+@inject
+async def api_get_filters(response: Response,
+                          authorization: str = Security(api_key_header),
+                          supplier_id: str = Query(None, description="Код поставщика"),
+                          date_from: Optional[datetime.date] = Query(None, description="Период с..."),
+                          date_to: Optional[datetime.date] = Query(None, description="Период по..."),
+                          error: Optional[bool] = Query(True, description="С ошибками"),
+                          service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
+    """
+    Получает списки значений допустимых фильтров
+    """
+    try:
+        data = await service.get_filters(supplier_id, date_from, date_to, error)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return GetInvoicesFiltersSuccessResponseData(data=data)
 
 
 @v1_0.get("/documents/invoices", responses={
@@ -31,19 +54,36 @@ async def api_get_invoices(response: Response,
                            limit: Optional[int] = Query(None, description="Количество записей"),
                            offset: Optional[int] = Query(None, description="Сдвиг"),
                            sort: Optional[str] = Query(None, description="Поле сортировки"),
+                           firms: Optional[str] = Query(None, description="Список организаций"),
+                           cities: Optional[str] = Query(None, description="Список городов"),
+                           stores: Optional[str] = Query(None, description="Список магазинов"),
+                           store_formats: Optional[str] = Query(None, description="Список кодов направлений сети"),
+                           storages: Optional[str] = Query(None, description="Список складов"),
+                           errors: Optional[str] = Query(None, description="Список ошибок"),
+                           statuses: Optional[str] = Query(None, description="Список статусов"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
     """
-    try:
-        params = {}
-        if limit:
-            params['limit'] = limit
-        if not offset is None:
-            params['offset'] = offset
-        if sort:
-            params['sort'] = sort
+    params = {}
 
+    def add_parameter(name: str, value):
+        if value:
+            params[name] = value
+
+    add_parameter('limit', limit)
+    add_parameter('sort', sort)
+    add_parameter('firms', firms)
+    add_parameter('cities', cities)
+    add_parameter('stores', stores)
+    add_parameter('store_formats', store_formats)
+    add_parameter('storages', storages)
+    add_parameter('errors', errors)
+    add_parameter('statuses', statuses)
+
+    if not offset is None:
+        params['offset'] = offset
+    try:
         data = await service.get_invoices(supplier_id, date_from, date_to, error, params)
     except InvoicesException as e:
         return ErrorResponseData(messages=e.args)
