@@ -23,7 +23,7 @@ class InvoiceItem(BaseModelSchemaODM):
     price: Optional[str] = Field(description="Цена товара")
 
 
-class InvoiceHeaderData(BaseModelSchemaODM):
+class InvoiceHeader(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор накладной")
     number: Optional[str] = Field(description="Номер накладной")
     date: Optional[datetime.datetime] = Field(description="Дата накладной")
@@ -45,28 +45,20 @@ class InvoiceHeaderData(BaseModelSchemaODM):
     payer: Optional[str] = Field(description="Плательщик")
 
 
-class InvoiceItemsData(BaseModelSchemaODM):
+class InvoiceItems(BaseModelSchemaODM):
     items: Optional[List[InvoiceItem]] = Field(description="Табличная часть")
 
 
-class InvoiceData(InvoiceItemsData, InvoiceHeaderData):
+class InvoiceData(InvoiceItems, InvoiceHeader):
     pass
 
 
 class InvoicesData(BaseModelSchemaODM):
     total_count: int = Field(description="Общее количество ТТН")
-    invoices: Optional[List[InvoiceHeaderData]] = Field(description="Список ТТН")
+    invoices: Optional[List[InvoiceHeader]] = Field(description="Список ТТН")
 
 
-class InvoicesRegisterItemData(BaseModelSchemaODM):
-    invoice_id: str = Field(description="Идентификатор накладной")
-    invoice_number: Optional[str] = Field(description="Номер накладной")
-    invoice_date: Optional[datetime.datetime] = Field(description="Дата накладной")
-    supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика")
-    errors: Optional[bool] = Field(description="В накладной реестра имеются ошибки")
-
-
-class InvoicesRegisterData(BaseModelSchemaODM):
+class InvoicesRegisterHeader(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор реестра")
     number: Optional[str] = Field(description="Номер реестра")
     date: Optional[datetime.datetime] = Field(description="Дата реестра")
@@ -76,7 +68,22 @@ class InvoicesRegisterData(BaseModelSchemaODM):
     date_start: Optional[datetime.datetime] = Field(description="Дата начала работы с реестром")
     errors: Optional[bool] = Field(description="В накладных реестра имеются ошибки")
     editable: Optional[bool] = Field(description="Доступность реестра для редактирования")
-    items: Optional[List[InvoicesRegisterItemData]]
+
+
+class InvoicesRegisterItem(BaseModelSchemaODM):
+    invoice_id: str = Field(description="Идентификатор накладной")
+    invoice_number: Optional[str] = Field(description="Номер накладной")
+    invoice_date: Optional[datetime.datetime] = Field(description="Дата накладной")
+    supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика")
+    errors: Optional[bool] = Field(description="В накладной реестра имеются ошибки")
+
+
+class RegisterItems(BaseModelSchemaODM):
+    items: Optional[List[InvoicesRegisterItem]] = Field(description="Табличная часть")
+
+
+class InvoicesRegisterData(RegisterItems, InvoicesRegisterHeader):
+    pass
 
 
 class InvoicesStatisticData(BaseModelSchemaODM):

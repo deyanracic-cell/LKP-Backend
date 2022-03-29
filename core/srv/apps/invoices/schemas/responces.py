@@ -1,7 +1,7 @@
 from typing import List
 from core.base.schemas.responses import SuccessResponseData
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
-    InvoicesStatisticData, InvoicesData, InvoicesFiltersData
+    InvoicesStatisticData, InvoicesData, InvoicesFiltersData, InvoicesRegisterHeader
 
 
 class GetInvoicesFiltersSuccessResponseData(SuccessResponseData):
@@ -21,7 +21,7 @@ class GetInvoiceSuccessResponseData(SuccessResponseData):
 
 class GetInvoicesRegistersSuccessResponseData(SuccessResponseData):
     """Список реестров накладных"""
-    data: List[InvoicesRegisterData]
+    data: List[InvoicesRegisterHeader]
 
 
 class GetInvoicesStatisticSuccessResponseData(SuccessResponseData):
