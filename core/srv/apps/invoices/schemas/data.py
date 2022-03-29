@@ -23,7 +23,7 @@ class InvoiceItem(BaseModelSchemaODM):
     price: Optional[str] = Field(description="Цена товара")
 
 
-class InvoiceData(BaseModelSchemaODM):
+class InvoiceHeaderData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор накладной")
     number: Optional[str] = Field(description="Номер накладной")
     date: Optional[datetime.datetime] = Field(description="Дата накладной")
@@ -43,12 +43,19 @@ class InvoiceData(BaseModelSchemaODM):
     status: Optional[str] = Field(description="Статус")
     payment_orders: Optional[str] = Field(description="Номера платежных поручений")
     payer: Optional[str] = Field(description="Плательщик")
+
+
+class InvoiceItemsData(BaseModelSchemaODM):
     items: Optional[List[InvoiceItem]] = Field(description="Табличная часть")
+
+
+class InvoiceData(InvoiceItemsData, InvoiceHeaderData):
+    pass
 
 
 class InvoicesData(BaseModelSchemaODM):
     total_count: int = Field(description="Общее количество ТТН")
-    invoices: Optional[List[InvoiceData]] = Field(description="Список ТТН")
+    invoices: Optional[List[InvoiceHeaderData]] = Field(description="Список ТТН")
 
 
 class InvoicesRegisterItemData(BaseModelSchemaODM):
