@@ -1,8 +1,12 @@
-from fastapi import Request
+import datetime
+from typing import Optional
+from fastapi import Response, Request, Depends
 from datetime import date
 from fastapi import APIRouter
 from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.containers import Client1cContainer
+from fastapi.params import Security, Query
+from core.srv.services.security.security import api_key_header
 
 router = APIRouter()
 
@@ -151,10 +155,31 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     return await client1c.get(url)
 
 
-@router.get("/supplier/tablecomposition/{supplier_id}/{status}/{start}/{end}")
-async def api_undersupply_table(supplier_id, status, start, end):
+@router.get("/supplier/tablecomposition/{supplier_id}/{status}/{date_from}/{date_to}")
+async def api_undersupply_table(response: Response,
+                                authorization: str = Security(api_key_header),
+                                supplier_id: str = Query(None, description="Код поставщика"),
+                                status: str = Query(None, description="Фильтр по статусу"),
+                                date_from: str = Query(None, description="Период с..."),
+                                date_to: str = Query(None, description="Период по..."),
+                                limit: Optional[int] = Query(500, description="Количество записей"),
+                                offset: Optional[int] = Query(0, description="Сдвиг"),
+                                sort: Optional[str] = Query(None, description="Поле сортировки")):
     """
     Получить состав таблицы рабочего стола поставщика
     """
-    url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{start}/{end}/'
-    return await client1c.get(url)
+    params = {}
+
+    def add_parameter(name: str, value):
+        if value:
+            params[name] = value
+
+    add_parameter('limit', limit)
+    add_parameter('sort', sort)
+
+    if not offset is None:
+        params['offset'] = offset
+
+    url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
+    res = await client1c.get(url, params=params)
+    return res
