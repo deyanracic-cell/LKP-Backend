@@ -170,7 +170,7 @@ async def api_undersupply_table(response: Response,
                                 status: str = Query(None, description="Фильтр по статусу"),
                                 date_from: str = Query(None, description="Период с..."),
                                 date_to: str = Query(None, description="Период по..."),
-                                limit: Optional[int] = Query(500, description="Количество записей"),
+                                limit: Optional[int] = Query(5000, description="Количество записей"),
                                 offset: Optional[int] = Query(0, description="Сдвиг"),
                                 sort: Optional[str] = Query(None, description="Поле сортировки")):
     """
