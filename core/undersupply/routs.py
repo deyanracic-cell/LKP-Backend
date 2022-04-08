@@ -3,10 +3,15 @@ from typing import Optional
 from fastapi import Response, Request, Depends
 from datetime import date
 from fastapi import APIRouter
+
+from core.base.schemas.responses import ErrorResponseData
 from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.containers import Client1cContainer
 from fastapi.params import Security, Query
+
+from core.srv.services.client_1c.services.client_1c import MethodResult
 from core.srv.services.security.security import api_key_header
+from core.undersupply.schemas.responses import GetUndersypplyTableSuccessResponseData
 
 router = APIRouter()
 
@@ -155,7 +160,10 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     return await client1c.get(url)
 
 
-@router.get("/supplier/tablecomposition/{supplier_id}/{status}/{date_from}/{date_to}")
+@router.get("/supplier/tablecomposition/{supplier_id}/{status}/{date_from}/{date_to}", responses={
+    200: {"model": GetUndersypplyTableSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
 async def api_undersupply_table(response: Response,
                                 authorization: str = Security(api_key_header),
                                 supplier_id: str = Query(None, description="Код поставщика"),
@@ -181,5 +189,7 @@ async def api_undersupply_table(response: Response,
         params['offset'] = offset
 
     url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
-    res = await client1c.get(url, params=params)
-    return res
+    content = await client1c.get(url, MethodResult.Data, params=params)
+    data = content.get('data')
+    return GetUndersypplyTableSuccessResponseData(data=data)
+
