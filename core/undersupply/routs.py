@@ -97,15 +97,6 @@ async def api_report_actual_service_level(response: Response,
     return GetUndersypplyReportActualServiceLevelSuccessResponseData(data=data)
 
 
-# @router.get("/reports/actual_service_level/{supplier_id}")
-# async def api_undersupply_table(supplier_id, start: date, end: date):
-#     """
-#     Возвращает данные отчета "Текущий уровень сервиса поставщика"
-#     # """
-#     url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{start}/{end}/'
-#     return await client1c.get(url)
-
-
 @router.post("/order/status")
 async def api_set_status(request: Request):
     """
