@@ -2,7 +2,7 @@ import datetime
 from typing import Optional
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from fastapi.params import Security, Query
-from core.base.schemas.responses import ErrorResponseData, ResponseData, SuccessResponseData
+from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.apps.invoices.exceptions import InvoicesException
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody, InvoicesRegisterEditBody
@@ -24,9 +24,9 @@ v1_0 = APIRouter()
 @inject
 async def api_get_filters(response: Response,
                           authorization: str = Security(api_key_header),
-                          supplier_id: str = Query(None, description="Код поставщика"),
-                          date_from: Optional[datetime.date] = Query(None, description="Период с..."),
-                          date_to: Optional[datetime.date] = Query(None, description="Период по..."),
+                          supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+                          date_from: Optional[datetime.date] = Query(None, description="Период с...", alias="dateFrom"),
+                          date_to: Optional[datetime.date] = Query(None, description="Период по...", alias="dateTo"),
                           error: Optional[bool] = Query(True, description="С ошибками"),
                           service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
@@ -47,9 +47,10 @@ async def api_get_filters(response: Response,
 @inject
 async def api_get_invoices(response: Response,
                            authorization: str = Security(api_key_header),
-                           supplier_id: str = Query(None, description="Код поставщика"),
-                           date_from: Optional[datetime.date] = Query(None, description="Период с..."),
-                           date_to: Optional[datetime.date] = Query(None, description="Период по..."),
+                           supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+                           date_from: Optional[datetime.date] = Query(None, description="Период с...",
+                                                                      alias="dateFrom"),
+                           date_to: Optional[datetime.date] = Query(None, description="Период по...", alias="dateTo"),
                            error: Optional[bool] = Query(True, description="С ошибками"),
                            limit: Optional[int] = Query(None, description="Количество записей"),
                            offset: Optional[int] = Query(None, description="Сдвиг"),
@@ -57,7 +58,8 @@ async def api_get_invoices(response: Response,
                            firms: Optional[str] = Query(None, description="Список организаций"),
                            cities: Optional[str] = Query(None, description="Список городов"),
                            stores: Optional[str] = Query(None, description="Список магазинов"),
-                           store_formats: Optional[str] = Query(None, description="Список кодов направлений сети"),
+                           store_formats: Optional[str] = Query(None, description="Список кодов направлений сети",
+                                                                alias="storeFormats"),
                            storages: Optional[str] = Query(None, description="Список складов"),
                            errors: Optional[str] = Query(None, description="Список ошибок"),
                            statuses: Optional[str] = Query(None, description="Список статусов"),
@@ -118,9 +120,11 @@ async def api_get_invoice(response: Response,
 @inject
 async def api_get_invoices_registers(response: Response,
                                      authorization: str = Security(api_key_header),
-                                     supplier_id: str = Query(None, description="Код поставщика"),
-                                     date_from: Optional[datetime.date] = Query(None, description="Период с..."),
-                                     date_to: Optional[datetime.date] = Query(None, description="Период по..."),
+                                     supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+                                     date_from: Optional[datetime.date] = Query(None, description="Период с...",
+                                                                                alias="dateFrom"),
+                                     date_to: Optional[datetime.date] = Query(None, description="Период по...",
+                                                                              alias="dateTo"),
                                      service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Получает список реестров накладных
@@ -160,7 +164,7 @@ async def api_get_invoices_register(response: Response,
 @inject
 async def api_get_invoices_statistic(response: Response,
                                      authorization: str = Security(api_key_header),
-                                     supplier_id: str = Query(None, description="Код поставщика"),
+                                     supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
                                      service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Получает статистику для виджета на главном экране

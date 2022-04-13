@@ -1,8 +1,18 @@
-from fastapi import Request
+import datetime
+from typing import Optional
+from fastapi import Response, Request, Depends
 from datetime import date
 from fastapi import APIRouter
+
+from core.base.schemas.responses import ErrorResponseData
 from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.containers import Client1cContainer
+from fastapi.params import Security, Query
+
+from core.srv.services.client_1c.services.client_1c import MethodResult
+from core.srv.services.security.security import api_key_header
+from core.undersupply.schemas.responses import GetUndersypplyTableSuccessResponseData, \
+    GetUndersypplyReportActualServiceLevelSuccessResponseData
 
 router = APIRouter()
 
@@ -52,14 +62,39 @@ async def save_undersupply_to_excel(state, contr_code, shops_code, wares_code, o
     return await client1c.get(url)
 
 
-@router.get("/reports/actual_service_level/{supplier_id}")
-async def api_undersupply_table(supplier_id, start: date, end: date):
+@router.get("/reports/actual_service_level/{supplier_id}", responses={
+    200: {"model": GetUndersypplyReportActualServiceLevelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+async def api_report_actual_service_level(response: Response,
+                                          authorization: str = Security(api_key_header),
+                                          supplier_id: str = Query(None, description="Код поставщика"),
+                                          date_from: str = Query(None, description="Период с...", alias="dateFrom"),
+                                          date_to: str = Query(None, description="Период по...", alias="dateTo"),
+                                          stores: Optional[str] = Query(None,
+                                                                        description="Список магазинов"),
+                                          manufacturers: Optional[str] = Query(None,
+                                                                               description="Список производителей"),
+                                          segments: Optional[str] = Query(None,
+                                                                          description="Список сегментов")):
     """
-    Возвращает данные отчета "Текущий уровень сервиса поставщика"
-    # """
+    Получить данные отчёта "Актуальный уровень сервиса поставщика"
+    """
+    params = {}
 
-    url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{start}/{end}/'
-    return await client1c.get(url)
+    def add_parameter(name: str, value):
+        if value:
+            params[name] = value
+
+    add_parameter('stores', stores)
+    add_parameter('manufacturers', manufacturers)
+    add_parameter('segments', segments)
+
+    url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{date_from}/{date_to}/'
+    content = await client1c.get(url, MethodResult.Data, params=params)
+    data = content.get('data')
+
+    return GetUndersypplyReportActualServiceLevelSuccessResponseData(data=data)
 
 
 @router.post("/order/status")
@@ -151,10 +186,35 @@ async def api_undersupply_params(order_num, order_date, nom_code, state, arrive_
     return await client1c.get(url)
 
 
-@router.get("/supplier/tablecomposition/{supplier_id}/{status}/{start}/{end}")
-async def api_undersupply_table(supplier_id, status, start, end):
+@router.get("/supplier/tablecomposition/{supplier_id}/{status}/{date_from}/{date_to}", responses={
+    200: {"model": GetUndersypplyTableSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+async def api_undersupply_table(response: Response,
+                                authorization: str = Security(api_key_header),
+                                supplier_id: str = Query(None, description="Код поставщика"),
+                                status: str = Query(None, description="Фильтр по статусу"),
+                                date_from: str = Query(None, description="Период с..."),
+                                date_to: str = Query(None, description="Период по..."),
+                                limit: Optional[int] = Query(1000000, description="Количество записей"),
+                                offset: Optional[int] = Query(0, description="Сдвиг"),
+                                sort: Optional[str] = Query(None, description="Поле сортировки")):
     """
     Получить состав таблицы рабочего стола поставщика
     """
-    url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{start}/{end}/'
-    return await client1c.get(url)
+    params = {}
+
+    def add_parameter(name: str, value):
+        if value:
+            params[name] = value
+
+    add_parameter('limit', limit)
+    add_parameter('sort', sort)
+
+    if not offset is None:
+        params['offset'] = offset
+
+    url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
+    content = await client1c.get(url, MethodResult.Data, params=params)
+    data = content.get('data')
+    return GetUndersypplyTableSuccessResponseData(data=data)
