@@ -68,9 +68,10 @@ async def save_undersupply_to_excel(state, contr_code, shops_code, wares_code, o
 })
 async def api_report_actual_service_level(response: Response,
                                           authorization: str = Security(api_key_header),
-                                          supplier_id: str = Query(None, description="Код поставщика"),
-                                          date_from: str = Query(None, description="Период с..."),
-                                          date_to: str = Query(None, description="Период по..."),
+                                          supplier_id: str = Query(None, description="Код поставщика",
+                                                                   alias="supplierId"),
+                                          date_from: str = Query(None, description="Период с...", alias="dateFrom"),
+                                          date_to: str = Query(None, description="Период по...", alias="dateTo"),
                                           stores: Optional[str] = Query(None,
                                                                         description="Список магазинов"),
                                           manufacturers: Optional[str] = Query(None,
