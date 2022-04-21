@@ -216,5 +216,7 @@ async def api_undersupply_table(response: Response,
 
     url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
     content = await client1c.get(url, MethodResult.Data, params=params)
+    if content.get('error') == 1:
+        return ErrorResponseData(messages=content.get('messages'))
     data = content.get('data')
     return GetUndersypplyTableSuccessResponseData(data=data)
