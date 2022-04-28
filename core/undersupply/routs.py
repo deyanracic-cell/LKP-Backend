@@ -210,6 +210,7 @@ async def api_undersupply_table(response: Response,
 
     add_parameter('limit', limit)
     add_parameter('sort', sort)
+    add_parameter('name', name)
 
     if not offset is None:
         params['offset'] = offset
