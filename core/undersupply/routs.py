@@ -71,12 +71,9 @@ async def api_report_actual_service_level(response: Response,
                                           supplier_id: str = Query(None, description="Код поставщика"),
                                           date_from: str = Query(None, description="Период с...", alias="dateFrom"),
                                           date_to: str = Query(None, description="Период по...", alias="dateTo"),
-                                          stores: Optional[str] = Query(None,
-                                                                        description="Список магазинов"),
-                                          manufacturers: Optional[str] = Query(None,
-                                                                               description="Список производителей"),
-                                          segments: Optional[str] = Query(None,
-                                                                          description="Список сегментов")):
+                                          stores: Optional[str] = Query(None, description="Список магазинов"),
+                                          producers: Optional[str] = Query(None, description="Список производителей"),
+                                          segments: Optional[str] = Query(None, description="Список сегментов")):
     """
     Получить данные отчёта "Актуальный уровень сервиса поставщика"
     """
@@ -87,7 +84,7 @@ async def api_report_actual_service_level(response: Response,
             params[name] = value
 
     add_parameter('stores', stores)
-    add_parameter('manufacturers', manufacturers)
+    add_parameter('manufacturers', producers)
     add_parameter('segments', segments)
 
     url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{date_from}/{date_to}/'
@@ -198,7 +195,9 @@ async def api_undersupply_table(response: Response,
                                 date_to: str = Query(None, description="Период по..."),
                                 limit: Optional[int] = Query(1000000, description="Количество записей"),
                                 offset: Optional[int] = Query(0, description="Сдвиг"),
-                                sort: Optional[str] = Query(None, description="Поле сортировки")):
+                                sort: Optional[str] = Query(None, description="Поле сортировки"),
+                                stores: Optional[str] = Query(None, description="Список магазинов"),
+                                producers: Optional[str] = Query(None, description="Список производителей")):
     """
     Получить состав таблицы рабочего стола поставщика
     """
@@ -213,6 +212,9 @@ async def api_undersupply_table(response: Response,
 
     if not offset is None:
         params['offset'] = offset
+
+    add_parameter('stores', stores)
+    add_parameter('producers', producers)
 
     url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
     content = await client1c.get(url, MethodResult.Data, params=params)
