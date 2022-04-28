@@ -197,7 +197,8 @@ async def api_undersupply_table(response: Response,
                                 offset: Optional[int] = Query(0, description="Сдвиг"),
                                 sort: Optional[str] = Query(None, description="Поле сортировки"),
                                 stores: Optional[str] = Query(None, description="Список магазинов"),
-                                producers: Optional[str] = Query(None, description="Список производителей")):
+                                producers: Optional[str] = Query(None, description="Список производителей"),
+                                name: Optional[str] = Query(None, description="Наименование товара")):
     """
     Получить состав таблицы рабочего стола поставщика
     """
