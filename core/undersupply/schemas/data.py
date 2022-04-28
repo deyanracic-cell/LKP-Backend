@@ -14,7 +14,7 @@ class UndersupplyTableItemData(BaseModelSchemaODM):
     receiptDate: Optional[str]
     supplierOrder: Optional[Value] = Field(description="Заказ поставщику")
     nomenclature: Optional[Value] = Field(description="Номенклатура")
-    manufacturer: Optional[Value] = Field(description="Производитель")
+    producer: Optional[Value] = Field(description="Производитель")
     quantity: Optional[int] = Field(description="Количество")
     sum: Optional[int] = Field(description="Сумма")
     reason: Optional[Value] = Field(description="Причина недопоставки")
@@ -38,7 +38,7 @@ class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
     family: Optional[str] = Field(description="Семья номенклатуры")
     itemCode: Optional[str] = Field(description="Код номенклатуры")
     vendor_code: Optional[str] = Field(description="Код поставщика", alias='vendorCode')
-    manufacturer: Optional[str] = Field(description="Производитель")
+    producer: Optional[str] = Field(description="Производитель")
     order_number: Optional[str] = Field(description="Номер заказа", alias='orderNumber')
     order_date: Optional[datetime.datetime] = Field(description="Дата заказа", alias='orderDate')
     receipt_date: Optional[datetime.datetime] = Field(description="Дата оплаты", alias='receiptDate')

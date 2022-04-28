@@ -84,7 +84,7 @@ async def api_report_actual_service_level(response: Response,
             params[name] = value
 
     add_parameter('stores', stores)
-    add_parameter('manufacturers', producers)
+    add_parameter('producers', producers)
     add_parameter('segments', segments)
 
     url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{date_from}/{date_to}/'
