@@ -21,18 +21,18 @@ router = APIRouter()
 client1c = Client1cContainer().service()
 
 
-@router.get("/comm/{supplier_id}/{date_from}/{date_to}/{shops}",
+@router.get("/comm/{supplier_id}/{date_from}/{date_to}/{stores}",
             responses={
                 200: {"model": ScheduleDeliverySuccessResponseData, "description": "Success api schedule delivery"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery error"}
             })
-async def api_schedule_delivery(response: Response, supplier_id, date_from, date_to, shops):
+async def api_schedule_delivery(response: Response, supplier_id, date_from, date_to, stores):
     """
     Получает график доставки поставщика
     """
     url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/'
-    if shops and shops != 'None':
-        url += f"?shops={shops}"
+    if stores and stores != 'None':
+        url += f"?stores={stores}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -41,35 +41,35 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     return ScheduleDeliverySuccessResponseData(data=data)
 
 
-@router.get("/excel/comm/{supplier_id}/{date_from}/{date_to}/{shops}",
+@router.get("/excel/comm/{supplier_id}/{date_from}/{date_to}/{stores}",
             responses={
                 200: {"model": ScheduleDeliverySuccessResponseData, "description": "Success api schedule delivery"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery error"}
             })
-async def excel_schedule_delivery(response: Response, supplier_id, date_from, date_to, shops):
+async def excel_schedule_delivery(response: Response, supplier_id, date_from, date_to, stores):
     """
     Получает отчет excel график доставки поставщика
     """
     url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/excel/{supplier_id}/{date_from}/{date_to}/'
-    if shops and shops != 'None':
-        url += f"?shops={shops}"
+    if stores and stores != 'None':
+        url += f"?stores={stores}"
     return await client1c.get(url)
 
 
-@router.get("/conditions/{supplier_id}/{shops}",
+@router.get("/conditions/{supplier_id}/{stores}",
             responses={
                 200: {"model": ScheduleDeliveryCondSuccessResponseData, "description": "Success api schedule delivery "
                                                                                        "conditions"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions error"}
             })
-async def api_schedule_delivery_conditions(response: Response, supplier_id, shops):
+async def api_schedule_delivery_conditions(response: Response, supplier_id, stores):
     """
     Получает условия графика доставки поставщика
     """
     current_date = datetime.now().date()
     url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/"
-    if shops and shops != 'None':
-        url += f"?shops={shops}"
+    if stores and stores != 'None':
+        url += f"?stores={stores}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -78,38 +78,38 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, shop
     return ScheduleDeliveryCondSuccessResponseData(data=data)
 
 
-@router.get("/excel/conditions/{supplier_id}/{shops}",
+@router.get("/excel/conditions/{supplier_id}/{stores}",
             responses={
                 200: {"model": ScheduleDeliveryCondSuccessResponseData, "description": "Success api schedule delivery "
                                                                                        "conditions"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions error"}
             })
-async def excel_schedule_delivery_conditions(response: Response, supplier_id, shops):
+async def excel_schedule_delivery_conditions(response: Response, supplier_id, stores):
     """
     Получает отчет excel  условия графика доставки поставщика
     """
     current_date = datetime.now().date()
     url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/'
-    if shops and shops != 'None':
-        url += f"?shops={shops}"
+    if stores and stores != 'None':
+        url += f"?stores={stores}"
     return await client1c.get(url)
 
 
-@router.get("/applications/{supplier_id}/{user_uuid}/{date_from}/{date_to}/{shops}/{status}/{applicants}",
+@router.get("/applications/{supplier_id}/{user_uuid}/{date_from}/{date_to}/{stores}/{status}/{applicants}",
             responses={
                 200: {"model": ScheduleDeliveryApplicationsSuccessResponseData,
                       "description": "Success api schedule delivery applications"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
             })
-async def api_schedule_delivery_applications(response: Response, supplier_id, user_uuid, date_from, date_to, shops,
+async def api_schedule_delivery_applications(response: Response, supplier_id, user_uuid, date_from, date_to, stores,
                                              status, applicants):
     """
     Получает заявки на изменения условий графика доставки поставщика
     """
     url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/{user_uuid}/" \
           f"?date_from={date_from}&date_to={date_to}"
-    if shops and shops != 'None':
-        url += f"&shops={shops}"
+    if stores and stores != 'None':
+        url += f"&stores={stores}"
     if status and status != 'None':
         url += f"&status={status}"
     if applicants and applicants != 'None':

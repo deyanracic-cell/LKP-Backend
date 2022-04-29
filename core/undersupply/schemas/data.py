@@ -10,7 +10,7 @@ class Value(BaseModelSchemaODM):
 
 
 class UndersupplyTableItemData(BaseModelSchemaODM):
-    shop: Optional[Value] = Field(description="Магазин")
+    store: Optional[Value] = Field(description="Магазин")
     receiptDate: Optional[str]
     supplierOrder: Optional[Value] = Field(description="Заказ поставщику")
     nomenclature: Optional[Value] = Field(description="Номенклатура")
@@ -25,7 +25,7 @@ class UndersupplyTableItemData(BaseModelSchemaODM):
 
 
 class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
-    shop: Optional[str] = Field(description="Магазин")
+    store: Optional[str] = Field(description="Магазин")
     item: Optional[str] = Field(description="Номенклатура")
     quantity_ordered: Optional[int] = Field(description="Количество заказано", alias='quantityOrdered')
     sum_ordered: Optional[float] = Field(description="Сумма заказано", alias='sumOrdered')

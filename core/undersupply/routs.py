@@ -33,8 +33,8 @@ async def upload_undersupply_from_excel(request: Request):
             'data': []}
 
 
-@router.get("/excel/supplier/{state}/{contr_code}/{shops_code}/{wares_code}/{order_code}/{order_date}")
-async def save_undersupply_to_excel(state, contr_code, shops_code, wares_code, order_code, order_date):
+@router.get("/excel/supplier/{state}/{contr_code}/{stores_code}/{wares_code}/{order_code}/{order_date}")
+async def save_undersupply_to_excel(state, contr_code, stores_code, wares_code, order_code, order_date):
     """
     Сохранить данные рабочего стола недопоставок(Менеджер)
     """
@@ -55,10 +55,10 @@ async def save_undersupply_to_excel(state, contr_code, shops_code, wares_code, o
         flag_1_param = False
         url += f"{p}wares={wares_code}"
 
-    if shops_code and shops_code != 'null':
+    if stores_code and stores_code != 'null':
         p = "?" if flag_1_param else "&"
         flag_1_param = False
-        url += f"{p}shops={shops_code}"
+        url += f"{p}stores={stores_code}"
     return await client1c.get(url)
 
 

@@ -16,7 +16,7 @@ class PeriodicityData(BaseModelSchemaODM):
     name: Optional[str] = Field(description="Текст")
 
 
-class ShopsData(BaseModelSchemaODM):
+class StoresData(BaseModelSchemaODM):
     id: Optional[str] = Field(description="Идентификатор магазина")
     value: Optional[str] = Field(description="Наименование магазина")
     city: Optional[ObjectData] = Field(description="Город")
@@ -56,7 +56,7 @@ class ScheduleDeliveryDaysData(BaseModelSchemaODM):
 
 
 class ScheduleDeliveryConditionData(BaseModelSchemaODM):
-    shop_list: List[ShopsData] = Field(description="Список магазинов")
+    store_list: List[StoresData] = Field(description="Список магазинов")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп")
     producers: List[ObjectData] = Field(description="Список производителей")
     periodicity: Optional[PeriodicityData] = Field(description="Периодичность поставки")

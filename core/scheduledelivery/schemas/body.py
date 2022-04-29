@@ -12,8 +12,8 @@ class ScheduleDeliveryBody(BaseModel):
     id: str = Field(description="ID поставщика")
     date_from: str = Field(description="Дата начала поиска")
     date_to: str = Field(description="Дата окончания поиска")
-    formats_shops: str = Field(description="Форматы магазинов")
-    shops: str = Field(description="Список магазинов")
+    formats_stores: str = Field(description="Форматы магазинов")
+    stores: str = Field(description="Список магазинов")
 
 
 class ScheduleDeliveryDeliveryDayBody(BaseModel):
@@ -22,7 +22,7 @@ class ScheduleDeliveryDeliveryDayBody(BaseModel):
 
 
 class ScheduleDeliveryApplicationData(BaseModel):
-    shops_list: str = Field(description="Список id магазинов", alias="shopList")
+    stores_list: str = Field(description="Список id магазинов", alias="storeList")
     wares_groups: str = Field(description="Список id товарных групп", alias="waresGroups")
     producers: str = Field(description="Список id производителей", alias="producers")
     temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
