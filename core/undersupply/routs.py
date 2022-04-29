@@ -198,7 +198,8 @@ async def api_undersupply_table(response: Response,
                                 sort: Optional[str] = Query(None, description="Поле сортировки"),
                                 stores: Optional[str] = Query(None, description="Список магазинов"),
                                 producers: Optional[str] = Query(None, description="Список производителей"),
-                                name: Optional[str] = Query(None, description="Наименование товара")):
+                                name: Optional[str] = Query(None, description="Наименование товара"),
+                                code: Optional[str] = Query(None, description="Код товара")):
     """
     Получить состав таблицы рабочего стола поставщика
     """
@@ -211,6 +212,7 @@ async def api_undersupply_table(response: Response,
     add_parameter('limit', limit)
     add_parameter('sort', sort)
     add_parameter('name', name)
+    add_parameter('code', code)
 
     if not offset is None:
         params['offset'] = offset
