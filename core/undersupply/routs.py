@@ -199,7 +199,9 @@ async def api_undersupply_table(response: Response,
                                 stores: Optional[str] = Query(None, description="Список магазинов"),
                                 producers: Optional[str] = Query(None, description="Список производителей"),
                                 name: Optional[str] = Query(None, description="Наименование товара"),
-                                code: Optional[str] = Query(None, description="Код товара")):
+                                code: Optional[str] = Query(None, description="Код товара"),
+                                order_number: Optional[str] = Query(None, description="Номер заказа"),
+                                ttn_number: Optional[str] = Query(None, description="Номер ТТН")):
     """
     Получить состав таблицы рабочего стола поставщика
     """
@@ -219,6 +221,8 @@ async def api_undersupply_table(response: Response,
 
     add_parameter('stores', stores)
     add_parameter('producers', producers)
+    add_parameter('order_number', order_number)
+    add_parameter('ttn_number', ttn_number)
 
     url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
     content = await client1c.get(url, MethodResult.Data, params=params)
