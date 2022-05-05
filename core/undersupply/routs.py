@@ -200,8 +200,9 @@ async def api_undersupply_table(response: Response,
                                 producers: Optional[str] = Query(None, description="Список производителей"),
                                 name: Optional[str] = Query(None, description="Наименование товара"),
                                 code: Optional[str] = Query(None, description="Код товара"),
-                                order_number: Optional[str] = Query(None, description="Номер заказа"),
-                                ttn_number: Optional[str] = Query(None, description="Номер ТТН")):
+                                order_number: Optional[str] = Query(None, description="Номер заказа",
+                                                                    alias='orderNumber'),
+                                ttn_number: Optional[str] = Query(None, description="Номер ТТН", alias='ttnNumber')):
     """
     Получить состав таблицы рабочего стола поставщика
     """
