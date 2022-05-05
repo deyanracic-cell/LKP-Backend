@@ -2,17 +2,21 @@ import json
 
 from datetime import datetime
 from fastapi import APIRouter, Response, Body, Request
+
+from core.scheduledelivery.models import Settings
 from core.srv.config import LKP_1C_URL
 from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, \
     ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
     ScheduleDeliveryApplicationStatusSuccessResponseData, ScheduleDeliveryApplicationFromSuccessResponseData, \
     ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliveryApplicationPeriodicitySuccessResponseData, \
-    ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData
+    ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData, \
+    ScheduleDeliverySettingsSuccessResponseData
 from core.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliverySendApplicationBody, \
-    ScheduleDeliveryChgApprovalApplicationBody
-from core.base.schemas.responses import ErrorResponseData, ResponseData
+    ScheduleDeliveryChgApprovalApplicationBody, ScheduleDeliverySettingsEditBody
+from core.base.schemas.responses import ErrorResponseData, ResponseData, SuccessResponseData
 from starlette.exceptions import HTTPException
 
+from core.srv.db.mongodb import engine
 from core.srv.services.client_1c.containers import Client1cContainer
 
 router = APIRouter()
@@ -56,20 +60,22 @@ async def excel_schedule_delivery(response: Response, supplier_id, date_from, da
     return await client1c.get(url)
 
 
-@router.get("/conditions/{supplier_id}/{stores}",
+@router.get("/conditions/{login}/{supplier_id}/{stores}",
             responses={
                 200: {"model": ScheduleDeliveryCondSuccessResponseData, "description": "Success api schedule delivery "
                                                                                        "conditions"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions error"}
             })
-async def api_schedule_delivery_conditions(response: Response, supplier_id, stores):
+async def api_schedule_delivery_conditions(response: Response, login, supplier_id, stores):
     """
     Получает условия графика доставки поставщика
     """
     current_date = datetime.now().date()
-    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/"
+    settings = await engine.find_one(Settings, Settings.login == login)
+    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/" \
+          f"?crash_by_region={settings.crash_by_region if settings else False} "
     if stores and stores != 'None':
-        url += f"?stores={stores}"
+        url += f"&stores={stores}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -78,20 +84,22 @@ async def api_schedule_delivery_conditions(response: Response, supplier_id, stor
     return ScheduleDeliveryCondSuccessResponseData(data=data)
 
 
-@router.get("/excel/conditions/{supplier_id}/{stores}",
+@router.get("/excel/conditions/{login}/{supplier_id}/{stores}",
             responses={
                 200: {"model": ScheduleDeliveryCondSuccessResponseData, "description": "Success api schedule delivery "
                                                                                        "conditions"},
                 400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions error"}
             })
-async def excel_schedule_delivery_conditions(response: Response, supplier_id, stores):
+async def excel_schedule_delivery_conditions(response: Response, login, supplier_id, stores):
     """
     Получает отчет excel  условия графика доставки поставщика
     """
     current_date = datetime.now().date()
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/'
+    settings = await engine.find_one(Settings, Settings.login == login)
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/' \
+          f"?crash_by_region={settings.crash_by_region if settings else False} "
     if stores and stores != 'None':
-        url += f"?stores={stores}"
+        url += f"&stores={stores}"
     return await client1c.get(url)
 
 
@@ -329,3 +337,37 @@ async def api_schedule_delivery_application_change_approval(response: Response,
     return ResponseData(resultCode=content.get('error'),
                         messages=content.get('messages'),
                         data={'id': app.sd_application_id})
+
+
+@router.get("/settings/{login}",
+            responses={
+                200: {"model": ScheduleDeliverySettingsSuccessResponseData,
+                      "description": "Success api schedule delivery settings"},
+                400: {"model": ErrorResponseData, "description": "Api schedule delivery settings error"}
+            })
+async def api_schedule_delivery_settings(response: Response, login):
+    """
+    Получает настройки пользователя
+    """
+    settings = await engine.find_one(Settings, Settings.login == login)
+    return ScheduleDeliverySettingsSuccessResponseData(data=settings)
+
+
+@router.post("/settings/edit",
+             responses={
+                 200: {"model": SuccessResponseData,
+                       "description": "Success api send schedule delivery settings"},
+                 400: {"model": ErrorResponseData, "description": "Api send schedule delivery settings error"}
+             })
+async def api_schedule_delivery_application_send(response: Response, request: Request,
+                                                 body: ScheduleDeliverySettingsEditBody = Body(...)):
+    """
+    Сохраняет настройки пользователя
+    """
+    try:
+        settings = Settings(login=body.login, crash_by_region=body.crash_by_region)
+        await engine.save(settings)
+    except Exception as e:
+        return ErrorResponseData(messages=[f'Ошибка при сохранении настроек пользователя: {e}'])
+
+    return SuccessResponseData()

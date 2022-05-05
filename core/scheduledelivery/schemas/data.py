@@ -21,6 +21,7 @@ class StoresData(BaseModelSchemaODM):
     value: Optional[str] = Field(description="Наименование магазина")
     city: Optional[ObjectData] = Field(description="Город")
     format: Optional[ObjectData] = Field(description="Формат магазина")
+    region: Optional[ObjectData] = Field(description="Регион магазина")
 
 
 class WaresGroupData(BaseModelSchemaODM):
@@ -94,3 +95,7 @@ class ApplicationsStatisticsData(BaseModelSchemaODM):
     to_be_agreed_supplier: Optional[int] = Field(description="Кол-во заявок, требующих согласование поставщика")
     to_be_agreed_manager: Optional[int] = Field(description="Кол-во заявок, требующих согласование менеджера")
     overdue: Optional[int] = Field(description="Кол-во просроченных заявок")
+
+
+class SettingsData(BaseModelSchemaODM):
+    crash_by_region: Optional[bool] = Field(description="Отображать условия поставок в разрезе регионов")

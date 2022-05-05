@@ -57,3 +57,8 @@ class ScheduleDeliveryChgApprovalApplicationBody(BaseModel):
     comment: str = Field(description="Комментарий", alias="comment")
     user_uuid: str = Field(description="UUID согласователя", alias="userUuid")
 
+
+class ScheduleDeliverySettingsEditBody(BaseModel):
+    login: str = Field(description="логин", alias="login")
+    crash_by_region: str = Field(description="Отображать условия поставок в разрезе регионов", alias="crashByRegion")
+
