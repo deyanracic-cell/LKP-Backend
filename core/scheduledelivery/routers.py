@@ -73,7 +73,8 @@ async def api_schedule_delivery_conditions(response: Response, login, supplier_i
     current_date = datetime.now().date()
     settings = await engine.find_one(Settings, Settings.login == login)
     url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/" \
-          f"?crash_by_region={settings.crash_by_region if settings else False} "
+          f"?crash_by_region={settings.crash_by_region if settings else False}" \
+          f"&crash_by_city={settings.crash_by_city if settings else False}"
     if stores and stores != 'None':
         url += f"&stores={stores}"
     result = await client1c.get(url)
@@ -97,7 +98,8 @@ async def excel_schedule_delivery_conditions(response: Response, login, supplier
     current_date = datetime.now().date()
     settings = await engine.find_one(Settings, Settings.login == login)
     url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/' \
-          f"?crash_by_region={settings.crash_by_region if settings else False} "
+          f"?crash_by_region={settings.crash_by_region if settings else False}" \
+          f"&crash_by_city={settings.crash_by_city if settings else False}"
     if stores and stores != 'None':
         url += f"&stores={stores}"
     return await client1c.get(url)
@@ -365,7 +367,7 @@ async def api_schedule_delivery_application_send(response: Response, request: Re
     Сохраняет настройки пользователя
     """
     try:
-        settings = Settings(login=body.login, crash_by_region=body.crash_by_region)
+        settings = Settings(login=body.login, crash_by_region=body.crash_by_region, crash_by_city=body.crash_by_city)
         await engine.save(settings)
     except Exception as e:
         return ErrorResponseData(messages=[f'Ошибка при сохранении настроек пользователя: {e}'])

@@ -9,4 +9,5 @@ class Settings(Model):
     """
     login: str = Field(primary_field=True)
     crash_by_region: Optional[bool] = False
+    crash_by_city: Optional[bool] = False
 

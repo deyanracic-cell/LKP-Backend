@@ -99,3 +99,4 @@ class ApplicationsStatisticsData(BaseModelSchemaODM):
 
 class SettingsData(BaseModelSchemaODM):
     crash_by_region: Optional[bool] = Field(description="Отображать условия поставок в разрезе регионов")
+    crash_by_city: Optional[bool] = Field(description="Отображать условия поставок в разрезе городов")
