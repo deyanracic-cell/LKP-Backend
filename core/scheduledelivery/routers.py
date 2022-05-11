@@ -73,8 +73,8 @@ async def api_schedule_delivery_conditions(response: Response, login, supplier_i
     current_date = datetime.now().date()
     settings = await engine.find_one(Settings, Settings.login == login)
     url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/" \
-          f"?crash_by_region={settings.crash_by_region if settings else False}" \
-          f"&crash_by_city={settings.crash_by_city if settings else False}"
+          f"?group_by_region={settings.crash_by_region if settings else False}" \
+          f"&group_by_city={settings.crash_by_city if settings else False}"
     if stores and stores != 'None':
         url += f"&stores={stores}"
     result = await client1c.get(url)
@@ -96,10 +96,7 @@ async def excel_schedule_delivery_conditions(response: Response, login, supplier
     Получает отчет excel  условия графика доставки поставщика
     """
     current_date = datetime.now().date()
-    settings = await engine.find_one(Settings, Settings.login == login)
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/' \
-          f"?crash_by_region={settings.crash_by_region if settings else False}" \
-          f"&crash_by_city={settings.crash_by_city if settings else False}"
+    url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/'
     if stores and stores != 'None':
         url += f"&stores={stores}"
     return await client1c.get(url)
