@@ -71,6 +71,7 @@ class RedisDatabases(enum.IntEnum):
 # Static & Media
 STATIC_URL = '/static'
 MEDIA_URL = '/media'
+DOCS_URL = '/var/share/docs'
 
 TEMPLATES_DIR = os.path.join(ROOT_DIR, 'static', 'admin', 'templates')
 

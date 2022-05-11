@@ -12,6 +12,7 @@ from core.user_managers.routes import router as user_router
 from core.srv.apps.invoices.routes import v1_0 as invoices_v_1_0
 from core.srv.config import API_VERSION
 from core.documents.routers import router as document_router
+from core.instructions.routers import router as instruction_router
 router = APIRouter()
 
 router.include_router(auth_router.router, prefix=f'{API_VERSION}/auth', tags=['auth'])
@@ -30,3 +31,4 @@ router.include_router(start_router, prefix=f'{PREFIX_ADMIN}')
 router.include_router(invoices_v_1_0, prefix=f'{API_VERSION}/invoices', tags=['invoices'],
                       dependencies=[Depends(verify_token_header)])
 router.include_router(document_router, prefix=f'{API_VERSION}/documents', tags=['documents'])
+router.include_router(instruction_router, prefix=f'{API_VERSION}/instructions', tags=['instructions'])
