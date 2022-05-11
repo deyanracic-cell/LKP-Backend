@@ -1,0 +1,77 @@
+from fastapi import APIRouter, Request
+from starlette.exceptions import HTTPException
+from starlette.responses import RedirectResponse
+from starlette.templating import Jinja2Templates
+from core.instructions.models import Instructions
+from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
+from core.srv.db.mongodb import engine
+from core.srv.func.func import get_item_user
+
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
+router = APIRouter()
+
+
+@router.get('/')
+async def instructions_get(request: Request):
+    items = await engine.find(Instructions)
+    user_auth = await get_item_user(request)
+    return templates.TemplateResponse("instructions.html", {'request': request, 'instructions': items,
+                                                            'user_auth': user_auth})
+
+
+async def new_id():
+    last_instructions = await engine.find_one(Instructions, sort=Instructions.id.desc())
+    if last_instructions is None:
+        return '1'
+    else:
+        return str(int(last_instructions.id) + 1)
+
+
+@router.post('/{id}')
+async def instruction_post(request: Request, id: str):
+    instruction = await engine.find_one(Instructions, Instructions.id == id)
+    form = await request.form()
+    router_name = form.get('router')
+    title = form.get('title')
+    path = form.get('instruction')
+    disabled = form.get('disabled')
+    try:
+        if instruction is None:
+            if id == 'new':
+                instruction = Instructions(id=await new_id(), router=router_name, title=title, path=path, enabled=not disabled)
+            else:
+                raise HTTPException(400, detail='Instructions not found')
+        else:
+            instruction.router = router_name
+            instruction.title = title
+            instruction.path = path
+            instruction.enabled = not disabled
+        await engine.save(instruction)
+
+        return RedirectResponse(f'{PREFIX_ADMIN}/instructions', status_code=303)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
+    except Exception as e:
+        raise HTTPException(400, detail=f'Failed to add data: {e}')
+
+
+@router.get('/{id}')
+async def instruction_get(request: Request, id: str):
+    item = await engine.find_one(Instructions, Instructions.id == id)
+    user_auth = await get_item_user(request)
+    return templates.TemplateResponse("instruction.html", {'request': request, 'data': item, 'user_auth': user_auth})
+
+
+@router.get('/instruction-delete/{id}')
+async def instruction_delete(request: Request, id: str):
+    try:
+        instruction = await engine.find_one(Instructions, Instructions.id == id)
+        if instruction is None:
+            raise HTTPException(400, detail='Instructions not found')
+        await engine.delete(instruction)
+    except HTTPException as e:
+        raise HTTPException(400, detail=e.detail)
+    except Exception as e:
+        raise HTTPException(400, detail=f'Failed to instruction delete: {e}')
+
+    return RedirectResponse(f'{PREFIX_ADMIN}/instructions')

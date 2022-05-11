@@ -3,7 +3,7 @@ import json
 from fastapi import APIRouter, Request, Response
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import get_user
-from core.scheduledelivery.schemas.responses import AvailableShopsSuccessResponseData, \
+from core.scheduledelivery.schemas.responses import AvailableStoresSuccessResponseData, \
     AvailableWaresGroupsSuccessResponseData, AvailableProducersSuccessResponseData, AvailableTempModeSuccessResponseData
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.services.client_1c.containers import Client1cContainer
@@ -34,12 +34,12 @@ async def api_segments(request: Request):
     return await client1c.get(url)
 
 
-@router.get("/core/shops")
-async def get_shops():
+@router.get("/core/stores")
+async def get_stores():
     """
     Эндпоинт для получения списка магазинов
     """
-    url = LKP_1C_URL + 'core/shops'
+    url = LKP_1C_URL + 'core/stores'
     return await client1c.get(url)
 
 
@@ -52,21 +52,21 @@ async def get_segments():
     return await client1c.get(url)
 
 
-@router.get("/available_shops/{supplier_id}",
+@router.get("/available_stores/{supplier_id}",
             responses={
-                200: {"model": AvailableShopsSuccessResponseData, "description": "Success api formats shops"},
-                400: {"model": ErrorResponseData, "description": "Api formats shops error"}
+                200: {"model": AvailableStoresSuccessResponseData, "description": "Success api formats stores"},
+                400: {"model": ErrorResponseData, "description": "Api formats stores error"}
             })
-async def api_formats_shops(response: Response, supplier_id):
+async def api_formats_stores(response: Response, supplier_id):
     """
     Получает формат магазинов, список магазинов доступные поставщику
     """
-    url = f'{LKP_1C_URL}core/supplier/available_shops/{supplier_id}'
+    url = f'{LKP_1C_URL}core/supplier/available_stores/{supplier_id}'
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
         return ErrorResponseData(messages=json.loads(result.body).get('messages'))
-    return AvailableShopsSuccessResponseData(data=json.loads(result.body).get('data'))
+    return AvailableStoresSuccessResponseData(data=json.loads(result.body).get('data'))
 
 
 @router.get("/available_wares_groups/{supplier_id}",

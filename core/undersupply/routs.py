@@ -33,8 +33,8 @@ async def upload_undersupply_from_excel(request: Request):
             'data': []}
 
 
-@router.get("/excel/supplier/{state}/{contr_code}/{shops_code}/{wares_code}/{order_code}/{order_date}")
-async def save_undersupply_to_excel(state, contr_code, shops_code, wares_code, order_code, order_date):
+@router.get("/excel/supplier/{state}/{contr_code}/{stores_code}/{wares_code}/{order_code}/{order_date}")
+async def save_undersupply_to_excel(state, contr_code, stores_code, wares_code, order_code, order_date):
     """
     Сохранить данные рабочего стола недопоставок(Менеджер)
     """
@@ -55,10 +55,10 @@ async def save_undersupply_to_excel(state, contr_code, shops_code, wares_code, o
         flag_1_param = False
         url += f"{p}wares={wares_code}"
 
-    if shops_code and shops_code != 'null':
+    if stores_code and stores_code != 'null':
         p = "?" if flag_1_param else "&"
         flag_1_param = False
-        url += f"{p}shops={shops_code}"
+        url += f"{p}stores={stores_code}"
     return await client1c.get(url)
 
 
@@ -71,12 +71,9 @@ async def api_report_actual_service_level(response: Response,
                                           supplier_id: str = Query(None, description="Код поставщика"),
                                           date_from: str = Query(None, description="Период с...", alias="dateFrom"),
                                           date_to: str = Query(None, description="Период по...", alias="dateTo"),
-                                          stores: Optional[str] = Query(None,
-                                                                        description="Список магазинов"),
-                                          manufacturers: Optional[str] = Query(None,
-                                                                               description="Список производителей"),
-                                          segments: Optional[str] = Query(None,
-                                                                          description="Список сегментов")):
+                                          stores: Optional[str] = Query(None, description="Список магазинов"),
+                                          producers: Optional[str] = Query(None, description="Список производителей"),
+                                          segments: Optional[str] = Query(None, description="Список сегментов")):
     """
     Получить данные отчёта "Актуальный уровень сервиса поставщика"
     """
@@ -87,7 +84,7 @@ async def api_report_actual_service_level(response: Response,
             params[name] = value
 
     add_parameter('stores', stores)
-    add_parameter('manufacturers', manufacturers)
+    add_parameter('producers', producers)
     add_parameter('segments', segments)
 
     url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{date_from}/{date_to}/'
@@ -198,7 +195,14 @@ async def api_undersupply_table(response: Response,
                                 date_to: str = Query(None, description="Период по..."),
                                 limit: Optional[int] = Query(1000000, description="Количество записей"),
                                 offset: Optional[int] = Query(0, description="Сдвиг"),
-                                sort: Optional[str] = Query(None, description="Поле сортировки")):
+                                sort: Optional[str] = Query(None, description="Поле сортировки"),
+                                stores: Optional[str] = Query(None, description="Список магазинов"),
+                                producers: Optional[str] = Query(None, description="Список производителей"),
+                                name: Optional[str] = Query(None, description="Наименование товара"),
+                                code: Optional[str] = Query(None, description="Код товара"),
+                                order_number: Optional[str] = Query(None, description="Номер заказа",
+                                                                    alias='orderNumber'),
+                                ttn_number: Optional[str] = Query(None, description="Номер ТТН", alias='ttnNumber')):
     """
     Получить состав таблицы рабочего стола поставщика
     """
@@ -210,11 +214,20 @@ async def api_undersupply_table(response: Response,
 
     add_parameter('limit', limit)
     add_parameter('sort', sort)
+    add_parameter('name', name)
+    add_parameter('code', code)
 
     if not offset is None:
         params['offset'] = offset
 
+    add_parameter('stores', stores)
+    add_parameter('producers', producers)
+    add_parameter('order_number', order_number)
+    add_parameter('ttn_number', ttn_number)
+
     url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
     content = await client1c.get(url, MethodResult.Data, params=params)
+    if content.get('error') == 1:
+        return ErrorResponseData(messages=content.get('messages'))
     data = content.get('data')
     return GetUndersypplyTableSuccessResponseData(data=data)

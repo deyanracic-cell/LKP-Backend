@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'instructions' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+
+<link rel="stylesheet" href="/static/common/css/cleditor/jquery.cleditor.css">
+<script src="/static/common/js/cleditor/jquery.cleditor.min.js"></script>
+<script src="/static/common/js/common.js"></script>
+<script src="/static/admin/js/instruction.js"></script>
+<style>
+    .input-group-text {
+        width: 5rem;
+    }
+</style>
+<div class="block1 row mb-3">
+    <h3 class="page-header col-md-12">Instructions</h3>
+    <form action="" method="POST" >
+        <div class="row col-md-12">
+            <div class="input-group">
+                <span  class="input-group-text">Router:</span>
+                <input type="text" name="router" class="form-control" value="{{data.router}}" required>
+            </div>
+        </div>
+        <br>
+
+        <div class="row col-md-12">
+            <div class="input-group">
+                <span  class="input-group-text">Title:</span>
+                <input type="text" name="title" class="form-control" value="{{data.title}}" required>
+            </div>
+        </div>
+        <br>
+
+        <div class="row col-md-12">
+            <div class="col-md-9">
+                <label for="instruction" class="form-label">Загрузить инструкцию (PDF)</label>
+                <input id="instruction" class="form-control" type="hidden" name="instruction"
+                       value="">
+                <iframe data-var="instruction" src="/admin/upload_files/iframe_upload_pdf/instruction" class="w-100" style="height: 50px;"
+                    scrolling="no" align="left"></iframe>
+
+                <div class="col-12 text-danger soc_image_err"></div>
+            </div>
+            <div class="col-md-3 text-center">
+                <a data-fancybox="instruction_gallery" class="instruction_a" href="">
+                    <iframe class="rounded mx-auto instruction_pdf" src="" style="width:200px; height:200px;" frameborder="0"></iframe>
+                </a>
+            </div>
+            <script>
+                loadInstruction('{% if data != None and data.path !='' %}{{data.path}}{% else %}{% endif %}');
+            </script>
+        </div>
+
+        <br>
+
+        <div class="form-check" style="margin-top: 5">
+            <input class="form-check-input" name="disabled" type="checkbox"  value="{{data.enabled}}"
+                   {% if data.enabled == False %}checked="checked"{% endif %}
+                   id="disabledInput">
+            <label class="form-check-label" for="disabledInput">Disabled</label>
+        </div>
+        <br>
+        <div class="col-12">
+            <button class="btn btn-small btn-primary" type="submit">Save</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
