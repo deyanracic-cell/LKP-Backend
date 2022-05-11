@@ -5,5 +5,5 @@ from core.base.schemas.core import BaseModelSchema
 
 
 class InstructionData(BaseModelSchema):
-    title: Optional[str] = Field(description="Заголовок документа")
-    innerHTML: Optional[str] = Field(description="HTML документа")
+    path: Optional[str] = Field(description="Путь к инструкции")
+    router: Optional[str] = Field(description="Название роута")
