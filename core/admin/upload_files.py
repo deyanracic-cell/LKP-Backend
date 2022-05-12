@@ -4,7 +4,7 @@ import uuid
 from fastapi import APIRouter, File, Request
 from fastapi.templating import Jinja2Templates
 
-from core.srv.config import STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL, DOCS_DIR
+from core.srv.config import STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL
 
 templates = Jinja2Templates(directory=STATIC_DIR)
 router = APIRouter()
@@ -53,7 +53,7 @@ async def create_upload_files(request: Request, files: bytes = File(...)):
     rel_url = "/".join((DOCS_URL, filename))
     abs_url = os.environ['SERVER_URL'] + rel_url
 
-    file_path = os.path.join(DOCS_DIR, filename)
+    file_path = os.path.join(DOCS_URL, filename)
     with open(file_path, 'wb') as image:
         image.write(files)
 
