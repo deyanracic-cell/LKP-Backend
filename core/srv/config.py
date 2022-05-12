@@ -77,7 +77,7 @@ TEMPLATES_DIR = os.path.join(ROOT_DIR, 'static', 'admin', 'templates')
 
 STATIC_DIR = os.path.join(ROOT_DIR, "static")
 MEDIA_DIR = os.getenv("MEDIA_DIR", os.path.join(ROOT_DIR, "media"))
-DOCS_DIR = os.getenv("DOCS_DIR", os.path.join(os.environ['SERVER_URL'], "docs"))
+DOCS_DIR = os.getenv("DOCS_DIR", os.path.join(ROOT_DIR, "docs"))
 
 PREFIX_ADMIN = '/admin'
 
