@@ -48,7 +48,8 @@ async def create_upload_files(request: Request, files: bytes = File(...)):
         return {'resultCode': 1, 'messages': 'Неверный тип файла!'}
 
     # Уникальная ссылка
-    filename = str(uuid.uuid4()) + type_
+    filename = request._form.get('files').filename
+    # filename = str(uuid.uuid4()) + type_
 
     rel_url = "/".join((DOCS_URL, filename))
     abs_url = os.environ['SERVER_URL'] + rel_url
