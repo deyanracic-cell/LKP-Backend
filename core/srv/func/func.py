@@ -134,7 +134,7 @@ def authorized_path_append(app: FastAPI) -> None:
 
 async def get_item_user(request):
     userlogin = request.cookies.get('userlogin')
-    user = await engine.find_one(User, User.login == userlogin)
+    user = await get_user_from_login(userlogin)
     return user
 
 
@@ -169,3 +169,8 @@ def camel_case(func):
         return keys_to_camelcase(result)
 
     return wrapper
+
+
+async def get_user_from_login(login):
+    user = await engine.find_one(User, User.login == login.lower())
+    return user

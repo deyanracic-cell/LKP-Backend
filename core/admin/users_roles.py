@@ -10,7 +10,7 @@ from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
-from core.srv.func.func import to_object_id
+from core.srv.func.func import to_object_id, get_user_from_login
 from core.srv.services.security.security import get_password_hash
 from core.srv.func.func import get_item_user
 from core.user_managers.user_services_managers import UserServiceRoleDBManger
@@ -108,13 +108,17 @@ async def user_get(request: Request, login: str):
 
 @router.post('/users/{login}')
 async def user_post(request: Request, login: str):
-    user = await engine.find_one(User, User.login == login)
     form = await request.form()
+    if login == 'new':
+        new_login = form.get('login')
+        old_user = await get_user_from_login(new_login)
+        if old_user:
+            raise HTTPException(400, detail=f'User {new_login} exist')
+        user = User(login=new_login.lower())
+    else:
+        user = await get_user_from_login(login)
     if user is None:
-        if login == 'new':
-            user = User(login=form.get('login'))
-        else:
-            raise HTTPException(400, detail=f'User not found')
+        raise HTTPException(400, detail=f'User not found')
 
     try:
         user.name = form.get('name')
