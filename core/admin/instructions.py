@@ -29,19 +29,25 @@ async def new_id():
 
 @router.post('/{id}')
 async def instruction_post(request: Request, id: str):
-    instruction = await engine.find_one(Instructions, Instructions.id == id)
     form = await request.form()
     router_name = form.get('router')
     title = form.get('title')
     path = form.get('instruction')
     disabled = form.get('disabled')
     try:
-        if instruction is None:
-            if id == 'new':
-                instruction = Instructions(id=await new_id(), router=router_name, title=title, path=path, enabled=not disabled)
-            else:
-                raise HTTPException(400, detail='Instructions not found')
+        param = {'router': router_name, 'enabled': True}
+        if id != 'new':
+            param['_id'] = {'$ne': id}
+        instruction_old = await engine.find_one(Instructions, param)
+        if instruction_old:
+            raise HTTPException(400, detail=f'Instruction {router_name} already exist')
+        if id == 'new':
+            instruction = Instructions(id=await new_id(), router=router_name, title=title, path=path,
+                                       enabled=not disabled)
         else:
+            instruction = await engine.find_one(Instructions, Instructions.id == id)
+            if instruction is None:
+                raise HTTPException(400, detail='Instruction not found')
             instruction.router = router_name
             instruction.title = title
             instruction.path = path
