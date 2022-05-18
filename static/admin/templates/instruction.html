@@ -16,12 +16,25 @@
     }
 </style>
 <div class="block1 row mb-3">
-    <h3 class="page-header col-md-12">Instructions</h3>
+    <h3 class="page-header col-md-6">
+        {% if data != None %}
+        Edit Instruction
+        {% else %}
+        Add Instruction
+        {% endif %}
+    </h3>
     <form action="" method="POST" >
         <div class="row col-md-12">
             <div class="input-group">
                 <span  class="input-group-text">Router:</span>
-                <input type="text" name="router" class="form-control" value="{{data.router}}" required>
+                    <select id="routerSelect" class="form-select" aria-label="Router" name="router" required>
+                        <option value="">Не выбрано</option>
+                        <option value="undersupply" {% if data.router=='undersupply' %} selected {% endif %}>Недопоставки</option>
+                        <option value="penaltyregistry" {% if data.router=='penaltyregistry' %} selected {% endif %} >Реестр штрафов</option>
+                        <option value="undersupplyReport" {% if data.router=='undersupplyReport' %} selected {% endif %}>Уровень сервиса</option>
+                        <option value="scheduleDelivery" {% if data.router=='scheduleDelivery' %} selected {% endif %}>График поставки</option>
+                        <option value="invoice" {% if data.router=='invoice' %} selected {% endif %}>Диспетчер документов</option>
+                    </select>
             </div>
         </div>
         <br>

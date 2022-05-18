@@ -14,7 +14,7 @@ async def to_db():
 
         dbuser = User(
             disabled=user.get('Недействителен'),
-            login=None if user.get('E-mail') == '0' else user.get('E-mail'),
+            login=None if user.get('E-mail') == '0' else user.get('E-mail').lower(),
             hashed_password=None if user.get('Пароль') == '0' else user.get('Пароль'),
             roles=[role.id],
             name=str(first_name[0]) + ' ' + str(surname[0]) if surname else first_name,

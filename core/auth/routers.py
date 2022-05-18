@@ -14,7 +14,7 @@ from core.auth.schemas.responses import AuthBySmsSuccessResponseData, \
 from core.base.schemas.responses import SuccessResponseData, ErrorResponseData
 from core.srv.config import LKP_1C_URL, FAILED_LOGINS_EXPIRES_IN, FAILED_LOGINS_COUNT
 from core.srv.db.mongodb import engine
-from core.srv.func.func import get_user, get_user_legitim
+from core.srv.func.func import get_user, get_user_legitim, get_user_from_login
 from core.srv.services.security.token import (create_access_token, create_refresh_token, decode_token)
 from core.srv.api.sms import get_info_sms
 from .models import User, Phone
@@ -91,7 +91,7 @@ async def authorizate(user):
                  400: {"model": ErrorResponseData, "description": "Authorization error"}
              })
 async def login(request: Request, user: AuthLoginBody = Body(..., embed=True)):
-    db_user = await engine.find_one(User, User.login == user.login)
+    db_user = await get_user_from_login(user.login)
     try:
         if not db_user or not await containers['security'].login_service().verify_password(
                 request.client.host,
@@ -119,7 +119,7 @@ async def login(request: Request, user: AuthLoginBody = Body(..., embed=True)):
              })
 async def confirm_sms(response: Response,
                       body: ConfirmSmsBody = Body(...)):
-    db_user = await engine.find_one(User, User.login == body.login)
+    db_user = await get_user_from_login(body.login)
     if not db_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден"
@@ -150,7 +150,7 @@ async def confirm_sms(response: Response,
                 400: {"model": ErrorResponseData, "description": "Found user error"}
             })
 async def check_form(login: str):
-    db_user = await engine.find_one(User, User.login == login)
+    db_user = await get_user_from_login(login)
     if not db_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден"
@@ -168,7 +168,7 @@ async def check_form(login: str):
 async def sendsms(response: Response, background_tasks: BackgroundTasks, body: AuthBySmsBody = Body(...)):
     try:
         phone = Phone(body.phone)
-        db_user = await engine.find_one(User, User.login == body.login)
+        db_user = await get_user_from_login(body.login)
         if not db_user:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден")
         phone.is_valid_number()
@@ -193,7 +193,7 @@ async def sendsms(response: Response, background_tasks: BackgroundTasks, body: A
                 400: {"model": ErrorResponseData, "description": "Sms sent error"}
             })
 async def sms_sended_result(request: Request, login, phone):
-    user = await engine.find_one(User, User.login == login)
+    user = await get_user_from_login(login)
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Пользователь не найден")
 

@@ -66,7 +66,7 @@ class UserDBManager:
         """
         Найти пользователя по почте
         """
-        return await engine.find_one(User, query.or_(User.login == self.user_data.email,
+        return await engine.find_one(User, query.or_(User.login == self.user_data.email.lower(),
                                                      User.email == self.user_data.email))
 
     def add_suppliers(self, user):
@@ -86,7 +86,7 @@ class UserDBManager:
         """
         if not user:
             user = User(
-                login=self.user_data.email,
+                login=self.user_data.email.lower(),
                 hashed_password=self.user_data.password,
                 name=self.user_data.full_name
             )
@@ -182,7 +182,7 @@ class UserDBManagerForApi:
 
             users_list.append(
                 User(
-                    login=user_data.email,
+                    login=user_data.email.lower(),
                     name=user_data.full_name,
                     suppliers=[Supplier(supplier_code=user_data.supplier_codes)],
                     hashed_password=user_data.password,
@@ -206,7 +206,7 @@ class RolesUserManager:
         """
         Найти пользователя по почте
         """
-        return await engine.find_one(User, query.or_(User.login == email,
+        return await engine.find_one(User, query.or_(User.login == email.lower(),
                                                      User.email == email))
 
     @staticmethod

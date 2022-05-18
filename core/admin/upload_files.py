@@ -4,7 +4,7 @@ import uuid
 from fastapi import APIRouter, File, Request
 from fastapi.templating import Jinja2Templates
 
-from core.srv.config import STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL
+from core.srv.config import STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL, DOCS_DIR
 
 templates = Jinja2Templates(directory=STATIC_DIR)
 router = APIRouter()
@@ -48,12 +48,13 @@ async def create_upload_files(request: Request, files: bytes = File(...)):
         return {'resultCode': 1, 'messages': 'Неверный тип файла!'}
 
     # Уникальная ссылка
-    filename = str(uuid.uuid4()) + type_
+    filename = request._form.get('files').filename
+    # filename = str(uuid.uuid4()) + type_
 
     rel_url = "/".join((DOCS_URL, filename))
     abs_url = os.environ['SERVER_URL'] + rel_url
 
-    file_path = os.path.join(DOCS_URL, filename)
+    file_path = os.path.join(DOCS_DIR, filename)
     with open(file_path, 'wb') as image:
         image.write(files)
 
