@@ -6,7 +6,7 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
 
-<script src="/static/admin/js/users.js"></script>
+<script src="{{ url_for('static', path='admin/js/users.js') }}"></script>
 
 <div class="container-fluid">
     <div class="row sticky-top" style="background-color: white;">

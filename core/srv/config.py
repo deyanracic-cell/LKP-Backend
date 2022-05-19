@@ -69,7 +69,7 @@ class RedisDatabases(enum.IntEnum):
 
 
 # Static & Media
-STATIC_URL = '/static'
+STATIC_URL = '/static-admin'
 MEDIA_URL = '/media'
 DOCS_URL = '/docs'
 

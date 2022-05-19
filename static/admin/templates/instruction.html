@@ -6,10 +6,8 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
 
-<link rel="stylesheet" href="/static/common/css/cleditor/jquery.cleditor.css">
-<script src="/static/common/js/cleditor/jquery.cleditor.min.js"></script>
-<script src="/static/common/js/common.js"></script>
-<script src="/static/admin/js/instruction.js"></script>
+<script src="{{ url_for('static', path='common/js/common.js') }}"></script>
+<script src="{{ url_for('static', path='admin/js/instruction.js') }}"></script>
 <style>
     .input-group-text {
         width: 5rem;

@@ -5,7 +5,7 @@
 {% set active_nav = 'roles' %}
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
-    <script src="/static/admin/js/role.js"></script>
+    <script src="{{ url_for('static', path='admin/js/role.js') }}"></script>
 
 <div class="block1 row mb-3">
 

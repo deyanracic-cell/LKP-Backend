@@ -5,7 +5,7 @@
 
   <div class="container-fluid d-sm-flex flex-column justify-content-center  align-items-center pt-4">
       <div class="h5">Добро пожаловать, {% if user_auth.name not in( 'None', '', None) %} {{user_auth.name}} {% else %} {{ user_auth.login }} {% endif %} !</div>
-{#      <img class="align-self-center mr-3" src="/static/common/images/start.png" alt="" width="400" height="262">#}
+{#      <img class="align-self-center mr-3" src="{{ url_for('static', path='common/images/start.png') }}" alt="" width="400" height="262">#}
 
   </div>
 {% endblock %}
