@@ -1,0 +1,29 @@
+from pydantic import BaseModel, Field
+
+
+class UndersupplySetStatus(BaseModel):
+    order_number: str = Field(description="Номер заказа", alias="orderNumber")
+    order_date: str = Field(description="Дата заказа", alias="orderDate")
+    store_code: str = Field(description="Код магазина", alias="storeCode")
+    product_code: str = Field(description="Код товара", alias="productCode")
+    order_status: str = Field(description="Статус заказа", alias="orderStatus")
+    reason_code: str = Field(description="Причина", alias="reasonCode")
+    comment: str = Field(description="Комментарий", alias="comment")
+
+
+class UndersupplyUploadFromExcel(BaseModel):
+    isSupplier: bool = Field(description="Поставщик", alias="isSupplier")
+    data: str = Field(description="Данные", alias="data")
+
+
+class PenaltyRegistryConfirm(BaseModel):
+    supplier_code: str = Field(description="Код поставщика", alias="supplierCode")
+    date: str = Field(description="Дата", alias="date")
+    segment_code: str = Field(description="Код сегмента", alias="segmentCode")
+
+
+class PenaltyRegistrySave(BaseModel):
+    supplier: str = Field(description="Код поставщика", alias="supplier")
+    date: str = Field(description="Дата", alias="date")
+    segment: str = Field(description="Код сегмента", alias="segment")
+    supplier_solution: str = Field(description="Решение поставщика", alias="supplierSolution")
