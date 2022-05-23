@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field
 
 
 class UndersupplySetStatus(BaseModel):
+    feature: str = Field(description="Признак", alias="feature")
     order_number: str = Field(description="Номер заказа", alias="orderNumber")
     order_date: str = Field(description="Дата заказа", alias="orderDate")
     store_code: str = Field(description="Код магазина", alias="storeCode")
@@ -12,7 +13,7 @@ class UndersupplySetStatus(BaseModel):
 
 
 class UndersupplyUploadFromExcel(BaseModel):
-    isSupplier: bool = Field(description="Поставщик", alias="isSupplier")
+    is_supplier: bool = Field(description="Поставщик", alias="isSupplier")
     data: str = Field(description="Данные", alias="data")
 
 

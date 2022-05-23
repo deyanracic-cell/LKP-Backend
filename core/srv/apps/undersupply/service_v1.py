@@ -4,6 +4,8 @@ import json
 
 from typing import Optional, List
 from core.srv.apps.undersupply.exceptions import UndersupplyException
+from core.srv.apps.undersupply.schemas.body import UndersupplySetStatus, UndersupplyUploadFromExcel, \
+    PenaltyRegistryConfirm, PenaltyRegistrySave
 from core.srv.apps.undersupply.schemas.data import UndersupplyActualServiceLevelItem, UndersupplyTableData, \
     PenaltyInfo, PenaltyRegistry, Value, UndersupplyParams
 from core.srv.config import LKP_1C_URL
@@ -62,11 +64,11 @@ class AbstractUndersupply(abc.ABC):
         """Метод для получения причины недопоставки"""
 
     @abc.abstractmethod
-    async def set_status(self, body) -> bool:
+    async def set_status(self, body: UndersupplySetStatus) -> bool:
         """Метод для изменения статуса заказа"""
 
     @abc.abstractmethod
-    async def upload_from_excel(self, body) -> bool:
+    async def upload_from_excel(self, body: UndersupplyUploadFromExcel) -> bool:
         """Метод для загрузки информации о недопоставках из excel"""
 
 
@@ -142,7 +144,7 @@ class UndersupplyService(AbstractUndersupply):
         params = self._add_parameter('order_number', order_number, params)
         params = self._add_parameter('ttn_number', ttn_number, params)
 
-        url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
+        url = f'{LKP_1C_URL}undersupply/supplier/table_composition/{supplier_id}/{status}/{date_from}/{date_to}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
 
         self._validate(content)
@@ -196,13 +198,13 @@ class UndersupplyService(AbstractUndersupply):
         self._validate(content)
         return content.get('data')
 
-    async def set_status(self, body):
+    async def set_status(self, body: UndersupplySetStatus):
         url = f"{LKP_1C_URL}undersupply/order/status/"
         content = await self.__client1C.post(url, body.json())
         self._validate(content)
         return True
 
-    async def upload_from_excel(self, body):
+    async def upload_from_excel(self, body: UndersupplyUploadFromExcel):
         url = f"{LKP_1C_URL}undersupply/excel/"
         content = await self.__client1C.post(url, body.json())
         self._validate(content)
@@ -228,11 +230,11 @@ class AbstractPenalty(abc.ABC):
         """Метод для получения состав реестра штрафов поставщика"""
 
     @abc.abstractmethod
-    async def confirm_registry(self, body) -> bool:
+    async def confirm_registry(self, body: PenaltyRegistryConfirm) -> bool:
         """Метод для формирования счёта на оплату"""
 
     @abc.abstractmethod
-    async def save_registry(self, body) -> bool:
+    async def save_registry(self, body: PenaltyRegistrySave) -> bool:
         """Метод для сохранения изменения формы реестра штрафов поставщика"""
 
 
@@ -270,18 +272,18 @@ class PenaltyService(AbstractPenalty):
         return content.get('data')
 
     async def get_payment(self):
-        url = LKP_1C_URL + '/undersupply/penalty/supplier/paymentOptions'
+        url = LKP_1C_URL + '/undersupply/penalty/supplier/payment_options'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
 
-    async def confirm_registry(self, body):
+    async def confirm_registry(self, body: PenaltyRegistryConfirm):
         url = f"{LKP_1C_URL}undersupply/penalty/registry/supplier/confirm"
         content = await self.__client1C.post(url, body.json())
         self._validate(content)
         return True
 
-    async def save_registry(self, body):
+    async def save_registry(self, body: PenaltyRegistrySave):
         url = f"{LKP_1C_URL}undersupply/penalty/registry/supplier/save"
         content = await self.__client1C.post(url, body.json())
         self._validate(content)
