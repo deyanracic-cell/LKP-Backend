@@ -36,7 +36,7 @@ async def api_promo_proposal_new(request: Request, promo_proposal: PromoProposal
     Создание предложения на промо
     """
     user = await get_user(request)
-    url = f'{LKP_1C_URL}promo/creatingProposal/{user.UUID}'
+    url = f'{LKP_1C_URL}promo/proposal/creating/{user.UUID}'
     content = await client1c.post(url, (await request.body()).decode("utf-8"))
     return JSONResponse(status_code=201,
                         content={'resultCode': content.get('error'),
@@ -71,7 +71,7 @@ async def api_promo_proposal_new(request: Request):
     Отправка на согласование
     """
     user = await get_user(request)
-    url = f'{LKP_1C_URL}promo/proposal/sendForApproval/{user.UUID}'
+    url = f'{LKP_1C_URL}promo/proposal/send_for_approval/{user.UUID}'
     content = await client1c.post(url, (await request.body()).decode("utf-8"))
     return JSONResponse(status_code=200, content={'resultCode': content.get('error'),
                                                   'messages': content.get('messages'),
