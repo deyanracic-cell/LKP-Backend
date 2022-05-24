@@ -61,7 +61,7 @@ async def api_formats_stores(response: Response, supplier_id):
     """
     Получает формат магазинов, список магазинов доступные поставщику
     """
-    url = f'{LKP_1C_URL}core/supplier/available_stores/{supplier_id}'
+    url = f'{LKP_1C_URL}core/supplier/availableStores/{supplier_id}'
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -79,7 +79,7 @@ async def api_available_wares_groups(response: Response, supplier_id):
     """
     Получает список товарных групп, доступных поставщику
     """
-    url = f'{LKP_1C_URL}core/supplier/available_segments/{supplier_id}'
+    url = f'{LKP_1C_URL}core/supplier/availableSegments/{supplier_id}'
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -96,7 +96,7 @@ async def api_available_producers(response: Response, supplier_id):
     """
     Получает список производителей доступных поставщику
     """
-    url = f'{LKP_1C_URL}core/supplier/available_producers/{supplier_id}'
+    url = f'{LKP_1C_URL}core/supplier/availableProducers/{supplier_id}'
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -113,7 +113,7 @@ async def api_available_temp_modes(response: Response, supplier_id):
     """
     Получает список температурных режимов доступных поставщику
     """
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/available_temp_modes/{supplier_id}'
+    url = f'{LKP_1C_URL}scheduleDelivery/supplier/availableTempModes/{supplier_id}'
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code

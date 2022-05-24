@@ -109,7 +109,7 @@ class UndersupplyService(AbstractUndersupply):
         params = self._add_parameter('stores', stores, params)
         params = self._add_parameter('producers', producers, params)
         params = self._add_parameter('segments', segments, params)
-        url = f'{LKP_1C_URL}undersupply/reports/actual_service_level/{supplier_id}/{date_from}/{date_to}/'
+        url = f'{LKP_1C_URL}undersupply/reports/actualServiceLevel/{supplier_id}/{date_from}/{date_to}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
 
         self._validate(content)
@@ -141,10 +141,10 @@ class UndersupplyService(AbstractUndersupply):
 
         params = self._add_parameter('stores', stores, params)
         params = self._add_parameter('producers', producers, params)
-        params = self._add_parameter('order_number', order_number, params)
-        params = self._add_parameter('ttn_number', ttn_number, params)
+        params = self._add_parameter('orderNumber', order_number, params)
+        params = self._add_parameter('ttnNumber', ttn_number, params)
 
-        url = f'{LKP_1C_URL}undersupply/supplier/table_composition/{supplier_id}/{status}/{date_from}/{date_to}/'
+        url = f'{LKP_1C_URL}undersupply/supplier/tableComposition/{supplier_id}/{status}/{date_from}/{date_to}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
 
         self._validate(content)

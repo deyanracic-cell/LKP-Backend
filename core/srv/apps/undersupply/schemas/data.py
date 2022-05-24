@@ -11,78 +11,81 @@ class Value(BaseModelSchemaODM):
 
 class UndersupplyTableItemData(BaseModelSchemaODM):
     store: Optional[Value] = Field(description="Магазин")
-    receipt_date: Optional[str]
-    document_date: Optional[str]
-    supplier_order: Optional[Value] = Field(description="Заказ поставщику")
+    receipt_date: Optional[str] = Field(description="Дата", alias="receiptDate")
+    supplier_order: Optional[Value] = Field(description="Заказ поставщику", alias="supplierOrder")
     nomenclature: Optional[Value] = Field(description="Номенклатура")
     producer: Optional[Value] = Field(description="Производитель")
     quantity: Optional[int] = Field(description="Количество")
     sum: Optional[int] = Field(description="Сумма")
     reason: Optional[Value] = Field(description="Причина недопоставки")
-    manager_comment: Optional[str] = Field(description="Комментарий менеджера")
-    number_ttn: Optional[str] = Field(description="Номер ТТН")
-    document_date: Optional[str] = Field(description="Дата документа")
+    manager_comment: Optional[str] = Field(description="Комментарий менеджера", alias="managerComment")
+    number_ttn: Optional[str] = Field(description="Номер ТТН", alias="numberTtn")
+    document_date: Optional[str] = Field(description="Дата документа", alias="documentDate")
     barcode: Optional[str] = Field(description="Штрихкод")
 
 
 class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
     store: Optional[str] = Field(description="Магазин")
     item: Optional[str] = Field(description="Номенклатура")
-    quantity_ordered: Optional[int] = Field(description="Количество заказано")
-    sum_ordered: Optional[float] = Field(description="Сумма заказано")
-    quantity_brought: Optional[int] = Field(description="Количество привезено")
-    sum_brought: Optional[float] = Field(description="Сумма заказано")
-    quantity_underdelivery: Optional[int] = Field(description="Количество недопоставлено",)
-    sum_underdelivery: Optional[float] = Field(description="Сумма недопоставлено")
+    quantity_ordered: Optional[int] = Field(description="Количество заказано", alias="quantityOrdered")
+    sum_ordered: Optional[float] = Field(description="Сумма заказано", alias="sumOrdered")
+    quantity_brought: Optional[int] = Field(description="Количество привезено", alias="quantityBrought")
+    sum_brought: Optional[float] = Field(description="Сумма заказано", alias="sumBrought")
+    quantity_underdelivery: Optional[int] = Field(description="Количество недопоставлено",
+                                                  alias="quantityUnderdelivery")
+    sum_underdelivery: Optional[float] = Field(description="Сумма недопоставлено", alias="sumUnderdelivery")
     segment: Optional[str] = Field(description="Сегмент")
     category: Optional[str] = Field(description="Категория номенклатуры")
     family: Optional[str] = Field(description="Семья номенклатуры")
-    itemCode: Optional[str] = Field(description="Код номенклатуры")
-    vendor_code: Optional[str] = Field(description="Код поставщика")
+    item_code: Optional[str] = Field(description="Код номенклатуры", alias="itemCode")
+    vendor_code: Optional[str] = Field(description="Код поставщика", alias="vendorCode")
     producer: Optional[str] = Field(description="Производитель")
-    order_number: Optional[str] = Field(description="Номер заказа")
-    order_date: Optional[datetime.datetime] = Field(description="Дата заказа")
-    receipt_date: Optional[datetime.datetime] = Field(description="Дата оплаты")
-    document_date: Optional[str] = Field(description="Дата документа")
-    number_TTN: Optional[str] = Field(description="Номер ТТН")
+    order_number: Optional[str] = Field(description="Номер заказа", alias="orderNumber")
+    order_date: Optional[datetime.datetime] = Field(description="Дата заказа", alias="orderDate")
+    receipt_date: Optional[datetime.datetime] = Field(description="Дата оплаты", alias="receiptDate")
+    document_date: Optional[str] = Field(description="Дата документа", alias="documentDate")
+    number_TTN: Optional[str] = Field(description="Номер ТТН", alias="numberTtn")
     city: Optional[str] = Field(description="Город")
     format: Optional[str] = Field(description="Формат")
-    promo_type: Optional[str] = Field(description="Вид промо")
-    promo_start_date: Optional[datetime.datetime] = Field(description="Дата начала промо")
-    promo_end_date: Optional[datetime.datetime] = Field(description="Дата окончания промо")
-    promo_start_date_purchase: Optional[datetime.datetime] = Field(description="Дата начала закупки на промо")
-    promo_end_date_purchase: Optional[datetime.datetime] = Field(description="Дата окончания закупки на промо")
+    promo_type: Optional[str] = Field(description="Вид промо", alias="promoType")
+    promo_start_date: Optional[datetime.datetime] = Field(description="Дата начала промо", alias="promoStartDate")
+    promo_end_date: Optional[datetime.datetime] = Field(description="Дата окончания промо", alias="promoEndDate")
+    promo_start_date_purchase: Optional[datetime.datetime] = Field(description="Дата начала закупки на промо",
+                                                                   alias="promoStartDatePurchase")
+    promo_end_date_purchase: Optional[datetime.datetime] = Field(description="Дата окончания закупки на промо",
+                                                                 alias="promoEndDatePurchase")
 
 
 class UndersupplyTableData(BaseModelSchemaODM):
-    total_count: Optional[int] = Field(description="Общее количество строк в таблице недопоставок")
+    total_count: Optional[int] = Field(description="Общее количество строк в таблице недопоставок", alias="totalCount")
     orders: Optional[List[UndersupplyTableItemData]]
 
 
 class PenaltyInfo(BaseModelSchemaODM):
-    reporting_date: Optional[str] = Field(description="дата")
-    undersupply_amount: Optional[str] = Field(description="Недопоставка товара на сумму")
-    fine_amount: Optional[str] = Field(description="Штраф за недопоставку товара")
-    pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый")
+    reporting_date: Optional[str] = Field(description="дата", alias="reportingDate")
+    undersupply_amount: Optional[str] = Field(description="Недопоставка товара на сумму", alias="undersupplyAmount")
+    fine_amount: Optional[str] = Field(description="Штраф за недопоставку товара", alias="fineAmount")
+    pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый", alias="pureServiceLevel")
 
 
 class PenaltyRegistry(BaseModelSchemaODM):
     supplier: Optional[Value] = Field(description="Поставщик")
     date: Optional[str] = Field(description="Дата заказа")
     segment: Optional[Value] = Field(description="Сегмент")
-    manager_solution: Optional[Value] = Field(description="Статус")
-    amount_to_pay: Optional[int] = Field(description="К оплате")
+    manager_solution: Optional[Value] = Field(description="Статус", alias="managerSolution")
+    amount_to_pay: Optional[int] = Field(description="К оплате", alias="amountToPay")
     comment: Optional[str] = Field(description="Комментарий")
-    supplier_solution: Optional[Value] = Field(description="Решение поставщика")
-    undersupply_quantity: Optional[int] = Field(description="Недопоставка кол-во")
-    undersupply_sum: Optional[int] = Field(description="Недопоставка сумма")
-    penalty_amount: Optional[int] = Field(description="Штраф")
-    penalty_percentage: Optional[int] = Field(description="Штраф , %")
-    pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый")
-    is_available: Optional[bool] = Field(description="Доступен для решения")
+    supplier_solution: Optional[Value] = Field(description="Решение поставщика", alias="supplierSolution")
+    undersupply_quantity: Optional[int] = Field(description="Недопоставка кол-во", alias="undersupplyQuantity")
+    undersupply_sum: Optional[int] = Field(description="Недопоставка сумма", alias="undersupplySum")
+    penalty_amount: Optional[int] = Field(description="Штраф", alias="penaltyAmount")
+    penalty_percentage: Optional[int] = Field(description="Штраф , %", alias="penaltyPercentage")
+    pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый", alias="pureServiceLevel")
+    is_available: Optional[bool] = Field(description="Доступен для решения", alias="isAvailable")
 
 
 class UndersupplyParams(BaseModelSchemaODM):
-    quantity_of_goods: Optional[int] = Field(description="всех товаров текущего заказа")
-    quantity_of_stores: Optional[int] = Field(description="всех магазинов на дату заказа")
-    quantity_of_documents: Optional[int] = Field(description="текущего товара во всех заказах")
+    quantity_of_goods: Optional[int] = Field(description="всех товаров текущего заказа", alias="quantityOfGoods")
+    quantity_of_stores: Optional[int] = Field(description="всех магазинов на дату заказа", alias="quantityOfStores")
+    quantity_of_documents: Optional[int] = Field(description="текущего товара во всех заказах",
+                                                 alias="quantityOfDocuments")

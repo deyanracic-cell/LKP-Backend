@@ -64,7 +64,7 @@ class PromoService(AbstractPromo):
             raise PromoException(*content.get('messages'))
 
     async def get_cells_available(self, supplier_id=None, date_to=None):
-        url = f'{LKP_1C_URL}cells/avaible/{supplier_id}/{date_to}/'
+        url = f'{LKP_1C_URL}cells/available/{supplier_id}/{date_to}/'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
@@ -76,7 +76,7 @@ class PromoService(AbstractPromo):
         return content.get('data')
 
     async def get_promo_proposal(self, proposal_id=None):
-        url = f'{LKP_1C_URL}promo/proporsal/status/{proposal_id}/'
+        url = f'{LKP_1C_URL}promo/proposal/status/{proposal_id}/'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
