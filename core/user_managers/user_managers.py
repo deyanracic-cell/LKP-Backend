@@ -367,7 +367,7 @@ class User1CApiManager:
         for user in await engine.find(User, User.update_in_1c == True):
             new_user = self._generate_data_to_send_on_update(user)
             try:
-                res = await client1c.put(f'{self.base_url}user/accessGroups', new_user.dict(by_alias=True),
+                res = await client1c.put(f'{self.base_url}user/access_groups', new_user.dict(by_alias=True),
                                          {"guid": user.UUID})
                 self._error_handler(res)
                 await self._save_user_for_updating(user=user)
@@ -384,7 +384,7 @@ class User1CApiManager:
         """
         for user in await engine.find(User, User.access_group_operations != []):
             try:
-                res = await client1c.put(f'{self.base_url}user/{user.UUID}/accessGroups',
+                res = await client1c.put(f'{self.base_url}user/{user.UUID}/access_groups',
                                          UserAccessGroupsOperations1CScheme(
                                              operation=user.access_group_operations).dict(by_alias=True))
                 self._error_handler(res)

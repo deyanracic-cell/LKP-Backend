@@ -11,6 +11,7 @@ from starlette.responses import JSONResponse
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.app_log import AppLog
 from core.srv.apps.invoices.containers import InvoiceContainer
+from core.srv.apps.undersupply.containers import UndersupplyContainer
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL, DOCS_DIR
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
@@ -25,6 +26,9 @@ app_log = AppLog(app)
 
 invoice_container = InvoiceContainer()
 app.container = invoice_container
+
+undersupply_container = UndersupplyContainer()
+app.container = undersupply_container
 
 
 @app.exception_handler(RequestValidationError)

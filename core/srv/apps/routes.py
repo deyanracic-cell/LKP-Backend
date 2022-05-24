@@ -10,6 +10,7 @@ from core.undersupply.routs import router as undersupply_router
 from core.scheduledelivery.routers import router as scheduledelivery_router
 from core.user_managers.routes import router as user_router
 from core.srv.apps.invoices.routes import v1_0 as invoices_v_1_0
+from core.srv.apps.undersupply.routes import v1_0 as undersupply_v_1_0
 from core.srv.config import API_VERSION
 from core.documents.routers import router as document_router
 from core.instructions.routers import router as instruction_router
@@ -18,7 +19,7 @@ router = APIRouter()
 router.include_router(auth_router.router, prefix=f'{API_VERSION}/auth', tags=['auth'])
 router.include_router(comm_router, prefix=f'{API_VERSION}/comm', tags=["comm"],
                       dependencies=[Depends(verify_token_header)])
-router.include_router(undersupply_router, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"],
+router.include_router(undersupply_v_1_0, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"],
                       dependencies=[Depends(verify_token_header)])
 router.include_router(banner_router, prefix=f'{API_VERSION}/banners', tags=['banners'])
 router.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'],

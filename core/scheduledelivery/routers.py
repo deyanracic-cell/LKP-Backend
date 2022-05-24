@@ -34,7 +34,7 @@ async def api_schedule_delivery(response: Response, supplier_id, date_from, date
     """
     Получает график доставки поставщика
     """
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/{supplier_id}/{date_from}/{date_to}/'
+    url = f'{LKP_1C_URL}scheduleDelivery/supplier/operationalSchedule/{supplier_id}/{date_from}/{date_to}/'
     if stores and stores != 'None':
         url += f"?stores={stores}"
     result = await client1c.get(url)
@@ -54,7 +54,7 @@ async def excel_schedule_delivery(response: Response, supplier_id, date_from, da
     """
     Получает отчет excel график доставки поставщика
     """
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/operational_schedule/excel/{supplier_id}/{date_from}/{date_to}/'
+    url = f'{LKP_1C_URL}scheduleDelivery/supplier/operationalSchedule/excel/{supplier_id}/{date_from}/{date_to}/'
     if stores and stores != 'None':
         url += f"?stores={stores}"
     return await client1c.get(url)
@@ -72,9 +72,9 @@ async def api_schedule_delivery_conditions(response: Response, login, supplier_i
     """
     current_date = datetime.now().date()
     settings = await engine.find_one(Settings, Settings.login == login)
-    url = f"{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/{supplier_id}/{current_date}/" \
-          f"?group_by_region={settings.crash_by_region if settings else False}" \
-          f"&group_by_city={settings.crash_by_city if settings else False}"
+    url = f"{LKP_1C_URL}scheduleDelivery/supplier/scheduleDeliveryConditions/{supplier_id}/{current_date}/" \
+          f"?groupByRegion={settings.crash_by_region if settings else False}" \
+          f"&groupByCity={settings.crash_by_city if settings else False}"
     if stores and stores != 'None':
         url += f"&stores={stores}"
     result = await client1c.get(url)
@@ -96,7 +96,7 @@ async def excel_schedule_delivery_conditions(response: Response, login, supplier
     Получает отчет excel  условия графика доставки поставщика
     """
     current_date = datetime.now().date()
-    url = f'{LKP_1C_URL}schedule_delivery/supplier/schedule_delivery_conditions/excel/{supplier_id}/{current_date}/'
+    url = f'{LKP_1C_URL}scheduleDelivery/supplier/scheduleDeliveryConditions/excel/{supplier_id}/{current_date}/'
     if stores and stores != 'None':
         url += f"&stores={stores}"
     return await client1c.get(url)
@@ -113,7 +113,7 @@ async def api_schedule_delivery_applications(response: Response, supplier_id, us
     """
     Получает заявки на изменения условий графика доставки поставщика
     """
-    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/{user_uuid}/" \
+    url = f"{LKP_1C_URL}scheduleDelivery/applications/{supplier_id}/{user_uuid}/" \
           f"?date_from={date_from}&date_to={date_to}"
     if stores and stores != 'None':
         url += f"&stores={stores}"
@@ -140,7 +140,7 @@ async def api_schedule_delivery_application_info(response: Response, supplier_id
     """
     Получает заявку на изменения условий графика доставки поставщика
     """
-    url = f"{LKP_1C_URL}schedule_delivery/applications/{supplier_id}/{user_uuid}/?sd_application_id={sd_application_id}"
+    url = f"{LKP_1C_URL}scheduleDelivery/applications/{supplier_id}/{user_uuid}/?sdApplicationId={sd_application_id}"
 
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
@@ -160,7 +160,7 @@ async def api_schedule_delivery_application(response: Response, application_id):
     """
     Получает текущие и новые данные условий поставок по заявке
     """
-    url = f"{LKP_1C_URL}schedule_delivery/application/{application_id}"
+    url = f"{LKP_1C_URL}scheduleDelivery/application/{application_id}"
 
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
@@ -180,7 +180,7 @@ async def api_schedule_delivery_applications_status(response: Response):
     """
     Получает статусы заявок на изменения условий графика доставки поставщика
     """
-    url = f"{LKP_1C_URL}core/application_statuses/schedule_delivery"
+    url = f"{LKP_1C_URL}core/applicationStatuses/scheduleDelivery"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -198,7 +198,7 @@ async def api_schedule_delivery_applications_from(response: Response, supplier_i
     """
     Получает список постановщиков заявок на изменения условий графика доставки поставщика
     """
-    url = f"{LKP_1C_URL}schedule_delivery/applicants/{supplier_id}"
+    url = f"{LKP_1C_URL}scheduleDelivery/applicants/{supplier_id}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -218,7 +218,7 @@ async def api_schedule_delivery_application_add(response: Response, request: Req
     Сохраняет завявку на изменение графика (Но не отправляет её на согласование !)
     """
     try:
-        url = f"{LKP_1C_URL}schedule_delivery/application_add"
+        url = f"{LKP_1C_URL}scheduleDelivery/applicationAdd"
         content = await client1c.post(url, app.dict())
     except HTTPException as e:
         response.status_code = e.status_code
@@ -241,7 +241,7 @@ async def api_schedule_delivery_application_send(response: Response, request: Re
     Отправляет на согласование завявку на изменение графика
     """
     try:
-        url = f"{LKP_1C_URL}schedule_delivery/application_send"
+        url = f"{LKP_1C_URL}scheduleDelivery/applicationSend"
         content = await client1c.post(url, app.dict())
     except HTTPException as e:
         response.status_code = e.status_code
@@ -262,7 +262,7 @@ async def api_schedule_delivery_available_sending(response: Response, supplier_i
     """
     Получает способы отправки
     """
-    url = f"{LKP_1C_URL}schedule_delivery/supplier/available_sending_methods/{supplier_id}"
+    url = f"{LKP_1C_URL}scheduleDelivery/supplier/availableSendingMethods/{supplier_id}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -284,7 +284,7 @@ async def application_change_approval(response: Response,
     Изменяет статус согласования
     """
     try:
-        url = f"{LKP_1C_URL}schedule_delivery/application_change_approval"
+        url = f"{LKP_1C_URL}scheduleDelivery/applicationChangeApproval"
         content = await client1c.post(url, app.dict())
     except HTTPException as e:
         response.status_code = e.status_code
@@ -305,7 +305,7 @@ async def api_schedule_delivery_applications_statistics(response: Response, supp
     """
     Получает информацию по заявкам для виджета
     """
-    url = f"{LKP_1C_URL}schedule_delivery/applications_statistics/{supplier_id}"
+    url = f"{LKP_1C_URL}scheduleDelivery/applicationsStatistics/{supplier_id}"
     result = await client1c.get(url)
     if result.status_code and result.status_code >= 400:
         response.status_code = result.status_code
@@ -327,7 +327,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
     Удаляет, если возможно, заявку
     """
     try:
-        url = f"{LKP_1C_URL}schedule_delivery/application_delete"
+        url = f"{LKP_1C_URL}scheduleDelivery/applicationDelete"
         content = await client1c.put(url, app.dict())
     except HTTPException as e:
         response.status_code = e.status_code
