@@ -8,7 +8,9 @@ from core.srv.apps.undersupply.schemas.body import UndersupplySetStatus, Undersu
     PenaltyRegistryConfirm, PenaltyRegistrySave
 from core.srv.apps.undersupply.schemas.data import UndersupplyActualServiceLevelItem, UndersupplyTableData, \
     PenaltyInfo, PenaltyRegistry, Value, UndersupplyParams
+from core.srv.apps.undersupply.schemas.responses import UndersupplySetStatusData
 from core.srv.config import LKP_1C_URL
+from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
@@ -200,13 +202,13 @@ class UndersupplyService(AbstractUndersupply):
 
     async def set_status(self, body: UndersupplySetStatus):
         url = f"{LKP_1C_URL}undersupply/order/status/"
-        content = await self.__client1C.post(url, body.json())
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return True
 
     async def upload_from_excel(self, body: UndersupplyUploadFromExcel):
         url = f"{LKP_1C_URL}undersupply/excel/"
-        content = await self.__client1C.post(url, body.json())
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return True
 
@@ -279,12 +281,12 @@ class PenaltyService(AbstractPenalty):
 
     async def confirm_registry(self, body: PenaltyRegistryConfirm):
         url = f"{LKP_1C_URL}undersupply/penalty/registry/supplier/confirm"
-        content = await self.__client1C.post(url, body.json())
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return True
 
     async def save_registry(self, body: PenaltyRegistrySave):
         url = f"{LKP_1C_URL}undersupply/penalty/registry/supplier/save"
-        content = await self.__client1C.post(url, body.json())
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return True

@@ -199,20 +199,6 @@ async def upload_undersupply_from_excel(response: Response, request: Request,
     return SuccessResponseData()
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 @v1_0.get("/penalty/information/supplier/{supplier_id}", responses={
     200: {"model": GetPenaltyInfoSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api penalty error"},
