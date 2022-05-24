@@ -8,7 +8,6 @@ from core.srv.apps.undersupply.schemas.body import UndersupplySetStatus, Undersu
     PenaltyRegistryConfirm, PenaltyRegistrySave
 from core.srv.apps.undersupply.schemas.data import UndersupplyActualServiceLevelItem, UndersupplyTableData, \
     PenaltyInfo, PenaltyRegistry, Value, UndersupplyParams
-from core.srv.apps.undersupply.schemas.responses import UndersupplySetStatusData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
