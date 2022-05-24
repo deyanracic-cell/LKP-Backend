@@ -8,14 +8,6 @@ class SupplierBody(BaseModel):
     id: str = Field(..., description="ID поставщика")
 
 
-class ScheduleDeliveryBody(BaseModel):
-    id: str = Field(description="ID поставщика")
-    date_from: str = Field(description="Дата начала поиска")
-    date_to: str = Field(description="Дата окончания поиска")
-    formats_stores: str = Field(description="Форматы магазинов")
-    stores: str = Field(description="Список магазинов")
-
-
 class ScheduleDeliveryDeliveryDayBody(BaseModel):
     day: str = Field(description="День недели", alias="day")
     order_days: Union[int, str, None] = Field(description="Кол-во дней до заказа", alias="orderDays")
