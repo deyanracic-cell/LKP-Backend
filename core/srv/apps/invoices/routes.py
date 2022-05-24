@@ -78,7 +78,7 @@ async def api_get_invoices(response: Response,
     add_parameter('firms', firms)
     add_parameter('cities', cities)
     add_parameter('stores', stores)
-    add_parameter('store_formats', store_formats)
+    add_parameter('storeFormats', store_formats)
     add_parameter('storages', storages)
     add_parameter('errors', errors)
     add_parameter('statuses', statuses)

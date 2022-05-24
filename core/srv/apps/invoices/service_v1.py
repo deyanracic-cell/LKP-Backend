@@ -8,6 +8,7 @@ from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, Re
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
     InvoicesStatisticData, InvoicesFiltersData
 from core.srv.config import LKP_1C_URL
+from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
@@ -186,7 +187,7 @@ class RegisterService(AbstractRegister):
 
     async def add_register(self, body):
         url = f"{LKP_1C_URL}invoices/documents/registers"
-        content = await self.__client1C.post(url, body.json())
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
 
         self._register_validate(content)
 
@@ -195,7 +196,7 @@ class RegisterService(AbstractRegister):
 
     async def save_register(self, body, id=None):
         url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
-        content = await self.__client1C.put(url, body.json())
+        content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
 
         self._register_validate(content)
 
