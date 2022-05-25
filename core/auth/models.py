@@ -38,7 +38,7 @@ class User(Model):
     access_token: Optional[str] = None
     refresh_token: Optional[str] = None
     roles: Optional[List[ObjectId]] = []
-    UUID: Optional[str] = None
+    UUID: Optional[str] = ''
     email: Optional[str] = None
     services: Optional[Union[list, dict, List[Service]]] = []  # Список сервисов из 1с
     suppliers: Optional[list] = []  # Список поставщиков из 1с

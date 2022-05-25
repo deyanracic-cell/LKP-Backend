@@ -324,7 +324,8 @@ class User1CApiManager:
         Формирование данных для отправки в 1с при создании пользователей
         """
         return NewUserScheme(
-            supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers],
+            supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers if
+                            user.suppliers is not None],
             password=user.hashed_password,
             full_name=user.name,
             email=user.email or user.login)
