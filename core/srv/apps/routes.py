@@ -12,6 +12,7 @@ from core.user_managers.routes import router as user_router
 from core.srv.apps.invoices.routes import v1_0 as invoices_v_1_0
 from core.srv.apps.undersupply.routes import v1_0 as undersupply_v_1_0
 from core.srv.apps.scheduledelivery.routes import v1_0 as scheduledelivery_v_1_0
+from core.srv.apps.promo.routes import v1_0 as promo_v_1_0
 from core.srv.config import API_VERSION
 from core.documents.routers import router as document_router
 from core.instructions.routers import router as instruction_router
@@ -23,7 +24,7 @@ router.include_router(comm_router, prefix=f'{API_VERSION}/comm', tags=["comm"],
 router.include_router(undersupply_v_1_0, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"],
                       dependencies=[Depends(verify_token_header)])
 router.include_router(banner_router, prefix=f'{API_VERSION}/banners', tags=['banners'])
-router.include_router(promo_router, prefix=f'{API_VERSION}/promo', tags=['promo'],
+router.include_router(promo_v_1_0, prefix=f'{API_VERSION}/promo', tags=['promo'],
                       dependencies=[Depends(verify_token_header)])
 router.include_router(scheduledelivery_v_1_0, prefix=f'{API_VERSION}/schedule_delivery', tags=["schedule_delivery"],
                       dependencies=[Depends(verify_token_header)])

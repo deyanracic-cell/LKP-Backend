@@ -6,23 +6,23 @@ from core.srv.apps.promo.schemas.data import CellsAvailableData, CitiesData, Pro
 
 
 class CellsAvailableSuccessResponseData(SuccessResponseData):
-    data: CellsAvailableData
+    data: List[CellsAvailableData]
 
 
 class CitiesSuccessResponseData(SuccessResponseData):
-    data: CitiesData
+    data: List[CitiesData]
 
 
 class PromoProposalSuccessResponseData(SuccessResponseData):
-    data: PromoProposalData
+    data: List[PromoProposalData]
 
 
 class PromoAgreementSuccessResponseData(SuccessResponseData):
-    data: PromoAgreementData
+    data: List[PromoAgreementData]
 
 
 class PromoProposalApprovalSuccessResponseData(SuccessResponseData):
-    data: PromoProposalApprovalData
+    data: List[PromoProposalApprovalData]
 
 
 class PromoProposalCreateSuccessResponseData(SuccessResponseData):
