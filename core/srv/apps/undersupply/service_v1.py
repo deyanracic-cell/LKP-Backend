@@ -273,7 +273,7 @@ class PenaltyService(AbstractPenalty):
         return content.get('data')
 
     async def get_payment(self):
-        url = LKP_1C_URL + '/undersupply/penalty/supplier/payment_options'
+        url = LKP_1C_URL + '/undersupply/penalty/supplier/paymentOptions'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')

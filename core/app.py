@@ -10,6 +10,10 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.app_log import AppLog
+from core.srv.apps.banners.containers import BannersContainer
+from core.srv.apps.comm.containers import CommContainer
+from core.srv.apps.documents.containers import DocumentsContainer
+from core.srv.apps.instructions.containers import InstructionsContainer
 from core.srv.apps.invoices.containers import InvoiceContainer
 from core.srv.apps.promo.containers import PromoContainer
 from core.srv.apps.scheduledelivery.containers import ScheduleDeliveryContainer
@@ -27,6 +31,10 @@ app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
 app.mount(DOCS_URL, StaticFiles(directory=DOCS_DIR), name="docs")
 app_log = AppLog(app)
 
+comm_container = CommContainer()
+documents_container = DocumentsContainer()
+instructions_container = InstructionsContainer()
+banners_container = BannersContainer()
 invoice_container = InvoiceContainer()
 undersupply_container = UndersupplyContainer()
 schedule_delivery_container = ScheduleDeliveryContainer()

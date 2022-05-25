@@ -1,9 +1,8 @@
-import datetime
 from typing import Optional
 from fastapi import APIRouter, Response, Depends, status
 from fastapi.params import Security, Query, Body
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
-from core.scheduledelivery.models import Settings
+from core.srv.apps.scheduledelivery.models import Settings
 from core.srv.apps.scheduledelivery.containers import ScheduleDeliveryContainer
 from core.srv.apps.scheduledelivery.exceptions import ScheduleDeliveryException
 from core.srv.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, \

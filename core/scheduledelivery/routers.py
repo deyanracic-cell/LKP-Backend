@@ -8,9 +8,8 @@ from core.srv.config import LKP_1C_URL
 from core.scheduledelivery.schemas.responses import ScheduleDeliverySuccessResponseData, \
     ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
     ScheduleDeliveryApplicationStatusSuccessResponseData, ScheduleDeliveryApplicationFromSuccessResponseData, \
-    ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliveryApplicationPeriodicitySuccessResponseData, \
-    ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData, \
-    ScheduleDeliverySettingsSuccessResponseData
+    ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliveryApplicationConditionSuccessResponseData, \
+    ScheduleDeliveryApplicationsStatisticsSuccessResponseData, ScheduleDeliverySettingsSuccessResponseData
 from core.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliverySendApplicationBody, \
     ScheduleDeliveryChgApprovalApplicationBody, ScheduleDeliverySettingsEditBody
 from core.base.schemas.responses import ErrorResponseData, ResponseData, SuccessResponseData

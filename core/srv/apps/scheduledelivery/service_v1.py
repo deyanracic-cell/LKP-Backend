@@ -5,7 +5,7 @@ import json
 from typing import Optional, List
 
 from core.base.data import ObjectData
-from core.scheduledelivery.models import Settings
+from core.srv.apps.scheduledelivery.models import Settings
 from core.srv.apps.scheduledelivery.exceptions import ScheduleDeliveryException
 from core.srv.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, \
     ScheduleDeliverySendApplicationBody, ScheduleDeliveryChgApprovalApplicationBody, ScheduleDeliverySettingsEditBody
