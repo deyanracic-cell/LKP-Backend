@@ -1,6 +1,6 @@
 import abc
 
-from core.auth.models import Role, Permission
+from core.srv.apps.auth.models import Role, Permission
 from core.srv.db.mongodb import engine
 from core.srv.services.security.shemas import PermissionModel, AccessModel, RoleModel
 

@@ -1,5 +1,5 @@
 from core.srv.db.mongodb import engine
-from core.auth.models import User, Role
+from core.srv.apps.auth.models import User, Role
 import pandas as pd
 import asyncio
 

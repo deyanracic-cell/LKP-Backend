@@ -1,0 +1,87 @@
+from typing import Optional, List
+from fastapi import APIRouter, Response, Body, Request, Depends, status
+from starlette.exceptions import HTTPException
+from fastapi.params import Security, Query
+from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.srv.apps.user_managers.containers import UserManagersContainer
+from core.srv.apps.user_managers.exceptions import UserManagersException
+from core.srv.apps.user_managers.schemas.responses import NewUserSupplierResponseScheme, NewUserScheme, \
+    UserAccessGroupsOperationsScheme, UserAccessGroupsOperationsResponseScheme, UserUpdateResponseSchema
+from core.srv.apps.user_managers.service_v1 import UserManagersService
+from core.srv.func.func import get_user
+from core.srv.services.security.security import api_key_header
+from dependency_injector.wiring import inject, Provide
+
+v1_0 = APIRouter()
+
+
+@v1_0.post("/create_users", response_model=NewUserSupplierResponseScheme, status_code=status.HTTP_201_CREATED,
+           responses={
+               400: {"model": ErrorResponseData, "description": "Api  error"},
+               422: {"model": ErrorResponseData}
+           })
+@inject
+async def create_users(response: Response,
+                       users_data: List[NewUserScheme],
+                       authorization: str = Security(api_key_header),
+                       service: UserManagersService = Depends(
+                           Provide[UserManagersContainer.user_managers_service])):
+    """
+    Запрос на создание новых пользователей
+    """
+    try:
+        await service.create_users_handler(users_data)
+    except UserManagersException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return NewUserSupplierResponseScheme(data=users_data)
+
+
+@v1_0.post("/update_access_groups", response_model=UserAccessGroupsOperationsResponseScheme,
+           status_code=status.HTTP_201_CREATED,
+           responses={
+               400: {"model": ErrorResponseData, "description": "Api  error"},
+               422: {"model": ErrorResponseData}
+           })
+@inject
+async def update_user_access_groups(response: Response,
+                       access_groups_data: UserAccessGroupsOperationsScheme,
+                       authorization: str = Security(api_key_header),
+                       service: UserManagersService = Depends(
+                           Provide[UserManagersContainer.user_managers_service])):
+    """
+    Запрос на изменение прав пользователя
+    """
+    try:
+        await service.update_user_access_groups_handler(access_groups_data)
+    except UserManagersException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return UserAccessGroupsOperationsResponseScheme(data=access_groups_data)
+
+
+@v1_0.post("/update_user", response_model=UserUpdateResponseSchema, status_code=status.HTTP_201_CREATED,
+           responses={
+               200: {"model": NewUserSupplierResponseScheme,
+                     "description": "OK"},
+               400: {"model": ErrorResponseData, "description": "Api  error"},
+               422: {"model": ErrorResponseData}
+           })
+@inject
+async def update_user(response: Response,
+                      user_data: NewUserScheme,
+                      authorization: str = Security(api_key_header),
+                      service: UserManagersService = Depends(
+                          Provide[UserManagersContainer.user_managers_service])):
+    """
+    Запрос на изменение пользователей(добавления поставщиков)
+    """
+    try:
+        await service.update_user_handler(user_data)
+    except UserManagersException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return UserUpdateResponseSchema(data=user_data)

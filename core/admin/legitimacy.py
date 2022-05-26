@@ -9,7 +9,7 @@ from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_item_user
 
-from core.auth.models import User
+from core.srv.apps.auth.models import User
 
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)

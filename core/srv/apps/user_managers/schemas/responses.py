@@ -1,0 +1,64 @@
+from typing import Optional, List, Union
+
+from pydantic import Field, validator
+
+from core.srv.apps.auth.models import User
+from core.base.schemas.odm.core import BaseModelSchemaODM
+from core.base.schemas.responses import SuccessResponseData
+from core.srv.apps.user_managers.models import AccessGroupOperation
+
+
+class NewUserScheme(BaseModelSchemaODM):
+    supplier_codes: Union[int, List[Union[int, str]]] = Field(description="Код/коды поставщика")
+    email: str = Field(description="Электронная почта")
+    password: Optional[str] = Field(None, description="Пароль")
+    full_name: Optional[str] = Field(None, description="Полное имя")
+
+
+class NewUserFor1CScheme(BaseModelSchemaODM):
+    supplier_codes: Optional[Union[int, List[Union[int, str]]]] = Field(description="Код/коды поставщика")
+    password: str = Field(description="Пароль")
+    full_name: Optional[str] = Field(description="Полное имя")
+
+
+class NewUserEmailScheme(NewUserScheme):
+    transaction_type: Optional[str] = Field(None, description="Тип операции")
+
+
+class AccessGroupScheme(BaseModelSchemaODM):
+    access_group: int = Field(escription="Код группы доступа")
+    transaction_type: str = Field(escription="Операция Добавление/Изменение")
+    email: str = Field(escription="Электронная почта")
+
+
+class NewUserSupplierResponseScheme(SuccessResponseData):
+    data: List[NewUserScheme]
+
+
+class UserUpdateResponseSchema(SuccessResponseData):
+    data: NewUserScheme
+
+
+class UserResponseScheme(SuccessResponseData):
+    data: List[User]
+
+
+class AccessGroupOperationScheme(BaseModelSchemaODM):
+    type: str = Field(escription="Тип операции add/delete")
+    access_group: str = Field(escription="Код группы доступа")
+
+    class Meta:
+        odm_class = AccessGroupOperation
+
+
+class UserAccessGroupsOperationsScheme(BaseModelSchemaODM):
+    email: str
+    operations: List[AccessGroupOperationScheme]
+
+
+class UserAccessGroupsOperations1CScheme(BaseModelSchemaODM):
+    operation: List[AccessGroupOperationScheme]
+
+
+class UserAccessGroupsOperationsResponseScheme(SuccessResponseData):
+    data: UserAccessGroupsOperationsScheme

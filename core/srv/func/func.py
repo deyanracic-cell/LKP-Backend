@@ -8,7 +8,7 @@ from odmantic import Model
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
-from core.auth.models import User
+from core.srv.apps.auth.models import User
 from core.base.models import UserSendedSmsResult
 from core.srv.messages_log import MessagesLog
 from core.srv.config import LKP_1C_HEADERS

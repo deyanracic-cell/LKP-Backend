@@ -3,7 +3,6 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from core.containers import containers
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN, FAILED_LOGINS_EXPIRES_IN
-from core.auth.models import User
 from core.srv.db.mongodb import engine
 from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
 from core.srv.services.security.token import create_access_token, create_refresh_token
