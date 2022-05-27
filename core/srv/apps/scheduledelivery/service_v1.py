@@ -8,10 +8,11 @@ from core.base.data import ObjectData
 from core.srv.apps.scheduledelivery.models import Settings
 from core.srv.apps.scheduledelivery.exceptions import ScheduleDeliveryException
 from core.srv.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, \
-    ScheduleDeliverySendApplicationBody, ScheduleDeliveryChgApprovalApplicationBody, ScheduleDeliverySettingsEditBody
+    ScheduleDeliverySendApplicationBody, ScheduleDeliveryChgApprovalApplicationBody, ScheduleDeliverySettingsEditBody, \
+    ScheduleDeliveryConditionsDeleteBody
 from core.srv.apps.scheduledelivery.schemas.data import ScheduleDeliveryData, ScheduleDeliveryConditionData, \
     ScheduleDeliveryApplicationsData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationStatusData, \
-    ApplicationsStatisticsData, SettingsData
+    ApplicationsStatisticsData, SettingsData, ChangeApplicationData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
@@ -253,6 +254,10 @@ class AbstractApplication(abc.ABC):
     async def application_delete(self, body: ScheduleDeliverySendApplicationBody) -> str:
         """Метод для Удаляет, если возможно, заявку"""
 
+    @abc.abstractmethod
+    async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody) -> ChangeApplicationData:
+        """Метод для удаления условий графика доставки"""
+
 
 class ApplicationService(AbstractApplication):
 
@@ -346,5 +351,11 @@ class ApplicationService(AbstractApplication):
     async def application_delete(self, body: ScheduleDeliverySendApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationDelete"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        self._validate(content)
+        return content.get('data')
+
+    async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody):
+        url = f"{LKP_1C_URL}scheduleDelivery/supplier/scheduleDeliveryConditions/delete"
+        content = await self.__client1C.delete(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get('data')

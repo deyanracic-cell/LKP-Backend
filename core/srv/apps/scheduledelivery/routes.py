@@ -6,7 +6,8 @@ from core.srv.apps.scheduledelivery.models import Settings
 from core.srv.apps.scheduledelivery.containers import ScheduleDeliveryContainer
 from core.srv.apps.scheduledelivery.exceptions import ScheduleDeliveryException
 from core.srv.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, \
-    ScheduleDeliverySendApplicationBody, ScheduleDeliveryChgApprovalApplicationBody, ScheduleDeliverySettingsEditBody
+    ScheduleDeliverySendApplicationBody, ScheduleDeliveryChgApprovalApplicationBody, ScheduleDeliverySettingsEditBody, \
+    ScheduleDeliveryConditionsDeleteBody
 from core.srv.apps.scheduledelivery.schemas.responces import ScheduleDeliverySuccessResponseData, \
     ExcelSuccessResponseData, ScheduleDeliveryCondSuccessResponseData, ScheduleDeliveryApplicationsSuccessResponseData, \
     ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationStatusSuccessResponseData, \
@@ -124,6 +125,29 @@ async def excel_schedule_delivery_conditions(response: Response,
     return ExcelSuccessResponseData(data=data)
 
 
+@v1_0.post("/applications/conditions/delete",
+           responses={
+               200: {"model": ChangeApplicationSuccessResponseData, "description": "Success api schedule delivery "
+                                                                                   "conditions del"},
+               400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions del error"}
+           })
+@inject
+async def api_delete_condition(response: Response,
+                               authorization: str = Security(api_key_header),
+                               body: ScheduleDeliveryConditionsDeleteBody = Body(...),
+                               service: ApplicationService = Depends(
+                                   Provide[ScheduleDeliveryContainer.application_service])):
+    """
+    Создает завяку на удаление графика
+    """
+    try:
+        data = await service.application_conditions_delete(body)
+    except ScheduleDeliveryException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ChangeApplicationSuccessResponseData(data=data)
+
+
 @v1_0.get("/applications/{supplier_id}/{user_uuid}/{date_from}/{date_to}/{stores}/{status}/{applicants}",
           responses={
               200: {"model": ScheduleDeliveryApplicationsSuccessResponseData,
@@ -136,7 +160,7 @@ async def api_schedule_delivery_applications(response: Response,
                                              supplier_id: str = Query(None, description="Код поставщика"),
                                              user_uuid: str = Query(None, description="Пользователь"),
                                              date_from: Optional[str] = Query(None,
-                                                                                        description="Период с..."),
+                                                                              description="Период с..."),
                                              date_to: Optional[str] = Query(None, description="Период по..."),
                                              stores: Optional[str] = Query(None, description="Список магазинов"),
                                              status: Optional[str] = Query(None, description="Статусы"),

@@ -53,3 +53,11 @@ class ScheduleDeliverySettingsEditBody(BaseModel):
     crash_by_region: str = Field(description="Отображать условия поставок в разрезе регионов", alias="crashByRegion")
     crash_by_city: str = Field(description="Отображать условия поставок в разрезе городов", alias="crashByCity")
 
+
+class ScheduleDeliveryConditionsDeleteBody(BaseModel):
+    stores_list: str = Field(description="Список id магазинов", alias="storeList")
+    wares_groups: str = Field(description="Список id товарных групп", alias="waresGroups")
+    producers: str = Field(description="Список id производителей", alias="producers")
+    temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
+    comment: str = Field(description="Комментарий", alias="comment")
+
