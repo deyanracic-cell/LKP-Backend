@@ -72,7 +72,7 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения условия, если пусто - сразу",
                                                            alias="dateFrom")
     date_to: Optional[Union[datetime.date, str]] = Field(description="Дата окончания условия", alias="dateTo")
-    is_common: Optional[bool] = Field(description="Признак общий или индивидуальный график", alias="isCommon")
+    # is_common: Optional[bool] = Field(description="Признак общий или индивидуальный график", alias="isCommon")
     delivery_days: Optional[List[ScheduleDeliveryDaysData]] = Field(description="Список дней поставки",
                                                                     alias="deliveryDays")
 
