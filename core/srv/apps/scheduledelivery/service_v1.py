@@ -355,7 +355,7 @@ class ApplicationService(AbstractApplication):
         return content.get('data')
 
     async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody):
-        url = f"{LKP_1C_URL}scheduleDelivery/supplier/scheduleDeliveryConditions/delete"
+        url = f"{LKP_1C_URL}scheduleDelivery/applicationAdd/delete"
         content = await self.__client1C.delete(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get('data')
