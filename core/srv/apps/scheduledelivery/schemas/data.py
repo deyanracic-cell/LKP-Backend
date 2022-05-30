@@ -98,6 +98,8 @@ class ScheduleDeliveryApplicationConditionSuccessData(BaseModelSchemaODM):
                                              alias="sdApplicationId")
     date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения графика",
                                                            alias="dateFrom")
+    is_application_add_delete: Optional[bool] = Field(description="Признак, заявка на отключение графика",
+                                                      alias="isApplicationAddDelete")
 
 
 class ApplicationsStatisticsData(BaseModelSchemaODM):
