@@ -16,6 +16,7 @@ from core.srv.apps.comm.containers import CommContainer
 from core.srv.apps.documents.containers import DocumentsContainer
 from core.srv.apps.instructions.containers import InstructionsContainer
 from core.srv.apps.invoices.containers import InvoiceContainer
+from core.srv.apps.price_change.containers import PriceChangeContainer
 from core.srv.apps.promo.containers import PromoContainer
 from core.srv.apps.scheduledelivery.containers import ScheduleDeliveryContainer
 from core.srv.apps.undersupply.containers import UndersupplyContainer
@@ -43,6 +44,7 @@ invoice_container = InvoiceContainer()
 undersupply_container = UndersupplyContainer()
 schedule_delivery_container = ScheduleDeliveryContainer()
 promo_container = PromoContainer()
+price_change = PriceChangeContainer()
 
 
 @app.exception_handler(RequestValidationError)

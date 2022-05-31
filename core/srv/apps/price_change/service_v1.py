@@ -1,0 +1,51 @@
+import abc
+import datetime
+import json
+
+from typing import Optional, List
+from core.srv.apps.price_change.exceptions import PriceChangeException
+from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData
+from core.srv.config import LKP_1C_URL
+from core.srv.func.func import keys_to_camelcase
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+
+
+class AbstractPriceChange(abc.ABC):
+    __client1C: AbstractClient1c
+
+    @abc.abstractmethod
+    async def get_wares_groups(self, supplier_id: str = None) -> List[WaresGroupsData]:
+        """Метод для получения списка доступных сегментов и дат переоценки"""
+
+    @abc.abstractmethod
+    async def get_applications(self, supplier_id: str = None) -> List[ApplicationsData]:
+        """Метод для получения списка заявок на переоценку """
+
+
+class PriceChangeService(AbstractPriceChange):
+
+    def __init__(self, client1c_container):
+        self.__client1C = client1c_container.service()
+
+    @staticmethod
+    def _validate(content):
+        if not content:
+            raise Exception(f'при получении данных произошла ошибка')
+
+        if not isinstance(content, dict) and content.status_code == 400:
+            raise PriceChangeException(*json.loads(content.body).get('messages'))
+
+        if content.get('error'):
+            raise PriceChangeException(*content.get('messages'))
+
+    async def get_wares_groups(self, supplier_id=None):
+        url = f'{LKP_1C_URL}priceChange/waresGroups/{supplier_id}/'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_applications(self, supplier_id=None):
+        url = f'{LKP_1C_URL}priceChange/applications/{supplier_id}/'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
