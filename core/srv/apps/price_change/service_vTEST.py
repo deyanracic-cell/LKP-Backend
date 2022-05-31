@@ -5,21 +5,10 @@ import json
 from typing import Optional, List
 from core.srv.apps.price_change.exceptions import PriceChangeException
 from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData
+from core.srv.apps.price_change.service_v1 import AbstractPriceChange
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
-
-
-class AbstractPriceChange(abc.ABC):
-    __client1C: AbstractClient1c
-
-    @abc.abstractmethod
-    async def get_wares_groups(self, supplier_id: str = None) -> List[WaresGroupsData]:
-        """Метод для получения списка доступных сегментов и дат переоценки"""
-
-    @abc.abstractmethod
-    async def get_applications(self, supplier_id: str = None) -> List[ApplicationsData]:
-        """Метод для получения списка заявок на переоценку """
 
 
 class PriceChangeService(AbstractPriceChange):
@@ -38,7 +27,7 @@ class PriceChangeService(AbstractPriceChange):
         if content.get('error'):
             raise PriceChangeException(*content.get('messages'))
 
-    async def get_wares_groups(self, supplier_id=None):
+    async def get_wares_groups(self, supplier_id=None, disabled=None):
         return [{
             "id": 0,
             "name": "Группа 1",
@@ -143,3 +132,6 @@ class PriceChangeService(AbstractPriceChange):
             "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
         }
         ]
+
+    async def get_excel(self, supplier_id=None, wares_group=None):
+        return ''

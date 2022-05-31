@@ -5,7 +5,8 @@ from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.apps.price_change.containers import PriceChangeContainer
 from core.srv.apps.price_change.exceptions import PriceChangeException
-from core.srv.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, ApplicationsSuccessResponseData
+from core.srv.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
+    ApplicationsSuccessResponseData, ExcelSuccessResponseData
 from core.srv.apps.price_change.service_vTEST import PriceChangeService
 from core.srv.func.func import get_user
 from core.srv.services.security.security import api_key_header
@@ -22,12 +23,13 @@ v1_0 = APIRouter()
 async def api_wares_groups(response: Response,
                               authorization: str = Security(api_key_header),
                               supplier_id: str = Query(None, description="Код поставщика"),
+                              disabled: bool = Query(None, description="Показать неактивные", alias="waresGroupDisabled"),
                               service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
     """
     Получает доступные сегменты поставщика с датой последней переоценки
     """
     try:
-        data = await service.get_wares_groups(supplier_id)
+        data = await service.get_wares_groups(supplier_id, disabled)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -52,4 +54,25 @@ async def api_applications(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return ApplicationsSuccessResponseData(data=data)
+
+
+@v1_0.get("/excel/{supplier_id}/{wares_group}", responses={
+    200: {"model": ExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_excel(response: Response,
+                              authorization: str = Security(api_key_header),
+                              supplier_id: str = Query(None, description="Код поставщика"),
+                              wares_group: str = Query(None, description="Товарная группа"),
+                              service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает отчет excel
+    """
+    try:
+        data = await service.get_excel(supplier_id, wares_group)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ExcelSuccessResponseData(data=data)
 

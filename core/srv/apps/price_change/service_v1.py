@@ -14,18 +14,28 @@ class AbstractPriceChange(abc.ABC):
     __client1C: AbstractClient1c
 
     @abc.abstractmethod
-    async def get_wares_groups(self, supplier_id: str = None) -> List[WaresGroupsData]:
+    async def get_wares_groups(self, supplier_id: str = None, disabled: bool = None) -> List[WaresGroupsData]:
         """Метод для получения списка доступных сегментов и дат переоценки"""
 
     @abc.abstractmethod
     async def get_applications(self, supplier_id: str = None) -> List[ApplicationsData]:
         """Метод для получения списка заявок на переоценку """
 
+    @abc.abstractmethod
+    async def get_excel(self, supplier_id: str = None, wares_group: str = None) -> str:
+        """Метод для получения отчета excel """
+
 
 class PriceChangeService(AbstractPriceChange):
 
     def __init__(self, client1c_container):
         self.__client1C = client1c_container.service()
+
+    @staticmethod
+    def _add_parameter(name: str, value, params):
+        if value:
+            params[name] = value
+        return params
 
     @staticmethod
     def _validate(content):
@@ -38,14 +48,22 @@ class PriceChangeService(AbstractPriceChange):
         if content.get('error'):
             raise PriceChangeException(*content.get('messages'))
 
-    async def get_wares_groups(self, supplier_id=None):
+    async def get_wares_groups(self, supplier_id=None, disabled=None):
+        params = {}
+        params = self._add_parameter('disabled', disabled, params)
         url = f'{LKP_1C_URL}priceChange/waresGroups/{supplier_id}/'
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
 
     async def get_applications(self, supplier_id=None):
         url = f'{LKP_1C_URL}priceChange/applications/{supplier_id}/'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_excel(self, supplier_id=None, wares_group=None):
+        url = f'{LKP_1C_URL}priceChange/excel/{supplier_id}/{wares_group}'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')

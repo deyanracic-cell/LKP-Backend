@@ -11,3 +11,7 @@ class WaresGroupsSuccessResponseData(SuccessResponseData):
 class ApplicationsSuccessResponseData(SuccessResponseData):
     data: List[ApplicationsData]
 
+
+class ExcelSuccessResponseData(SuccessResponseData):
+    data: str
+
