@@ -1,8 +1,7 @@
 from typing import Optional, List
 from core.srv.apps.scheduledelivery.schemas.data import ObjectData, StoresData, ScheduleDeliveryData, \
     ScheduleDeliveryConditionData, ScheduleDeliveryApplicationsData, WaresGroupData, \
-    ApplicationStatusData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationsStatisticsData, SettingsData, \
-    ChangeApplicationData
+    ApplicationStatusData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationsStatisticsData, SettingsData
 from core.base.schemas.responses import SuccessResponseData
 
 
@@ -72,5 +71,5 @@ class ExcelSuccessResponseData(SuccessResponseData):
 
 
 class ChangeApplicationSuccessResponseData(SuccessResponseData):
-    data: ChangeApplicationData
+    data: str
 
