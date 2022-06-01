@@ -6,7 +6,8 @@ from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.apps.price_change.containers import PriceChangeContainer
 from core.srv.apps.price_change.exceptions import PriceChangeException
 from core.srv.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
-    ApplicationsSuccessResponseData, ExcelSuccessResponseData
+    ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
+    FormatsSuccessResponseData
 from core.srv.apps.price_change.service_vTEST import PriceChangeService
 from core.srv.func.func import get_user
 from core.srv.services.security.security import api_key_header
@@ -75,4 +76,45 @@ async def api_excel(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return ExcelSuccessResponseData(data=data)
+
+
+@v1_0.get("/wares_list/{supplier_id}/{wares_group}", responses={
+    200: {"model": WaresGroupListWaresSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_wares_group_list_wares(response: Response,
+                              authorization: str = Security(api_key_header),
+                              supplier_id: str = Query(None, description="Код поставщика"),
+                              wares_group: str = Query(None, description="Товарная группа"),
+                              activity: bool = Query(None, description="Только активные товары", alias="activity"),
+                              service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает список товаров прайс листа
+    """
+    try:
+        data = await service.get_wares_group_list_wares(supplier_id, wares_group, activity)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return WaresGroupListWaresSuccessResponseData(data=data)
+
+
+@v1_0.get("/formats", responses={
+    200: {"model": FormatsSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_formats(response: Response,
+                              authorization: str = Security(api_key_header),
+                              service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает список форматов магазинов (при создании заявок)
+    """
+    try:
+        data = await service.get_formats()
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return FormatsSuccessResponseData(data=data)
 

@@ -135,3 +135,107 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_excel(self, supplier_id=None, wares_group=None):
         return ''
+
+    async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None):
+        return [
+            {
+                "id":"1",
+                "activity": True,
+                "name": "Товар 1",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "commonPrice": {
+                    "lastPrice": 15.1,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                }
+            },
+            {
+                "id":"2",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "commonPrice": {
+                    "lastPrice": 15.1,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                }
+            },
+            {
+                "id":"3",
+                "activity": True,
+                "name": "Товар 3",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "commonPrice": {
+                    "lastPrice": 15.1,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                }
+            },
+            {
+                "id":"4",
+                "activity": True,
+                "name": "Товар 4",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "commonPrice": {
+                    "lastPrice": 15.1,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                }
+            },
+            {
+                "id":"5",
+                "activity": True,
+                "name": "Товар 5",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "commonPrice": {
+                    "lastPrice": 15.1,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                }
+            },
+            {
+                "id":"6",
+                "activity": False,
+                "name": "Товар 6",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "commonPrice": {
+                    "lastPrice": 15.1,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                }
+            },
+        ]
+
+    async def get_formats(self):
+        return [
+            {
+                "id": "Вся сеть",
+                "value": "Вся сеть"
+            },
+            {
+                "id": "Близкий",
+                "value": "Близкий"
+            },
+            {
+                "id": "Раз-два",
+                "value": "Раз-два"
+            },
+        ]

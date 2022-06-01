@@ -22,3 +22,20 @@ class ApplicationsData(BaseModelSchemaODM):
     date: str = Field(description="Дата применения цены")
     status: Value = Field(description="Статус")
 
+
+class PriceWaresData(BaseModelSchemaODM):
+    last_price: float = Field(description="Цена текущая", alias="lastPrice")
+    last_date: str = Field(description="Дата последнего изменений", alias="lastDate")
+    new_price: Optional[float] = Field(description="Новая цена", alias="newPrice")
+    comment: str = Field(description="Комментарий")
+    year_price: float = Field(description="Цена на начало года", alias="yearPrice")
+
+
+class WaresGroupListWaresData(BaseModelSchemaODM):
+    id: str = Field(description="УИД")
+    activity: bool = Field(description="Активность")
+    name: str = Field(description="Название")
+    code: str = Field(description="Код товара")
+    producer: str = Field(description="Производитель")
+    common_price: PriceWaresData = Field(description="Общая цена", alias="commonPrice")
+

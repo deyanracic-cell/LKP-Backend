@@ -4,7 +4,7 @@ import json
 
 from typing import Optional, List
 from core.srv.apps.price_change.exceptions import PriceChangeException
-from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData
+from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -24,6 +24,14 @@ class AbstractPriceChange(abc.ABC):
     @abc.abstractmethod
     async def get_excel(self, supplier_id: str = None, wares_group: str = None) -> str:
         """Метод для получения отчета excel """
+
+    @abc.abstractmethod
+    async def get_wares_group_list_wares(self, supplier_id: str = None, wares_group: str = None, activity: bool = None) -> List[WaresGroupListWaresData]:
+        """Метод для получения списка товаров прайс-листа """
+
+    @abc.abstractmethod
+    async def get_formats(self) -> List[Value]:
+        """Метод для получения списка форматов магазинов при создани заявок """
 
 
 class PriceChangeService(AbstractPriceChange):
@@ -64,6 +72,20 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_excel(self, supplier_id=None, wares_group=None):
         url = f'{LKP_1C_URL}priceChange/excel/{supplier_id}/{wares_group}'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None):
+        params = {}
+        params = self._add_parameter('activity', activity, params)
+        url = f'{LKP_1C_URL}priceChange/waresList/{supplier_id}/{wares_group}'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_formats(self):
+        url = f'{LKP_1C_URL}priceChange/formats'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
