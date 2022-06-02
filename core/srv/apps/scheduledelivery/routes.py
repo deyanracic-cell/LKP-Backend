@@ -93,8 +93,8 @@ async def api_schedule_delivery_conditions(response: Response,
     try:
         settings = await engine.find_one(Settings, Settings.login == login)
         data = await service.get_schedule_delivery_conditions(supplier_id, stores,
-                                                              settings.crash_by_region if settings else False,
-                                                              settings.crash_by_city if settings else False)
+                                                              1 if settings and settings.crash_by_region else 0,
+                                                              1 if settings and settings.crash_by_city else 0)
     except ScheduleDeliveryException as e:
         return ErrorResponseData(messages=e.args)
 
