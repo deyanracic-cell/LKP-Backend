@@ -266,7 +266,7 @@ async def role_delete(request: Request):
 
 @router.get('/permissions')
 async def permissions_get(request: Request):
-    items = await engine.find(Permission)
+    items = await engine.find(Permission, sort=Permission.endpoint)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("permissions.html", {'request': request,
                                                            'items': items,
