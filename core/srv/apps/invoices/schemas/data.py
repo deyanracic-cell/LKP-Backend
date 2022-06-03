@@ -1,5 +1,5 @@
 import datetime
-from typing import List, Optional
+from typing import List, Optional, Union
 from pydantic import Field
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
@@ -67,7 +67,7 @@ class InvoicesRegisterHeader(BaseModelSchemaODM):
     status: Optional[str] = Field(description="Статус реестра")
     number_documents: Optional[int] = Field(description="Количество документов в реестре", alias="numberDocuments")
     completed: Optional[int] = Field(description="Отработано накладных в реестре")
-    date_start: Optional[datetime.datetime] = Field(description="Дата начала работы с реестром", alias="dateStart")
+    date_start: Optional[Union[datetime.datetime, str]] = Field(description="Дата начала работы с реестром", alias="dateStart")
     errors: Optional[bool] = Field(description="В накладных реестра имеются ошибки")
     editable: Optional[bool] = Field(description="Доступность реестра для редактирования")
 
