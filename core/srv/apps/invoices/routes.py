@@ -1,5 +1,5 @@
 import datetime
-from typing import Optional
+from typing import Optional, List
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
@@ -279,3 +279,24 @@ async def api_register_send(response: Response, request: Request,
         return ErrorResponseData(messages=e.args)
 
     return GetStatusRegisterSuccessResponseData(data=data)
+
+
+@v1_0.get("/documents/check/{register_id}", responses={
+    200: {"model": SuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+@inject
+async def api_documents_check(response: Response,
+                              authorization: str = Security(api_key_header),
+                              register_id: str = Query(None, description="id Реестра"),
+                              invoices_id: List[str] = Query(None, description="Список id ПН", alias="invoicesId"),
+                              service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
+    """
+    Проверяет возможность добавленя ПН в реестр
+    """
+    try:
+        data = await service.documents_check(register_id, invoices_id)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SuccessResponseData()
