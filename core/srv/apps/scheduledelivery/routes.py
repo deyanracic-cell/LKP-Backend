@@ -134,7 +134,7 @@ async def excel_schedule_delivery_conditions(response: Response,
 @inject
 async def api_delete_condition(response: Response,
                                authorization: str = Security(api_key_header),
-                               body: ScheduleDeliveryConditionsDeleteBody = Body(...),
+                               body: ScheduleDeliveryConditionsDeleteBody = Body(..., embed=True),
                                service: ApplicationService = Depends(
                                    Provide[ScheduleDeliveryContainer.application_service])):
     """
@@ -145,7 +145,7 @@ async def api_delete_condition(response: Response,
     except ScheduleDeliveryException as e:
         return ErrorResponseData(messages=e.args)
 
-    return ChangeApplicationSuccessResponseData(data=data)
+    return ChangeApplicationSuccessResponseData(data={'id': data})
 
 
 @v1_0.get("/applications/{supplier_id}/{user_uuid}/{date_from}/{date_to}/{stores}/{status}/{applicants}",
@@ -307,7 +307,7 @@ async def api_schedule_delivery_applications_statistics(response: Response,
 @inject
 async def api_schedule_delivery_application_add(response: Response,
                                                 authorization: str = Security(api_key_header),
-                                                app: ScheduleDeliveryApplicationBody = Body(...),
+                                                app: ScheduleDeliveryApplicationBody = Body(..., embed=True),
                                                 service: ApplicationService = Depends(
                                                     Provide[ScheduleDeliveryContainer.application_service])):
     """
@@ -334,7 +334,7 @@ async def api_schedule_delivery_application_add(response: Response,
 @inject
 async def api_schedule_delivery_application_send(response: Response,
                                                  authorization: str = Security(api_key_header),
-                                                 app: ScheduleDeliverySendApplicationBody = Body(...),
+                                                 app: ScheduleDeliverySendApplicationBody = Body(..., embed=True),
                                                  service: ApplicationService = Depends(
                                                      Provide[ScheduleDeliveryContainer.application_service])):
     """
@@ -361,7 +361,7 @@ async def api_schedule_delivery_application_send(response: Response,
 @inject
 async def application_change_approval(response: Response,
                                       authorization: str = Security(api_key_header),
-                                      app: ScheduleDeliveryChgApprovalApplicationBody = Body(...),
+                                      app: ScheduleDeliveryChgApprovalApplicationBody = Body(..., embed=True),
                                       service: ApplicationService = Depends(
                                           Provide[ScheduleDeliveryContainer.application_service])):
     """
@@ -388,7 +388,7 @@ async def application_change_approval(response: Response,
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
-                                                            app: ScheduleDeliverySendApplicationBody = Body(...),
+                                                            app: ScheduleDeliverySendApplicationBody = Body(..., embed=True),
                                                             service: ApplicationService = Depends(
                                                                 Provide[
                                                                     ScheduleDeliveryContainer.application_service])):
@@ -462,7 +462,7 @@ async def api_schedule_delivery_settings(response: Response,
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
-                                                            body: ScheduleDeliverySettingsEditBody = Body(...),
+                                                            body: ScheduleDeliverySettingsEditBody = Body(..., embed=True),
                                                             service: CommonService = Depends(
                                                                 Provide[ScheduleDeliveryContainer.common_service])):
     """

@@ -117,3 +117,7 @@ class SettingsData(BaseModelSchemaODM):
                                             alias="crashByRegion")
     crash_by_city: Optional[bool] = Field(description="Отображать условия поставок в разрезе городов",
                                           alias="crashByCity")
+
+
+class ChangeApplicationData(BaseModelSchemaODM):
+    id: Optional[str] = Field(description="Идентификатор")
