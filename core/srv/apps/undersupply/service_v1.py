@@ -231,11 +231,11 @@ class AbstractPenalty(abc.ABC):
         """Метод для получения состав реестра штрафов поставщика"""
 
     @abc.abstractmethod
-    async def confirm_registry(self, body: PenaltyRegistryConfirm) -> bool:
+    async def confirm_registry(self, body: List[PenaltyRegistryConfirm]) -> bool:
         """Метод для формирования счёта на оплату"""
 
     @abc.abstractmethod
-    async def save_registry(self, body: PenaltyRegistrySave) -> bool:
+    async def save_registry(self, body: List[PenaltyRegistrySave]) -> bool:
         """Метод для сохранения изменения формы реестра штрафов поставщика"""
 
 
@@ -278,14 +278,14 @@ class PenaltyService(AbstractPenalty):
         self._validate(content)
         return content.get('data')
 
-    async def confirm_registry(self, body: PenaltyRegistryConfirm):
+    async def confirm_registry(self, body: List[PenaltyRegistryConfirm]):
         url = f"{LKP_1C_URL}undersupply/penalty/registry/supplier/confirm"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        content = await self.__client1C.post(url, keys_to_camelcase([n.dict() for n in body]))
         self._validate(content)
         return True
 
-    async def save_registry(self, body: PenaltyRegistrySave):
+    async def save_registry(self, body: List[PenaltyRegistrySave]):
         url = f"{LKP_1C_URL}undersupply/penalty/registry/supplier/save"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        content = await self.__client1C.post(url, keys_to_camelcase([n.dict() for n in body]))
         self._validate(content)
         return True

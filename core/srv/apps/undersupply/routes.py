@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, List
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
@@ -269,7 +269,7 @@ async def api_get_payment(response: Response,
 @inject
 async def api_confirm_registry(response: Response, request: Request,
                                authorization: str = Security(api_key_header),
-                               body: PenaltyRegistryConfirm = Body(...),
+                               body: List[PenaltyRegistryConfirm] = Body(...),
                                service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
     Сформировать счет на оплату
@@ -295,7 +295,7 @@ async def api_confirm_registry(response: Response, request: Request,
 @inject
 async def api_save_registry(response: Response, request: Request,
                             authorization: str = Security(api_key_header),
-                            body: PenaltyRegistrySave = Body(...),
+                            body: List[PenaltyRegistrySave] = Body(...),
                             service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
     Записать изменения формы реестра штрафов поставщика
