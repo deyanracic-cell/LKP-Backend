@@ -1,5 +1,5 @@
 import datetime
-from typing import List, Optional
+from typing import List, Optional, Union
 from pydantic import Field
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
@@ -17,7 +17,7 @@ class InvoicesFiltersData(BaseModelSchemaODM):
 
 class InvoiceItem(BaseModelSchemaODM):
     line: Optional[int] = Field(description="Номер строки")
-    product_name: Optional[str] = Field(description="Наименование товара")
+    product_name: Optional[str] = Field(description="Наименование товара", alias="productName")
     amount: Optional[float] = Field(description="Количество товара")
     unit: Optional[str] = Field(description="Наименование единицы")
     price: Optional[str] = Field(description="Цена товара")
@@ -28,20 +28,22 @@ class InvoiceHeader(BaseModelSchemaODM):
     number: Optional[str] = Field(description="Номер накладной")
     date: Optional[datetime.datetime] = Field(description="Дата накладной")
     sum: Optional[float] = Field(description="Сумма накладной")
-    vat_amount: Optional[float] = Field(description="Сумма НДС")
-    supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика")
-    supplier_invoice_date: Optional[datetime.datetime] = Field(description="Дата ТТН поставщика")
-    supplier_invoice_sum: Optional[float] = Field(description="Сумма ТТН поставщика")
-    supplier_invoice_vat_amount: Optional[float] = Field(description="Сумма НДС поставщика")
+    vat_amount: Optional[float] = Field(description="Сумма НДС", alias="vatAmount")
+    supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика", alias="supplierInvoiceNumber")
+    supplier_invoice_date: Optional[datetime.datetime] = Field(description="Дата ТТН поставщика",
+                                                               alias="supplierInvoiceDate")
+    supplier_invoice_sum: Optional[float] = Field(description="Сумма ТТН поставщика", alias="supplierInvoiceSum")
+    supplier_invoice_vat_amount: Optional[float] = Field(description="Сумма НДС поставщика",
+                                                         alias="supplierInvoiceVatAmount")
     firm: Optional[str] = Field(description="Организация")
     city: Optional[str] = Field(description="Город")
     store: Optional[str] = Field(description="Магазин")
-    store_format: Optional[str] = Field(description="Направление торговой сети")
+    store_format: Optional[str] = Field(description="Направление торговой сети", alias="storeFormat")
     storage: Optional[str] = Field(description="Склад")
     errors: Optional[str] = Field(description="Категории ошибок")
-    payment_suspended: Optional[bool] = Field(description="Платеж по документу приостановлен")
+    payment_suspended: Optional[bool] = Field(description="Платеж по документу приостановлен", alias="paymentSuspended")
     status: Optional[str] = Field(description="Статус")
-    payment_orders: Optional[str] = Field(description="Номера платежных поручений")
+    payment_orders: Optional[str] = Field(description="Номера платежных поручений", alias="paymentOrders")
     payer: Optional[str] = Field(description="Плательщик")
 
 
@@ -54,7 +56,7 @@ class InvoiceData(InvoiceItems, InvoiceHeader):
 
 
 class InvoicesData(BaseModelSchemaODM):
-    total_count: int = Field(description="Общее количество ТТН")
+    total_count: int = Field(description="Общее количество ТТН", alias="totalCount")
     invoices: Optional[List[InvoiceHeader]] = Field(description="Список ТТН")
 
 
@@ -63,18 +65,18 @@ class InvoicesRegisterHeader(BaseModelSchemaODM):
     number: Optional[str] = Field(description="Номер реестра")
     date: Optional[datetime.datetime] = Field(description="Дата реестра")
     status: Optional[str] = Field(description="Статус реестра")
-    number_documents: Optional[int] = Field(description="Количество документов в реестре")
+    number_documents: Optional[int] = Field(description="Количество документов в реестре", alias="numberDocuments")
     completed: Optional[int] = Field(description="Отработано накладных в реестре")
-    date_start: Optional[datetime.datetime] = Field(description="Дата начала работы с реестром")
+    date_start: Optional[Union[datetime.datetime, str]] = Field(description="Дата начала работы с реестром", alias="dateStart")
     errors: Optional[bool] = Field(description="В накладных реестра имеются ошибки")
     editable: Optional[bool] = Field(description="Доступность реестра для редактирования")
 
 
 class InvoicesRegisterItem(BaseModelSchemaODM):
-    invoice_id: str = Field(description="Идентификатор накладной")
-    invoice_number: Optional[str] = Field(description="Номер накладной")
-    invoice_date: Optional[datetime.datetime] = Field(description="Дата накладной")
-    supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика")
+    invoice_id: str = Field(description="Идентификатор накладной", alias="invoiceId")
+    invoice_number: Optional[str] = Field(description="Номер накладной", alias="invoiceNumber")
+    invoice_date: Optional[datetime.datetime] = Field(description="Дата накладной", alias="invoiceDate")
+    supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика", alias="supplierInvoiceNumber")
     errors: Optional[bool] = Field(description="В накладной реестра имеются ошибки")
 
 
@@ -87,11 +89,11 @@ class InvoicesRegisterData(RegisterItems, InvoicesRegisterHeader):
 
 
 class InvoicesStatisticData(BaseModelSchemaODM):
-    reporting_date: Optional[datetime.datetime] = Field(description="Дата начала статистики")
+    reporting_date: Optional[datetime.datetime] = Field(description="Дата начала статистики", alias="reportingDate")
     sent: Optional[int] = Field(description="Количество отправленных поставщиком реестров")
     accepted: Optional[int] = Field(description="Количество принятых бухгалтером реестров")
     completed: Optional[int] = Field(description="Отработано накладных в реестрах")
-    number_documents: Optional[int] = Field(description="Количество документов в реестрах")
+    number_documents: Optional[int] = Field(description="Количество документов в реестрах", alias="numberDocuments")
 
 
 class InvoicesRegisterStatusData(BaseModelSchemaODM):

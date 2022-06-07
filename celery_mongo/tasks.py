@@ -4,7 +4,7 @@ from celery import Celery
 from celery.schedules import crontab
 
 from core.srv.jobs import run_delete_user_sended_sms_result
-from core.user_managers.user_managers import UserDBManager, User1CApiManager
+from core.srv.apps.user_managers.user_managers import UserDBManager, User1CApiManager
 from core.srv.config import MONGODB_URL
 
 BROKER_URL = f'{MONGODB_URL}/celery'

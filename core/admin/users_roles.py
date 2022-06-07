@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
-from core.auth.models import Permission, Role, User, Service
+from core.srv.apps.auth.models import Permission, Role, User, Service
 from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
@@ -13,7 +13,7 @@ from core.srv.db.mongodb import engine
 from core.srv.func.func import to_object_id, get_user_from_login
 from core.srv.services.security.security import get_password_hash
 from core.srv.func.func import get_item_user
-from core.user_managers.user_services_managers import UserServiceRoleDBManger
+from core.srv.apps.user_managers.user_services_managers import UserServiceRoleDBManger
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
@@ -266,7 +266,7 @@ async def role_delete(request: Request):
 
 @router.get('/permissions')
 async def permissions_get(request: Request):
-    items = await engine.find(Permission)
+    items = await engine.find(Permission, sort=Permission.endpoint)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("permissions.html", {'request': request,
                                                            'items': items,

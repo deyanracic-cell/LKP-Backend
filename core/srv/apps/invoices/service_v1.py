@@ -2,12 +2,13 @@ import abc
 import datetime
 import json
 
-from typing import Optional
+from typing import Optional, List
 from core.srv.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException, \
     InvoicesException
 from core.srv.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
     InvoicesStatisticData, InvoicesFiltersData
 from core.srv.config import LKP_1C_URL
+from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
@@ -120,6 +121,10 @@ class AbstractRegister(abc.ABC):
     async def send_register(self, id: str) -> InvoicesRegisterStatusData:
         """Метод для отправки реестра накладных на обработку в бухгалтерию"""
 
+    @abc.abstractmethod
+    async def documents_check(self, register_id: str, invoices_id: List[str]) -> bool:
+        """Метод для проверки возможности добавления ПН в реестр"""
+
 
 class RegisterService(AbstractRegister):
 
@@ -186,7 +191,7 @@ class RegisterService(AbstractRegister):
 
     async def add_register(self, body):
         url = f"{LKP_1C_URL}invoices/documents/registers"
-        content = await self.__client1C.post(url, body.json())
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
 
         self._register_validate(content)
 
@@ -195,7 +200,7 @@ class RegisterService(AbstractRegister):
 
     async def save_register(self, body, id=None):
         url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
-        content = await self.__client1C.put(url, body.json())
+        content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
 
         self._register_validate(content)
 
@@ -218,3 +223,9 @@ class RegisterService(AbstractRegister):
 
         data = content.get('data')
         return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
+
+    async def documents_check(self, register_id=None, invoices_id=None):
+        # url = f"{LKP_1C_URL}invoices/documents/check/{register_id}"
+        # content = await self.__client1C.get(url,  MethodResult.Data, params={'invoicesId': invoices_id})
+        # self._register_validate(content)
+        return True

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
-from core.documents.models import Documents
+from core.srv.apps.documents.models import Documents
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_item_user

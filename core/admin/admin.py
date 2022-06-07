@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
-from core.auth.models import Role
+from core.srv.apps.auth.models import Role
 from core.srv.config import TEMPLATES_DIR
 from core.srv.db.mongodb import engine
 

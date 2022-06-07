@@ -10,8 +10,19 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.app_log import AppLog
+from core.srv.apps.auth.containers import AuthContainer
+from core.srv.apps.banners.containers import BannersContainer
+from core.srv.apps.comm.containers import CommContainer
+from core.srv.apps.documents.containers import DocumentsContainer
+from core.srv.apps.instructions.containers import InstructionsContainer
 from core.srv.apps.invoices.containers import InvoiceContainer
-from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL, DOCS_DIR
+from core.srv.apps.price_change.containers import PriceChangeContainer
+from core.srv.apps.promo.containers import PromoContainer
+from core.srv.apps.scheduledelivery.containers import ScheduleDeliveryContainer
+from core.srv.apps.undersupply.containers import UndersupplyContainer
+from core.srv.apps.user_managers.containers import UserManagersContainer
+from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL, \
+    DOCS_DIR
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
 from fastapi import Request, status
@@ -23,8 +34,17 @@ app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
 app.mount(DOCS_URL, StaticFiles(directory=DOCS_DIR), name="docs")
 app_log = AppLog(app)
 
+auth_container = AuthContainer()
+user_managers_container = UserManagersContainer()
+comm_container = CommContainer()
+documents_container = DocumentsContainer()
+instructions_container = InstructionsContainer()
+banners_container = BannersContainer()
 invoice_container = InvoiceContainer()
-app.container = invoice_container
+undersupply_container = UndersupplyContainer()
+schedule_delivery_container = ScheduleDeliveryContainer()
+promo_container = PromoContainer()
+price_change = PriceChangeContainer()
 
 
 @app.exception_handler(RequestValidationError)

@@ -3,7 +3,6 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from core.containers import containers
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN, FAILED_LOGINS_EXPIRES_IN
-from core.auth.models import User
 from core.srv.db.mongodb import engine
 from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
 from core.srv.services.security.token import create_access_token, create_refresh_token
@@ -73,44 +72,3 @@ async def logout(request: Request):
 
     return response
 
-
-@router.get("/user_login_lower")
-async def user_login_lower():
-    # users = await engine.find(User, User.login == 'Yuliya')
-    collection = engine.get_collection(User)
-    users_same = await collection.aggregate([
-        {
-            "$addFields": {
-              "test": {"$toUpper": "$_id"},
-              "number": 1
-            }
-        },
-        {
-            "$group": {
-              "_id": "$test",
-              "cnt": {"$sum": "$number"}
-            }
-        },
-        {
-            "$match":{
-              "cnt": {"$gt": 1}
-            }
-        }
-    ]).to_list(length=None)
-    if len(users_same) > 0:
-        return f'Проблемные пользователи {users_same}'
-
-    users = await collection.aggregate([
-        # {
-        #     "$match": {
-        #         "_id": "Yuliya"
-        #     }
-        # }
-    ]).to_list(length=None)
-    for user in users:
-        new_user = user.copy()
-        new_user["_id"] = user["_id"].lower()
-        await engine.delete(User.parse_doc(user))
-        await engine.save(User.parse_doc(new_user))
-
-    return True
