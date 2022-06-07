@@ -134,7 +134,7 @@ async def excel_schedule_delivery_conditions(response: Response,
 @inject
 async def api_delete_condition(response: Response,
                                authorization: str = Security(api_key_header),
-                               body: ScheduleDeliveryConditionsDeleteBody = Body(..., embed=True),
+                               body: ScheduleDeliveryConditionsDeleteBody = Body(...),
                                service: ApplicationService = Depends(
                                    Provide[ScheduleDeliveryContainer.application_service])):
     """
