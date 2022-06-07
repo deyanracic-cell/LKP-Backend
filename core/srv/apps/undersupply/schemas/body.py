@@ -8,8 +8,13 @@ class UndersupplySetStatus(BaseModel):
     store_code: str = Field(description="Код магазина", alias="storeCode")
     product_code: str = Field(description="Код товара", alias="productCode")
     order_status: str = Field(description="Статус заказа", alias="orderStatus")
+    current_order_status: str = Field(description="Статус заказа", alias="currentOrderStatus")
     reason_code: str = Field(description="Причина", alias="reasonCode")
     comment: str = Field(description="Комментарий", alias="comment")
+    period_end: str = Field(description="Комментарий", alias="periodEnd")
+    period_start: str = Field(description="Комментарий", alias="periodStart")
+    receipt_date: str = Field(description="Комментарий", alias="receiptDate")
+    supplier_code: str = Field(description="Комментарий", alias="supplierCode")
 
 
 class UndersupplyUploadFromExcel(BaseModel):
