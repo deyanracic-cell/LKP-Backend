@@ -122,7 +122,7 @@ class AbstractRegister(abc.ABC):
         """Метод для отправки реестра накладных на обработку в бухгалтерию"""
 
     @abc.abstractmethod
-    async def documents_check(self, register_id: str, invoices_id: List[str]) -> bool:
+    async def documents_check(self, register_id: str, invoices_id: str) -> bool:
         """Метод для проверки возможности добавления ПН в реестр"""
 
 
@@ -225,7 +225,7 @@ class RegisterService(AbstractRegister):
         return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
 
     async def documents_check(self, register_id=None, invoices_id=None):
-        # url = f"{LKP_1C_URL}invoices/documents/check/{register_id}"
-        # content = await self.__client1C.get(url,  MethodResult.Data, params={'invoicesId': invoices_id})
-        # self._register_validate(content)
+        url = f"{LKP_1C_URL}invoices/documents/registers/{register_id}/invoices/{invoices_id}/check"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._register_validate(content)
         return True

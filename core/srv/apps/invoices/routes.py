@@ -289,7 +289,7 @@ async def api_register_send(response: Response, request: Request,
 async def api_documents_check(response: Response,
                               authorization: str = Security(api_key_header),
                               register_id: str = Query(None, description="id Реестра"),
-                              invoices_id: List[str] = Query(None, description="Список id ПН", alias="invoicesId"),
+                              invoices_id: str = Query(None, description="Список id ПН", alias="invoicesId"),
                               service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Проверяет возможность добавленя ПН в реестр
