@@ -12,7 +12,7 @@ fastapi-utils==0.2.1
 itsdangerous==2.1.2
 loguru==0.6.0
 odmantic==0.5.0
-uvicorn==0.14.0
+uvicorn==0.15.0
 pandas==1.4.2
 passlib==1.7.4
 phonenumbers==8.12.49
