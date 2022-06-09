@@ -63,6 +63,10 @@ async def api_get_invoices(response: Response,
                            storages: Optional[str] = Query(None, description="Список складов"),
                            errors: Optional[str] = Query(None, description="Список ошибок"),
                            statuses: Optional[str] = Query(None, description="Список статусов"),
+                           payment_date_from: Optional[datetime.date] = Query(None, description="Период с...",
+                                                                              alias="paymentDateFrom"),
+                           payment_date_to: Optional[datetime.date] = Query(None, description="Период по...",
+                                                                            alias="paymentDateTo"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
@@ -82,6 +86,8 @@ async def api_get_invoices(response: Response,
     add_parameter('storages', storages)
     add_parameter('errors', errors)
     add_parameter('statuses', statuses)
+    add_parameter('paymentDateFrom',str(payment_date_from))
+    add_parameter('paymentDateTo', str(payment_date_to))
 
     if not offset is None:
         params['offset'] = offset
