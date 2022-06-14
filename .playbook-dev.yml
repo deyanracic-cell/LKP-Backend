@@ -26,7 +26,7 @@
       path: /var/www/lkp_fa/static
 
   - name: Copy static file
-    command: cp -Rv static /var/www/lkp_fa/static
+    command: cp -Rv static /var/www/lkp_fa
     args:
       chdir: "/home/dev/www/lkp_fa"
 
