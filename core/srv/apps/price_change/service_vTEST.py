@@ -144,13 +144,26 @@ class PriceChangeService(AbstractPriceChange):
                 "name": "Товар 1",
                 "code": "1111",
                 "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
+                "regionsPrice": [
+                    {
+                    "id": "",
+                    "value": "Общая цена",
+                    "lastPrice": 83.29,
                     "lastDate": "2022-05-01",
                     "newPrice": None,
                     "comment": "",
                     "yearPrice": 20
-                }
+                    },
+                    {
+                    "id": "1",
+                    "value": "Хабаровск",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                ]
             },
             {
                 "id":"2",
@@ -158,69 +171,17 @@ class PriceChangeService(AbstractPriceChange):
                 "name": "Товар 2",
                 "code": "1111",
                 "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
+                "regionsPrice": [
+                    {
+                    "id": "1",
+                    "value": "Хабаровск",
+                    "lastPrice": 83.29,
                     "lastDate": "2022-05-01",
                     "newPrice": None,
                     "comment": "",
                     "yearPrice": 20
-                }
-            },
-            {
-                "id":"3",
-                "activity": True,
-                "name": "Товар 3",
-                "code": "1111",
-                "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
-                    "lastDate": "2022-05-01",
-                    "newPrice": None,
-                    "comment": "",
-                    "yearPrice": 20
-                }
-            },
-            {
-                "id":"4",
-                "activity": True,
-                "name": "Товар 4",
-                "code": "1111",
-                "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
-                    "lastDate": "2022-05-01",
-                    "newPrice": None,
-                    "comment": "",
-                    "yearPrice": 20
-                }
-            },
-            {
-                "id":"5",
-                "activity": True,
-                "name": "Товар 5",
-                "code": "1111",
-                "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
-                    "lastDate": "2022-05-01",
-                    "newPrice": None,
-                    "comment": "",
-                    "yearPrice": 20
-                }
-            },
-            {
-                "id":"6",
-                "activity": False,
-                "name": "Товар 6",
-                "code": "1111",
-                "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
-                    "lastDate": "2022-05-01",
-                    "newPrice": None,
-                    "comment": "",
-                    "yearPrice": 20
-                }
+                    },
+                ]
             },
         ]
 
