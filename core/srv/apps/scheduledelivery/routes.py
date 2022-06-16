@@ -462,7 +462,7 @@ async def api_schedule_delivery_settings(response: Response,
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
-                                                            body: ScheduleDeliverySettingsEditBody = Body(..., embed=True),
+                                                            body: ScheduleDeliverySettingsEditBody = Body(...),
                                                             service: CommonService = Depends(
                                                                 Provide[ScheduleDeliveryContainer.common_service])):
     """
