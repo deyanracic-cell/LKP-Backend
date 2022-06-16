@@ -146,8 +146,8 @@ class AbstractCondition(abc.ABC):
     @abc.abstractmethod
     async def get_schedule_delivery_conditions(self, supplier_id: str = None,
                                                stores: Optional[str] = None,
-                                               crash_by_region: Optional[int] = None,
-                                               crash_by_city: Optional[int] = None,
+                                               crash_by_region: Optional[str] = None,
+                                               crash_by_city: Optional[str] = None,
                                                ) -> List[ScheduleDeliveryConditionData]:
         """Метод для получения условий графика доставки"""
 
