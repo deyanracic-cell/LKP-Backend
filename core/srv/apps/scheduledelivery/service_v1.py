@@ -243,7 +243,7 @@ class AbstractApplication(abc.ABC):
         """Метод для сохранения  завявки на изменение графика"""
 
     @abc.abstractmethod
-    async def application_send(self, body: ScheduleDeliverySendApplicationBody) -> str:
+    async def application_send(self, body: ScheduleDeliverySendApplicationBody) -> bool:
         """Метод для отправления  завявки на изменение графика"""
 
     @abc.abstractmethod
@@ -263,6 +263,17 @@ class ApplicationService(AbstractApplication):
 
     def __init__(self, client1c_container):
         self.__client1C = client1c_container.service()
+
+    @staticmethod
+    def _validate_error(content):
+        if not content:
+            raise Exception(f'при получении данных произошла ошибка')
+
+        if not isinstance(content, dict) and content.status_code >= 400:
+            raise ScheduleDeliveryException(*json.loads(content.body).get('messages'))
+
+        if content.get('error'):
+            raise ScheduleDeliveryException(*content.get('messages'))
 
     @staticmethod
     def _validate(content):
@@ -339,8 +350,8 @@ class ApplicationService(AbstractApplication):
     async def application_send(self, body: ScheduleDeliverySendApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationSend"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get('data')
+        self._validate_error(content)
+        return True
 
     async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationChangeApproval"
