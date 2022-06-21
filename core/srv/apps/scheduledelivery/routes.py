@@ -349,7 +349,7 @@ async def api_schedule_delivery_application_send(response: Response,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ChangeApplicationSuccessResponseData(data={'id': data})
+    return ChangeApplicationSuccessResponseData(data={'id': app.sd_application_id})
 
 
 @v1_0.post("/application_change_approval",
