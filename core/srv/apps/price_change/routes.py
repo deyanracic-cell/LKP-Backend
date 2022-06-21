@@ -5,9 +5,10 @@ from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.apps.price_change.containers import PriceChangeContainer
 from core.srv.apps.price_change.exceptions import PriceChangeException
+from core.srv.apps.price_change.schemas.body import PriceChangeApplicationAdd
 from core.srv.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
-    FormatsSuccessResponseData
+    FormatsSuccessResponseData, ApplicationAddSuccessResponseData
 from core.srv.apps.price_change.service_vTEST import PriceChangeService
 from core.srv.func.func import get_user
 from core.srv.services.security.security import api_key_header
@@ -117,4 +118,31 @@ async def api_formats(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return FormatsSuccessResponseData(data=data)
+
+
+@v1_0.post("/application",
+           responses={
+               200: {"model": ApplicationAddSuccessResponseData,
+                     "description": "OK"},
+               400: {"model": ErrorResponseData, "description": "Api price change application add error"}
+
+           })
+@inject
+async def api_application_add(response: Response, request: Request,
+                            authorization: str = Security(api_key_header),
+                            body: PriceChangeApplicationAdd = Body(...),
+                              service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Сохраняет заявку на изменений цен прайса
+    """
+    try:
+        data = await service.application_add(body)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except PriceChangeException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return ApplicationAddSuccessResponseData(data=data)
 
