@@ -251,7 +251,7 @@ class AbstractApplication(abc.ABC):
         """Метод для Изменяет статус согласования"""
 
     @abc.abstractmethod
-    async def application_delete(self, body: ScheduleDeliverySendApplicationBody) -> str:
+    async def application_delete(self, body: ScheduleDeliverySendApplicationBody) -> bool:
         """Метод для Удаляет, если возможно, заявку"""
 
     @abc.abstractmethod
@@ -361,9 +361,9 @@ class ApplicationService(AbstractApplication):
 
     async def application_delete(self, body: ScheduleDeliverySendApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationDelete"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get('data')
+        content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
+        self._validate_error(content)
+        return True
 
     async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationAdd/delete"
