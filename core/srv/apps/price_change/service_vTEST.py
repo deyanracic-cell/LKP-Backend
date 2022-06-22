@@ -4,7 +4,7 @@ import json
 
 from typing import Optional, List
 from core.srv.apps.price_change.exceptions import PriceChangeException
-from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData
+from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, ApplicationAddData
 from core.srv.apps.price_change.service_v1 import AbstractPriceChange
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
@@ -188,15 +188,18 @@ class PriceChangeService(AbstractPriceChange):
     async def get_formats(self):
         return [
             {
-                "id": "Вся сеть",
+                "id": "656516514651",
                 "value": "Вся сеть"
             },
             {
-                "id": "Близкий",
+                "id": "6546541651",
                 "value": "Близкий"
             },
             {
-                "id": "Раз-два",
+                "id": "65165415151",
                 "value": "Раз-два"
             },
         ]
+
+    async def application_add(self, body):
+        return ApplicationAddData(id="test")
