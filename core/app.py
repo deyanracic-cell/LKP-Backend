@@ -1,7 +1,7 @@
 """
 Модуль, отвечающий за приложение. Здесь собирается приложение из множества компонентов
 """
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,23 +10,23 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.app_log import AppLog
-from core.srv.apps.auth.containers import AuthContainer
-from core.srv.apps.banners.containers import BannersContainer
-from core.srv.apps.comm.containers import CommContainer
-from core.srv.apps.documents.containers import DocumentsContainer
-from core.srv.apps.instructions.containers import InstructionsContainer
-from core.srv.apps.invoices.containers import InvoiceContainer
-from core.srv.apps.price_change.containers import PriceChangeContainer
-from core.srv.apps.promo.containers import PromoContainer
-from core.srv.apps.scheduledelivery.containers import ScheduleDeliveryContainer
-from core.srv.apps.undersupply.containers import UndersupplyContainer
-from core.srv.apps.user_managers.containers import UserManagersContainer
+from core.api.apps.auth.containers import AuthContainer
+from core.api.apps.banners.containers import BannersContainer
+from core.api.apps.comm.containers import CommContainer
+from core.api.apps.documents.containers import DocumentsContainer
+from core.api.apps.instructions.containers import InstructionsContainer
+from core.api.apps.invoices.containers import InvoiceContainer
+from core.api.apps.price_change.containers import PriceChangeContainer
+from core.api.apps.promo.containers import PromoContainer
+from core.api.apps.scheduledelivery.containers import ScheduleDeliveryContainer
+from core.api.apps.undersupply.containers import UndersupplyContainer
+from core.api.apps.user_managers.containers import UserManagersContainer
+from core.api.apps.routes import router as apps_router
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL, \
     DOCS_DIR
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
-from fastapi import Request, status
-from core.srv.apps.routes import router as apps_router
+
 
 app = FastAPI(title=PROJECT_NAME, debug=False, redoc_url=None)
 app.mount(STATIC_URL, StaticFiles(directory=STATIC_DIR), name="static")

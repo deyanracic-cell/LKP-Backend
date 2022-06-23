@@ -1,0 +1,89 @@
+import abc
+import json
+
+from typing import List
+from core.api.apps.price_change.exceptions import PriceChangeException
+from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value
+from core.srv.config import LKP_1C_URL
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+
+
+class AbstractPriceChange(abc.ABC):
+    __client1C: AbstractClient1c
+
+    @abc.abstractmethod
+    async def get_wares_groups(self, supplier_id: str = None, disabled: bool = None) -> List[WaresGroupsData]:
+        """Метод для получения списка доступных сегментов и дат переоценки"""
+
+    @abc.abstractmethod
+    async def get_applications(self, supplier_id: str = None) -> List[ApplicationsData]:
+        """Метод для получения списка заявок на переоценку """
+
+    @abc.abstractmethod
+    async def get_excel(self, supplier_id: str = None, wares_group: str = None) -> str:
+        """Метод для получения отчета excel """
+
+    @abc.abstractmethod
+    async def get_wares_group_list_wares(self, supplier_id: str = None, wares_group: str = None, activity: bool = None) -> List[WaresGroupListWaresData]:
+        """Метод для получения списка товаров прайс-листа """
+
+    @abc.abstractmethod
+    async def get_formats(self) -> List[Value]:
+        """Метод для получения списка форматов магазинов при создани заявок """
+
+
+class PriceChangeService(AbstractPriceChange):
+
+    def __init__(self, client1c_container):
+        self.__client1C = client1c_container.service()
+
+    @staticmethod
+    def _add_parameter(name: str, value, params):
+        if value:
+            params[name] = value
+        return params
+
+    @staticmethod
+    def _validate(content):
+        if not content:
+            raise Exception(f'при получении данных произошла ошибка')
+
+        if not isinstance(content, dict) and content.status_code == 400:
+            raise PriceChangeException(*json.loads(content.body).get('messages'))
+
+        if content.get('error'):
+            raise PriceChangeException(*content.get('messages'))
+
+    async def get_wares_groups(self, supplier_id=None, disabled=None):
+        params = {}
+        params = self._add_parameter('disabled', disabled, params)
+        url = f'{LKP_1C_URL}priceChange/waresGroups/{supplier_id}/'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_applications(self, supplier_id=None):
+        url = f'{LKP_1C_URL}priceChange/applications/{supplier_id}/'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_excel(self, supplier_id=None, wares_group=None):
+        url = f'{LKP_1C_URL}priceChange/excel/{supplier_id}/{wares_group}'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None):
+        params = {}
+        params = self._add_parameter('activity', activity, params)
+        url = f'{LKP_1C_URL}priceChange/waresList/{supplier_id}/{wares_group}'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_formats(self):
+        url = f'{LKP_1C_URL}priceChange/formats'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')

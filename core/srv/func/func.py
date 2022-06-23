@@ -8,10 +8,8 @@ from odmantic import Model
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
-from core.srv.apps.auth.models import User
+from core.api.apps.auth.models import User
 from core.base.models import UserSendedSmsResult
-from core.srv.messages_log import MessagesLog
-from core.srv.config import LKP_1C_HEADERS
 from core.srv.db.mongodb import engine
 from core.srv.services.security.dependencies import (user_authorized, has_access)
 from core.srv.config import AUTHORIZED_ZONE, AUTHORIZED_PATH

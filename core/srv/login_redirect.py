@@ -1,18 +1,18 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from core.admin.banners import router as banner_router
-from core.admin.documents import router as documents_router
-from core.admin.legitimacy import router as legitimacy_router
-from core.admin.users_roles import router as users_roles_router
-from core.admin.instructions import router as instructions_router
-from core.admin.upload_files import router as upload_files_routers
-from core.srv.apps.auth.routes import api_refresh
+from core.admin_panel.banners import router as banner_router
+from core.admin_panel.documents import router as documents_router
+from core.admin_panel.legitimacy import router as legitimacy_router
+from core.admin_panel.users_roles import router as users_roles_router
+from core.admin_panel.instructions import router as instructions_router
+from core.admin_panel.upload_files import router as upload_files_routers
+from core.api.apps.auth.routes import api_refresh
 from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_ZONE, AUTHORIZED_PATH, PREFIX_ADMIN
 from core.srv.permissions import Permission as PermissionRouter
 from core.srv.services.security.dependencies import (endpoint, user_authorized, user_has_access, user_authorized_refresh)
 from core.srv.services.security.token import decode_token
-from core.srv.apps.auth.schemas.body import RefreshBody
+from core.api.apps.auth.schemas.body import RefreshBody
 
 
 class LoginRedirect:
