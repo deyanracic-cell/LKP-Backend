@@ -1,0 +1,37 @@
+from core.base.schemas.responses import SuccessResponseData
+from typing import List
+
+from core.api.apps.undersupply.schemas.data import UndersupplyTableData, UndersupplyActualServiceLevelItem, PenaltyInfo, \
+    PenaltyRegistry, Value, UndersupplyParams
+
+
+class GetUndersypplyTableSuccessResponseData(SuccessResponseData):
+    data: UndersupplyTableData
+
+
+class GetUndersypplyReportActualServiceLevelSuccessResponseData(SuccessResponseData):
+    data: List[UndersupplyActualServiceLevelItem]
+
+
+class GetPenaltyInfoSuccessResponseData(SuccessResponseData):
+    data: PenaltyInfo
+
+
+class GetPenaltyRegistrySuccessResponseData(SuccessResponseData):
+    data: List[PenaltyRegistry]
+
+
+class GetPaymentSuccessResponseData(SuccessResponseData):
+    data: List[Value]
+
+
+class GetUndersypplyParamsSuccessResponseData(SuccessResponseData):
+    data: UndersupplyParams
+
+
+class GetUndersypplyReasonSuccessResponseData(SuccessResponseData):
+    data: List[Value]
+
+
+class GetUndersypplyExcelSuccessResponseData(SuccessResponseData):
+    data: str
