@@ -50,4 +50,14 @@ class ApplicationAddData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор заявки", alias="id")
 
 
+class WaresHistoryData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    period: str = Field(description="Дата", alias="period")
+    waresgroup: str = Field(description="Товарная группа", alias="waresgroup")
+    wares: str = Field(description="Номенклатура", alias="wares")
+    region: str = Field(description="Регион", alias="region")
+    price: float = Field(description="Цена", alias="price")
+    percent: Optional[float] = Field(description="Процент изменения цены", alias="percent")
+
+
 
