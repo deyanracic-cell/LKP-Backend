@@ -93,8 +93,8 @@ async def api_schedule_delivery_conditions(response: Response,
     try:
         settings = await engine.find_one(Settings, Settings.login == login)
         data = await service.get_schedule_delivery_conditions(supplier_id, stores,
-                                                              1 if settings and settings.crash_by_region else 0,
-                                                              1 if settings and settings.crash_by_city else 0)
+                                                              'True' if settings and settings.crash_by_region else 'False',
+                                                              'True' if settings and settings.crash_by_city else 'False')
     except ScheduleDeliveryException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -349,7 +349,7 @@ async def api_schedule_delivery_application_send(response: Response,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ChangeApplicationSuccessResponseData(data={'id': data})
+    return ChangeApplicationSuccessResponseData(data={'id': app.sd_application_id})
 
 
 @v1_0.post("/application_change_approval",
@@ -404,7 +404,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ChangeApplicationSuccessResponseData(data={'id': data})
+    return ChangeApplicationSuccessResponseData(data={'id': app.sd_application_id})
 
 
 @v1_0.get("/available_sending/{supplier_id}",
@@ -462,7 +462,7 @@ async def api_schedule_delivery_settings(response: Response,
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
-                                                            body: ScheduleDeliverySettingsEditBody = Body(..., embed=True),
+                                                            body: ScheduleDeliverySettingsEditBody = Body(...),
                                                             service: CommonService = Depends(
                                                                 Provide[ScheduleDeliveryContainer.common_service])):
     """

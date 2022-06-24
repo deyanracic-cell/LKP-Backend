@@ -146,8 +146,8 @@ class AbstractCondition(abc.ABC):
     @abc.abstractmethod
     async def get_schedule_delivery_conditions(self, supplier_id: str = None,
                                                stores: Optional[str] = None,
-                                               crash_by_region: Optional[int] = None,
-                                               crash_by_city: Optional[int] = None,
+                                               crash_by_region: Optional[str] = None,
+                                               crash_by_city: Optional[str] = None,
                                                ) -> List[ScheduleDeliveryConditionData]:
         """Метод для получения условий графика доставки"""
 
@@ -243,7 +243,7 @@ class AbstractApplication(abc.ABC):
         """Метод для сохранения  завявки на изменение графика"""
 
     @abc.abstractmethod
-    async def application_send(self, body: ScheduleDeliverySendApplicationBody) -> str:
+    async def application_send(self, body: ScheduleDeliverySendApplicationBody) -> bool:
         """Метод для отправления  завявки на изменение графика"""
 
     @abc.abstractmethod
@@ -251,7 +251,7 @@ class AbstractApplication(abc.ABC):
         """Метод для Изменяет статус согласования"""
 
     @abc.abstractmethod
-    async def application_delete(self, body: ScheduleDeliverySendApplicationBody) -> str:
+    async def application_delete(self, body: ScheduleDeliverySendApplicationBody) -> bool:
         """Метод для Удаляет, если возможно, заявку"""
 
     @abc.abstractmethod
@@ -263,6 +263,17 @@ class ApplicationService(AbstractApplication):
 
     def __init__(self, client1c_container):
         self.__client1C = client1c_container.service()
+
+    @staticmethod
+    def _validate_error(content):
+        if not content:
+            raise Exception(f'при получении данных произошла ошибка')
+
+        if not isinstance(content, dict) and content.status_code >= 400:
+            raise ScheduleDeliveryException(*json.loads(content.body).get('messages'))
+
+        if content.get('error'):
+            raise ScheduleDeliveryException(*content.get('messages'))
 
     @staticmethod
     def _validate(content):
@@ -339,8 +350,8 @@ class ApplicationService(AbstractApplication):
     async def application_send(self, body: ScheduleDeliverySendApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationSend"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get('data')
+        self._validate_error(content)
+        return True
 
     async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationChangeApproval"
@@ -350,9 +361,9 @@ class ApplicationService(AbstractApplication):
 
     async def application_delete(self, body: ScheduleDeliverySendApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationDelete"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get('data')
+        content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
+        self._validate_error(content)
+        return True
 
     async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationAdd/delete"

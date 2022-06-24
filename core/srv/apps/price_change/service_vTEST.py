@@ -4,7 +4,7 @@ import json
 
 from typing import Optional, List
 from core.srv.apps.price_change.exceptions import PriceChangeException
-from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData
+from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, ApplicationAddData
 from core.srv.apps.price_change.service_v1 import AbstractPriceChange
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
@@ -144,13 +144,26 @@ class PriceChangeService(AbstractPriceChange):
                 "name": "Товар 1",
                 "code": "1111",
                 "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
+                "regionsPrice": [
+                    {
+                    "id": "",
+                    "value": "Общая цена",
+                    "lastPrice": 83.29,
                     "lastDate": "2022-05-01",
                     "newPrice": None,
                     "comment": "",
                     "yearPrice": 20
-                }
+                    },
+                    {
+                    "id": "1",
+                    "value": "Хабаровск",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                ]
             },
             {
                 "id":"2",
@@ -158,84 +171,75 @@ class PriceChangeService(AbstractPriceChange):
                 "name": "Товар 2",
                 "code": "1111",
                 "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
+                "regionsPrice": [
+                    {
+                    "id": "",
+                    "value": "Общая цена",
+                    "lastPrice": 83.29,
                     "lastDate": "2022-05-01",
                     "newPrice": None,
                     "comment": "",
                     "yearPrice": 20
-                }
-            },
-            {
-                "id":"3",
-                "activity": True,
-                "name": "Товар 3",
-                "code": "1111",
-                "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
+                    },
+                    {
+                    "id": "1",
+                    "value": "Хабаровск",
+                    "lastPrice": 83.29,
                     "lastDate": "2022-05-01",
                     "newPrice": None,
                     "comment": "",
                     "yearPrice": 20
-                }
-            },
-            {
-                "id":"4",
-                "activity": True,
-                "name": "Товар 4",
-                "code": "1111",
-                "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
-                    "lastDate": "2022-05-01",
-                    "newPrice": None,
-                    "comment": "",
-                    "yearPrice": 20
-                }
-            },
-            {
-                "id":"5",
-                "activity": True,
-                "name": "Товар 5",
-                "code": "1111",
-                "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
-                    "lastDate": "2022-05-01",
-                    "newPrice": None,
-                    "comment": "",
-                    "yearPrice": 20
-                }
-            },
-            {
-                "id":"6",
-                "activity": False,
-                "name": "Товар 6",
-                "code": "1111",
-                "producer": "Производитель 1",
-                "commonPrice": {
-                    "lastPrice": 15.1,
-                    "lastDate": "2022-05-01",
-                    "newPrice": None,
-                    "comment": "",
-                    "yearPrice": 20
-                }
+                    },
+                ]
             },
         ]
 
     async def get_formats(self):
         return [
             {
-                "id": "Вся сеть",
+                "id": "656516514651",
                 "value": "Вся сеть"
             },
             {
-                "id": "Близкий",
+                "id": "6546541651",
                 "value": "Близкий"
             },
             {
-                "id": "Раз-два",
+                "id": "65165415151",
                 "value": "Раз-два"
+            },
+        ]
+
+    async def application_add(self, body):
+        return ApplicationAddData(id="test")
+
+    async def get_wares_history(self, supplier_id=None, wares=None):
+        return [
+            {
+                "id": "1",
+                "period": "2022-05-01",
+                "waresgroup": "101 Сегмент",
+                "wares": "НАименование номенклатуры",
+                "region": "Общая цена",
+                "percent": 25,
+                "price": 99,
+            },
+            {
+                "id": "2",
+                "period": "2022-05-05",
+                "waresgroup": "100 Сегмент",
+                "wares": "НАименование номенклатуры",
+                "region": "Хабаровск",
+                "percent": 35,
+                "price": 199,
+            },
+            {
+                "id": "3",
+                "period": "2022-05-07",
+                "waresgroup": "102 Сегмент",
+                "wares": "НАименование номенклатуры",
+                "region": "Комсомольск",
+                "percent": 45,
+                "price": 299,
             },
         ]

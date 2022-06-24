@@ -4,7 +4,8 @@ import json
 
 from typing import Optional, List
 from core.srv.apps.price_change.exceptions import PriceChangeException
-from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value
+from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
+    ApplicationAddData, WaresHistoryData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -32,6 +33,14 @@ class AbstractPriceChange(abc.ABC):
     @abc.abstractmethod
     async def get_formats(self) -> List[Value]:
         """Метод для получения списка форматов магазинов при создани заявок """
+
+    @abc.abstractmethod
+    async def application_add(self, body) -> ApplicationAddData:
+        """Метод для сохранения заявки на изменения цен """
+
+    @abc.abstractmethod
+    async def get_wares_history(self, supplier_id: str = None, wares: str = None) -> List[WaresHistoryData]:
+        """Метод для получения истории изменения цены у номенклатуры """
 
 
 class PriceChangeService(AbstractPriceChange):
@@ -86,6 +95,19 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_formats(self):
         url = f'{LKP_1C_URL}priceChange/formats'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def application_add(self, body):
+        url = f"{LKP_1C_URL}priceChange/application/add"
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        self._validate(content)
+        data = content.get('data')
+        return ApplicationAddData(id=data.get('id'))
+
+    async def get_wares_history(self, supplier_id=None, wares=None):
+        url = f'{LKP_1C_URL}priceChange/wares/history/{supplier_id}/{wares}'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
