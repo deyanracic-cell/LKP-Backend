@@ -173,6 +173,15 @@ class PriceChangeService(AbstractPriceChange):
                 "producer": "Производитель 1",
                 "regionsPrice": [
                     {
+                    "id": "",
+                    "value": "Общая цена",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                    {
                     "id": "1",
                     "value": "Хабаровск",
                     "lastPrice": 83.29,
@@ -203,3 +212,101 @@ class PriceChangeService(AbstractPriceChange):
 
     async def application_add(self, body):
         return ApplicationAddData(id="test")
+
+    async def get_wares_history(self, supplier_id=None, wares=None):
+        return [
+            {
+                "id": "1",
+                "period": "2022-05-01",
+                "waresgroup": "101 Сегмент",
+                "wares": "НАименование номенклатуры",
+                "region": "Общая цена",
+                "percent": 25,
+                "price": 99,
+            },
+            {
+                "id": "2",
+                "period": "2022-05-05",
+                "waresgroup": "100 Сегмент",
+                "wares": "НАименование номенклатуры",
+                "region": "Хабаровск",
+                "percent": 35,
+                "price": 199,
+            },
+            {
+                "id": "3",
+                "period": "2022-05-07",
+                "waresgroup": "102 Сегмент",
+                "wares": "НАименование номенклатуры",
+                "region": "Комсомольск",
+                "percent": 45,
+                "price": 299,
+            },
+        ]
+
+    async def get_application(self, application_id=None):
+        return {
+                "id": "1",
+                "status": {"id": "1", "value": "Формирование"},
+                "comment": "тестовый",
+                "format": {"id": "6546541651", "value": "Близкий"},
+                "waresGroup": "101 Сегмент",
+                "dateFrom": "2022-05-01",
+                "waresList": [
+            {
+                "id":"1",
+                "activity": True,
+                "changed": True,
+                "name": "Товар 1",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                    "id": "",
+                    "value": "Общая цена",
+                    "lastPrice": 100,
+                    "lastDate": "2022-05-01",
+                    "newPrice": 200,
+                    "comment": "testtest",
+                    "yearPrice": 20
+                    },
+                    {
+                    "id": "1",
+                    "value": "Хабаровск",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id":"2",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                    "id": "",
+                    "value": "Общая цена",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                    {
+                    "id": "1",
+                    "value": "Хабаровск",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                ]
+            },
+        ]
+            }
