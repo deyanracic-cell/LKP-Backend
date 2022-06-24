@@ -365,7 +365,7 @@ async def application_change_approval(response: Response,
                                       service: ApplicationService = Depends(
                                           Provide[ScheduleDeliveryContainer.application_service])):
     """
-    Отправляет на согласование завявку на изменение графика
+   Согласовывает/отклоняет заявку
     """
     try:
         data = await service.application_change_approval(app)
@@ -376,7 +376,7 @@ async def application_change_approval(response: Response,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ChangeApplicationSuccessResponseData(data={'id': data})
+    return ChangeApplicationSuccessResponseData(data={'id': app.sd_application_id})
 
 
 @v1_0.post("/application_delete",
@@ -393,7 +393,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
                                                                 Provide[
                                                                     ScheduleDeliveryContainer.application_service])):
     """
-    Отправляет на согласование завявку на изменение графика
+    Удаляет заявку
     """
     try:
         data = await service.application_delete(app)

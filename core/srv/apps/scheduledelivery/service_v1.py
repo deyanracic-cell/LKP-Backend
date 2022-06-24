@@ -247,7 +247,7 @@ class AbstractApplication(abc.ABC):
         """Метод для отправления  завявки на изменение графика"""
 
     @abc.abstractmethod
-    async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody) -> str:
+    async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody) -> bool:
         """Метод для Изменяет статус согласования"""
 
     @abc.abstractmethod
@@ -356,8 +356,8 @@ class ApplicationService(AbstractApplication):
     async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationChangeApproval"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get('data')
+        self._validate_error(content)
+        return True
 
     async def application_delete(self, body: ScheduleDeliverySendApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationDelete"
