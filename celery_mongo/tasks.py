@@ -6,6 +6,7 @@ from celery.schedules import crontab
 from core.srv.jobs import run_delete_user_sended_sms_result
 from core.api.apps.user_managers.user_managers import UserDBManager, User1CApiManager
 from core.srv.config import MONGODB_URL
+from core.srv.jobs.load_order_history_from_kafka import load_order_history_from_kafka
 
 BROKER_URL = f'{MONGODB_URL}/celery'
 
@@ -55,6 +56,14 @@ def user_to_1c_task():
     return True
 
 
+@celery.task
+def load_order_history_from_kafka_task():
+    loop = asyncio.get_event_loop()
+    loop.run_until_complete(load_order_history_from_kafka())
+
+    return True
+
+
 celery.conf.beat_schedule = {
     'add-every-60-min_exchange_portal': {
         'task': 'celery_mongo.tasks.exchange_portal_task',
@@ -71,6 +80,11 @@ celery.conf.beat_schedule = {
     'user-to-1c-every-10-min': {
         'task': 'celery_mongo.tasks.user_to_1c_task',
         'schedule': crontab(minute='*/10'),
+        'options': {'retry': True}
+    },
+    'load-order_history-every-5-min': {
+        'task': 'celery_mongo.tasks.load_order_history_from_kafka_task',
+        'schedule': crontab(minute='*/5'),
         'options': {'retry': True}
     },
 }
