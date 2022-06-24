@@ -50,6 +50,20 @@ class ApplicationAddData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор заявки", alias="id")
 
 
+class ApplicationWaresListData(WaresGroupListWaresData):
+    changed: bool = Field(description="Было ли изменение цены в текущей заявке", alias="changed")
+
+
+class ApplicationGetData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    status: Value = Field(description="Статус заявки", alias="status")
+    comment: str = Field(description="Комментарий", alias="comment")
+    format: Value = Field(description="Формат магазинов", alias="format")
+    wares_group: str = Field(description="Прайс", alias="waresGroup")
+    date_from: str = Field(description="Дата применения", alias="dateFrom")
+    wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
+
+
 class WaresHistoryData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор", alias="id")
     period: str = Field(description="Дата", alias="period")

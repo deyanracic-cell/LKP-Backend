@@ -5,7 +5,7 @@ import json
 from typing import Optional, List
 from core.srv.apps.price_change.exceptions import PriceChangeException
 from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
-    ApplicationAddData, WaresHistoryData
+    ApplicationAddData, WaresHistoryData, ApplicationGetData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -41,6 +41,10 @@ class AbstractPriceChange(abc.ABC):
     @abc.abstractmethod
     async def get_wares_history(self, supplier_id: str = None, wares: str = None) -> List[WaresHistoryData]:
         """Метод для получения истории изменения цены у номенклатуры """
+
+    @abc.abstractmethod
+    async def get_application(self, application_id: str = None) -> ApplicationGetData:
+        """Метод для получения информации о заявке """
 
 
 class PriceChangeService(AbstractPriceChange):
@@ -108,6 +112,12 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_history(self, supplier_id=None, wares=None):
         url = f'{LKP_1C_URL}priceChange/wares/history/{supplier_id}/{wares}'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_application(self, application_id=None):
+        url = f'{LKP_1C_URL}priceChange/application/{application_id}'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')

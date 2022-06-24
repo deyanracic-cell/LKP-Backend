@@ -8,7 +8,8 @@ from core.srv.apps.price_change.exceptions import PriceChangeException
 from core.srv.apps.price_change.schemas.body import PriceChangeApplicationAdd
 from core.srv.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
-    FormatsSuccessResponseData, ApplicationAddSuccessResponseData, WaresHistorySuccessResponseData
+    FormatsSuccessResponseData, ApplicationAddSuccessResponseData, WaresHistorySuccessResponseData, \
+    ApplicationGetSuccessResponseData
 from core.srv.apps.price_change.service_vTEST import PriceChangeService
 from core.srv.func.func import get_user
 from core.srv.services.security.security import api_key_header
@@ -120,6 +121,34 @@ async def api_formats(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return FormatsSuccessResponseData(data=data)
+
+
+@v1_0.get("/application/{application_id}",
+          responses={
+              200: {"model": ApplicationGetSuccessResponseData,
+                    "description": "OK"},
+              400: {"model": ErrorResponseData, "description": "Api price change application get error"}
+
+          })
+@inject
+async def api_application_get(response: Response, request: Request,
+                              authorization: str = Security(api_key_header),
+                              application_id: str = Query(None, description="Идентификатор заявки"),
+                              service: PriceChangeService = Depends(
+                                  Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает заявку на изменений цен прайса
+    """
+    try:
+        data = await service.get_application(application_id)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except PriceChangeException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return ApplicationGetSuccessResponseData(data=data)
 
 
 @v1_0.post("/application",
