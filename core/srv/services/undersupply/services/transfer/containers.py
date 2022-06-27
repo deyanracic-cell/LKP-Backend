@@ -7,10 +7,7 @@ from core.srv.services.undersupply.services.transfer.services import OrderHistor
 class OrderHistoryTransferAppContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения"""
 
-    # Позже опишу, к каким модулям привязывать
-    # wiring_config = containers.WiringConfiguration(modules=(
-    #     "core.srv.func.func",
-    # ))
+    wiring_config = containers.WiringConfiguration(modules=[".routes"])
 
     _core = providers.Container(
         ServiceCoreContainer,

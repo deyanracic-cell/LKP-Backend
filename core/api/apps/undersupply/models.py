@@ -4,7 +4,7 @@ from typing import List, Optional
 from odmantic import Field, Model
 
 
-class OrderStatuses(enum.StrEnum):
+class OrderStatuses(enum.Enum):
     WAITING_INVOICE = 'ОжидаетсяПриход'
     UNDERDELIVERY = 'Недопоставка'
     INVESTIGATION = 'Расследование'
