@@ -43,7 +43,7 @@ class AbstractPriceChange(abc.ABC):
         """Метод для получения истории изменения цены у номенклатуры """
 
     @abc.abstractmethod
-    async def get_application(self, application_id: str = None) -> ApplicationGetData:
+    async def get_application(self, application_id: str = None, activity: bool = None) -> ApplicationGetData:
         """Метод для получения информации о заявке """
 
 
@@ -116,8 +116,10 @@ class PriceChangeService(AbstractPriceChange):
         self._validate(content)
         return content.get('data')
 
-    async def get_application(self, application_id=None):
+    async def get_application(self, application_id=None, activity=None):
+        params = {}
+        params = self._add_parameter('activity', activity, params)
         url = f'{LKP_1C_URL}priceChange/application/{application_id}'
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')

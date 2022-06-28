@@ -56,10 +56,11 @@ class ApplicationWaresListData(WaresGroupListWaresData):
 
 class ApplicationGetData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор", alias="id")
+    number: str = Field(description="Номер", alias="number")
     status: Value = Field(description="Статус заявки", alias="status")
     comment: str = Field(description="Комментарий", alias="comment")
     format: Value = Field(description="Формат магазинов", alias="format")
-    wares_group: str = Field(description="Прайс", alias="waresGroup")
+    wares_group: Value = Field(description="Прайс", alias="waresGroup")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
 

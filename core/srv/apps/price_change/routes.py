@@ -134,13 +134,15 @@ async def api_formats(response: Response,
 async def api_application_get(response: Response, request: Request,
                               authorization: str = Security(api_key_header),
                               application_id: str = Query(None, description="Идентификатор заявки"),
+                              activity: bool = Query(None, description="Только активные товары",
+                                                     alias="activity"),
                               service: PriceChangeService = Depends(
                                   Provide[PriceChangeContainer.price_change_service])):
     """
     Получает заявку на изменений цен прайса
     """
     try:
-        data = await service.get_application(application_id)
+        data = await service.get_application(application_id, activity)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -165,7 +167,7 @@ async def api_application_add(response: Response, request: Request,
                               service: PriceChangeService = Depends(
                                   Provide[PriceChangeContainer.price_change_service])):
     """
-    Сохраняет заявку на изменений цен прайса
+    Сохраняет/редактирует заявку на изменений цен прайса
     """
     try:
         data = await service.application_add(body)

@@ -244,13 +244,14 @@ class PriceChangeService(AbstractPriceChange):
             },
         ]
 
-    async def get_application(self, application_id=None):
+    async def get_application(self, application_id=None, activity=None):
         return {
                 "id": "1",
+                "number": "5151",
                 "status": {"id": "1", "value": "Формирование"},
                 "comment": "тестовый",
                 "format": {"id": "6546541651", "value": "Близкий"},
-                "waresGroup": "101 Сегмент",
+                "waresGroup": {"id": "1", "value": "101 Сегмент"},
                 "dateFrom": "2022-05-01",
                 "waresList": [
             {
@@ -284,6 +285,7 @@ class PriceChangeService(AbstractPriceChange):
             {
                 "id":"2",
                 "activity": True,
+                "changed": True,
                 "name": "Товар 2",
                 "code": "1111",
                 "producer": "Производитель 1",
