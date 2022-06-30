@@ -9,7 +9,7 @@ from core.srv.apps.price_change.schemas.body import PriceChangeApplicationAdd
 from core.srv.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
     FormatsSuccessResponseData, ApplicationAddSuccessResponseData, WaresHistorySuccessResponseData, \
-    ApplicationGetSuccessResponseData
+    ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData
 from core.srv.apps.price_change.service_vTEST import PriceChangeService
 from core.srv.func.func import get_user
 from core.srv.services.security.security import api_key_header
@@ -200,3 +200,31 @@ async def api_wares_history(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return WaresHistorySuccessResponseData(data=data)
+
+
+@v1_0.get("/application/excel/upload/{supplier_id}/{wares_group}",
+          responses={
+              200: {"model": WaresListExcelSuccessResponseData,
+                    "description": "OK"},
+              400: {"model": ErrorResponseData, "description": "Api excel upload error"}
+          })
+@inject
+async def upload_from_excel(response: Response, request: Request,
+                            authorization: str = Security(api_key_header),
+                            supplier_id: str = Query(None, description="Код поставщика"),
+                            wares_group: str = Query(None, description="Товарная группа"),
+                            application_id: str = Query(None, description="Идентификатор заявки", alias="applicationId"),
+                            data: str = Query(None, description="Файл эксель", alias="data"),
+                            service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Загрузить информацию о ценах из excel
+    """
+    try:
+        data = await service.get_wares_from_excel(supplier_id, wares_group, application_id, data)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return WaresListExcelSuccessResponseData(data=data)

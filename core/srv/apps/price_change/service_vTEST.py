@@ -312,3 +312,63 @@ class PriceChangeService(AbstractPriceChange):
             },
         ]
             }
+
+    async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, data=None):
+        return [
+            {
+                "id":"1",
+                "activity": True,
+                "changed": True,
+                "name": "Товар 1 excel",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                    "id": "",
+                    "value": "Общая цена",
+                    "lastPrice": 100,
+                    "lastDate": "2022-05-01",
+                    "newPrice": 500,
+                    "comment": "testtest excel",
+                    "yearPrice": 20
+                    },
+                    {
+                    "id": "1",
+                    "value": "Хабаровск",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id":"2",
+                "activity": True,
+                "changed": True,
+                "name": "Товар 2 excel",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                    "id": "",
+                    "value": "Общая цена",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                    {
+                    "id": "1",
+                    "value": "Хабаровск",
+                    "lastPrice": 83.29,
+                    "lastDate": "2022-05-01",
+                    "newPrice": None,
+                    "comment": "",
+                    "yearPrice": 20
+                    },
+                ]
+            },
+        ]

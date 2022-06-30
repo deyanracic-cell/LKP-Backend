@@ -22,3 +22,5 @@ class PriceChangeApplicationAdd(BaseModel):
     wares_group: str = Field(description="Прайс", alias="waresGroup")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     change_wares_price: List[ChangeWaresPriceItem] = Field(description="Новые цены", alias="changeWaresPrice")
+
+
