@@ -13,7 +13,7 @@ from core.srv.apps.scheduledelivery.schemas.responces import ScheduleDeliverySuc
     ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationStatusSuccessResponseData, \
     ScheduleDeliveryApplicationFromSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData, \
     ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliverySettingsSuccessResponseData, \
-    ChangeApplicationSuccessResponseData
+    ChangeApplicationSuccessResponseData, ScheduleDeliveryPossibleOptionsSuccessResponseData
 from core.srv.apps.scheduledelivery.service_v1 import ScheduleService, ConditionService, ApplicationService, \
     CommonService
 from core.srv.db.mongodb import engine
@@ -388,7 +388,8 @@ async def application_change_approval(response: Response,
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
-                                                            app: ScheduleDeliverySendApplicationBody = Body(..., embed=True),
+                                                            app: ScheduleDeliverySendApplicationBody = Body(...,
+                                                                                                            embed=True),
                                                             service: ApplicationService = Depends(
                                                                 Provide[
                                                                     ScheduleDeliveryContainer.application_service])):
@@ -473,3 +474,26 @@ async def api_schedule_delivery_application_change_approval(response: Response,
     except Exception as e:
         return ErrorResponseData(messages=[f'Ошибка при сохранении настроек пользователя: {e}'])
     return SuccessResponseData()
+
+
+@v1_0.get("/possible_options/{supplier_id}",
+          responses={
+              200: {"model": ScheduleDeliveryPossibleOptionsSuccessResponseData,
+                    "description": "Success api schedule delivery possible options"},
+              400: {"model": ErrorResponseData, "description": "Api schedule delivery possible options error"}
+          })
+@inject
+async def api_schedule_delivery_possible_options(response: Response,
+                                                 authorization: str = Security(api_key_header),
+                                                 supplier_id: str = Query(None, description="Код поставщика"),
+                                                 service: CommonService = Depends(
+                                                     Provide[ScheduleDeliveryContainer.common_service])):
+    """
+    Получает  соответствие товарных групп + производителей + ТР
+    """
+    try:
+        data = await service.get_possible_options(supplier_id)
+    except ScheduleDeliveryException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ScheduleDeliveryPossibleOptionsSuccessResponseData(data=data)

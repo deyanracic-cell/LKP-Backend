@@ -12,7 +12,7 @@ from core.srv.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicat
     ScheduleDeliveryConditionsDeleteBody
 from core.srv.apps.scheduledelivery.schemas.data import ScheduleDeliveryData, ScheduleDeliveryConditionData, \
     ScheduleDeliveryApplicationsData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationStatusData, \
-    ApplicationsStatisticsData, SettingsData
+    ApplicationsStatisticsData, SettingsData, PossibleOptionsData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
@@ -33,6 +33,10 @@ class AbstractCommon(abc.ABC):
     @abc.abstractmethod
     async def settings_edit(self, body: ScheduleDeliverySettingsEditBody) -> bool:
         """Метод для сохранения настроек"""
+
+    @abc.abstractmethod
+    async def get_possible_options(self, supplier_id: str = None) -> List[PossibleOptionsData]:
+        """Метод для получения соответствия товарных групп + производителей + ТР"""
 
 
 class CommonService(AbstractCommon):
@@ -70,6 +74,12 @@ class CommonService(AbstractCommon):
         settings = Settings(login=body.login, crash_by_region=body.crash_by_region, crash_by_city=body.crash_by_city)
         await engine.save(settings)
         return True
+
+    async def get_possible_options(self, supplier_id=None):
+        url = f"{LKP_1C_URL}scheduleDelivery/supplier/possibleOptions/{supplier_id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
 
 
 class AbstractSchedule(abc.ABC):
