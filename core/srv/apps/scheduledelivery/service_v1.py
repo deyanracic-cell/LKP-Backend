@@ -268,6 +268,10 @@ class AbstractApplication(abc.ABC):
     async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody) -> str:
         """Метод для удаления условий графика доставки"""
 
+    @abc.abstractmethod
+    async def application_preview(self, body: ScheduleDeliveryApplicationBody) -> List[ScheduleDeliveryConditionData]:
+        """Метод для предпросмотра условий после создания заявки"""
+
 
 class ApplicationService(AbstractApplication):
 
@@ -377,6 +381,12 @@ class ApplicationService(AbstractApplication):
 
     async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationAdd/delete"
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        self._validate(content)
+        return content.get('data')
+
+    async def application_preview(self, body: ScheduleDeliveryApplicationBody):
+        url = f"{LKP_1C_URL}scheduleDelivery/application/preview"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get('data')

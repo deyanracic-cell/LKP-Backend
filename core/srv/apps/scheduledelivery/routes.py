@@ -497,3 +497,34 @@ async def api_schedule_delivery_possible_options(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return ScheduleDeliveryPossibleOptionsSuccessResponseData(data=data)
+
+
+@v1_0.post("/application/preview",
+           responses={
+               200: {"model": ScheduleDeliveryCondSuccessResponseData,
+                     "description": "Success api preview schedule delivery applications"},
+               400: {"model": ErrorResponseData, "description": "Api preview schedule delivery applications error"}
+           })
+@inject
+async def api_schedule_delivery_application_preview(response: Response,
+                                                authorization: str = Security(api_key_header),
+                                                body: ScheduleDeliveryApplicationBody = Body(...),
+                                                service: ApplicationService = Depends(
+                                                    Provide[ScheduleDeliveryContainer.application_service])):
+                                                # service: ConditionService = Depends(
+                                                #     Provide[ScheduleDeliveryContainer.condition_service])):
+    """
+    Получает предварительный просмотр условий, после сохранения заявки МЕТОД 1С ЕЩЕ НЕ РАБОТАЕТ
+    """
+    try:
+        data = await service.application_preview(body)
+
+        # data = await service.get_schedule_delivery_conditions('7258', '')
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except ScheduleDeliveryException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return ScheduleDeliveryCondSuccessResponseData(data=data)
