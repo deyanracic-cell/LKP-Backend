@@ -1,21 +1,27 @@
 from dependency_injector import containers, providers
 from core.srv.db.repositories.order_hystory import OrderHistoryMongoRepository
 from core.srv.services.core.containers.core import ServiceCoreContainer
+from core.srv.services.kafka.containers import KafkaAppContainer
 from core.srv.services.undersupply.services.transfer.services import OrderHistoryTransferService
 
 
 class OrderHistoryTransferAppContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения"""
 
-    wiring_config = containers.WiringConfiguration(modules=[".routes"])
+    # wiring_config = containers.WiringConfiguration(modules=[".routes"])
 
     _core = providers.Container(
         ServiceCoreContainer,
         app_name=providers.Object("OrderHistoryTransfer")
     )
 
+    _kafka_container = providers.Container(
+        KafkaAppContainer
+    )
+
     transfer_service = providers.Factory(
         OrderHistoryTransferService,
         app_logger=_core.app_logger,
-        _order_history_repository=providers.Factory(OrderHistoryMongoRepository),
+        kafka=_kafka_container.kafka_service,
+        order_history_repository=providers.Factory(OrderHistoryMongoRepository),
     )

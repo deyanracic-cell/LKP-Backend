@@ -1,11 +1,11 @@
 from dependency_injector.wiring import inject, Provide
 from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
-from core.srv.services.undersupply.services.transfer.services import OrderHistoryTransferService
+from core.srv.services.undersupply.services.transfer.services import AbstractOrderHistoryTransfer
 
 
 @inject
 async def load_order_history_from_kafka(
-        order_history_transfer: OrderHistoryTransferService = Provide[OrderHistoryTransferAppContainer.transfer_service]
+        order_history_transfer: AbstractOrderHistoryTransfer = Provide[OrderHistoryTransferAppContainer.transfer_service]
 ) -> None:
     """
     Загрузка истории заказов из Кафка
