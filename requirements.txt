@@ -12,14 +12,14 @@ fastapi-utils==0.2.1
 itsdangerous==2.1.2
 loguru==0.6.0
 odmantic==0.5.0
-uvicorn==0.15.0
+uvicorn==0.18.2
 pandas==1.4.3
 passlib==1.7.4
 phonenumbers==8.12.50
 pycparser==2.21
 python-multipart==0.0.5
 PyJWT==2.4.0
-redis==4.3.3
+redis==4.3.4
 requests==2.28.0
 stringcase==1.2.0
 SQLAlchemy==1.4.39

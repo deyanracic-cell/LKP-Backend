@@ -17,7 +17,6 @@ from core.api.apps.auth.service_v1 import AuthService
 from core.srv.func.func import get_user, get_user_legitim
 from core.srv.services.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
-
 from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
 
 v1_0 = APIRouter()
@@ -228,11 +227,6 @@ async def api_me(response: Response, request: Request,
     """
     Обновление инфы по пользователю
     """
-
-    container = OrderHistoryTransferAppContainer()
-    order_history_transfer = container.transfer_service()
-    await order_history_transfer.import_order_history_in_db()
-
     try:
         user = await get_user_legitim(request)
         data = await service.me(user)

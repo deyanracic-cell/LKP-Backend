@@ -1,6 +1,6 @@
 from dependency_injector.wiring import inject, Provide
 from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
-from core.srv.services.undersupply.services.transfer.services import AbstractOrderHistoryTransfer
+from core.srv.services.undersupply.services.transfer.services import OrderHistoryTransferService
 
 
 @inject
