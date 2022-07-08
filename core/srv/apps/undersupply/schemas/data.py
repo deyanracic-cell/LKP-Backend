@@ -94,6 +94,7 @@ class PenaltyRegistry(BaseModelSchemaODM):
     penalty_percentage: Optional[int] = Field(description="Штраф , %", alias="penaltyPercentage")
     pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый", alias="pureServiceLevel")
     is_available: Optional[bool] = Field(description="Доступен для решения", alias="isAvailable")
+    download_file: Optional[bool] = Field(description="Есть документы-основания для скачивания", alias="downloadFile")
 
 
 class UndersupplyParams(BaseModelSchemaODM):
@@ -101,3 +102,8 @@ class UndersupplyParams(BaseModelSchemaODM):
     quantity_of_stores: Optional[int] = Field(description="всех магазинов на дату заказа", alias="quantityOfStores")
     quantity_of_documents: Optional[int] = Field(description="текущего товара во всех заказах",
                                                  alias="quantityOfDocuments")
+
+
+class ExcelRegistrySuccessData(BaseModelSchemaODM):
+    name: Optional[str] = Field(description="Наименование документа", alias="name")
+    data: Optional[str] = Field(description="Отчет", alias="data")

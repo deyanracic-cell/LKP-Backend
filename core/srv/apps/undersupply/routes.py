@@ -9,7 +9,7 @@ from core.srv.apps.undersupply.schemas.body import UndersupplySetStatus, Penalty
 from core.srv.apps.undersupply.schemas.responses import GetUndersypplyReportActualServiceLevelSuccessResponseData, \
     GetUndersypplyTableSuccessResponseData, GetPenaltyInfoSuccessResponseData, \
     GetPenaltyRegistrySuccessResponseData, GetPaymentSuccessResponseData, GetUndersypplyParamsSuccessResponseData, \
-    GetUndersypplyReasonSuccessResponseData, GetUndersypplyExcelSuccessResponseData
+    GetUndersypplyReasonSuccessResponseData, GetUndersypplyExcelSuccessResponseData, ExcelRegistrySuccessResponseData
 from core.srv.apps.undersupply.service_v1 import UndersupplyService, PenaltyService
 from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
@@ -310,4 +310,30 @@ async def api_save_registry(response: Response, request: Request,
         return ErrorResponseData(messages=e.args)
 
     return SuccessResponseData()
+
+
+@v1_0.get("/penalty/registry/excel/{supplier_id}/{segment}/{date}", responses={
+    200: {"model": ExcelRegistrySuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_excel(response: Response,
+                    authorization: str = Security(api_key_header),
+                    supplier_id: str = Query(None, description="Код поставщика"),
+                    segment: str = Query(None, description="Сегмент"),
+                    date: str = Query(None, description="Дата"),
+                    service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
+    """
+    Получает отчеты по штрафам excel
+    """
+    try:
+        data = await service.get_excel(supplier_id, segment, date)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except UndersupplyException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return ExcelRegistrySuccessResponseData(data=data)
 
