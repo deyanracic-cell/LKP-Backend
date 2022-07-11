@@ -8,7 +8,8 @@ from core.srv.apps.invoices.exceptions import InvoicesException
 from core.srv.apps.invoices.schemas.body import InvoicesRegisterAddBody, InvoicesRegisterEditBody
 from core.srv.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
-    GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData, GetInvoicesFiltersSuccessResponseData
+    GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData, \
+    GetInvoicesFiltersSuccessResponseData, GetExcelSuccessResponseData
 from core.srv.apps.invoices.service_v1 import InvoiceService, RegisterService
 from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
@@ -86,7 +87,7 @@ async def api_get_invoices(response: Response,
     add_parameter('storages', storages)
     add_parameter('errors', errors)
     add_parameter('statuses', statuses)
-    add_parameter('paymentDateFrom',str(payment_date_from))
+    add_parameter('paymentDateFrom', str(payment_date_from))
     add_parameter('paymentDateTo', str(payment_date_to))
 
     if not offset is None:
@@ -97,6 +98,59 @@ async def api_get_invoices(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return GetInvoicesSuccessResponseData(data=data)
+
+
+@v1_0.get("/documents/invoices/excel", responses={
+    200: {"model": GetExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices excel error"},
+})
+@inject
+async def api_get_invoices_excel(response: Response,
+                                 authorization: str = Security(api_key_header),
+                                 supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+                                 date_from: Optional[datetime.date] = Query(None, description="Период с...",
+                                                                            alias="dateFrom"),
+                                 date_to: Optional[datetime.date] = Query(None, description="Период по...",
+                                                                          alias="dateTo"),
+                                 error: Optional[bool] = Query(True, description="С ошибками"),
+                                 firms: Optional[str] = Query(None, description="Список организаций"),
+                                 cities: Optional[str] = Query(None, description="Список городов"),
+                                 stores: Optional[str] = Query(None, description="Список магазинов"),
+                                 store_formats: Optional[str] = Query(None, description="Список кодов направлений сети",
+                                                                      alias="storeFormats"),
+                                 storages: Optional[str] = Query(None, description="Список складов"),
+                                 errors: Optional[str] = Query(None, description="Список ошибок"),
+                                 statuses: Optional[str] = Query(None, description="Список статусов"),
+                                 payment_date_from: Optional[datetime.date] = Query(None, description="Период с...",
+                                                                                    alias="paymentDateFrom"),
+                                 payment_date_to: Optional[datetime.date] = Query(None, description="Период по...",
+                                                                                  alias="paymentDateTo"),
+                                 service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
+    """
+    Получает отчет excel по ПН
+    """
+    params = {}
+
+    def add_parameter(name: str, value):
+        if value:
+            params[name] = value
+
+    add_parameter('firms', firms)
+    add_parameter('cities', cities)
+    add_parameter('stores', stores)
+    add_parameter('storeFormats', store_formats)
+    add_parameter('storages', storages)
+    add_parameter('errors', errors)
+    add_parameter('statuses', statuses)
+    add_parameter('paymentDateFrom', str(payment_date_from))
+    add_parameter('paymentDateTo', str(payment_date_to))
+
+    try:
+        data = await service.get_invoices_excel(supplier_id, date_from, date_to, error, params)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return GetExcelSuccessResponseData(data=data)
 
 
 @v1_0.get("/documents/invoices/{id}", responses={
