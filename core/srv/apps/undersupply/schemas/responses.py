@@ -2,7 +2,7 @@ from core.base.schemas.responses import SuccessResponseData
 from typing import List
 
 from core.srv.apps.undersupply.schemas.data import UndersupplyTableData, UndersupplyActualServiceLevelItem, PenaltyInfo, \
-    PenaltyRegistry, Value, UndersupplyParams, ExcelRegistrySuccessData
+    PenaltyRegistry, Value, UndersupplyParams, AttachmentsRegistrySuccessData
 
 
 class GetUndersypplyTableSuccessResponseData(SuccessResponseData):
@@ -37,5 +37,5 @@ class GetUndersypplyExcelSuccessResponseData(SuccessResponseData):
     data: str
 
 
-class ExcelRegistrySuccessResponseData(SuccessResponseData):
-    data: List[ExcelRegistrySuccessData]
+class AttachmentsRegistrySuccessResponseData(SuccessResponseData):
+    data: List[AttachmentsRegistrySuccessData]
