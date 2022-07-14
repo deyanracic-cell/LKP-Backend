@@ -247,5 +247,5 @@ class RegisterService(AbstractRegister):
     async def documents_check(self, register_id=None, invoices_id=None):
         url = f"{LKP_1C_URL}invoices/documents/registers/{register_id}/invoices/{invoices_id}/check"
         content = await self.__client1C.get(url, MethodResult.Data)
-        self._register_validate(content)
+        self._validate(content)
         return True
