@@ -31,9 +31,16 @@ class PriceWaresData(BaseModelSchemaODM):
     year_price: float = Field(description="Цена на начало года", alias="yearPrice")
 
 
+class ApprovalData(BaseModelSchemaODM):
+    position: str = Field(description="Должность", alias="position")
+    comment: str = Field(description="Комментарий", alias="comment")
+    approval: bool = Field(description="Согласование", alias="approval")
+
+
 class RegionPriceWaresData(PriceWaresData):
     id: str = Field(description="Регион id. если общие - пустой", alias="id")
     value: str = Field(description="Регион", alias="value")
+    approval: Optional[List[ApprovalData]] = Field(description="Согласователи. если есть", alias="approval")
 
 
 class WaresGroupListWaresData(BaseModelSchemaODM):
@@ -73,6 +80,3 @@ class WaresHistoryData(BaseModelSchemaODM):
     region: str = Field(description="Регион", alias="region")
     price: float = Field(description="Цена", alias="price")
     percent: Optional[float] = Field(description="Процент изменения цены", alias="percent")
-
-
-
