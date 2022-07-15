@@ -92,7 +92,7 @@ class InvoiceService(AbstractInvoice):
                            date_to=None,
                            with_errors=True,
                            params: Optional[dict] = None):
-        url = f"{LKP_1C_URL}invoices/documents/invoices/excel/{supplier_id}/{date_from}/{date_to}/{with_errors}"
+        url = f"{LKP_1C_URL}invoices/documents/invoicesExcel/{supplier_id}/{date_from}/{date_to}/{with_errors}"
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
 
         self._validate(content)
