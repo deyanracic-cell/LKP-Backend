@@ -22,6 +22,6 @@ class OrderHistoryTransferAppContainer(containers.DeclarativeContainer):
     transfer_service = providers.Factory(
         OrderHistoryTransferService,
         app_logger=_core.app_logger,
-        kafka=_kafka_container.kafka_service,
-        order_history_repository=providers.Factory(OrderHistoryMongoRepository),
+        _kafka=_kafka_container.kafka_service,
+        _order_history_repository=providers.Factory(OrderHistoryMongoRepository),
     )

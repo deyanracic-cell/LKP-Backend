@@ -10,8 +10,8 @@ from core.srv.services.loggers import services_pipeline_logger
 
 @dataclasses.dataclass
 class AbstractOrderHistoryTransfer(abc.ABC):
-    order_history_repository: OrderHistoryMongoRepository
-    kafka: AbstractKafka
+    _order_history_repository: OrderHistoryMongoRepository
+    _kafka: AbstractKafka
 
     @abc.abstractmethod
     async def import_order_history_in_db(self):
@@ -29,4 +29,8 @@ class OrderHistoryTransferService(BaseService, AbstractOrderHistoryTransfer):
     @logger.catch(reraise=True, onerror=services_pipeline_logger.service.onerror)
     async def import_order_history_in_db(self):
         self.app_logger.logger.debug('Загружаем данные из Кафки...')
+
+        messages = await self._kafka.get_messages()
+
+        self.app_logger.logger.debug(messages)
 
