@@ -511,15 +511,11 @@ async def api_schedule_delivery_application_preview(response: Response,
                                                 body: ScheduleDeliveryApplicationBody = Body(...),
                                                 service: ApplicationService = Depends(
                                                     Provide[ScheduleDeliveryContainer.application_service])):
-                                                # service: ConditionService = Depends(
-                                                #     Provide[ScheduleDeliveryContainer.condition_service])):
     """
-    Получает предварительный просмотр условий, после сохранения заявки МЕТОД 1С ЕЩЕ НЕ РАБОТАЕТ
+    Получает предварительный просмотр условий, после сохранения заявки
     """
     try:
         data = await service.application_preview(body)
-
-        # data = await service.get_schedule_delivery_conditions('7258', '')
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
