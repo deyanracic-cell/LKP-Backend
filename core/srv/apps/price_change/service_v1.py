@@ -51,6 +51,22 @@ class AbstractPriceChange(abc.ABC):
                                    data: str = None) -> List[ApplicationWaresListData]:
         """Метод для получения списка товраов и новых цен в экселе """
 
+    @abc.abstractmethod
+    async def get_excel_application(self, application_id: str = None) -> str:
+        """Метод для получения отчета заявки excel """
+
+    @abc.abstractmethod
+    async def application_cancel_formation(self, application_id: str = None, user_uuid: str = None):
+        """Метод для отмены формирования заявки"""
+
+    @abc.abstractmethod
+    async def application_re_approve(self, application_id: str = None, user_uuid: str = None):
+        """Метод для отправки заявки на согласование"""
+
+    @abc.abstractmethod
+    async def application_send_to_approve(self, application_id: str = None, user_uuid: str = None):
+        """Метод для пересогласования заявки"""
+
 
 class PriceChangeService(AbstractPriceChange):
 
@@ -137,3 +153,24 @@ class PriceChangeService(AbstractPriceChange):
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
+
+    async def get_excel_application(self, application_id=None):
+        url = f'{LKP_1C_URL}priceChange/application/excel/{application_id}'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def application_re_approve(self, application_id=None, user_uuid=None):
+        url = f"{LKP_1C_URL}priceChange/application/{application_id}/reApprove/{user_uuid}"
+        content = await self.__client1C.post(url)
+        self._validate(content)
+
+    async def application_send_to_approve(self, application_id=None, user_uuid=None):
+        url = f"{LKP_1C_URL}priceChange/application/{application_id}/sendToApprove/{user_uuid}"
+        content = await self.__client1C.post(url)
+        self._validate(content)
+
+    async def application_cancel_formation(self, application_id=None, user_uuid=None):
+        url = f"{LKP_1C_URL}priceChange/application/{application_id}/cancelFormation/{user_uuid}"
+        content = await self.__client1C.post(url)
+        self._validate(content)

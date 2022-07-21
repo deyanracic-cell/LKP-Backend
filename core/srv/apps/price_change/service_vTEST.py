@@ -406,3 +406,15 @@ class PriceChangeService(AbstractPriceChange):
                 ]
             },
         ]
+
+    async def get_excel_application(self, application_id=None):
+        return ''
+
+    async def application_re_approve(self, application_id=None, user_uuid=None):
+        print('')
+
+    async def application_send_to_approve(self, application_id=None, user_uuid=None):
+        print('')
+
+    async def application_cancel_formation(self, application_id=None, user_uuid=None):
+        print('')
