@@ -64,7 +64,7 @@ class User(Model):
         code = randint(1000, 9999)
         if phone is None:
             phone = self.phone
-        background_tasks.add_task(send_sms, phone, f'Ваш код подтверждения: {code}', code)
+        background_tasks.add_task(send_sms, phone, f'Ваш код подтверждения: {code}. LKP', code)
         self.code = str(code)
         await engine.save(self)
 
