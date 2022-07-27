@@ -14,6 +14,7 @@ class ChangeWaresPriceItem(BaseModel):
 
 
 class PriceChangeApplicationAdd(BaseModel):
+    application_id: str = Field(description="Если заполнен ИД заявки, то редактирование", alias="applicationId")
     supplier_id: str = Field(description="Поставщик", alias="supplierId")
     status: str = Field(description="Статус документа", alias="status")
     comment: str = Field(description="Комментарий", alias="comment")
@@ -21,3 +22,5 @@ class PriceChangeApplicationAdd(BaseModel):
     wares_group: str = Field(description="Прайс", alias="waresGroup")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     change_wares_price: List[ChangeWaresPriceItem] = Field(description="Новые цены", alias="changeWaresPrice")
+
+

@@ -9,7 +9,8 @@ from core.srv.apps.undersupply.schemas.body import UndersupplySetStatus, Penalty
 from core.srv.apps.undersupply.schemas.responses import GetUndersypplyReportActualServiceLevelSuccessResponseData, \
     GetUndersypplyTableSuccessResponseData, GetPenaltyInfoSuccessResponseData, \
     GetPenaltyRegistrySuccessResponseData, GetPaymentSuccessResponseData, GetUndersypplyParamsSuccessResponseData, \
-    GetUndersypplyReasonSuccessResponseData, GetUndersypplyExcelSuccessResponseData
+    GetUndersypplyReasonSuccessResponseData, GetUndersypplyExcelSuccessResponseData, \
+    AttachmentsRegistrySuccessResponseData
 from core.srv.apps.undersupply.service_v1 import UndersupplyService, PenaltyService
 from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
@@ -31,7 +32,8 @@ async def api_report_actual_service_level(response: Response,
                                           stores: Optional[str] = Query(None, description="Список магазинов"),
                                           producers: Optional[str] = Query(None, description="Список производителей"),
                                           segments: Optional[str] = Query(None, description="Список сегментов"),
-                                          service: UndersupplyService = Depends(Provide[UndersupplyContainer.undersupply_service])):
+                                          service: UndersupplyService = Depends(
+                                              Provide[UndersupplyContainer.undersupply_service])):
     """
     Получает данные отчёта "Актуальный уровень сервиса поставщика
     """
@@ -64,7 +66,8 @@ async def api_undersupply_table(response: Response,
                                 order_number: Optional[str] = Query(None, description="Номер заказа",
                                                                     alias='orderNumber'),
                                 ttn_number: Optional[str] = Query(None, description="Номер ТТН", alias='ttnNumber'),
-                                service: UndersupplyService = Depends(Provide[UndersupplyContainer.undersupply_service])):
+                                service: UndersupplyService = Depends(
+                                    Provide[UndersupplyContainer.undersupply_service])):
     """
     Получает состав таблицы рабочего стола поставщика
     """
@@ -90,7 +93,8 @@ async def api_undersupply_to_excel(response: Response,
                                    wares_code: str = Query(None, description="Список товаров"),
                                    order_code: str = Query(None, description="Код заказа"),
                                    order_date: str = Query(None, description="Дата заказа"),
-                                   service: UndersupplyService = Depends(Provide[UndersupplyContainer.undersupply_service])):
+                                   service: UndersupplyService = Depends(
+                                       Provide[UndersupplyContainer.undersupply_service])):
     """
     Выгрузить данные рабочего стола недопоставок(Менеджер)
     """
@@ -102,10 +106,11 @@ async def api_undersupply_to_excel(response: Response,
     return GetUndersypplyExcelSuccessResponseData(data=data)
 
 
-@v1_0.get("/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/{arrive_date}/{date_from}/{date_to}",
-          responses={200: {"model": GetUndersypplyParamsSuccessResponseData, "description": "OK"},
-                     400: {"model": ErrorResponseData, "description": "Api undersupply params error"},
-})
+@v1_0.get(
+    "/operations/batch/parameters/{order_num}/{order_date}/{nom_code}/{state}/{arrive_date}/{date_from}/{date_to}",
+    responses={200: {"model": GetUndersypplyParamsSuccessResponseData, "description": "OK"},
+               400: {"model": ErrorResponseData, "description": "Api undersupply params error"},
+               })
 @inject
 async def api_undersupply_params(response: Response,
                                  authorization: str = Security(api_key_header),
@@ -116,7 +121,8 @@ async def api_undersupply_params(response: Response,
                                  arrive_date: str = Query(None, description=""),
                                  date_from: str = Query(None, description="Период с..."),
                                  date_to: str = Query(None, description="Период по..."),
-                                 service: UndersupplyService = Depends(Provide[UndersupplyContainer.undersupply_service])):
+                                 service: UndersupplyService = Depends(
+                                     Provide[UndersupplyContainer.undersupply_service])):
     """
     Получает параметры групповой операции
     """
@@ -183,7 +189,8 @@ async def api_set_status(response: Response, request: Request,
 async def upload_undersupply_from_excel(response: Response, request: Request,
                                         authorization: str = Security(api_key_header),
                                         body: UndersupplyUploadFromExcel = Body(...),
-                                        service: UndersupplyService = Depends(Provide[UndersupplyContainer.undersupply_service])):
+                                        service: UndersupplyService = Depends(
+                                            Provide[UndersupplyContainer.undersupply_service])):
     """
     Загрузить информацию о недопоставках из excel
     """
@@ -311,3 +318,28 @@ async def api_save_registry(response: Response, request: Request,
 
     return SuccessResponseData()
 
+
+@v1_0.get("/penalty/registry/attachments/{supplier_id}/{date}/{segment}", responses={
+    200: {"model": AttachmentsRegistrySuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_attachments(response: Response,
+                          authorization: str = Security(api_key_header),
+                          supplier_id: str = Query(None, description="Код поставщика"),
+                          date: str = Query(None, description="Дата"),
+                          segment: str = Query(None, description="Сегмент"),
+                          service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
+    """
+    Получает отчеты по штрафам
+    """
+    try:
+        data = await service.get_attachments(supplier_id, segment, date)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except UndersupplyException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return AttachmentsRegistrySuccessResponseData(data=data)

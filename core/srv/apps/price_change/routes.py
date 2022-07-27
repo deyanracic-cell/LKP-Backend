@@ -9,7 +9,7 @@ from core.srv.apps.price_change.schemas.body import PriceChangeApplicationAdd
 from core.srv.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
     FormatsSuccessResponseData, ApplicationAddSuccessResponseData, WaresHistorySuccessResponseData, \
-    ApplicationGetSuccessResponseData
+    ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData
 from core.srv.apps.price_change.service_vTEST import PriceChangeService
 from core.srv.func.func import get_user
 from core.srv.services.security.security import api_key_header
@@ -134,13 +134,15 @@ async def api_formats(response: Response,
 async def api_application_get(response: Response, request: Request,
                               authorization: str = Security(api_key_header),
                               application_id: str = Query(None, description="Идентификатор заявки"),
+                              activity: bool = Query(None, description="Только активные товары",
+                                                     alias="activity"),
                               service: PriceChangeService = Depends(
                                   Provide[PriceChangeContainer.price_change_service])):
     """
     Получает заявку на изменений цен прайса
     """
     try:
-        data = await service.get_application(application_id)
+        data = await service.get_application(application_id, activity)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -165,7 +167,7 @@ async def api_application_add(response: Response, request: Request,
                               service: PriceChangeService = Depends(
                                   Provide[PriceChangeContainer.price_change_service])):
     """
-    Сохраняет заявку на изменений цен прайса
+    Сохраняет/редактирует заявку на изменений цен прайса
     """
     try:
         data = await service.application_add(body)
@@ -198,3 +200,115 @@ async def api_wares_history(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return WaresHistorySuccessResponseData(data=data)
+
+
+@v1_0.get("/application/excel/upload/{supplier_id}/{wares_group}",
+          responses={
+              200: {"model": WaresListExcelSuccessResponseData,
+                    "description": "OK"},
+              400: {"model": ErrorResponseData, "description": "Api excel upload error"}
+          })
+@inject
+async def upload_from_excel(response: Response, request: Request,
+                            authorization: str = Security(api_key_header),
+                            supplier_id: str = Query(None, description="Код поставщика"),
+                            wares_group: str = Query(None, description="Товарная группа"),
+                            application_id: str = Query(None, description="Идентификатор заявки",
+                                                        alias="applicationId"),
+                            data: str = Query(None, description="Файл эксель", alias="data"),
+                            service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Загрузить информацию о ценах из excel
+    """
+    try:
+        data = await service.get_wares_from_excel(supplier_id, wares_group, application_id, data)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return WaresListExcelSuccessResponseData(data=data)
+
+
+@v1_0.get("/application/excel/{application_id}", responses={
+    200: {"model": ExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_excel(response: Response,
+                    authorization: str = Security(api_key_header),
+                    application_id: str = Query(None, description="Идентификатор заявки"),
+                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает отчет по заявке excel
+    """
+    try:
+        data = await service.get_excel_application(application_id)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ExcelSuccessResponseData(data=data)
+
+
+@v1_0.post("/application/re_approve/{application_id}/{user_uuid}", responses={
+    200: {"model": ExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_excel(response: Response,
+                    authorization: str = Security(api_key_header),
+                    application_id: str = Query(None, description="Идентификатор заявки"),
+                    user_uuid: str = Query(None, description="Идентификатор пользователя"),
+                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Отправляет заявку на пересогласование
+    """
+    try:
+        await service.application_re_approve(application_id, user_uuid)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SuccessResponseData()
+
+
+@v1_0.post("/application/send_to_approve/{application_id}/{user_uuid}", responses={
+    200: {"model": ExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_excel(response: Response,
+                    authorization: str = Security(api_key_header),
+                    application_id: str = Query(None, description="Идентификатор заявки"),
+                    user_uuid: str = Query(None, description="Идентификатор пользователя"),
+                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Отправляет заявку на согласование
+    """
+    try:
+        await service.application_send_to_approve(application_id, user_uuid)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SuccessResponseData()
+
+
+@v1_0.post("/application/cancel_formation/{application_id}/{user_uuid}", responses={
+    200: {"model": ExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_excel(response: Response,
+                    authorization: str = Security(api_key_header),
+                    application_id: str = Query(None, description="Идентификатор заявки"),
+                    user_uuid: str = Query(None, description="Идентификатор пользователя"),
+                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+    """
+    Отменяет формирование заявки
+    """
+    try:
+        await service.application_cancel_formation(application_id, user_uuid)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SuccessResponseData()

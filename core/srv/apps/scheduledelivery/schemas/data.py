@@ -25,7 +25,7 @@ class StoresData(BaseModelSchemaODM):
 
 
 class WaresGroupData(BaseModelSchemaODM):
-    id: Optional[int] = Field(description="Идентификатор товарной группы")
+    id: Optional[str] = Field(description="Идентификатор товарной группы")
     value: Optional[str] = Field(description="Наименование товарной группы")
 
 
@@ -121,3 +121,9 @@ class SettingsData(BaseModelSchemaODM):
 
 class ChangeApplicationData(BaseModelSchemaODM):
     id: Optional[str] = Field(description="Идентификатор")
+
+
+class PossibleOptionsData(BaseModelSchemaODM):
+    wares_group_id: Optional[str] = Field(description="Товарная группа", alias="waresGroupId")
+    producer_id: Optional[str] = Field(description="Производитель", alias="producerId")
+    temp_mode_id: Optional[str] = Field(description="Температурный режим", alias="tempModeId")

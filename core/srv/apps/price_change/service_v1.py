@@ -5,7 +5,7 @@ import json
 from typing import Optional, List
 from core.srv.apps.price_change.exceptions import PriceChangeException
 from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
-    ApplicationAddData, WaresHistoryData, ApplicationGetData
+    ApplicationAddData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -43,8 +43,29 @@ class AbstractPriceChange(abc.ABC):
         """Метод для получения истории изменения цены у номенклатуры """
 
     @abc.abstractmethod
-    async def get_application(self, application_id: str = None) -> ApplicationGetData:
+    async def get_application(self, application_id: str = None, activity: bool = None) -> ApplicationGetData:
         """Метод для получения информации о заявке """
+
+    @abc.abstractmethod
+    async def get_wares_from_excel(self, supplier_id: str = None, wares_group: str = None, application_id: str = None,
+                                   data: str = None) -> List[ApplicationWaresListData]:
+        """Метод для получения списка товраов и новых цен в экселе """
+
+    @abc.abstractmethod
+    async def get_excel_application(self, application_id: str = None) -> str:
+        """Метод для получения отчета заявки excel """
+
+    @abc.abstractmethod
+    async def application_cancel_formation(self, application_id: str = None, user_uuid: str = None):
+        """Метод для отмены формирования заявки"""
+
+    @abc.abstractmethod
+    async def application_re_approve(self, application_id: str = None, user_uuid: str = None):
+        """Метод для отправки заявки на согласование"""
+
+    @abc.abstractmethod
+    async def application_send_to_approve(self, application_id: str = None, user_uuid: str = None):
+        """Метод для пересогласования заявки"""
 
 
 class PriceChangeService(AbstractPriceChange):
@@ -116,8 +137,40 @@ class PriceChangeService(AbstractPriceChange):
         self._validate(content)
         return content.get('data')
 
-    async def get_application(self, application_id=None):
+    async def get_application(self, application_id=None, activity=None):
+        params = {}
+        params = self._add_parameter('activity', activity, params)
         url = f'{LKP_1C_URL}priceChange/application/{application_id}'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, data=None):
+        params = {}
+        params = self._add_parameter('application_id', application_id, params)
+        params = self._add_parameter('data', data, params)
+        url = f'{LKP_1C_URL}priceChange/application/excel/{supplier_id}/{wares_group}'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_excel_application(self, application_id=None):
+        url = f'{LKP_1C_URL}priceChange/application/excel/{application_id}'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
+
+    async def application_re_approve(self, application_id=None, user_uuid=None):
+        url = f"{LKP_1C_URL}priceChange/application/{application_id}/reApprove/{user_uuid}"
+        content = await self.__client1C.post(url)
+        self._validate(content)
+
+    async def application_send_to_approve(self, application_id=None, user_uuid=None):
+        url = f"{LKP_1C_URL}priceChange/application/{application_id}/sendToApprove/{user_uuid}"
+        content = await self.__client1C.post(url)
+        self._validate(content)
+
+    async def application_cancel_formation(self, application_id=None, user_uuid=None):
+        url = f"{LKP_1C_URL}priceChange/application/{application_id}/cancelFormation/{user_uuid}"
+        content = await self.__client1C.post(url)
+        self._validate(content)

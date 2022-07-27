@@ -42,8 +42,8 @@ class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
     producer: Optional[str] = Field(description="Производитель")
     order_number: Optional[str] = Field(description="Номер заказа", alias="orderNumber")
     order_date: Optional[datetime.datetime] = Field(description="Дата заказа", alias="orderDate")
-    receipt_date: Optional[datetime.datetime] = Field(description="Дата оплаты", alias="receiptDate")
-    document_date: Optional[str] = Field(description="Дата документа", alias="documentDate")
+    receipt_date: Optional[datetime.datetime] = Field(description="Дата поступления план", alias="receiptDate")
+    document_date: Optional[str] = Field(description="Дата поступления факт", alias="documentDate")
     number_TTN: Optional[str] = Field(description="Номер ТТН", alias="numberTtn")
     city: Optional[str] = Field(description="Город")
     format: Optional[str] = Field(description="Формат")
@@ -54,6 +54,18 @@ class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
                                                                    alias="promoStartDatePurchase")
     promo_end_date_purchase: Optional[datetime.datetime] = Field(description="Дата окончания закупки на промо",
                                                                  alias="promoEndDatePurchase")
+
+    provider_underdelivery_quantity: Optional[float] = Field(description="Недопоставка по вине поставщика, кол-во",
+                                                             alias="providerUnderdeliveryQuantity")
+    provider_underdelivery_sum: Optional[float] = Field(description="Недопоставка по вине поставщика, руб",
+                                                        alias="providerUnderdeliverySum")
+    customer_underdelivery_quantity: Optional[float] = Field(description="Недопоставка по вине заказчика, кол-во",
+                                                             alias="customerUnderdeliveryQuantity")
+    customer_underdelivery_sum: Optional[float] = Field(description="Недопоставка по вине заказчика, руб",
+                                                        alias="customerUnderdeliverySum")
+    reason_underdelivery: Optional[str] = Field(description="Причина недопоставки ", alias="reasonUnderdelivery")
+    service_level_quantity: Optional[float] = Field(description="Уровень сервиса, кол-во", alias="serviceLevelQuantity")
+    service_level_sum: Optional[float] = Field(description="Уровень сервиса, сумма", alias="serviceLevelSum")
 
 
 class UndersupplyTableData(BaseModelSchemaODM):
@@ -82,6 +94,7 @@ class PenaltyRegistry(BaseModelSchemaODM):
     penalty_percentage: Optional[int] = Field(description="Штраф , %", alias="penaltyPercentage")
     pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый", alias="pureServiceLevel")
     is_available: Optional[bool] = Field(description="Доступен для решения", alias="isAvailable")
+    attachments: Optional[bool] = Field(description="Есть документы-основания для скачивания", alias="attachments")
 
 
 class UndersupplyParams(BaseModelSchemaODM):
@@ -89,3 +102,9 @@ class UndersupplyParams(BaseModelSchemaODM):
     quantity_of_stores: Optional[int] = Field(description="всех магазинов на дату заказа", alias="quantityOfStores")
     quantity_of_documents: Optional[int] = Field(description="текущего товара во всех заказах",
                                                  alias="quantityOfDocuments")
+
+
+class AttachmentsRegistrySuccessData(BaseModelSchemaODM):
+    name: Optional[str] = Field(description="Наименование документа", alias="name")
+    extension: Optional[str] = Field(description="Расширение", alias="extension")
+    base64: Optional[str] = Field(description="Вложение", alias="base64")

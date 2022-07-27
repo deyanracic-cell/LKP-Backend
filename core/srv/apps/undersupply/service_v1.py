@@ -7,7 +7,7 @@ from core.srv.apps.undersupply.exceptions import UndersupplyException
 from core.srv.apps.undersupply.schemas.body import UndersupplySetStatus, UndersupplyUploadFromExcel, \
     PenaltyRegistryConfirm, PenaltyRegistrySave
 from core.srv.apps.undersupply.schemas.data import UndersupplyActualServiceLevelItem, UndersupplyTableData, \
-    PenaltyInfo, PenaltyRegistry, Value, UndersupplyParams
+    PenaltyInfo, PenaltyRegistry, Value, UndersupplyParams, AttachmentsRegistrySuccessData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -238,6 +238,10 @@ class AbstractPenalty(abc.ABC):
     async def save_registry(self, body: List[PenaltyRegistrySave]) -> bool:
         """Метод для сохранения изменения формы реестра штрафов поставщика"""
 
+    @abc.abstractmethod
+    async def get_attachments(self, supplier_id: str = None, segment: str = None, date: str = None) -> List[AttachmentsRegistrySuccessData]:
+        """Метод для получения отчета excel """
+
 
 class PenaltyService(AbstractPenalty):
 
@@ -289,3 +293,9 @@ class PenaltyService(AbstractPenalty):
         content = await self.__client1C.post(url, keys_to_camelcase([n.dict() for n in body]))
         self._validate(content)
         return True
+
+    async def get_attachments(self, supplier_id=None, segment=None, date=None):
+        url = f'{LKP_1C_URL}undersupply/penalty/registry/attachments/{supplier_id}/{date}/{segment}'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
