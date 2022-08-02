@@ -3,9 +3,9 @@ import datetime
 import json
 
 from typing import Optional, List
-from core.srv.apps.price_change.exceptions import PriceChangeException
-from core.srv.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, ApplicationAddData
-from core.srv.apps.price_change.service_v1 import AbstractPriceChange
+from core.api.apps.price_change.exceptions import PriceChangeException
+from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, ApplicationAddData
+from core.api.apps.price_change.service_v1 import AbstractPriceChange
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
