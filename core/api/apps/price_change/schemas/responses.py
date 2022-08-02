@@ -1,7 +1,8 @@
 from core.base.schemas.responses import SuccessResponseData
 from typing import List
 
-from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value
+from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
+    ApplicationAddData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
 
 
 class WaresGroupsSuccessResponseData(SuccessResponseData):
@@ -22,4 +23,20 @@ class WaresGroupListWaresSuccessResponseData(SuccessResponseData):
 
 class FormatsSuccessResponseData(SuccessResponseData):
     data: List[Value]
+
+
+class ApplicationAddSuccessResponseData(SuccessResponseData):
+    data: ApplicationAddData
+
+
+class WaresHistorySuccessResponseData(SuccessResponseData):
+    data: List[WaresHistoryData]
+
+
+class ApplicationGetSuccessResponseData(SuccessResponseData):
+    data: ApplicationGetData
+
+
+class WaresListExcelSuccessResponseData(SuccessResponseData):
+    data: List[ApplicationWaresListData]
 

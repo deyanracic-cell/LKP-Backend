@@ -37,3 +37,8 @@ class GetInvoicesRegisterSuccessResponseData(SuccessResponseData):
 class GetStatusRegisterSuccessResponseData(SuccessResponseData):
     """Статус реестра"""
     data: InvoicesRegisterStatusData
+
+
+class GetExcelSuccessResponseData(SuccessResponseData):
+    """Excel"""
+    data: str

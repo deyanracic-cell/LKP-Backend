@@ -31,6 +31,14 @@ class AbstractInvoice(abc.ABC):
         """Метод для получения списка накладных"""
 
     @abc.abstractmethod
+    async def get_invoices_excel(self, supplier_id: str = None,
+                           date_from: Optional[datetime.date] = None,
+                           date_to: Optional[datetime.date] = None,
+                           with_errors: Optional[bool] = True,
+                           params: Optional[dict] = None) -> str:
+        """Метод для получения отчета excel по накладным"""
+
+    @abc.abstractmethod
     async def get_invoice(self, id: str = None) -> InvoiceData:
         """Метод для получения данных накладной"""
 
@@ -73,6 +81,18 @@ class InvoiceService(AbstractInvoice):
                            with_errors=True,
                            params: Optional[dict] = None):
         url = f"{LKP_1C_URL}invoices/documents/invoices/{supplier_id}/{date_from}/{date_to}/{with_errors}"
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+
+        self._validate(content)
+
+        return content.get('data')
+
+    async def get_invoices_excel(self, supplier_id=None,
+                           date_from=None,
+                           date_to=None,
+                           with_errors=True,
+                           params: Optional[dict] = None):
+        url = f"{LKP_1C_URL}invoices/documents/invoicesExcel/{supplier_id}/{date_from}/{date_to}/{with_errors}"
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
 
         self._validate(content)
@@ -227,5 +247,5 @@ class RegisterService(AbstractRegister):
     async def documents_check(self, register_id=None, invoices_id=None):
         url = f"{LKP_1C_URL}invoices/documents/registers/{register_id}/invoices/{invoices_id}/check"
         content = await self.__client1C.get(url, MethodResult.Data)
-        self._register_validate(content)
+        self._validate(content)
         return True

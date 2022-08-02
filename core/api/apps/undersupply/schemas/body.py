@@ -26,6 +26,7 @@ class PenaltyRegistryConfirm(BaseModel):
     supplier_code: str = Field(description="Код поставщика", alias="supplierCode")
     date: str = Field(description="Дата", alias="date")
     segment_code: str = Field(description="Код сегмента", alias="segmentCode")
+    user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
 
 
 class PenaltyRegistrySave(BaseModel):
@@ -33,3 +34,4 @@ class PenaltyRegistrySave(BaseModel):
     date: str = Field(description="Дата", alias="date")
     segment: str = Field(description="Код сегмента", alias="segment")
     supplier_solution: str = Field(description="Решение поставщика", alias="supplierSolution")
+    user_uuid: str = Field(description="UUID пользователя", alias="userUuid")

@@ -12,7 +12,7 @@ from core.api.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicat
     ScheduleDeliveryConditionsDeleteBody
 from core.api.apps.scheduledelivery.schemas.data import ScheduleDeliveryData, ScheduleDeliveryConditionData, \
     ScheduleDeliveryApplicationsData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationStatusData, \
-    ApplicationsStatisticsData, SettingsData
+    ApplicationsStatisticsData, SettingsData, PossibleOptionsData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
@@ -33,6 +33,10 @@ class AbstractCommon(abc.ABC):
     @abc.abstractmethod
     async def settings_edit(self, body: ScheduleDeliverySettingsEditBody) -> bool:
         """Метод для сохранения настроек"""
+
+    @abc.abstractmethod
+    async def get_possible_options(self, supplier_id: str = None) -> List[PossibleOptionsData]:
+        """Метод для получения соответствия товарных групп + производителей + ТР"""
 
 
 class CommonService(AbstractCommon):
@@ -70,6 +74,12 @@ class CommonService(AbstractCommon):
         settings = Settings(login=body.login, crash_by_region=body.crash_by_region, crash_by_city=body.crash_by_city)
         await engine.save(settings)
         return True
+
+    async def get_possible_options(self, supplier_id=None):
+        url = f"{LKP_1C_URL}scheduleDelivery/supplier/possibleOptions/{supplier_id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
 
 
 class AbstractSchedule(abc.ABC):
@@ -146,8 +156,8 @@ class AbstractCondition(abc.ABC):
     @abc.abstractmethod
     async def get_schedule_delivery_conditions(self, supplier_id: str = None,
                                                stores: Optional[str] = None,
-                                               crash_by_region: Optional[int] = None,
-                                               crash_by_city: Optional[int] = None,
+                                               crash_by_region: Optional[str] = None,
+                                               crash_by_city: Optional[str] = None,
                                                ) -> List[ScheduleDeliveryConditionData]:
         """Метод для получения условий графика доставки"""
 
@@ -243,26 +253,41 @@ class AbstractApplication(abc.ABC):
         """Метод для сохранения  завявки на изменение графика"""
 
     @abc.abstractmethod
-    async def application_send(self, body: ScheduleDeliverySendApplicationBody) -> str:
+    async def application_send(self, body: ScheduleDeliverySendApplicationBody) -> bool:
         """Метод для отправления  завявки на изменение графика"""
 
     @abc.abstractmethod
-    async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody) -> str:
+    async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody) -> bool:
         """Метод для Изменяет статус согласования"""
 
     @abc.abstractmethod
-    async def application_delete(self, body: ScheduleDeliverySendApplicationBody) -> str:
+    async def application_delete(self, body: ScheduleDeliverySendApplicationBody) -> bool:
         """Метод для Удаляет, если возможно, заявку"""
 
     @abc.abstractmethod
     async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody) -> str:
         """Метод для удаления условий графика доставки"""
 
+    @abc.abstractmethod
+    async def application_preview(self, body: ScheduleDeliveryApplicationBody) -> List[ScheduleDeliveryConditionData]:
+        """Метод для предпросмотра условий после создания заявки"""
+
 
 class ApplicationService(AbstractApplication):
 
     def __init__(self, client1c_container):
         self.__client1C = client1c_container.service()
+
+    @staticmethod
+    def _validate_error(content):
+        if not content:
+            raise Exception(f'при получении данных произошла ошибка')
+
+        if not isinstance(content, dict) and content.status_code >= 400:
+            raise ScheduleDeliveryException(*json.loads(content.body).get('messages'))
+
+        if content.get('error'):
+            raise ScheduleDeliveryException(*content.get('messages'))
 
     @staticmethod
     def _validate(content):
@@ -339,23 +364,29 @@ class ApplicationService(AbstractApplication):
     async def application_send(self, body: ScheduleDeliverySendApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationSend"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get('data')
+        self._validate_error(content)
+        return True
 
     async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationChangeApproval"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get('data')
+        self._validate_error(content)
+        return True
 
     async def application_delete(self, body: ScheduleDeliverySendApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationDelete"
+        content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
+        self._validate_error(content)
+        return True
+
+    async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody):
+        url = f"{LKP_1C_URL}scheduleDelivery/applicationAdd/delete"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get('data')
 
-    async def application_conditions_delete(self, body: ScheduleDeliveryConditionsDeleteBody):
-        url = f"{LKP_1C_URL}scheduleDelivery/applicationAdd/delete"
+    async def application_preview(self, body: ScheduleDeliveryApplicationBody):
+        url = f"{LKP_1C_URL}scheduleDelivery/application/preview"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get('data')

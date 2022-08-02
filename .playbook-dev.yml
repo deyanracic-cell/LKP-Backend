@@ -15,13 +15,26 @@
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
       #- "--chmod=F777,D777"
+
   - pip:
       requirements: /home/dev/www/lkp_fa/requirements.txt
       virtualenv: /home/dev/www/lkp_fa/env
+
+  - name: Delete old static file
+    file:
+      state: absent
+      path: /var/www/lkp_fa/static
+
+  - name: Copy static file
+    command: cp -Rv static /var/www/lkp_fa/
+    args:
+      chdir: "/home/dev/www/lkp_fa"
+
   - name: Restart service celery
     systemd:
       state: restarted
       name: celery
+
   - name: Restart service gunicorn
     systemd:
       state: restarted

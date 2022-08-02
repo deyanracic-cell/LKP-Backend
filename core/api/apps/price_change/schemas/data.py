@@ -31,11 +31,52 @@ class PriceWaresData(BaseModelSchemaODM):
     year_price: float = Field(description="Цена на начало года", alias="yearPrice")
 
 
+class ApprovalData(BaseModelSchemaODM):
+    position: str = Field(description="Должность", alias="position")
+    comment: str = Field(description="Комментарий", alias="comment")
+    approval: bool = Field(description="Согласование", alias="approval")
+
+
+class RegionPriceWaresData(PriceWaresData):
+    id: str = Field(description="Регион id. если общие - пустой", alias="id")
+    value: str = Field(description="Регион", alias="value")
+    approval: Optional[List[ApprovalData]] = Field(description="Согласователи. если есть", alias="approval")
+
+
 class WaresGroupListWaresData(BaseModelSchemaODM):
     id: str = Field(description="УИД")
     activity: bool = Field(description="Активность")
     name: str = Field(description="Название")
     code: str = Field(description="Код товара")
     producer: str = Field(description="Производитель")
-    common_price: PriceWaresData = Field(description="Общая цена", alias="commonPrice")
+    # common_price: PriceWaresData = Field(description="Общая цена", alias="commonPrice")
+    regions_price: List[RegionPriceWaresData] = Field(description="Цены", alias="regionsPrice")
 
+
+class ApplicationAddData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор заявки", alias="id")
+
+
+class ApplicationWaresListData(WaresGroupListWaresData):
+    changed: bool = Field(description="Было ли изменение цены в текущей заявке", alias="changed")
+
+
+class ApplicationGetData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    number: str = Field(description="Номер", alias="number")
+    status: Value = Field(description="Статус заявки", alias="status")
+    comment: str = Field(description="Комментарий", alias="comment")
+    format: Value = Field(description="Формат магазинов", alias="format")
+    wares_group: Value = Field(description="Прайс", alias="waresGroup")
+    date_from: str = Field(description="Дата применения", alias="dateFrom")
+    wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
+
+
+class WaresHistoryData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    period: str = Field(description="Дата", alias="period")
+    waresgroup: str = Field(description="Товарная группа", alias="waresgroup")
+    wares: str = Field(description="Номенклатура", alias="wares")
+    region: str = Field(description="Регион", alias="region")
+    price: float = Field(description="Цена", alias="price")
+    percent: Optional[float] = Field(description="Процент изменения цены", alias="percent")
