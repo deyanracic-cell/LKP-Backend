@@ -19,7 +19,6 @@ class OrderHistory(Model):
     """
     Модель 'История Заказов'
     """
-
     store: Optional[str] = Field(description="Магазин")
     item: Optional[str] = Field(description="Номенклатура")
     quantity_ordered: Optional[int] = Field(description="Количество заказано", alias="quantityOrdered")

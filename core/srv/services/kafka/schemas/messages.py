@@ -1,17 +1,19 @@
 import dataclasses
+from typing import List
+
 from pydantic import BaseModel, Field
 
 
 class KafkaMessageData(BaseModel):
-    pass
+    test: str
 
 
 class KafkaMessage(BaseModel):
     key: str = Field(..., alias='Key')
-    is_partition_eof: str = Field(..., alias='IsPartitionEOF')
-    value: str
+    is_partition_eof: bool = Field(..., alias='IsPartitionEOF')
+    value: str = Field(..., alias='Value')
 
 
 @dataclasses.dataclass
 class KafkaMessages(BaseModel):
-    records: [KafkaMessageData]
+    records: List[KafkaMessageData]

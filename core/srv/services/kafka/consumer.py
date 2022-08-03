@@ -11,58 +11,11 @@ from core.srv.services.loggers import services_pipeline_logger
 from fastavro import reader, parse_schema
 
 
-schema = {
-    "type": "record",
-    "namespace": "nevada.rn.operative",
-    "name": "historyOrders",
-    "fields": [
-        {   "name": "store", "type": "string"},
-        {   "name": "itemCode", "type": "string"},
-        {   "name": "order", "type": "uuid"},
-        {   "name": "supplierCode", "type": "string"},
-        {
-            "name": "rows",
-            "type": {
-                "type": "array",
-                "items":{
-                    "name": "Account",
-                    "type": "record",
-                    "fields":[
-                        {   "name": "store", "type": "string"},
-                        {   "name": "item", "type": "string"},
-                        {   "name": "itemCode", "type": "string"},
-                        {   "name": "order", "type": "uuid"},
-                        {   "name": "supplierCode", "type": "string"},
-                        {   "name": "supplier", "type": "string"},
-                        {   "name": "quantityOrdered", "type": "decimal"},
-                        {   "name": "sumOrdered", "type": "decimal"},
-                        {   "name": "quantityUnderdelivery", "type": "decimal"},
-                        {   "name": "sumUnderdelivery", "type": "decimal"},
-                        {   "name": "orderStatus", "type": "string"},
-                        {   "name": "receiptDate", "type": "string"},
-                        {   "name": "numberTtn", "type": "string"},
-                        {   "name": "documentDate", "type": "string"},
-                        {   "name": "reason", "type": "string"},
-                        {   "name": "supplierComment", "type": "string"},
-                        {   "name": "managerComment", "type": "string"},
-                        {   "name": "segment", "type": "string"},
-                        {   "name": "category", "type": "string"},
-                        {   "name": "family", "type": "string"},
-                        {   "name": "producer", "type": "string"},
-                        {   "name": "format", "type": "string"},
-                        {   "name": "city", "type": "string"}
-                    ]
-                }
-            }
-        }
-    ]
-}
-
 class AbstractKafkaConsumer(abc.ABC):
     @abc.abstractmethod
     async def get_messages(self):
         """
-        Загрузка сообщений через консюмера Кафки
+        Загрузка сообщений через консюмер Кафки
         """
 
 
@@ -73,7 +26,7 @@ class ConsumerConfiguration:
     password: str
 
 
-class KafkaConsumer(BaseService, AbstractKafkaConsumer):
+class KafkaConsumerService(BaseService, AbstractKafkaConsumer):
     _id: str
     _token: str
     _configuration: ConsumerConfiguration
@@ -86,7 +39,7 @@ class KafkaConsumer(BaseService, AbstractKafkaConsumer):
         self._model = KafkaMessageData
 
     async def _next(self) -> KafkaMessage:
-        yield KafkaMessage(key='_key_1', is_partition_eof=False, value= """
+        yield KafkaMessage(key='_key_1', is_partition_eof=False, value="""
         <record name="historyOrders" namespace="nevada.rn.operative">
             <string name="store">Дискаунтер 23</string>
             <string name="itemCode">497 254</string>
@@ -124,22 +77,19 @@ class KafkaConsumer(BaseService, AbstractKafkaConsumer):
         </record>
         """)
 
-        yield KafkaMessage(key='_key_2_', is_partition_eof=True, value=None)
-
     @logger.catch(reraise=True, onerror=services_pipeline_logger.service.onerror)
-    async def get_messages(self) -> KafkaMessages:
+    async def get_messages(self) -> List[KafkaMessageData]:
 
         self.app_logger.logger.debug('Загружаем данные из Кафки...')
 
         messages: List[KafkaMessageData] = []
 
-        for mess in self._next():
+        async for mess in self._next():
             if mess is None:
                 msg_err = f"Не удалось получить порцию данных их Kafka"
-
                 self.app_logger.logger.error(msg_err)
                 raise GetMessagesKafkaException(msg_err)
-            self._model.parse_raw(mess)
-            messages.append(mess.)
+
+            messages.append(self._model.parse_raw(mess.value))
 
         return messages
