@@ -1,30 +1,30 @@
-order_history_schema = {
+order_history_schema = """{
     "type": "record",
     "namespace": "nevada.rn.operative",
     "name": "historyOrders",
     "fields": [
         {"name": "store", "type": "string"},
         {"name": "itemCode", "type": "string"},
-        {"name": "order", "type": "uuid"},
+        {"name": "order", "type": "string"},
         {"name": "supplierCode", "type": "string"},
         {
             "name": "rows",
             "type": {
                 "type": "array",
-                "items":{
+                "items": {
                     "name": "Account",
                     "type": "record",
-                    "fields":[
+                    "fields": [
                         {"name": "store", "type": "string"},
                         {"name": "item", "type": "string"},
                         {"name": "itemCode", "type": "string"},
-                        {"name": "order", "type": "uuid"},
+                        {"name": "order", "type": "string"},
                         {"name": "supplierCode", "type": "string"},
                         {"name": "supplier", "type": "string"},
-                        {"name": "quantityOrdered", "type": "decimal"},
-                        {"name": "sumOrdered", "type": "decimal"},
-                        {"name": "quantityUnderdelivery", "type": "decimal"},
-                        {"name": "sumUnderdelivery", "type": "decimal"},
+                        {"name": "quantityOrdered", "type": "string", "logicalType": "decimal"},
+                        {"name": "sumOrdered", "type": "string", "logicalType": "decimal"},
+                        {"name": "quantityUnderdelivery", "type": "string", "logicalType": "decimal"},
+                        {"name": "sumUnderdelivery", "type": "string", "logicalType": "decimal"},
                         {"name": "orderStatus", "type": "string"},
                         {"name": "receiptDate", "type": "string"},
                         {"name": "numberTtn", "type": "string"},
@@ -44,3 +44,4 @@ order_history_schema = {
         }
     ]
 }
+"""
