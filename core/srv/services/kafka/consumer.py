@@ -26,11 +26,12 @@ class ConsumerConfiguration:
     password: str
 
 
+@dataclasses.dataclass
 class KafkaConsumerService(BaseService, AbstractKafkaConsumer):
     _id: str
     _token: str
     _configuration: ConsumerConfiguration
-    _model = KafkaMessageData
+    _model: KafkaMessageData
 
     async def _create(self):
         # Запрос на создание консюмера

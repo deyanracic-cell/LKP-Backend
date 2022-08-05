@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 
 class KafkaMessageData(BaseModel):
-    test: str
+    pass
 
 
 class KafkaMessage(BaseModel):

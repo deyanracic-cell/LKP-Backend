@@ -1,7 +1,11 @@
+from typing import TypeVar
+
 from dependency_injector import containers, providers
 from core.srv.services.core.containers.core import ServiceCoreContainer
 from core.srv.services.kafka.consumer import KafkaConsumerService
+from core.srv.services.kafka.schemas.messages import KafkaMessageData
 from core.srv.services.kafka.services import KafkaService
+from core.srv.services.undersupply.services.transfer.schemas.messages import OrderHistoryKafkaMessageData
 
 
 class ConsumerContainer(containers.DeclarativeContainer):
@@ -14,9 +18,12 @@ class ConsumerContainer(containers.DeclarativeContainer):
         app_name=providers.Object("Kafka")
     )
 
+    model = providers.Dependency()
+
     service = providers.Factory(
         KafkaConsumerService,
         app_logger=_core.app_logger,
+        _model=model
     )
 
 
@@ -25,13 +32,16 @@ class KafkaAppContainer(containers.DeclarativeContainer):
 
     # wiring_config = containers.WiringConfiguration(modules=[".routes"])
 
+    model = providers.Dependency()
+
     _core = providers.Container(
         ServiceCoreContainer,
         app_name=providers.Object("Kafka")
     )
 
     _consumer_container = providers.Container(
-        ConsumerContainer
+        ConsumerContainer,
+        model=model
     )
 
     service = providers.Factory(

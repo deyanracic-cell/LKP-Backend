@@ -10,7 +10,7 @@ def is_production():
 def set_settings():
     production = is_production()
     production = True
-    if production:
+    if True or production:
         os.environ['SERVER_URL'] = 'https://rn-lkp02.samberi.com'
         os.environ['LKP_AUTHORIZATION'] = 'SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM='
         os.environ['SERVER_DC'] = 'http://rn-datacenter01.samberi.com/'
