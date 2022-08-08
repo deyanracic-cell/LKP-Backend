@@ -24,3 +24,9 @@ class PriceChangeApplicationAdd(BaseModel):
     change_wares_price: List[ChangeWaresPriceItem] = Field(description="Новые цены", alias="changeWaresPrice")
 
 
+class PriceChangeApplicationAttachmentsAdd(BaseModel):
+    extension: str = Field(description="Расширение", alias="extension")
+    name: str = Field(description="Название документа", alias="name")
+    data: str = Field(description="Документ", alias="data")
+
+

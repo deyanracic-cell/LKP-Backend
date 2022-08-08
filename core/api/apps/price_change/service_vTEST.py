@@ -661,3 +661,17 @@ class PriceChangeService(AbstractPriceChange):
 
     async def application_cancel_formation(self, application_id=None, user_uuid=None):
         print('')
+
+    async def get_application_attachments(self, application_id=None, file_id=None):
+        return [{
+            "id": "1",
+            "name": "Файл 1",
+            "date": "09.08.2022 20:20:13",
+            "author": "Автор 1",
+        }]
+
+    async def post_application_attachment(self, application_id, body):
+        print('')
+
+    async def del_application_attachment(self, application_id=None, file_id=None):
+        print('')

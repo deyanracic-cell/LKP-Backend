@@ -4,7 +4,7 @@ import json
 
 from typing import Optional, List
 from core.api.apps.price_change.exceptions import PriceChangeException
-from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd
+from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd
 from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
     ApplicationAddData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
 from core.srv.config import LKP_1C_URL
@@ -67,6 +67,18 @@ class AbstractPriceChange(abc.ABC):
     @abc.abstractmethod
     async def application_send_to_approve(self, application_id: str = None, user_uuid: str = None):
         """Метод для пересогласования заявки"""
+
+    @abc.abstractmethod
+    async def get_application_attachments(self, application_id: str, file_id: str = None):
+        """Метод для получения списка файлов"""
+
+    @abc.abstractmethod
+    async def post_application_attachment(self, application_id: str, body: PriceChangeApplicationAttachmentsAdd):
+        """Метод для прикрепления файла"""
+
+    @abc.abstractmethod
+    async def del_application_attachment(self, application_id: str, file_id: str ):
+        """Метод для удаления файла"""
 
 
 class PriceChangeService(AbstractPriceChange):
@@ -174,4 +186,22 @@ class PriceChangeService(AbstractPriceChange):
     async def application_cancel_formation(self, application_id=None, user_uuid=None):
         url = f"{LKP_1C_URL}priceChange/application/{application_id}/cancelFormation/{user_uuid}"
         content = await self.__client1C.post(url)
+        self._validate(content)
+
+    async def get_application_attachments(self, application_id, file_id=None):
+        params = {}
+        params = self._add_parameter('fileId', file_id, params)
+        url = f'{LKP_1C_URL}priceChange/application/{application_id}/attachments'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+        self._validate(content)
+        return content.get('data')
+
+    async def post_application_attachment(self, application_id, body):
+        url = f"{LKP_1C_URL}priceChange/application/{application_id}/attachments"
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        self._validate(content)
+
+    async def del_application_attachment(self, application_id, file_id):
+        url = f"{LKP_1C_URL}priceChange/application/{application_id}/attachments/{file_id}"
+        content = await self.__client1C.delete(url)
         self._validate(content)

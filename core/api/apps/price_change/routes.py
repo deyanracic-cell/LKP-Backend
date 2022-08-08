@@ -4,11 +4,11 @@ from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.price_change.exceptions import PriceChangeException
-from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd
+from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd
 from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
     FormatsSuccessResponseData, ApplicationAddSuccessResponseData, WaresHistorySuccessResponseData, \
-    ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData
+    ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData
 from core.api.apps.price_change.service_vTEST import PriceChangeService
 from core.srv.services.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
@@ -234,10 +234,11 @@ async def upload_from_excel(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_excel(response: Response,
-                    authorization: str = Security(api_key_header),
-                    application_id: str = Query(None, description="Идентификатор заявки"),
-                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+async def api_excel_application(response: Response,
+                                authorization: str = Security(api_key_header),
+                                application_id: str = Query(None, description="Идентификатор заявки"),
+                                service: PriceChangeService = Depends(
+                                    Provide[PriceChangeContainer.price_change_service])):
     """
     Получает отчет по заявке excel
     """
@@ -254,11 +255,12 @@ async def api_excel(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_excel(response: Response,
-                    authorization: str = Security(api_key_header),
-                    application_id: str = Query(None, description="Идентификатор заявки"),
-                    user_uuid: str = Query(None, description="Идентификатор пользователя"),
-                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+async def api_application_re_approve(response: Response,
+                                     authorization: str = Security(api_key_header),
+                                     application_id: str = Query(None, description="Идентификатор заявки"),
+                                     user_uuid: str = Query(None, description="Идентификатор пользователя"),
+                                     service: PriceChangeService = Depends(
+                                         Provide[PriceChangeContainer.price_change_service])):
     """
     Отправляет заявку на пересогласование
     """
@@ -275,11 +277,12 @@ async def api_excel(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_excel(response: Response,
-                    authorization: str = Security(api_key_header),
-                    application_id: str = Query(None, description="Идентификатор заявки"),
-                    user_uuid: str = Query(None, description="Идентификатор пользователя"),
-                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+async def api_application_send_to_approve(response: Response,
+                                          authorization: str = Security(api_key_header),
+                                          application_id: str = Query(None, description="Идентификатор заявки"),
+                                          user_uuid: str = Query(None, description="Идентификатор пользователя"),
+                                          service: PriceChangeService = Depends(
+                                              Provide[PriceChangeContainer.price_change_service])):
     """
     Отправляет заявку на согласование
     """
@@ -296,16 +299,83 @@ async def api_excel(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_excel(response: Response,
-                    authorization: str = Security(api_key_header),
-                    application_id: str = Query(None, description="Идентификатор заявки"),
-                    user_uuid: str = Query(None, description="Идентификатор пользователя"),
-                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+async def api_application_cancel_formation(response: Response,
+                                           authorization: str = Security(api_key_header),
+                                           application_id: str = Query(None, description="Идентификатор заявки"),
+                                           user_uuid: str = Query(None, description="Идентификатор пользователя"),
+                                           service: PriceChangeService = Depends(
+                                               Provide[PriceChangeContainer.price_change_service])):
     """
     Отменяет формирование заявки
     """
     try:
         await service.application_cancel_formation(application_id, user_uuid)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SuccessResponseData()
+
+
+@v1_0.get("/application/attachments/{application_id}", responses={
+    200: {"model": ApplicationAttachmentsSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_application_attachments(response: Response,
+                                      authorization: str = Security(api_key_header),
+                                      application_id: str = Query(None, description="Идентификатор заявки"),
+                                      service: PriceChangeService = Depends(
+                                          Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает список файлов, прикрепленных к заявке
+    """
+    try:
+        data = await service.get_application_attachments(application_id)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ApplicationAttachmentsSuccessResponseData(data=data)
+
+
+@v1_0.post("/application/attachments/{application_id}", responses={
+    200: {"model": ApplicationAttachmentsSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def post_application_attachment(response: Response,
+                                      authorization: str = Security(api_key_header),
+                                      application_id: str = Query(None, description="Идентификатор заявки"),
+                                      body: PriceChangeApplicationAttachmentsAdd = Body(...),
+                                      service: PriceChangeService = Depends(
+                                          Provide[PriceChangeContainer.price_change_service])):
+    """
+    Прикрепляет файл к заявке
+    """
+    try:
+        file = await service.post_application_attachment(application_id, body)
+        data = await service.get_application_attachments(application_id, file.id)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ApplicationAttachmentsSuccessResponseData(data=data)
+
+
+@v1_0.delete("/application/attachments/{application_id}/{file_id}", responses={
+    200: {"model": ApplicationAttachmentsSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def del_application_attachment(response: Response,
+                                     authorization: str = Security(api_key_header),
+                                     application_id: str = Query(None, description="Идентификатор заявки"),
+                                     file_id: str = Query(None, description="Идентификатор файла"),
+                                     service: PriceChangeService = Depends(
+                                         Provide[PriceChangeContainer.price_change_service])):
+    """
+    Удаляет файл
+    """
+    try:
+        await service.del_application_attachment(application_id, file_id)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 

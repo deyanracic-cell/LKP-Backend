@@ -80,3 +80,10 @@ class WaresHistoryData(BaseModelSchemaODM):
     region: str = Field(description="Регион", alias="region")
     price: float = Field(description="Цена", alias="price")
     percent: Optional[float] = Field(description="Процент изменения цены", alias="percent")
+
+
+class ApplicationAttachmentsListData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    name: str = Field(description="Наименование", alias="name")
+    date: str = Field(description="Дата", alias="date")
+    author: str = Field(description="Автор", alias="author")
