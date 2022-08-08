@@ -4,7 +4,7 @@ from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.price_change.exceptions import PriceChangeException
-from core.srv.apps.price_change.schemas.body import PriceChangeApplicationAdd
+from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd
 from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
     FormatsSuccessResponseData, ApplicationAddSuccessResponseData, WaresHistorySuccessResponseData, \

@@ -192,6 +192,249 @@ class PriceChangeService(AbstractPriceChange):
                     },
                 ]
             },
+            {
+                "id": "3",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id": "4",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id": "5",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id": "6",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id": "7",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id": "8",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id": "9",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id": "10",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            },
+            {
+                "id": "11",
+                "activity": True,
+                "name": "Товар 2",
+                "code": "1111",
+                "producer": "Производитель 1",
+                "regionsPrice": [
+                    {
+                        "id": "",
+                        "value": "Общая цена",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                    {
+                        "id": "1",
+                        "value": "Хабаровск",
+                        "lastPrice": 83.29,
+                        "lastDate": "2022-05-01",
+                        "newPrice": None,
+                        "comment": "",
+                        "yearPrice": 20
+                    },
+                ]
+            }
         ]
 
     async def get_formats(self):
@@ -248,7 +491,7 @@ class PriceChangeService(AbstractPriceChange):
         return {
             "id": "1",
             "number": "5151",
-            "status": {"id": "1", "value": "Формирование"},
+            "status": {"id": "1", "value": "Сформирована"},
             "comment": "тестовый",
             "format": {"id": "6546541651", "value": "Близкий"},
             "waresGroup": {"id": "1", "value": "101 Сегмент"},

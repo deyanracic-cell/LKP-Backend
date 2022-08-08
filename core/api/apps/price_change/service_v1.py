@@ -1,8 +1,10 @@
 import abc
+import datetime
 import json
 
-from typing import List
+from typing import Optional, List
 from core.api.apps.price_change.exceptions import PriceChangeException
+from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd
 from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
     ApplicationAddData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
 from core.srv.config import LKP_1C_URL
@@ -34,7 +36,7 @@ class AbstractPriceChange(abc.ABC):
         """Метод для получения списка форматов магазинов при создани заявок """
 
     @abc.abstractmethod
-    async def application_add(self, body) -> ApplicationAddData:
+    async def application_add(self, body: PriceChangeApplicationAdd) -> ApplicationAddData:
         """Метод для сохранения заявки на изменения цен """
 
     @abc.abstractmethod
@@ -146,7 +148,7 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, data=None):
         params = {}
-        params = self._add_parameter('application_id', application_id, params)
+        params = self._add_parameter('applicationId', application_id, params)
         params = self._add_parameter('data', data, params)
         url = f'{LKP_1C_URL}priceChange/application/excel/{supplier_id}/{wares_group}'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
