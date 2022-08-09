@@ -53,7 +53,7 @@ class WaresGroupListWaresData(BaseModelSchemaODM):
     regions_price: List[RegionPriceWaresData] = Field(description="Цены", alias="regionsPrice")
 
 
-class ApplicationAddData(BaseModelSchemaODM):
+class IdData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор заявки", alias="id")
 
 

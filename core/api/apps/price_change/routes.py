@@ -7,7 +7,7 @@ from core.api.apps.price_change.exceptions import PriceChangeException
 from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd
 from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
-    FormatsSuccessResponseData, ApplicationAddSuccessResponseData, WaresHistorySuccessResponseData, \
+    FormatsSuccessResponseData, IdSuccessResponseData, WaresHistorySuccessResponseData, \
     ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData
 from core.api.apps.price_change.service_vTEST import PriceChangeService
 from core.srv.services.security.security import api_key_header
@@ -153,7 +153,7 @@ async def api_application_get(response: Response, request: Request,
 
 @v1_0.post("/application",
            responses={
-               200: {"model": ApplicationAddSuccessResponseData,
+               200: {"model": IdSuccessResponseData,
                      "description": "OK"},
                400: {"model": ErrorResponseData, "description": "Api price change application add error"}
 
@@ -176,7 +176,7 @@ async def api_application_add(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ApplicationAddSuccessResponseData(data=data)
+    return IdSuccessResponseData(data=data)
 
 
 @v1_0.get("/wares/history/{supplier_id}/{wares}", responses={
@@ -379,4 +379,4 @@ async def del_application_attachment(response: Response,
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 
-    return SuccessResponseData()
+    return IdSuccessResponseData(data={"id": file_id})

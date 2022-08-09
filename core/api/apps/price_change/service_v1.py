@@ -6,7 +6,7 @@ from typing import Optional, List
 from core.api.apps.price_change.exceptions import PriceChangeException
 from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd
 from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
-    ApplicationAddData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
+    IdData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -36,7 +36,7 @@ class AbstractPriceChange(abc.ABC):
         """Метод для получения списка форматов магазинов при создани заявок """
 
     @abc.abstractmethod
-    async def application_add(self, body: PriceChangeApplicationAdd) -> ApplicationAddData:
+    async def application_add(self, body: PriceChangeApplicationAdd) -> IdData:
         """Метод для сохранения заявки на изменения цен """
 
     @abc.abstractmethod
@@ -73,7 +73,7 @@ class AbstractPriceChange(abc.ABC):
         """Метод для получения списка файлов"""
 
     @abc.abstractmethod
-    async def post_application_attachment(self, application_id: str, body: PriceChangeApplicationAttachmentsAdd):
+    async def post_application_attachment(self, application_id: str, body: PriceChangeApplicationAttachmentsAdd) -> IdData:
         """Метод для прикрепления файла"""
 
     @abc.abstractmethod
@@ -142,7 +142,7 @@ class PriceChangeService(AbstractPriceChange):
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         data = content.get('data')
-        return ApplicationAddData(id=data.get('id'))
+        return IdData(id=data.get('id'))
 
     async def get_wares_history(self, supplier_id=None, wares=None):
         url = f'{LKP_1C_URL}priceChange/wares/history/{supplier_id}/{wares}'
@@ -200,6 +200,7 @@ class PriceChangeService(AbstractPriceChange):
         url = f"{LKP_1C_URL}priceChange/application/{application_id}/attachments"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
+        return content.get('data')
 
     async def del_application_attachment(self, application_id, file_id):
         url = f"{LKP_1C_URL}priceChange/application/{application_id}/attachments/{file_id}"
