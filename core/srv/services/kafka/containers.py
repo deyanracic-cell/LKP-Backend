@@ -19,11 +19,13 @@ class ConsumerContainer(containers.DeclarativeContainer):
     )
 
     model = providers.Dependency()
+    configuration = providers.Dependency()
 
     service = providers.Factory(
         KafkaConsumerService,
         app_logger=_core.app_logger,
-        _model=model
+        _model=model,
+        _configuration=configuration
     )
 
 
@@ -33,6 +35,7 @@ class KafkaAppContainer(containers.DeclarativeContainer):
     # wiring_config = containers.WiringConfiguration(modules=[".routes"])
 
     model = providers.Dependency()
+    configuration = providers.Dependency()
 
     _core = providers.Container(
         ServiceCoreContainer,
@@ -41,7 +44,8 @@ class KafkaAppContainer(containers.DeclarativeContainer):
 
     _consumer_container = providers.Container(
         ConsumerContainer,
-        model=model
+        model=model,
+        configuration=configuration
     )
 
     service = providers.Factory(

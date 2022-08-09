@@ -12,7 +12,6 @@ from core.srv.services.loggers import services_pipeline_logger
 
 class AbstractKafka(abc.ABC):
 
-
     @abc.abstractmethod
     async def get_messages(self) -> List[KafkaMessageData]:
         """

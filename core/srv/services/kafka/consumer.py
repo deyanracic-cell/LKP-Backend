@@ -26,8 +26,8 @@ class ConsumerConfiguration:
 
 @dataclasses.dataclass
 class KafkaConsumerService(BaseService, AbstractKafkaConsumer):
-    _id: str
-    _token: str
+    # _id: str
+    # _token: str
     _configuration: ConsumerConfiguration
     _model: KafkaMessageData
 
@@ -35,7 +35,6 @@ class KafkaConsumerService(BaseService, AbstractKafkaConsumer):
         # Запрос на создание консюмера
         self._id = ''
         self._token = ''
-        self._model = KafkaMessageData
 
     async def _next(self) -> KafkaMessage:
         yield KafkaMessage(Key='_key_1', IsPartitionEOF=False, Value="""
