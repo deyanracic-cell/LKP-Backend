@@ -143,9 +143,9 @@ class AuthService(AbstractAuth):
 
     async def authorizate(self, user=None) -> User:
         if not user.UUID:
-            # user.UUID = ''
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Не настроен UUID пользователя"
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Неверные настойки пользователи. Обратитесь, "
+                                                                "пожалуйста, в техподдержку Самбери "
             )
         services = await self.user_get_services(user)
         user_service_manager = UserServiceManager(user=user, new_services=services)
