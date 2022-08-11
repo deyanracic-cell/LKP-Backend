@@ -31,11 +31,6 @@ from odmantic import Model
 v1_0 = APIRouter()
 
 
-class DataTest(Model):
-    test1: Optional[str]
-    test2: Optional[bool]
-
-
 @v1_0.get("/test",
           responses={
               200: {"model": SuccessResponseData, "description": "Success test"},
@@ -53,11 +48,7 @@ async def api_test(response: Response, request: Request,
     # order_history_transfer = container.transfer_service()
     # await order_history_transfer.import_order_history_in_db()
 
-    data = DataTest()
-    data.test1='T E S T!'
-    data.test2 = True
-
-    await tasks_service.add('test', data=data)
+    await tasks_service.add('test', data=None)
     return SuccessResponseData(data={'OK!'})
 
 

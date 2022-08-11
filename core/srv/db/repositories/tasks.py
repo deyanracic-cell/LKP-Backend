@@ -1,19 +1,36 @@
-from odmantic import ObjectId
+import dataclasses
+from typing import Optional
 
-from core.base.models import Task
+from odmantic import ObjectId
+from odmantic import Model, EmbeddedModel
+
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.core.base import BaseRepository
 
 
+class AbstractTask(Model):
+    name: str
+    priority: int
+
+
+class DataTest(EmbeddedModel):
+    test1: Optional[str]
+    test2: Optional[bool]
+
+
+class Task(Model, AbstractTask):
+    data: Optional[DataTest]
+
+
 class TasksMongoRepository(BaseRepository):
-    _model = Task
+    _model = None
 
     async def save(self, task: Task) -> Task:
         """Сохранить задачу в БД"""
         return await engine.save(task)
 
     async def add(self, name: str, data, priority: int):
-        task = Task(name=name, priority=priority, data=data)
+        task = self._model(name=name, priority=priority, data=data)
         return await engine.save(task)
 
     async def get_tasks_by_name(self, name: str) -> [Task]:

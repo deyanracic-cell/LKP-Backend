@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Optional
-from odmantic import Model
+from odmantic import Model, EmbeddedModel
+from pydantic import BaseModel
 
 
 class UserSendedSmsResult(Model):
@@ -19,11 +20,9 @@ class Legitimacy(Model):
     enabled: Optional[bool] = True
 
 
-class AbstractTaskData(Model):
+class AbstractTaskData(BaseModel):
     pass
 
 
-class Task(Model):
-    name: str
-    priority: int
-    data: Optional[AbstractTaskData]
+class AbstractTask(Model):
+    pass
