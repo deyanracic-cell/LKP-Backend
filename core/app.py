@@ -24,15 +24,17 @@ from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.routes import router as apps_router
 from core.srv.config import ALLOWED_HOSTS, PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL, \
     DOCS_DIR
+from core.srv.di.utils import DIUtils
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
-
 
 app = FastAPI(title=PROJECT_NAME, debug=False, redoc_url=None)
 app.mount(STATIC_URL, StaticFiles(directory=STATIC_DIR), name="static")
 app.mount(MEDIA_URL, StaticFiles(directory=MEDIA_DIR), name="media")
 app.mount(DOCS_URL, StaticFiles(directory=DOCS_DIR), name="docs")
 app_log = AppLog(app)
+
+app.containers = DIUtils.initialize_containers()
 
 auth_container = AuthContainer()
 user_managers_container = UserManagersContainer()

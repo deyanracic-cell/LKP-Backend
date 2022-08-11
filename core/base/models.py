@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import List, Optional, Union
-from odmantic import Field, Model
+from typing import Optional
+from odmantic import Model
 
 
 class UserSendedSmsResult(Model):
@@ -17,3 +17,13 @@ class Legitimacy(Model):
     priority: int = 1
     date: datetime
     enabled: Optional[bool] = True
+
+
+class AbstractTaskData(Model):
+    pass
+
+
+class Task(Model):
+    name: str
+    priority: int
+    data: Optional[AbstractTaskData]

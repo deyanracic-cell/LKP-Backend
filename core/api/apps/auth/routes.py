@@ -1,3 +1,5 @@
+from typing import Optional
+
 import jwt
 from fastapi import APIRouter, Response, Request, Depends
 from fastapi.params import Security, Query, Body
@@ -15,11 +17,23 @@ from core.api.apps.auth.schemas.responses import AuthLoginSuccessResponseData, C
     RefreshTokenSuccessResponseData, AuthMeSuccessResponseData
 from core.api.apps.auth.service_v1 import AuthService
 from core.srv.func.func import get_user, get_user_legitim
+from core.srv.services.client_1c.containers import Client1cContainer
+from core.srv.services.client_1c.services.client_1c import Client1cService
+from core.srv.services.kafka.containers import KafkaAppContainer
 from core.srv.services.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
+
+from core.srv.services.tasks.containers import TasksContainer
+from core.srv.services.tasks.services import TasksService
 from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
+from odmantic import Model
 
 v1_0 = APIRouter()
+
+
+class DataTest(Model):
+    test1: Optional[str]
+    test2: Optional[bool]
 
 
 @v1_0.get("/test",
@@ -30,14 +44,20 @@ v1_0 = APIRouter()
 @inject
 async def api_test(response: Response, request: Request,
                    authorization: str = Security(api_key_header),
-                   service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+                   service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+                   tasks_service: TasksService = Depends(Provide[TasksContainer.service])):
     """
     Тестовый роут
     """
     container = OrderHistoryTransferAppContainer()
-    order_history_transfer = container.transfer_service()
-    await order_history_transfer.import_order_history_in_db()
+    # order_history_transfer = container.transfer_service()
+    # await order_history_transfer.import_order_history_in_db()
 
+    data = DataTest()
+    data.test1='T E S T!'
+    data.test2 = True
+
+    await tasks_service.add('test', data=data)
     return SuccessResponseData(data={'OK!'})
 
 
