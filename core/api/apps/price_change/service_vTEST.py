@@ -87,7 +87,7 @@ class PriceChangeService(AbstractPriceChange):
         },
         ]
 
-    async def get_applications(self, supplier_id=None):
+    async def get_applications(self, supplier_id=None, application_id=None):
         return [{
             "id": 0,
             "name": "Группа 1",
@@ -456,6 +456,9 @@ class PriceChangeService(AbstractPriceChange):
     async def application_add(self, body):
         return IdData(id="test")
 
+    async def application_chg(self, application_id, body):
+        return IdData(id="test")
+
     async def get_wares_history(self, supplier_id=None, wares=None):
         return [
             {
@@ -590,7 +593,7 @@ class PriceChangeService(AbstractPriceChange):
             ]
         }
 
-    async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, data=None):
+    async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, body=None):
         return [
             {
                 "id": "1",

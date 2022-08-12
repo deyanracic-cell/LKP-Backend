@@ -4,7 +4,8 @@ import json
 
 from typing import Optional, List
 from core.api.apps.price_change.exceptions import PriceChangeException
-from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd
+from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd, \
+    PriceChangeApplicationData
 from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
     IdData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
 from core.srv.config import LKP_1C_URL
@@ -16,11 +17,11 @@ class AbstractPriceChange(abc.ABC):
     __client1C: AbstractClient1c
 
     @abc.abstractmethod
-    async def get_wares_groups(self, supplier_id: str = None, disabled: bool = None) -> List[WaresGroupsData]:
+    async def get_wares_groups(self, supplier_id: str = None, show_disabled: bool = None) -> List[WaresGroupsData]:
         """Метод для получения списка доступных сегментов и дат переоценки"""
 
     @abc.abstractmethod
-    async def get_applications(self, supplier_id: str = None) -> List[ApplicationsData]:
+    async def get_applications(self, supplier_id: str = None, application_id: str = None) -> List[ApplicationsData]:
         """Метод для получения списка заявок на переоценку """
 
     @abc.abstractmethod
@@ -40,6 +41,10 @@ class AbstractPriceChange(abc.ABC):
         """Метод для сохранения заявки на изменения цен """
 
     @abc.abstractmethod
+    async def application_chg(self, application_id: str, body: PriceChangeApplicationAdd) -> IdData:
+        """Метод для изменения заявки на изменения цен """
+
+    @abc.abstractmethod
     async def get_wares_history(self, supplier_id: str = None, wares: str = None) -> List[WaresHistoryData]:
         """Метод для получения истории изменения цены у номенклатуры """
 
@@ -49,7 +54,7 @@ class AbstractPriceChange(abc.ABC):
 
     @abc.abstractmethod
     async def get_wares_from_excel(self, supplier_id: str = None, wares_group: str = None, application_id: str = None,
-                                   data: str = None) -> List[ApplicationWaresListData]:
+                                   body: PriceChangeApplicationData = None) -> List[ApplicationWaresListData]:
         """Метод для получения списка товраов и новых цен в экселе """
 
     @abc.abstractmethod
@@ -103,22 +108,24 @@ class PriceChangeService(AbstractPriceChange):
         if content.get('error'):
             raise PriceChangeException(*content.get('messages'))
 
-    async def get_wares_groups(self, supplier_id=None, disabled=None):
+    async def get_wares_groups(self, supplier_id=None, show_disabled=None):
         params = {}
-        params = self._add_parameter('disabled', disabled, params)
-        url = f'{LKP_1C_URL}priceChange/waresGroups/{supplier_id}/'
+        params = self._add_parameter('showDisable', show_disabled, params)
+        url = f'{LKP_1C_URL}price/priceGroups/{supplier_id}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
 
-    async def get_applications(self, supplier_id=None):
-        url = f'{LKP_1C_URL}priceChange/applications/{supplier_id}/'
-        content = await self.__client1C.get(url, MethodResult.Data)
+    async def get_applications(self, supplier_id=None, application_id=None):
+        params = {}
+        params = self._add_parameter('priceChangeAppId', application_id, params)
+        url = f'{LKP_1C_URL}price/applications/{supplier_id}/'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
 
     async def get_excel(self, supplier_id=None, wares_group=None):
-        url = f'{LKP_1C_URL}priceChange/excel/{supplier_id}/{wares_group}'
+        url = f'{LKP_1C_URL}price/excel/{supplier_id}/{wares_group}'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
@@ -126,83 +133,100 @@ class PriceChangeService(AbstractPriceChange):
     async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None):
         params = {}
         params = self._add_parameter('activity', activity, params)
-        url = f'{LKP_1C_URL}priceChange/waresList/{supplier_id}/{wares_group}'
+        url = f'{LKP_1C_URL}price/waresList/{supplier_id}/{wares_group}'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
 
     async def get_formats(self):
-        url = f'{LKP_1C_URL}priceChange/formats'
+        url = f'{LKP_1C_URL}price/formats'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
 
     async def application_add(self, body):
-        url = f"{LKP_1C_URL}priceChange/application/add"
+        url = f"{LKP_1C_URL}price/application/"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         data = content.get('data')
         return IdData(id=data.get('id'))
 
+    async def application_chg(self, application_id, body):
+        url = f"{LKP_1C_URL}price/application/{application_id}"
+        content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
+        self._validate(content)
+        data = content.get('data')
+        return IdData(id=data.get('id'))
+
     async def get_wares_history(self, supplier_id=None, wares=None):
-        url = f'{LKP_1C_URL}priceChange/wares/history/{supplier_id}/{wares}'
-        content = await self.__client1C.get(url, MethodResult.Data)
+        params = {}
+        params = self._add_parameter('supplierId', supplier_id, params)
+        url = f'{LKP_1C_URL}price/history/wares/{wares}/'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
 
     async def get_application(self, application_id=None, activity=None):
         params = {}
         params = self._add_parameter('activity', activity, params)
-        url = f'{LKP_1C_URL}priceChange/application/{application_id}'
+        url = f'{LKP_1C_URL}price/application/{application_id}'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
 
-    async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, data=None):
+    async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, body=None):
         params = {}
         params = self._add_parameter('applicationId', application_id, params)
-        params = self._add_parameter('data', data, params)
-        url = f'{LKP_1C_URL}priceChange/application/excel/{supplier_id}/{wares_group}'
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+        # params = self._add_parameter('data', data, params)
+        url = f'{LKP_1C_URL}price/application/excel/{supplier_id}/{wares_group}'
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()), params=params)
         self._validate(content)
         return content.get('data')
 
     async def get_excel_application(self, application_id=None):
-        url = f'{LKP_1C_URL}priceChange/application/excel/{application_id}'
+        url = f'{LKP_1C_URL}price/application/{application_id}/excel/'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
 
     async def application_re_approve(self, application_id=None, user_uuid=None):
-        url = f"{LKP_1C_URL}priceChange/application/{application_id}/reApprove/{user_uuid}"
-        content = await self.__client1C.post(url)
+        params = {}
+        params = self._add_parameter('userUuid', user_uuid, params)
+        url = f"{LKP_1C_URL}price/application/{application_id}/reApprove/"
+        content = await self.__client1C.post(url, params=params)
         self._validate(content)
 
     async def application_send_to_approve(self, application_id=None, user_uuid=None):
-        url = f"{LKP_1C_URL}priceChange/application/{application_id}/sendToApprove/{user_uuid}"
-        content = await self.__client1C.post(url)
+        params = {}
+        params = self._add_parameter('userUuid', user_uuid, params)
+        url = f"{LKP_1C_URL}price/application/{application_id}/sendToApprove/"
+        content = await self.__client1C.post(url, params=params)
         self._validate(content)
 
     async def application_cancel_formation(self, application_id=None, user_uuid=None):
-        url = f"{LKP_1C_URL}priceChange/application/{application_id}/cancelFormation/{user_uuid}"
-        content = await self.__client1C.post(url)
+        params = {}
+        params = self._add_parameter('userUuid', user_uuid, params)
+        url = f"{LKP_1C_URL}price/application/{application_id}/cancelFormation/"
+        content = await self.__client1C.post(url, params=params)
         self._validate(content)
 
     async def get_application_attachments(self, application_id, file_id=None):
         params = {}
         params = self._add_parameter('fileId', file_id, params)
-        url = f'{LKP_1C_URL}priceChange/application/{application_id}/attachments'
+        url = f'{LKP_1C_URL}price/application/{application_id}/attachments'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
 
     async def post_application_attachment(self, application_id, body):
-        url = f"{LKP_1C_URL}priceChange/application/{application_id}/attachments"
+        url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get('data')
 
     async def del_application_attachment(self, application_id, file_id):
-        url = f"{LKP_1C_URL}priceChange/application/{application_id}/attachments/{file_id}"
-        content = await self.__client1C.delete(url)
+        params = {}
+        params = self._add_parameter('fileId', file_id, params)
+        url = f"{LKP_1C_URL}price/application/{application_id}/attachments/"
+        content = await self.__client1C.delete(url, params=params)
         self._validate(content)
