@@ -47,7 +47,6 @@ def get_user_roles_pipeline(service_name):
                 "roles": {'$first': "$roles"},
                 "suppliers": {'$first': "$suppliers"},
                 "update_in_1c": {'$first': "$update_in_1c"},
-                "upload_to_1c": {'$first': "$upload_to_1c"},
                 "services": {
                     '$push': "$services"
                 }

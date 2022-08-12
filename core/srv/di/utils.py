@@ -2,7 +2,7 @@ from typing import Dict
 
 from dependency_injector import containers
 
-from core.srv.services.tasks.containers import TasksContainer
+from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer
 
 
 class DIUtils:
@@ -43,5 +43,5 @@ class DIUtils:
         Инициализация контейнеров сервисного слоя
         """
         return dict(
-            tasks=TasksContainer(),
+            upload_user_to_1c_tasks=UploadUserTo1CTasksContainer(),
         )

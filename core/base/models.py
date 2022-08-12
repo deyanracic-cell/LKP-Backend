@@ -25,4 +25,11 @@ class AbstractTaskData(BaseModel):
 
 
 class AbstractTask(Model):
+    name: str
+    priority: int
+    data: AbstractTaskData
+
+
+class Task(Model):
+    name: str
     pass

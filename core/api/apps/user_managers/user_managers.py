@@ -10,12 +10,18 @@ from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.api.apps.user_managers.user_fetch_managers import MailUserManager
 from core.api.apps.user_managers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
-from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
+from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, AccessGroupScheme, \
+    UserAccessGroupsOperationsScheme, \
     AccessGroupOperationScheme, UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
     CREATING_USER_IMAP_EMAIL, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
 
 # ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
+from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer
+from core.srv.services.tasks.exceptions import OutdatedTaskException
+from core.srv.services.tasks.models import UploadUserTo1CTaskData
+from core.srv.services.tasks.services import TasksService
+
 client1c = Client1cContainer().service()
 
 
@@ -132,6 +138,7 @@ class UserDBManagerForApi:
     """
     Класс для сохранения пользователей через API
     """
+    _tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
 
     def __init__(self):
         self.user_db_handler = UserDBManager()
@@ -180,16 +187,23 @@ class UserDBManagerForApi:
             user = await self.user_db_handler.find_user_by_email()
             self.check_for_user(user)
 
+            login = user_data.email.lower()
             users_list.append(
                 User(
-                    login=user_data.email.lower(),
+                    login=login,
                     name=user_data.full_name,
                     suppliers=[Supplier(supplier_code=user_data.supplier_codes)],
                     hashed_password=user_data.password,
                     email=user_data.email
                 )
             )
-        return await engine.save_all(users_list)
+
+        result = await engine.save_all(users_list)
+        if result:
+            for user in users_list:
+                await self._tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
+
+        return result
 
 
 @dataclass
@@ -279,6 +293,7 @@ class User1CApiManager:
     """
     Класс для работы с пользователями в 1с
     """
+    _tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
 
     def __init__(self):
         self.async_api_client = AsyncBaseApi()
@@ -286,14 +301,13 @@ class User1CApiManager:
         self.base_url = f'{LKP_1C_URL}core/'
 
     @staticmethod
-    async def _save_user_for_creating(res: dict, user):
+    async def _set_guid_in_user(res: dict, user):
         """
-        Установка параметра, что юзер отправлен в 1с, установка UUID
+        Установка UUID
         """
         if res.get("guid"):
             user.UUID = res.get("guid")
-        user.upload_to_1c = True
-        await engine.save(user)
+            await engine.save(user)
 
     @staticmethod
     async def _save_user_for_updating(user: User):
@@ -341,19 +355,32 @@ class User1CApiManager:
             full_name=user.name
         )
 
+    @staticmethod
+    async def _get_user_by_task(task) -> User:
+        user = await engine.find_one(User, User.login == task.data.user_login)
+        if not user:
+            raise OutdatedTaskException
+        return user
+
     async def create_users_in_1c(self):
         """
         Создать пользователя в 1с
         """
-        for user in await engine.find(User, User.upload_to_1c == False):
-            new_user = self._generate_data_to_send_on_creation(user)
+        upload_user_to_1c_tasks = await self._tasks_service.get_tasks()
+        for task in upload_user_to_1c_tasks:
             try:
+                user = await self._get_user_by_task(task)
+                new_user = self._generate_data_to_send_on_creation(user)
+
                 if not new_user.supplier_codes:
                     raise User1CApiManagerException("Отсутствуют поставщики")
 
                 res = await client1c.post(f'{self.base_url}user/', new_user.dict(by_alias=True))
                 self._error_handler(res)
-                await self._save_user_for_creating(res=res, user=user)
+                await self._set_guid_in_user(res=res, user=user)
+                await self._tasks_service.delete(task)
+            except OutdatedTaskException as e:
+                await self._tasks_service.delete(task)
             except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='create_users_in_1c')

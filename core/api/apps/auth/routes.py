@@ -17,16 +17,11 @@ from core.api.apps.auth.schemas.responses import AuthLoginSuccessResponseData, C
     RefreshTokenSuccessResponseData, AuthMeSuccessResponseData
 from core.api.apps.auth.service_v1 import AuthService
 from core.srv.func.func import get_user, get_user_legitim
-from core.srv.services.client_1c.containers import Client1cContainer
-from core.srv.services.client_1c.services.client_1c import Client1cService
 from core.srv.services.kafka.containers import KafkaAppContainer
 from core.srv.services.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
-
-from core.srv.services.tasks.containers import TasksContainer
-from core.srv.services.tasks.services import TasksService
 from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
-from odmantic import Model
+
 
 v1_0 = APIRouter()
 
@@ -39,16 +34,17 @@ v1_0 = APIRouter()
 @inject
 async def api_test(response: Response, request: Request,
                    authorization: str = Security(api_key_header),
-                   service: AuthService = Depends(Provide[AuthContainer.auth_service]),
-                   tasks_service: TasksService = Depends(Provide[TasksContainer.service])):
+                   service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Тестовый роут
     """
-    container = OrderHistoryTransferAppContainer()
+    # container = OrderHistoryTransferAppContainer()
     # order_history_transfer = container.transfer_service()
     # await order_history_transfer.import_order_history_in_db()
+    from core.api.apps.user_managers.user_managers import User1CApiManager
+    user_1c_api = User1CApiManager()
+    await user_1c_api.create_users_in_1c()
 
-    await tasks_service.add('test', data=None)
     return SuccessResponseData(data={'OK!'})
 
 

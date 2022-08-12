@@ -53,7 +53,7 @@ class User(Model):
     chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
     obj_legitimacy: Optional[list] = None
     need_chk_legitimacy: Optional[bool] = False
-    upload_to_1c: Optional[bool] = False
+    # upload_to_1c: Optional[bool] = False
     update_in_1c: Optional[bool] = False
 
     async def check_authorization_code(self, code: str):
