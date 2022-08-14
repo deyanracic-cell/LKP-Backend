@@ -243,8 +243,7 @@ class RolesUserManager:
         access_group = AccessGroup(service=access_group_scheme.access_group,
                                    name=role_codes.get(access_group_scheme.access_group))
         if self.user and (access_group not in self.user.access_groups):
-            self.user.access_groups.append(AccessGroup(service=access_group_scheme.access_group,
-                                                       name=role_codes.get(access_group_scheme.access_group)))
+            self.user.access_groups.append(access_group)
             # Добавление операций по которым будут создаваться роли у пользователя в 1с
             self.user.access_group_operations.append(AccessGroupOperation(type="add",
                                                                           access_group=access_group_scheme.access_group))
