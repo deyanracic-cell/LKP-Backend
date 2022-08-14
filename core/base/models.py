@@ -20,7 +20,7 @@ class Legitimacy(Model):
     enabled: Optional[bool] = True
 
 
-class AbstractTaskData(BaseModel):
+class AbstractTaskData(EmbeddedModel):
     pass
 
 
@@ -28,8 +28,3 @@ class AbstractTask(Model):
     name: str
     priority: int
     data: AbstractTaskData
-
-
-class Task(Model):
-    name: str
-    pass

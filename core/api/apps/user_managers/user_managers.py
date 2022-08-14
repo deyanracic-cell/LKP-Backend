@@ -174,7 +174,6 @@ class UserDBManagerForApi:
         self.check_missing_user(user)
         user.hashed_password = self.user_db_handler.user_data.password
         user.name = self.user_db_handler.user_data.full_name
-        user.update_in_1c = True
         user = self.add_suppliers(user)
 
         res = await engine.save(user)
