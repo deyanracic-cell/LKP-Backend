@@ -44,10 +44,10 @@ async def create_users(response: Response,
            })
 @inject
 async def update_user_access_groups(response: Response,
-                       access_groups_data: UserAccessGroupsOperationsScheme,
-                       authorization: str = Security(api_key_header),
-                       service: UserManagersService = Depends(
-                           Provide[UserManagersContainer.user_managers_service])):
+                                    access_groups_data: UserAccessGroupsOperationsScheme,
+                                    authorization: str = Security(api_key_header),
+                                    service: UserManagersService = Depends(
+                                        Provide[UserManagersContainer.user_managers_service])):
     """
     Запрос на изменение прав пользователя
     """

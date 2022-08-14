@@ -17,7 +17,7 @@ from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
     CREATING_USER_IMAP_EMAIL, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
 
 # ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
-from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer
+from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer, UpdateUserIn1CTasksContainer
 from core.srv.services.tasks.exceptions import OutdatedTaskException
 from core.srv.services.tasks.models import UploadUserTo1CTaskData
 from core.srv.services.tasks.services import TasksService
@@ -138,7 +138,8 @@ class UserDBManagerForApi:
     """
     Класс для сохранения пользователей через API
     """
-    _tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
+    _upload_user_tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
+    _update_user_tasks_service: TasksService = UpdateUserIn1CTasksContainer().service()
 
     def __init__(self):
         self.user_db_handler = UserDBManager()
@@ -175,7 +176,12 @@ class UserDBManagerForApi:
         user.name = self.user_db_handler.user_data.full_name
         user.update_in_1c = True
         user = self.add_suppliers(user)
-        return await engine.save(user)
+
+        res = await engine.save(user)
+        if res:
+            await self._update_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
+
+        return res
 
     async def create_users(self):
         """
@@ -201,7 +207,7 @@ class UserDBManagerForApi:
         result = await engine.save_all(users_list)
         if result:
             for user in users_list:
-                await self._tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
+                await self._upload_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
 
         return result
 
@@ -293,7 +299,8 @@ class User1CApiManager:
     """
     Класс для работы с пользователями в 1с
     """
-    _tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
+    _upload_user_tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
+    _update_user_tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
 
     def __init__(self):
         self.async_api_client = AsyncBaseApi()
@@ -308,14 +315,6 @@ class User1CApiManager:
         if res.get("guid"):
             user.UUID = res.get("guid")
             await engine.save(user)
-
-    @staticmethod
-    async def _save_user_for_updating(user: User):
-        """
-        Установка значения false, означающее, что юзеру не требуется обновление
-        """
-        user.update_in_1c = False
-        await engine.save(user)
 
     @staticmethod
     async def _save_user_to_add_roles(user: User):
@@ -366,7 +365,7 @@ class User1CApiManager:
         """
         Создать пользователя в 1с
         """
-        upload_user_to_1c_tasks = await self._tasks_service.get_tasks()
+        upload_user_to_1c_tasks = await self._upload_user_tasks_service.get_tasks()
         for task in upload_user_to_1c_tasks:
             try:
                 user = await self._get_user_by_task(task)
@@ -378,9 +377,9 @@ class User1CApiManager:
                 res = await client1c.post(f'{self.base_url}user/', new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._set_guid_in_user(res=res, user=user)
-                await self._tasks_service.delete(task)
+                await self._upload_user_tasks_service.delete(task)
             except OutdatedTaskException as e:
-                await self._tasks_service.delete(task)
+                await self._upload_user_tasks_service.delete(task)
             except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='create_users_in_1c')
@@ -392,13 +391,15 @@ class User1CApiManager:
         """
         Обновить пользователя в 1с
         """
-        for user in await engine.find(User, User.update_in_1c == True):
-            new_user = self._generate_data_to_send_on_update(user)
+        update_user_in_1c_tasks = await self._update_user_tasks_service.get_tasks()
+        for task in update_user_in_1c_tasks:
             try:
+                user = await self._get_user_by_task(task)
+                new_user = self._generate_data_to_send_on_update(user)
                 res = await client1c.put(f'{self.base_url}user/access_groups', new_user.dict(by_alias=True),
                                          {"guid": user.UUID})
                 self._error_handler(res)
-                await self._save_user_for_updating(user=user)
+                await self._update_user_tasks_service.delete(task)
             except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
