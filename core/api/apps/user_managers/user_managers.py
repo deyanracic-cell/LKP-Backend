@@ -10,7 +10,8 @@ from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.api.apps.user_managers.user_fetch_managers import MailUserManager
 from core.api.apps.user_managers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
-from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, AccessGroupScheme, UserAccessGroupsOperationsScheme, \
+from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, AccessGroupScheme, \
+    UserAccessGroupsOperationsScheme, \
     AccessGroupOperationScheme, UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
 from core.srv.config import CREATING_USER_EMAIL, CREATING_USER_PSW_EMAIL, \
     CREATING_USER_IMAP_EMAIL, LKP_1C_URL, CREATING_USER_DELETE_LETTERS
@@ -325,7 +326,7 @@ class User1CApiManager:
         """
         return NewUserScheme(
             supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers if
-                            user.suppliers is not None],
+                            user.suppliers is not None] if user.suppliers else [],
             password=user.hashed_password,
             full_name=user.name,
             email=user.email or user.login)

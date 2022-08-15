@@ -6,6 +6,7 @@ from starlette import status
 from starlette.background import BackgroundTasks
 from starlette.exceptions import HTTPException
 
+from core.api.apps.user_managers.user_managers import User1CApiManager
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.auth.containers import AuthContainer
 from core.api.apps.auth.exceptions import AuthException
@@ -34,9 +35,12 @@ async def api_test(response: Response, request: Request,
     """
     Тестовый роут
     """
-    container = OrderHistoryTransferAppContainer()
-    order_history_transfer = container.transfer_service()
-    await order_history_transfer.import_order_history_in_db()
+    # container = OrderHistoryTransferAppContainer()
+    # order_history_transfer = container.transfer_service()
+    # await order_history_transfer.import_order_history_in_db()
+
+    user_1c_api = User1CApiManager()
+    await user_1c_api.start_work_cycle()
 
     return SuccessResponseData(data={'OK!'})
 
