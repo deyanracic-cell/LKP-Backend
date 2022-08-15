@@ -24,11 +24,11 @@ class ApplicationsData(BaseModelSchemaODM):
 
 
 class PriceWaresData(BaseModelSchemaODM):
-    last_price: float = Field(description="Цена текущая", alias="lastPrice")
-    last_date: str = Field(description="Дата последнего изменений", alias="lastDate")
+    last_price: Optional[float] = Field(description="Цена текущая", alias="lastPrice")
+    last_date: Optional[str] = Field(description="Дата последнего изменений", alias="lastDate")
     new_price: Optional[float] = Field(description="Новая цена", alias="newPrice")
-    comment: str = Field(description="Комментарий")
-    year_price: float = Field(description="Цена на начало года", alias="yearPrice")
+    comment: Optional[str] = Field(description="Комментарий")
+    year_price: Optional[float] = Field(description="Цена на начало года", alias="yearPrice")
 
 
 class ApprovalData(BaseModelSchemaODM):
@@ -70,6 +70,7 @@ class ApplicationGetData(BaseModelSchemaODM):
     wares_group: Value = Field(description="Прайс", alias="waresGroup")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
+    base: Optional[Value] = Field(description="Документ основание", alias="base")
 
 
 class WaresHistoryData(BaseModelSchemaODM):

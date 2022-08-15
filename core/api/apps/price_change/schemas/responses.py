@@ -21,7 +21,7 @@ class WaresGroupListWaresSuccessResponseData(SuccessResponseData):
     data: List[WaresGroupListWaresData]
 
 
-class FormatsSuccessResponseData(SuccessResponseData):
+class DirectionsSuccessResponseData(SuccessResponseData):
     data: List[Value]
 
 

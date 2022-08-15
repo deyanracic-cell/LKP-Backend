@@ -136,7 +136,7 @@ class PriceChangeService(AbstractPriceChange):
     async def get_excel(self, supplier_id=None, wares_group=None):
         return ''
 
-    async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None):
+    async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None, searched_wares=None):
         return [
             {
                 "id": "1",
@@ -437,7 +437,7 @@ class PriceChangeService(AbstractPriceChange):
             }
         ]
 
-    async def get_formats(self):
+    async def get_directions(self):
         return [
             {
                 "id": "656516514651",
@@ -490,11 +490,12 @@ class PriceChangeService(AbstractPriceChange):
             },
         ]
 
-    async def get_application(self, application_id=None, activity=None):
+    async def get_application(self, application_id=None, activity=None, searched_wares=None):
         return {
             "id": "1",
             "number": "5151",
             "status": {"id": "1", "value": "Сформирована"},
+            "base": {"id": "1", "value": "Заявка №1 от 10.10.2021"},
             "comment": "тестовый",
             "format": {"id": "6546541651", "value": "Близкий"},
             "waresGroup": {"id": "1", "value": "101 Сегмент"},

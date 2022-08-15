@@ -8,7 +8,7 @@ from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, P
     PriceChangeApplicationData
 from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
-    FormatsSuccessResponseData, IdSuccessResponseData, WaresHistorySuccessResponseData, \
+    DirectionsSuccessResponseData, IdSuccessResponseData, WaresHistorySuccessResponseData, \
     ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData
 from core.api.apps.price_change.service_vTEST import PriceChangeService as PriceChangeServiceTEST
 from core.api.apps.price_change.service_v1 import PriceChangeService
@@ -27,7 +27,7 @@ async def api_wares_groups(response: Response,
                            authorization: str = Security(api_key_header),
                            supplier_id: str = Query(None, description="Код поставщика"),
                            show_disabled: bool = Query(None, description="Показать неактивные",
-                                                       alias="waresGroupDisabled"),
+                                                       alias="showDisabled"),
                            service: PriceChangeService = Depends(
                                Provide[PriceChangeContainer.price_change_service])):
     """
@@ -95,37 +95,39 @@ async def api_wares_group_list_wares(response: Response,
                                      wares_group: str = Query(None, description="Товарная группа"),
                                      activity: bool = Query(None, description="Только активные товары",
                                                             alias="activity"),
-                                     service: PriceChangeServiceTEST = Depends(
-                                         Provide[PriceChangeContainer.price_change_service_test])):
+                                     searched_wares: str = Query(None, description="Поиск товара по ШК/артикулу",
+                                                                 alias="searchedWares"),
+                                     service: PriceChangeService = Depends(
+                                         Provide[PriceChangeContainer.price_change_service])):
     """
     Получает список товаров прайс-листа
     """
     try:
-        data = await service.get_wares_group_list_wares(supplier_id, wares_group, activity)
+        data = await service.get_wares_group_list_wares(supplier_id, wares_group, activity, searched_wares)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 
     return WaresGroupListWaresSuccessResponseData(data=data)
 
 
-@v1_0.get("/formats", responses={
-    200: {"model": FormatsSuccessResponseData, "description": "OK"},
+@v1_0.get("/directions", responses={
+    200: {"model": DirectionsSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_formats(response: Response,
-                      authorization: str = Security(api_key_header),
-                      service: PriceChangeServiceTEST = Depends(
-                          Provide[PriceChangeContainer.price_change_service_test])):
+async def api_directions(response: Response,
+                         authorization: str = Security(api_key_header),
+                         service: PriceChangeService = Depends(
+                             Provide[PriceChangeContainer.price_change_service])):
     """
     Получает список форматов магазинов (при создании заявок)
     """
     try:
-        data = await service.get_formats()
+        data = await service.get_directions()
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormatsSuccessResponseData(data=data)
+    return DirectionsSuccessResponseData(data=data)
 
 
 @v1_0.get("/application/{application_id}",
@@ -141,13 +143,15 @@ async def api_application_get(response: Response, request: Request,
                               application_id: str = Query(None, description="Идентификатор заявки"),
                               activity: bool = Query(None, description="Только активные товары",
                                                      alias="activity"),
+                              searched_wares: str = Query(None, description="Поиск товара по ШК/артикулу",
+                                                          alias="searchedWares"),
                               service: PriceChangeServiceTEST = Depends(
                                   Provide[PriceChangeContainer.price_change_service_test])):
     """
     Получает заявку на изменение цен прайса
     """
     try:
-        data = await service.get_application(application_id, activity)
+        data = await service.get_application(application_id, activity, searched_wares)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
