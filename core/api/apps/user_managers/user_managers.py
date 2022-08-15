@@ -336,7 +336,7 @@ class User1CApiManager:
         """
         return NewUserScheme(
             supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers if
-                            user.suppliers is not None],
+                            user.suppliers is not None] if user.suppliers else [],
             password=user.hashed_password,
             full_name=user.name,
             email=user.email or user.login)

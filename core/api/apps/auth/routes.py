@@ -1,5 +1,3 @@
-from typing import Optional
-
 import jwt
 from fastapi import APIRouter, Response, Request, Depends
 from fastapi.params import Security, Query, Body
@@ -17,11 +15,9 @@ from core.api.apps.auth.schemas.responses import AuthLoginSuccessResponseData, C
     RefreshTokenSuccessResponseData, AuthMeSuccessResponseData
 from core.api.apps.auth.service_v1 import AuthService
 from core.srv.func.func import get_user, get_user_legitim
-from core.srv.services.kafka.containers import KafkaAppContainer
 from core.srv.services.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
-
 
 v1_0 = APIRouter()
 
@@ -38,12 +34,9 @@ async def api_test(response: Response, request: Request,
     """
     Тестовый роут
     """
-    # container = OrderHistoryTransferAppContainer()
-    # order_history_transfer = container.transfer_service()
-    # await order_history_transfer.import_order_history_in_db()
-    from core.api.apps.user_managers.user_managers import User1CApiManager
-    user_1c_api = User1CApiManager()
-    await user_1c_api.create_users_in_1c()
+    container = OrderHistoryTransferAppContainer()
+    order_history_transfer = container.transfer_service()
+    await order_history_transfer.import_order_history_in_db()
 
     return SuccessResponseData(data={'OK!'})
 
