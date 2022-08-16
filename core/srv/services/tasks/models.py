@@ -20,8 +20,8 @@ class UploadUserTo1CTask(Model, AbstractTask):
 
 
 class UpdateAccessGroupIn1CTaskData(EmbeddedModel, AbstractTaskData):
-    access_groups: Optional[List[AccessGroup]] = []
-    access_group_operations: Optional[List[AccessGroupOperation]] = []
+    user_login: str
+    access_group: Optional[List[AccessGroupOperation]] = []
 
 
 class UpdateAccessGroupIn1CTask(Model, AbstractTask):

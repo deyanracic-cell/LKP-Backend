@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import List, Optional, Union
 from odmantic import query
 from starlette.exceptions import HTTPException
@@ -14,9 +14,10 @@ from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, Ac
 from core.srv.config import LKP_1C_URL
 
 # ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
-from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer, UpdateUserIn1CTasksContainer
+from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer, UpdateUserIn1CTasksContainer, \
+    UpdateAccessGroupsIn1CTasksContainer
 from core.srv.services.tasks.exceptions import OutdatedTaskException
-from core.srv.services.tasks.models import UploadUserTo1CTaskData
+from core.srv.services.tasks.models import UploadUserTo1CTaskData, UpdateAccessGroupIn1CTaskData
 from core.srv.services.tasks.services import TasksService
 
 client1c = Client1cContainer().service()
@@ -133,8 +134,7 @@ class RolesUserManager:
     Класс работы с ролями
     """
     user_data: Optional[UserAccessGroupsOperationsScheme] = None
-    user: Optional[User] = None
-    roles_schemes: List[AccessGroupScheme] = field(default_factory=list)
+    _update_access_groups_tasks_service: TasksService = UpdateAccessGroupsIn1CTasksContainer().service()
 
     @staticmethod
     async def find_user_by_email(email: str):
@@ -149,49 +149,19 @@ class RolesUserManager:
         if not user:
             raise ValueError("Пользователя с таким email не существует")
 
-    async def add_roles_to_user(self, access_group_scheme: Union[AccessGroupScheme, AccessGroupOperationScheme]):
-        """
-        Метод добавления прав пользователю
-        """
-        if not self.user:
-            self.user = await self.find_user_by_email(access_group_scheme.email)
-
-        access_group = AccessGroup(service=access_group_scheme.access_group,
-                                   name=role_codes.get(access_group_scheme.access_group))
-        if self.user and (access_group not in self.user.access_groups):
-            self.user.access_groups.append(access_group)
-            # Добавление операций по которым будут создаваться роли у пользователя в 1с
-            self.user.access_group_operations.append(AccessGroupOperation(type="add",
-                                                                          access_group=access_group_scheme.access_group))
-            await engine.save(self.user)
-
-    async def delete_user_roles(self, access_group_scheme: Union[AccessGroupScheme, AccessGroupOperationScheme]):
-        """
-        Метод удаления прав у пользователя
-        """
-        if not self.user:
-            self.user = await self.find_user_by_email(access_group_scheme.email)
-
-        if self.user:
-            self.user.access_groups = [access_groups for access_groups in self.user.access_groups if
-                                       access_groups.service != int(access_group_scheme.access_group)]
-            # Добавление операций по которым будут удаляться роли у пользователя в 1с
-            self.user.access_group_operations.append(
-                AccessGroupOperation(type="delete", access_group=access_group_scheme.access_group))
-            await engine.save(self.user)
-
     async def update_user_access_groups(self):
         """
         Метод выбора сохранить или удалить права пользователя для API
         """
-        self.user = await self.find_user_by_email(self.user_data.email)
-        self.check_missing_user(self.user)
+        user = await self.find_user_by_email(self.user_data.email)
+        self.check_missing_user(user)
 
+        access_groups_data = UpdateAccessGroupIn1CTaskData(user_login=user.login)
         for operation in self.user_data.operations:
-            if operation.type == "add":
-                await self.add_roles_to_user(operation)
-            if operation.type == "delete":
-                await self.delete_user_roles(operation)
+            access_groups_data.access_group.append(AccessGroupOperation(type=operation.type,
+                                                                        access_group=operation.access_group))
+
+        await self._update_access_groups_tasks_service.add(access_groups_data)
 
 
 class User1CApiManagerException(Exception):
@@ -204,7 +174,8 @@ class User1CApiManager:
     Класс для работы с пользователями в 1с
     """
     _upload_user_tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
-    _update_user_tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
+    _update_user_tasks_service: TasksService = UpdateUserIn1CTasksContainer().service()
+    _update_access_groups_tasks_service: TasksService = UpdateAccessGroupsIn1CTasksContainer().service()
 
     def __init__(self):
         self.async_api_client = AsyncBaseApi()
@@ -219,14 +190,6 @@ class User1CApiManager:
         if res.get("guid"):
             user.UUID = res.get("guid")
             await engine.save(user)
-
-    @staticmethod
-    async def _save_user_to_add_roles(user: User):
-        """
-        Сохранение юзера, и очищение операций для отправки в 1с
-        """
-        user.access_group_operations = []
-        await engine.save(user)
 
     @staticmethod
     def _error_handler(res):
@@ -304,6 +267,10 @@ class User1CApiManager:
                                          {"guid": user.UUID})
                 self._error_handler(res)
                 await self._update_user_tasks_service.delete(task)
+            except OutdatedTaskException as e:
+                # await self._upload_user_tasks_service.delete(task)
+                self.messages_log.error(message=f'Error message: {e.args}',
+                                        definition='update_users_in_1c')
             except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
@@ -315,14 +282,19 @@ class User1CApiManager:
         """
         Обновить группы доступа пользователя
         """
-
-        for user in await engine.find(User, User.access_group_operations != []):
+        access_groups_in_1c_tasks = await self._update_access_groups_tasks_service.get_tasks()
+        for task in access_groups_in_1c_tasks:
             try:
-                res = await client1c.put(f'{self.base_url}user/{user.UUID}/access_groups',
+                user = await self._get_user_by_task(task)
+                res = await client1c.put(f'{self.base_url}user/{user.UUID}/accessGroups',
                                          UserAccessGroupsOperations1CScheme(
-                                             operation=user.access_group_operations).dict(by_alias=True))
+                                             operation=task.data.access_group).dict(by_alias=True))
                 self._error_handler(res)
-                await self._save_user_to_add_roles(user=user)
+                await self._update_user_tasks_service.delete(task)
+            except OutdatedTaskException as e:
+                # await self._upload_user_tasks_service.delete(task)
+                self.messages_log.error(message=f'Error message: {e.args}',
+                                        definition='update_users_in_1c')
             except User1CApiManagerException as e:
                 self.messages_log.error(message=f'Error message: {e.txt}',
                                         definition='update_users_in_1c')
