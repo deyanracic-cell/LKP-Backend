@@ -1,7 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Response, Depends, status
 from fastapi.params import Security
-from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.user_managers.exceptions import UserManagersException
 from core.api.apps.user_managers.schemas.responses import NewUserSupplierResponseScheme, NewUserScheme, \

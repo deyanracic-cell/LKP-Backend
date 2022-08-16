@@ -34,17 +34,6 @@ def delete_user_sended_sms_result():
 
 
 @celery.task
-def user_creation_task():
-    """
-    Задача для создания юзеров через почту
-    """
-    user_suppliers_db_handler = UserDBManager()
-    loop = asyncio.get_event_loop()
-    loop.run_until_complete(user_suppliers_db_handler.create_or_update_user_or_save_user_role())
-    return True
-
-
-@celery.task
 def user_to_1c_task():
     """
     Задача для создания и изменения пользователя
@@ -72,10 +61,6 @@ celery.conf.beat_schedule = {
     'add-every-60-min_del_sms_result': {
         'task': 'celery_mongo.tasks.delete_user_sended_sms_result',
         'schedule': crontab(minute=20)
-    },
-    'create-user-every-60-min': {
-        'task': 'celery_mongo.tasks.user_creation_task',
-        'schedule': crontab(minute='*/60')
     },
     'user-to-1c-every-10-min': {
         'task': 'celery_mongo.tasks.user_to_1c_task',

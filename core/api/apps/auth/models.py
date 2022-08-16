@@ -42,9 +42,6 @@ class User(Model):
     email: Optional[str] = None
     services: Optional[Union[list, dict, List[Service]]] = []  # Список сервисов из 1с
     suppliers: Optional[list] = []  # Список поставщиков из 1с
-    access_groups: Optional[List[AccessGroup]] = []
-    access_group_operations: Optional[List[AccessGroupOperation]] = []
-    # Операции отправки в 1с для добавления прав пользователя
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
     name: Optional[str] = None
     company: Optional[str] = None

@@ -1,7 +1,6 @@
 from datetime import datetime
 from typing import Optional
 from odmantic import Model, EmbeddedModel
-from pydantic import BaseModel
 
 
 class UserSendedSmsResult(Model):

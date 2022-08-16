@@ -34,9 +34,13 @@ async def api_test(response: Response, request: Request,
     """
     Тестовый роут
     """
-    container = OrderHistoryTransferAppContainer()
-    order_history_transfer = container.transfer_service()
-    await order_history_transfer.import_order_history_in_db()
+    # container = OrderHistoryTransferAppContainer()
+    # order_history_transfer = container.transfer_service()
+    # await order_history_transfer.import_order_history_in_db()
+    from core.api.apps.user_managers.user_managers import User1CApiManager
+
+    create_service_service = User1CApiManager()
+    await create_service_service.create_users_in_1c()
 
     return SuccessResponseData(data={'OK!'})
 
