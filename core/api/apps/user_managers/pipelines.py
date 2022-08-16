@@ -28,8 +28,6 @@ def get_user_roles_pipeline(service_name):
             "$group": {
                 "_id": "$_id",
                 "UUID": {'$first': "$UUID"},
-                "access_group_operations": {'$first': "$access_group_operations"},
-                "access_groups": {'$first': "$access_groups"},
                 "access_token": {'$first': "$access_token"},
                 "chk_legitimacy": {'$first': "$chk_legitimacy"},
                 "code": {'$first': "$code"},
@@ -46,8 +44,6 @@ def get_user_roles_pipeline(service_name):
                 "refresh_token": {'$first': "$refresh_token"},
                 "roles": {'$first': "$roles"},
                 "suppliers": {'$first': "$suppliers"},
-                "update_in_1c": {'$first': "$update_in_1c"},
-                "upload_to_1c": {'$first': "$upload_to_1c"},
                 "services": {
                     '$push': "$services"
                 }

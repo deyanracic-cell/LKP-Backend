@@ -32,13 +32,11 @@ class UserManagersService(AbstractUserManagers):
 
     async def create_users_handler(self, users_data=None):
         user_suppliers_db_handler = UserDBManagerForApi()
-        user_suppliers_db_handler.user_db_handler.users_data = [NewUserEmailScheme(**dict(user_data)) for user_data in
-                                                                users_data]
+        user_suppliers_db_handler.users_data = [NewUserEmailScheme(**dict(user_data)) for user_data in users_data]
         return await user_suppliers_db_handler.create_users()
 
     async def update_user_handler(self, user_data=None):
-        user_suppliers_db_handler = UserDBManagerForApi()
-        user_suppliers_db_handler.user_db_handler.user_data = NewUserEmailScheme(**dict(user_data))
+        user_suppliers_db_handler = UserDBManagerForApi(user_data = NewUserEmailScheme(**dict(user_data)))
         await user_suppliers_db_handler.update_user()
 
     async def update_user_access_groups_handler(self, user_data=None):

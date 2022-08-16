@@ -42,9 +42,6 @@ class User(Model):
     email: Optional[str] = None
     services: Optional[Union[list, dict, List[Service]]] = []  # Список сервисов из 1с
     suppliers: Optional[list] = []  # Список поставщиков из 1с
-    access_groups: Optional[List[AccessGroup]] = []
-    access_group_operations: Optional[List[AccessGroupOperation]] = []
-    # Операции отправки в 1с для добавления прав пользователя
     current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
     name: Optional[str] = None
     company: Optional[str] = None
@@ -53,8 +50,8 @@ class User(Model):
     chk_legitimacy: Optional[list] = []  # Список подтвержденных пунктов легитимности
     obj_legitimacy: Optional[list] = None
     need_chk_legitimacy: Optional[bool] = False
-    upload_to_1c: Optional[bool] = False
-    update_in_1c: Optional[bool] = False
+    # upload_to_1c: Optional[bool] = False
+    # update_in_1c: Optional[bool] = False
 
     async def check_authorization_code(self, code: str):
         if self.code != code:
