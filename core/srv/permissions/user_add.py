@@ -1,7 +1,7 @@
 from fastapi import APIRouter, FastAPI, Request
 from core.srv.config import API_VERSION
 from core.srv.func.func import permission
-from core.srv.apps.auth.models import User
+from core.api.apps.auth.models import User
 
 router = APIRouter()
 

@@ -1,0 +1,90 @@
+import datetime
+from typing import List, Optional
+from pydantic import Field
+from core.base.schemas.odm.core import BaseModelSchemaODM
+
+
+class Value(BaseModelSchemaODM):
+    id: str
+    value: str
+
+
+class WaresGroupsData(BaseModelSchemaODM):
+    id: str = Field(description="УИД сегмента")
+    name: str = Field(description="Название")
+    date: str = Field(description="Дата последней пеереоценки")
+
+
+class ApplicationsData(BaseModelSchemaODM):
+    id: str = Field(description="УИД заявки")
+    name: str = Field(description="Название")
+    number: str = Field(description="Номер")
+    date: str = Field(description="Дата применения цены")
+    status: Value = Field(description="Статус")
+
+
+class PriceWaresData(BaseModelSchemaODM):
+    last_price: Optional[float] = Field(description="Цена текущая", alias="lastPrice")
+    last_date: Optional[str] = Field(description="Дата последнего изменений", alias="lastDate")
+    new_price: Optional[float] = Field(description="Новая цена", alias="newPrice")
+    comment: Optional[str] = Field(description="Комментарий")
+    year_price: Optional[float] = Field(description="Цена на начало года", alias="yearPrice")
+
+
+class ApprovalData(BaseModelSchemaODM):
+    position: str = Field(description="Должность", alias="position")
+    comment: str = Field(description="Комментарий", alias="comment")
+    approval: bool = Field(description="Согласование", alias="approval")
+
+
+class RegionPriceWaresData(PriceWaresData):
+    id: str = Field(description="Регион id. если общие - пустой", alias="id")
+    value: str = Field(description="Регион", alias="value")
+    approval: Optional[List[ApprovalData]] = Field(description="Согласователи. если есть", alias="approval")
+
+
+class WaresGroupListWaresData(BaseModelSchemaODM):
+    id: str = Field(description="УИД")
+    activity: bool = Field(description="Активность")
+    name: str = Field(description="Название")
+    code: str = Field(description="Код товара")
+    producer: str = Field(description="Производитель")
+    # common_price: PriceWaresData = Field(description="Общая цена", alias="commonPrice")
+    regions_price: List[RegionPriceWaresData] = Field(description="Цены", alias="regionsPrice")
+
+
+class IdData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор заявки", alias="id")
+
+
+class ApplicationWaresListData(WaresGroupListWaresData):
+    changed: bool = Field(description="Было ли изменение цены в текущей заявке", alias="changed")
+
+
+class ApplicationGetData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    number: str = Field(description="Номер", alias="number")
+    status: Value = Field(description="Статус заявки", alias="status")
+    comment: str = Field(description="Комментарий", alias="comment")
+    format: Value = Field(description="Формат магазинов", alias="format")
+    wares_group: Value = Field(description="Прайс", alias="waresGroup")
+    date_from: str = Field(description="Дата применения", alias="dateFrom")
+    wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
+    base: Optional[Value] = Field(description="Документ основание", alias="base")
+
+
+class WaresHistoryData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    period: str = Field(description="Дата", alias="period")
+    waresgroup: str = Field(description="Товарная группа", alias="waresgroup")
+    wares: str = Field(description="Номенклатура", alias="wares")
+    region: str = Field(description="Регион", alias="region")
+    price: float = Field(description="Цена", alias="price")
+    percent: Optional[float] = Field(description="Процент изменения цены", alias="percent")
+
+
+class ApplicationAttachmentsListData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    name: str = Field(description="Наименование", alias="name")
+    date: str = Field(description="Дата", alias="date")
+    author: str = Field(description="Автор", alias="author")

@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from loguru import logger
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
-from core.srv.apps.auth.models import User
+from core.api.apps.auth.models import User
 from core.srv.config import LOG_LEVEL, LOG_USER, MONGODB_IP, LOG_OVERTIME_DURATION, LOGS_DIR
 from core.srv.db.mongodb import engine
 

@@ -3,7 +3,7 @@ import jwt
 from fastapi import Request
 from starlette.exceptions import HTTPException
 from core.containers import containers
-from core.srv.apps.auth.models import User
+from core.api.apps.auth.models import User
 from core.srv.config import API_VERSION
 from core.srv.db.mongodb import engine
 from core.srv.services.security.token import decode_token
