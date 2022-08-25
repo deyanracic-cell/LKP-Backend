@@ -3,25 +3,25 @@ from pydantic import BaseModel, Field
 
 
 class RegionsPriceItem(BaseModel):
-    region_id: str = Field(description="Идентификатор региона, если пустой , то общий", alias="regionId")
+    id: str = Field(description="Идентификатор региона, если пустой , то общий", alias="id")
     new_price: float = Field(description="новая цена", alias="newPrice")
     comment: str = Field(description="Комментарий", alias="comment")
 
 
 class ChangeWaresPriceItem(BaseModel):
     id: str = Field(description="Идентификатор номенклатуры", alias="id")
-    regions_price: List[RegionsPriceItem] = Field(description="Цены по регионам", alias="regionsPrice")
+    regions: List[RegionsPriceItem] = Field(description="Цены по регионам", alias="regions")
 
 
 class PriceChangeApplicationAdd(BaseModel):
     # application_id: str = Field(description="Если заполнен ИД заявки, то редактирование", alias="applicationId")
-    supplier_id: str = Field(description="Поставщик", alias="supplierId")
+    supplier_code: str = Field(description="Поставщик", alias="supplierCode")
     status: str = Field(description="Статус документа", alias="status")
     comment: str = Field(description="Комментарий", alias="comment")
-    format: str = Field(description="Формат магазинов", alias="format")
-    wares_group: str = Field(description="Прайс", alias="waresGroup")
+    direction: str = Field(description="Формат магазинов", alias="direction")
+    price_group: str = Field(description="Прайс", alias="priceGroup")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
-    change_wares_price: List[ChangeWaresPriceItem] = Field(description="Новые цены", alias="changeWaresPrice")
+    change_wares: List[ChangeWaresPriceItem] = Field(description="Новые цены", alias="changeWares")
 
 
 class PriceChangeApplicationAttachmentsAdd(BaseModel):

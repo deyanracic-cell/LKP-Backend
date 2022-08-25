@@ -173,8 +173,8 @@ async def api_application_get(response: Response, request: Request,
 async def api_application_add(response: Response, request: Request,
                               authorization: str = Security(api_key_header),
                               body: PriceChangeApplicationAdd = Body(...),
-                              service: PriceChangeServiceTEST = Depends(
-                                  Provide[PriceChangeContainer.price_change_service_test])):
+                              service: PriceChangeService = Depends(
+                                  Provide[PriceChangeContainer.price_change_service])):
     """
     Сохраняет заявку на изменение цен прайса
     """

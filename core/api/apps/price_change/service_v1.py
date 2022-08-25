@@ -152,7 +152,7 @@ class PriceChangeService(AbstractPriceChange):
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         data = content.get('data')
-        return IdData(id=data.get('id'))
+        return IdData(id=data)
 
     async def application_chg(self, application_id, body):
         url = f"{LKP_1C_URL}price/application/{application_id}"
