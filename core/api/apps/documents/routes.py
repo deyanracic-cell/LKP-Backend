@@ -26,7 +26,7 @@ async def api_get_document(response: Response,
     Получает документ
     """
     try:
-        data = await service.get_document()
+        data = await service.get_document(code)
     except DocumentsException as e:
         return ErrorResponseData(messages=e.args)
 
