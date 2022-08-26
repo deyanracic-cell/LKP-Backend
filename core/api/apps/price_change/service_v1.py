@@ -46,7 +46,7 @@ class AbstractPriceChange(abc.ABC):
         """Метод для изменения заявки на изменения цен """
 
     @abc.abstractmethod
-    async def get_wares_history(self, supplier_id: str = None, wares: str = None) -> List[WaresHistoryData]:
+    async def get_wares_history(self, supplier_id: str, wares: str, wares_group: str) -> List[WaresHistoryData]:
         """Метод для получения истории изменения цены у номенклатуры """
 
     @abc.abstractmethod
@@ -148,7 +148,7 @@ class PriceChangeService(AbstractPriceChange):
         return content.get('data')
 
     async def application_add(self, body):
-        url = f"{LKP_1C_URL}price/application/"
+        url = f"{LKP_1C_URL}price/application/new"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         data = content.get('data')
@@ -159,13 +159,11 @@ class PriceChangeService(AbstractPriceChange):
         content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         data = content.get('data')
-        return IdData(id=data.get('id'))
+        return IdData(id=data)
 
-    async def get_wares_history(self, supplier_id=None, wares=None):
-        params = {}
-        params = self._add_parameter('supplierId', supplier_id, params)
-        url = f'{LKP_1C_URL}price/history/wares/{wares}/'
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+    async def get_wares_history(self, supplier_id, wares, wares_group):
+        url = f'{LKP_1C_URL}price/history/wares/{wares}/{supplier_id}/{wares_group}'
+        content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
 

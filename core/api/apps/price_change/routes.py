@@ -145,8 +145,8 @@ async def api_application_get(response: Response, request: Request,
                                                      alias="activity"),
                               searched_wares: str = Query(None, description="Поиск товара по ШК/артикулу",
                                                           alias="searchedWares"),
-                              service: PriceChangeServiceTEST = Depends(
-                                  Provide[PriceChangeContainer.price_change_service_test])):
+                              service: PriceChangeService = Depends(
+                                  Provide[PriceChangeContainer.price_change_service])):
     """
     Получает заявку на изменение цен прайса
     """
@@ -202,8 +202,8 @@ async def api_application_chg(response: Response, request: Request,
                               authorization: str = Security(api_key_header),
                               application_id: str = Query(None, description="Идентификатор заявки"),
                               body: PriceChangeApplicationAdd = Body(...),
-                              service: PriceChangeServiceTEST = Depends(
-                                  Provide[PriceChangeContainer.price_change_service_test])):
+                              service: PriceChangeService = Depends(
+                                  Provide[PriceChangeContainer.price_change_service])):
     """
     редактирует заявку на изменение цен прайса
     """
@@ -219,7 +219,7 @@ async def api_application_chg(response: Response, request: Request,
     return IdSuccessResponseData(data=data)
 
 
-@v1_0.get("/wares/history/{supplier_id}/{wares}", responses={
+@v1_0.get("/wares/history/{supplier_id}/{wares}/{wares_group}", responses={
     200: {"model": WaresHistorySuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
@@ -228,13 +228,14 @@ async def api_wares_history(response: Response,
                             authorization: str = Security(api_key_header),
                             supplier_id: str = Query(None, description="Код поставщика"),
                             wares: str = Query(None, description="Номенклатура"),
-                            service: PriceChangeServiceTEST = Depends(
-                                Provide[PriceChangeContainer.price_change_service_test])):
+                            wares_group: str = Query(None, description="Прайс лист"),
+                            service: PriceChangeService = Depends(
+                                Provide[PriceChangeContainer.price_change_service])):
     """
     Получает историю изменения цены у номенклатуры
     """
     try:
-        data = await service.get_wares_history(supplier_id, wares)
+        data = await service.get_wares_history(supplier_id, wares, wares_group)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 
