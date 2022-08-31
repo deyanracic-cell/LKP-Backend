@@ -73,7 +73,7 @@ class ApplicationGetData(BaseModelSchemaODM):
     price_list: Value = Field(description="Прайс", alias="priceList")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
-    # base: Optional[Value] = Field(description="Документ основание", alias="base")
+    base: Optional[Value] = Field(description="Документ основание", alias="base")
 
 
 class WaresHistoryData(BaseModelSchemaODM):
