@@ -45,6 +45,8 @@ class InvoiceHeader(BaseModelSchemaODM):
     status: Optional[str] = Field(description="Статус")
     payment_orders: Optional[str] = Field(description="Номера платежных поручений", alias="paymentOrders")
     payer: Optional[str] = Field(description="Плательщик")
+    order_number: Optional[str] = Field(description="Номер заказа", alias="orderNumber")
+    order_date: Optional[datetime.datetime] = Field(description="Дата заказа", alias="orderDate")
 
 
 class InvoiceItems(BaseModelSchemaODM):
