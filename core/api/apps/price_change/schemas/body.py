@@ -2,6 +2,10 @@ from typing import Optional, List
 from pydantic import BaseModel, Field
 
 
+class IDBody(BaseModel):
+    id: str = Field(description="Идентификатор", alias="id")
+
+
 class RegionsPriceItem(BaseModel):
     id: str = Field(description="Идентификатор региона, если пустой , то общий", alias="id")
     new_price: float = Field(description="новая цена", alias="newPrice")
@@ -28,12 +32,18 @@ class PriceChangeApplicationAdd(BaseModel):
 
 
 class PriceChangeApplicationAttachmentsAdd(BaseModel):
-    # extension: str = Field(description="Расширение", alias="extension")
+    extension: str = Field(description="Расширение", alias="extension")
     name: str = Field(description="Название документа", alias="name")
     data: str = Field(description="Документ", alias="data")
+    user_uuid: str = Field(description="Идентификатор пользователя", alias="userUuid")
 
 
 class PriceChangeApplicationData(BaseModel):
     data: str = Field(description="Документ", alias="data")
+
+
+class PriceChangeApplicationReApproveData(BaseModel):
+    user_uuid: str = Field(description="Идентификатор пользователя", alias="userUuid")
+    price_change_app_id: str = Field(description="Идентификатор заявки", alias="priceChangeAppId")
 
 

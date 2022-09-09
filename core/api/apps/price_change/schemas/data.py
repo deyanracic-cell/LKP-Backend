@@ -69,7 +69,7 @@ class ApplicationGetData(BaseModelSchemaODM):
     name: str = Field(description="Номер", alias="name")
     status: Value = Field(description="Статус заявки", alias="status")
     comment: str = Field(description="Комментарий", alias="comment")
-    direction: Value = Field(description="Формат магазинов", alias="direction")
+    direction: Optional[Value] = Field(description="Формат магазинов", alias="direction")
     price_list: Value = Field(description="Прайс", alias="priceList")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
