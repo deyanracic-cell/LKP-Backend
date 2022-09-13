@@ -148,7 +148,7 @@ async def api_delete_condition(response: Response,
     return ChangeApplicationSuccessResponseData(data={'id': data})
 
 
-@v1_0.get("/applications/{supplier_id}/{user_uuid}/{date_from}/{date_to}/{stores}/{status}/{applicants}",
+@v1_0.get("/applications/{supplier_id}/{user_uuid}/{date_from}/{date_to}/{stores}/{status}/{authors}",
           responses={
               200: {"model": ScheduleDeliveryApplicationsSuccessResponseData,
                     "description": "Success api schedule delivery applications"},
@@ -164,7 +164,7 @@ async def api_schedule_delivery_applications(response: Response,
                                              date_to: Optional[str] = Query(None, description="Период по..."),
                                              stores: Optional[str] = Query(None, description="Список магазинов"),
                                              status: Optional[str] = Query(None, description="Статусы"),
-                                             applicants: Optional[str] = Query(None, description="Создатели"),
+                                             authors: Optional[str] = Query(None, description="Создатели"),
                                              service: ApplicationService = Depends(
                                                  Provide[ScheduleDeliveryContainer.application_service])):
     """
@@ -172,8 +172,7 @@ async def api_schedule_delivery_applications(response: Response,
     """
     try:
         data = await service.get_schedule_delivery_applications(supplier_id, user_uuid, None, date_from, date_to,
-                                                                stores,
-                                                                status, applicants)
+                                                                stores, status, authors)
     except ScheduleDeliveryException as e:
         return ErrorResponseData(messages=e.args)
 

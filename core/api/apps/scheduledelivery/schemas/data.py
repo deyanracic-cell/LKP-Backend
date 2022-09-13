@@ -82,11 +82,11 @@ class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
     number: Optional[str] = Field(description="Наименование заявки")
     date: Optional[datetime.datetime] = Field(description="Дата заявки")
     status: Optional[ApplicationStatusData] = Field(description="Статус заявки")
-    applicant: Optional[ObjectData] = Field(description="Создатель заявки")
-    comment: Optional[str] = Field(description="Коментарий")
+    author: Optional[ObjectData] = Field(description="Автор заявки")
+    comment: Optional[str] = Field(description="Комментарий")
     need_approval_supplier: Optional[bool] = Field(description="Статус и создатель заявки позволяет согласовать "
                                                                "поставщику", alias="needApprovalSupplier")
-    author_supplier: Optional[bool] = Field( description="Создатель - контрагент?", alias="authorSupplier")
+    author_is_supplier: Optional[bool] = Field(description="Создатель - контрагент?", alias="authorIsSupplier")
     comment_status: Optional[str] = Field(description="Статус комментария заявки", alias="commentStatus")
 
 

@@ -227,7 +227,7 @@ class AbstractApplication(abc.ABC):
                                                  date_to: Optional[str] = None,
                                                  stores: Optional[str] = None,
                                                  status: Optional[str] = None,
-                                                 applicants: Optional[str] = None,
+                                                 authors: Optional[str] = None,
                                                  ) -> List[ScheduleDeliveryApplicationsData]:
         """Метод для получения заявок на изменения условий  графика доставки"""
 
@@ -318,14 +318,14 @@ class ApplicationService(AbstractApplication):
                                                  date_to=None,
                                                  stores=None,
                                                  status=None,
-                                                 applicants=None):
+                                                 authors=None):
         params = {}
         params = self._add_parameter('sdApplicationId', sd_application_id, params)
         params = self._add_parameter('dateFrom', date_from, params)
         params = self._add_parameter('dateTo', date_to, params)
         params = self._add_parameter('stores', stores, params)
         params = self._add_parameter('status', status, params)
-        params = self._add_parameter('applicants', applicants, params)
+        params = self._add_parameter('authors', authors, params)
         url = f"{LKP_1C_URL}scheduleDelivery/applications/{supplier_id}/{user_uuid}/"
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
@@ -344,7 +344,7 @@ class ApplicationService(AbstractApplication):
         return content.get('data')
 
     async def get_applications_from(self, supplier_id=None):
-        url = f"{LKP_1C_URL}scheduleDelivery/applicants/{supplier_id}"
+        url = f"{LKP_1C_URL}scheduleDelivery/authors/{supplier_id}"
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
