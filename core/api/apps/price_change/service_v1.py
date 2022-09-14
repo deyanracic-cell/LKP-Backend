@@ -179,7 +179,6 @@ class PriceChangeService(AbstractPriceChange):
     async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, body=None):
         params = {}
         params = self._add_parameter('applicationId', application_id, params)
-        # params = self._add_parameter('data', data, params)
         url = f'{LKP_1C_URL}price/application/excel/{supplier_id}/{wares_group}'
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()), params=params)
         self._validate(content)
@@ -225,5 +224,7 @@ class PriceChangeService(AbstractPriceChange):
 
     async def del_application_attachment(self, application_id, body):
         url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
-        content = await self.__client1C.delete(url, keys_to_camelcase(body.dict()))
+        params = {}
+        params = self._add_parameter('fileId', body.id, params)
+        content = await self.__client1C.delete(url, params=params)
         self._validate(content)

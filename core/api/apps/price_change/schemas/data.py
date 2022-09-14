@@ -58,8 +58,7 @@ class IdData(BaseModelSchemaODM):
 
 
 class ApplicationWaresListData(WaresGroupListWaresData):
-    #Саша должен поправить!!
-    changed: bool = Field(default=True, description="Было ли изменение цены в текущей заявке", alias="changed")
+    changed: bool = Field(description="Было ли изменение цены в текущей заявке", alias="changed")
     price_group: Value = Field(description="Группа прайса", alias="priceGroup")
 
 
