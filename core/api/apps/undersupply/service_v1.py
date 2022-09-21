@@ -135,7 +135,7 @@ class UndersupplyService(AbstractUndersupply):
 
         params = self._add_parameter('limit', limit, params)
         params = self._add_parameter('sort', sort, params)
-        params = self._add_parameter('name', name, params)
+        params = self._add_parameter('name', name.replace(" ", "%20") if name else name, params)
         params = self._add_parameter('code', code, params)
 
         if not offset is None:

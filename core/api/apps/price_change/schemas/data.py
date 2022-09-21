@@ -59,15 +59,17 @@ class IdData(BaseModelSchemaODM):
 
 class ApplicationWaresListData(WaresGroupListWaresData):
     changed: bool = Field(description="Было ли изменение цены в текущей заявке", alias="changed")
+    price_group: Value = Field(description="Группа прайса", alias="priceGroup")
 
 
 class ApplicationGetData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор", alias="id")
     number: str = Field(description="Номер", alias="number")
+    name: str = Field(description="Номер", alias="name")
     status: Value = Field(description="Статус заявки", alias="status")
     comment: str = Field(description="Комментарий", alias="comment")
-    format: Value = Field(description="Формат магазинов", alias="format")
-    wares_group: Value = Field(description="Прайс", alias="waresGroup")
+    direction: Optional[Value] = Field(description="Формат магазинов", alias="direction")
+    price_list: Value = Field(description="Прайс", alias="priceList")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
     base: Optional[Value] = Field(description="Документ основание", alias="base")
@@ -76,7 +78,7 @@ class ApplicationGetData(BaseModelSchemaODM):
 class WaresHistoryData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор", alias="id")
     period: str = Field(description="Дата", alias="period")
-    waresgroup: str = Field(description="Товарная группа", alias="waresgroup")
+    waresgroup_name: str = Field(description="Товарная группа", alias="waresgroupName")
     wares: str = Field(description="Номенклатура", alias="wares")
     region: str = Field(description="Регион", alias="region")
     price: float = Field(description="Цена", alias="price")

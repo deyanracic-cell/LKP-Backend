@@ -26,7 +26,12 @@
         <div class="row col-md-12">
             <div class="input-group">
                 <span  class="input-group-text">Code:</span>
-                <input type="text" name="code" class="form-control" value="{{data.code}}" required>
+                    <select id="routerSelect" class="form-select" aria-label="Code" name="code" required>
+                        <option value="">Не выбрано</option>
+                        <option value="confidentiality" {% if data.code=='confidentiality' %} selected {% endif %}>Соглашение о конфиденциальности</option>
+                        <option value="commercialSecret" {% if data.code=='commercialSecret' %} selected {% endif %}>Коммерческая тайна</option>
+                        <option value="documentsSupplier" {% if data.code=='documentsSupplier' %} selected {% endif %}>Документы для контрагента</option>
+                    </select>
             </div>
         </div>
         <br>

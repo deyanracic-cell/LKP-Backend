@@ -182,7 +182,7 @@ class AuthService(AbstractAuth):
             phone = Phone(body.phone)
             phone.is_valid_number()
         except HTTPException as e:
-            return ErrorResponseData(messages=[e.detail])
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.detail)
         except NumberParseException as e:
             return ErrorResponseData(messages=["Введенные данные не похожи на номер телефона. "
                                                "Проверьте правильность введенных данных."])

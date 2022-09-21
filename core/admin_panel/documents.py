@@ -12,7 +12,7 @@ router = APIRouter()
 
 
 @router.get('/')
-async def banners_get(request: Request):
+async def documents_get(request: Request):
     items = await engine.find(Documents)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("documents.html", {'request': request,
@@ -29,7 +29,7 @@ async def new_id():
 
 
 @router.post('/{id}')
-async def banner_post(request: Request, id: str):
+async def document_post(request: Request, id: str):
     document = await engine.find_one(Documents, Documents.id == id)
     form = await request.form()
     # name = form.get('name')
@@ -59,7 +59,7 @@ async def banner_post(request: Request, id: str):
 
 
 @router.get('/{id}')
-async def banner_get(request: Request, id: str):
+async def document_get(request: Request, id: str):
     item = await engine.find_one(Documents, Documents.id == id)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("document.html", {'request': request,
@@ -68,7 +68,7 @@ async def banner_get(request: Request, id: str):
 
 
 @router.get('/document-delete/{id}')
-async def banners_delete(request: Request, id: str):
+async def document_delete(request: Request, id: str):
     try:
         document = await engine.find_one(Documents, Documents.id == id)
         if document is None:
