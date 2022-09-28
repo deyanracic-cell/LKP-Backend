@@ -112,7 +112,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_groups(self, supplier_id=None, show_disabled=None):
         params = {}
-        params = self._add_parameter('showDisable', int(show_disabled), params)
+        # params = self._add_parameter('showDisable', int(show_disabled), params)
+        params['showDisable'] = int(show_disabled)
         url = f'{LKP_1C_URL}price/priceGroups/{supplier_id}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
@@ -134,7 +135,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None, searched_wares=None):
         params = {}
-        params = self._add_parameter('activity', int(activity), params)
+        # params = self._add_parameter('activity', int(activity), params)
+        params['activity'] = int(activity)
         params = self._add_parameter('searchedWares', searched_wares, params)
         url = f'{LKP_1C_URL}price/waresList/{supplier_id}/{wares_group}'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
@@ -169,7 +171,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_application(self, application_id=None, activity=None, searched_wares=None):
         params = {}
-        params = self._add_parameter('activity', int(activity), params)
+        # params = self._add_parameter('activity', int(activity), params)
+        params['activity'] = int(activity)
         params = self._add_parameter('searchedWares', searched_wares, params)
         url = f'{LKP_1C_URL}price/application/{application_id}'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)

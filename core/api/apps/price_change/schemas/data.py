@@ -13,6 +13,7 @@ class WaresGroupsData(BaseModelSchemaODM):
     id: str = Field(description="УИД сегмента")
     name: str = Field(description="Название")
     date: str = Field(description="Дата последней пеереоценки")
+    active: bool = Field(description="Активность прайслиста")
 
 
 class ApplicationsData(BaseModelSchemaODM):
