@@ -113,7 +113,7 @@ class PriceChangeService(AbstractPriceChange):
     async def get_wares_groups(self, supplier_id=None, show_disabled=None):
         params = {}
         # params = self._add_parameter('showDisable', int(show_disabled), params)
-        params['showDisable'] = int(show_disabled)
+        params['showDisabled'] = int(show_disabled)
         url = f'{LKP_1C_URL}price/priceGroups/{supplier_id}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
