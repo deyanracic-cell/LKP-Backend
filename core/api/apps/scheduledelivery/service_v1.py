@@ -31,7 +31,7 @@ class AbstractCommon(abc.ABC):
         """Метод для получения настроек"""
 
     @abc.abstractmethod
-    async def settings_edit(self, body: ScheduleDeliverySettingsEditBody) -> bool:
+    async def settings_edit(self, login:str, body: ScheduleDeliverySettingsEditBody) -> bool:
         """Метод для сохранения настроек"""
 
     @abc.abstractmethod
@@ -68,10 +68,10 @@ class CommonService(AbstractCommon):
 
     async def get_settings(self, login=None):
         settings = await engine.find_one(Settings, Settings.login == login)
-        return settings
+        return settings if settings else {"crash_by_region": False, "crash_by_city": True}
 
-    async def settings_edit(self, body: ScheduleDeliverySettingsEditBody):
-        settings = Settings(login=body.login, crash_by_region=body.crash_by_region, crash_by_city=body.crash_by_city)
+    async def settings_edit(self, login, body: ScheduleDeliverySettingsEditBody):
+        settings = Settings(login=login, crash_by_region=body.crash_by_region, crash_by_city=body.crash_by_city)
         await engine.save(settings)
         return True
 

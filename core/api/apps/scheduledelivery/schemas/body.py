@@ -49,7 +49,7 @@ class ScheduleDeliveryChgApprovalApplicationBody(BaseModel):
 
 
 class ScheduleDeliverySettingsEditBody(BaseModel):
-    login: str = Field(description="логин", alias="login")
+    # login: str = Field(description="логин", alias="login")
     crash_by_region: str = Field(description="Отображать условия поставок в разрезе регионов", alias="crashByRegion")
     crash_by_city: str = Field(description="Отображать условия поставок в разрезе городов", alias="crashByCity")
 
