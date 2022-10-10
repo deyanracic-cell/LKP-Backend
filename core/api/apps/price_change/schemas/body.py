@@ -45,5 +45,6 @@ class PriceChangeApplicationData(BaseModel):
 class PriceChangeApplicationReApproveData(BaseModel):
     user_uuid: str = Field(description="Идентификатор пользователя", alias="userUuid")
     price_change_app_id: str = Field(description="Идентификатор заявки", alias="priceChangeAppId")
+    data: Optional[PriceChangeApplicationAdd] = Field(description="Данные заявки", alias="data")
 
 
