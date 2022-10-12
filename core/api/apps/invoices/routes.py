@@ -239,7 +239,7 @@ async def api_get_invoices_statistic(response: Response,
 
 @v1_0.post("/documents/registers",
            responses={
-               200: {"model": GetStatusRegisterSuccessResponseData,
+               200: {"model": GetInvoicesRegisterSuccessResponseData,
                      "description": "OK"},
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
@@ -252,7 +252,8 @@ async def api_register_add(response: Response, request: Request,
     Добавляет реестр накладных
     """
     try:
-        data = await service.add_register(body)
+        dataAdd = await service.add_register(body)
+        data = await service.get_invoices_register(dataAdd.id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -260,7 +261,7 @@ async def api_register_add(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return GetStatusRegisterSuccessResponseData(data=data)
+    return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
 @v1_0.put("/documents/registers/{id}",
