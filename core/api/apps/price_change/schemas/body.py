@@ -10,9 +10,9 @@ class RegionsPriceItem(BaseModel):
     id: str = Field(description="Идентификатор региона, если пустой , то общий", alias="id")
     new_price: float = Field(description="новая цена", alias="newPrice")
     comment: str = Field(description="Комментарий", alias="comment")
-    last_price: float = Field(description="последняя цена", alias="lastPrice")
-    year_price: float = Field(description="цена на начало года", alias="yearPrice")
-    last_date: str = Field(description="Дата последнего изменения", alias="lastDate")
+    last_price: Optional[float] = Field(description="последняя цена", alias="lastPrice")
+    year_price: Optional[float] = Field(description="цена на начало года", alias="yearPrice")
+    last_date: Optional[str] = Field(description="Дата последнего изменения", alias="lastDate")
 
 
 class ChangeWaresPriceItem(BaseModel):
