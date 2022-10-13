@@ -5,7 +5,7 @@ import json
 from typing import Optional, List
 from core.api.apps.price_change.exceptions import PriceChangeException
 from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd, \
-    PriceChangeApplicationData, PriceChangeApplicationReApproveData, IDBody
+    PriceChangeApplicationData, PriceChangeApplicationReApproveData, IDBody, PriceChangeApplicationSendToApproveData
 from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
     IdData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
 from core.srv.config import LKP_1C_URL
@@ -72,7 +72,7 @@ class AbstractPriceChange(abc.ABC):
         """Метод для отправки заявки на согласование"""
 
     @abc.abstractmethod
-    async def application_send_to_approve(self, body: PriceChangeApplicationReApproveData) -> str:
+    async def application_send_to_approve(self, body: PriceChangeApplicationSendToApproveData) -> str:
         """Метод для пересогласования заявки"""
 
     @abc.abstractmethod
@@ -194,13 +194,14 @@ class PriceChangeService(AbstractPriceChange):
         return content.get('data')
 
     async def application_re_approve(self, body):
-        await self.application_chg(body.price_change_app_id, body.data)
+        # await self.application_chg(body.price_change_app_id, body.data)
         url = f"{LKP_1C_URL}price/application/reApprove/"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get('data')
 
     async def application_send_to_approve(self, body):
+        await self.application_chg(body.price_change_app_id, body.data)
         url = f"{LKP_1C_URL}price/application/sendToApprove/"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
