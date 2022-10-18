@@ -164,7 +164,7 @@ async def api_application_get(response: Response, request: Request,
 
 @v1_0.post("/application",
            responses={
-               200: {"model": IdSuccessResponseData,
+               200: {"model": ApplicationsSuccessResponseData,
                      "description": "OK"},
                400: {"model": ErrorResponseData, "description": "Api price change application add error"}
 
@@ -179,7 +179,8 @@ async def api_application_add(response: Response, request: Request,
     Сохраняет заявку на изменение цен прайса
     """
     try:
-        data = await service.application_add(body)
+        application_id = await service.application_add(body)
+        data = await service.get_applications(body.supplier_code, application_id.id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -187,12 +188,12 @@ async def api_application_add(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return IdSuccessResponseData(data=data)
+    return ApplicationsSuccessResponseData(data=data)
 
 
 @v1_0.put("/application/{application_id}",
           responses={
-              200: {"model": IdSuccessResponseData,
+              200: {"model": ApplicationsSuccessResponseData,
                     "description": "OK"},
               400: {"model": ErrorResponseData, "description": "Api price change application add error"}
 
@@ -208,7 +209,8 @@ async def api_application_chg(response: Response, request: Request,
     редактирует заявку на изменение цен прайса
     """
     try:
-        data = await service.application_chg(application_id, body)
+        await service.application_chg(application_id, body)
+        data = await service.get_applications(body.supplier_code, application_id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -216,7 +218,7 @@ async def api_application_chg(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return IdSuccessResponseData(data=data)
+    return ApplicationsSuccessResponseData(data=data)
 
 
 @v1_0.get("/wares/history/{supplier_id}/{wares}/{wares_group}", responses={
@@ -295,28 +297,31 @@ async def api_excel_application(response: Response,
 
 
 @v1_0.post("/application/re_approve", responses={
-    200: {"model": IdSuccessResponseData, "description": "OK"},
+    200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
 async def api_application_re_approve(response: Response,
                                      authorization: str = Security(api_key_header),
                                      body: PriceChangeApplicationReApproveData = Body(...),
+                                     supplier_id: str = Query(None, description="Поставщик",
+                                                              alias="supplierId"),
                                      service: PriceChangeService = Depends(
                                          Provide[PriceChangeContainer.price_change_service])):
     """
     Отправляет заявку на пересогласование
     """
     try:
-        data = await service.application_re_approve(body)
+        application_id = await service.application_re_approve(body)
+        data = await service.get_applications(supplier_id, application_id)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 
-    return IdSuccessResponseData(data={'id': data})
+    return ApplicationsSuccessResponseData(data=data)
 
 
 @v1_0.post("/application/send_to_approve", responses={
-    200: {"model": IdSuccessResponseData, "description": "OK"},
+    200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
@@ -329,32 +334,36 @@ async def api_application_send_to_approve(response: Response,
     Отправляет заявку на согласование
     """
     try:
-        data = await service.application_send_to_approve(body)
+        application_id = await service.application_send_to_approve(body)
+        data = await service.get_applications(body.data.supplier_code, application_id)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 
-    return IdSuccessResponseData(data={'id': data})
+    return ApplicationsSuccessResponseData(data=data)
 
 
 @v1_0.post("/application/cancel_formation", responses={
-    200: {"model": IdSuccessResponseData, "description": "OK"},
+    200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
 async def api_application_cancel_formation(response: Response,
                                            authorization: str = Security(api_key_header),
                                            body: PriceChangeApplicationReApproveData = Body(...),
+                                           supplier_id: str = Query(None, description="Поставщик",
+                                                                    alias="supplierId"),
                                            service: PriceChangeService = Depends(
                                                Provide[PriceChangeContainer.price_change_service])):
     """
     Отменяет формирование заявки
     """
     try:
-        data = await service.application_cancel_formation(body)
+        application_id = await service.application_cancel_formation(body)
+        data = await service.get_applications(supplier_id, application_id)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
 
-    return IdSuccessResponseData(data={'id': data})
+    return ApplicationsSuccessResponseData(data=data)
 
 
 @v1_0.get("/application/attachments/{application_id}", responses={
@@ -402,7 +411,7 @@ async def post_application_attachment(response: Response,
 
 
 @v1_0.delete("/application/attachments/{application_id}", responses={
-    200: {"model": ApplicationAttachmentsSuccessResponseData, "description": "OK"},
+    200: {"model": IdSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
