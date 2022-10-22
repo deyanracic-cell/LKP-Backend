@@ -5,7 +5,7 @@ from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.price_change.exceptions import PriceChangeException
 from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd, \
-    PriceChangeApplicationData, PriceChangeApplicationReApproveData, IDBody
+    PriceChangeApplicationData, PriceChangeApplicationReApproveData, IDBody, PriceChangeApplicationSendToApproveData
 from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
     DirectionsSuccessResponseData, IdSuccessResponseData, WaresHistorySuccessResponseData, \
@@ -322,7 +322,7 @@ async def api_application_re_approve(response: Response,
 @inject
 async def api_application_send_to_approve(response: Response,
                                           authorization: str = Security(api_key_header),
-                                          body: PriceChangeApplicationReApproveData = Body(...),
+                                          body: PriceChangeApplicationSendToApproveData = Body(...),
                                           service: PriceChangeService = Depends(
                                               Provide[PriceChangeContainer.price_change_service])):
     """

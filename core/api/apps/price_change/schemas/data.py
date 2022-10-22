@@ -13,6 +13,7 @@ class WaresGroupsData(BaseModelSchemaODM):
     id: str = Field(description="УИД сегмента")
     name: str = Field(description="Название")
     date: str = Field(description="Дата последней пеереоценки")
+    active: bool = Field(description="Активность прайслиста")
 
 
 class ApplicationsData(BaseModelSchemaODM):
@@ -59,7 +60,7 @@ class IdData(BaseModelSchemaODM):
 
 class ApplicationWaresListData(WaresGroupListWaresData):
     changed: bool = Field(description="Было ли изменение цены в текущей заявке", alias="changed")
-    price_group: Value = Field(description="Группа прайса", alias="priceGroup")
+    # price_group: Value = Field(description="Группа прайса", alias="priceGroup")
 
 
 class ApplicationGetData(BaseModelSchemaODM):

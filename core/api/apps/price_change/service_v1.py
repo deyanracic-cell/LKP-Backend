@@ -5,7 +5,7 @@ import json
 from typing import Optional, List
 from core.api.apps.price_change.exceptions import PriceChangeException
 from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd, \
-    PriceChangeApplicationData, PriceChangeApplicationReApproveData, IDBody
+    PriceChangeApplicationData, PriceChangeApplicationReApproveData, IDBody, PriceChangeApplicationSendToApproveData
 from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
     IdData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData
 from core.srv.config import LKP_1C_URL
@@ -72,7 +72,7 @@ class AbstractPriceChange(abc.ABC):
         """Метод для отправки заявки на согласование"""
 
     @abc.abstractmethod
-    async def application_send_to_approve(self, body: PriceChangeApplicationReApproveData) -> str:
+    async def application_send_to_approve(self, body: PriceChangeApplicationSendToApproveData) -> str:
         """Метод для пересогласования заявки"""
 
     @abc.abstractmethod
@@ -112,7 +112,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_groups(self, supplier_id=None, show_disabled=None):
         params = {}
-        params = self._add_parameter('showDisable', int(show_disabled), params)
+        # params = self._add_parameter('showDisable', int(show_disabled), params)
+        params['showDisabled'] = int(show_disabled)
         url = f'{LKP_1C_URL}price/priceGroups/{supplier_id}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
@@ -134,7 +135,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None, searched_wares=None):
         params = {}
-        params = self._add_parameter('activity', int(activity), params)
+        # params = self._add_parameter('activity', int(activity), params)
+        params['activity'] = int(activity)
         params = self._add_parameter('searchedWares', searched_wares, params)
         url = f'{LKP_1C_URL}price/waresList/{supplier_id}/{wares_group}'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
@@ -169,7 +171,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_application(self, application_id=None, activity=None, searched_wares=None):
         params = {}
-        params = self._add_parameter('activity', int(activity), params)
+        # params = self._add_parameter('activity', int(activity), params)
+        params['activity'] = int(activity)
         params = self._add_parameter('searchedWares', searched_wares, params)
         url = f'{LKP_1C_URL}price/application/{application_id}'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
@@ -191,12 +194,14 @@ class PriceChangeService(AbstractPriceChange):
         return content.get('data')
 
     async def application_re_approve(self, body):
+        # await self.application_chg(body.price_change_app_id, body.data)
         url = f"{LKP_1C_URL}price/application/reApprove/"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get('data')
 
     async def application_send_to_approve(self, body):
+        await self.application_chg(body.price_change_app_id, body.data)
         url = f"{LKP_1C_URL}price/application/sendToApprove/"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
