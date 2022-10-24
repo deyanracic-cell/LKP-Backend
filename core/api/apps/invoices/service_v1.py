@@ -5,6 +5,7 @@ import json
 from typing import Optional, List
 from core.api.apps.invoices.exceptions import RegisterWithoutStatusException, RegisterWithoutIdException, \
     InvoicesException
+from core.api.apps.invoices.schemas.body import DocumentsCheckBody
 from core.api.apps.invoices.schemas.data import InvoiceData, InvoicesRegisterData, InvoicesRegisterStatusData, \
     InvoicesStatisticData, InvoicesFiltersData
 from core.srv.config import LKP_1C_URL
@@ -142,7 +143,7 @@ class AbstractRegister(abc.ABC):
         """Метод для отправки реестра накладных на обработку в бухгалтерию"""
 
     @abc.abstractmethod
-    async def documents_check(self, register_id: str, invoices_id: str) -> bool:
+    async def documents_check(self, register_id: str, body: DocumentsCheckBody) -> bool:
         """Метод для проверки возможности добавления ПН в реестр"""
 
 
@@ -244,8 +245,8 @@ class RegisterService(AbstractRegister):
         data = content.get('data')
         return InvoicesRegisterStatusData(id=data.get('id'), status=data.get('status'))
 
-    async def documents_check(self, register_id=None, invoices_id=None):
-        url = f"{LKP_1C_URL}invoices/documents/registers/{register_id}/invoices/{invoices_id}/check"
-        content = await self.__client1C.get(url, MethodResult.Data)
+    async def documents_check(self, register_id, body):
+        url = f"{LKP_1C_URL}invoices/documents/registers/{register_id}/check_invoices"
+        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         return True

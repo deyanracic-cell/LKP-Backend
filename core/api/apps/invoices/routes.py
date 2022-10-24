@@ -5,7 +5,7 @@ from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.invoices.containers import InvoiceContainer
 from core.api.apps.invoices.exceptions import InvoicesException
-from core.api.apps.invoices.schemas.body import InvoicesRegisterAddBody, InvoicesRegisterEditBody
+from core.api.apps.invoices.schemas.body import InvoicesRegisterAddBody, InvoicesRegisterEditBody, DocumentsCheckBody
 from core.api.apps.invoices.schemas.responces import GetInvoicesSuccessResponseData, GetInvoiceSuccessResponseData, \
     GetInvoicesRegistersSuccessResponseData, GetInvoicesRegisterSuccessResponseData, \
     GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData, \
@@ -72,6 +72,8 @@ async def api_get_invoices(response: Response,
                            number: Optional[str] = Query(None, description="Номер ПН", alias="number"),
                            supplier_invoice_number: Optional[str] = Query(None, description="Номер ТТН",
                                                                           alias="supplierInvoiceNumber"),
+                           sum: Optional[str] = Query(None, description="Фильтр по сумме"),
+                           supplier_invoice_sum: Optional[str] = Query(None, description="Фильтр по сумме ТТН", alias="supplierInvoiceSum"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
@@ -96,6 +98,8 @@ async def api_get_invoices(response: Response,
     add_parameter('orderNumber', order_number)
     add_parameter('number', number)
     add_parameter('supplierInvoiceNumber', supplier_invoice_number)
+    add_parameter('sum', float(sum) if sum else sum )
+    add_parameter('supplierInvoiceSum', float(supplier_invoice_sum) if supplier_invoice_sum else supplier_invoice_sum )
 
     if not offset is None:
         params['offset'] = offset
@@ -348,7 +352,7 @@ async def api_register_send(response: Response, request: Request,
     return GetStatusRegisterSuccessResponseData(data=data)
 
 
-@v1_0.get("/documents/check/{register_id}/{invoices_id}", responses={
+@v1_0.post("/documents/check/{register_id}", responses={
     200: {"model": SuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
@@ -356,13 +360,13 @@ async def api_register_send(response: Response, request: Request,
 async def api_documents_check(response: Response,
                               authorization: str = Security(api_key_header),
                               register_id: str = Query(None, description="id Реестра"),
-                              invoices_id: str = Query(None, description="Список id ПН"),
+                              body: DocumentsCheckBody = Body(...),
                               service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Проверяет возможность добавленя ПН в реестр
     """
     try:
-        data = await service.documents_check(register_id, invoices_id)
+        await service.documents_check(register_id, body)
     except InvoicesException as e:
         return ErrorResponseData(messages=e.args)
 
