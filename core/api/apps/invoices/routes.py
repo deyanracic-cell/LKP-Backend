@@ -72,6 +72,8 @@ async def api_get_invoices(response: Response,
                            number: Optional[str] = Query(None, description="Номер ПН", alias="number"),
                            supplier_invoice_number: Optional[str] = Query(None, description="Номер ТТН",
                                                                           alias="supplierInvoiceNumber"),
+                           sum: Optional[str] = Query(None, description="Фильтр по сумме"),
+                           supplier_invoice_sum: Optional[str] = Query(None, description="Фильтр по сумме ТТН", alias="supplierInvoiceSum"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
@@ -96,6 +98,8 @@ async def api_get_invoices(response: Response,
     add_parameter('orderNumber', order_number)
     add_parameter('number', number)
     add_parameter('supplierInvoiceNumber', supplier_invoice_number)
+    add_parameter('sum', float(sum) if sum else sum )
+    add_parameter('supplierInvoiceSum', float(supplier_invoice_sum) if supplier_invoice_sum else supplier_invoice_sum )
 
     if not offset is None:
         params['offset'] = offset
