@@ -12,7 +12,7 @@ from core.api.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicat
     ScheduleDeliveryConditionsDeleteBody
 from core.api.apps.scheduledelivery.schemas.data import ScheduleDeliveryData, ScheduleDeliveryConditionData, \
     ScheduleDeliveryApplicationsData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationStatusData, \
-    ApplicationsStatisticsData, SettingsData, PossibleOptionsData
+    ApplicationsStatisticsData, SettingsData, PossibleOptionsData, TemporaryPeriodData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
@@ -37,6 +37,10 @@ class AbstractCommon(abc.ABC):
     @abc.abstractmethod
     async def get_possible_options(self, supplier_id: str = None) -> List[PossibleOptionsData]:
         """Метод для получения соответствия товарных групп + производителей + ТР"""
+
+    @abc.abstractmethod
+    async def get_temporary_period(self) -> Optional[TemporaryPeriodData]:
+        """Метод для получения периода временных графиков"""
 
 
 class CommonService(AbstractCommon):
@@ -80,6 +84,13 @@ class CommonService(AbstractCommon):
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
+
+    async def get_temporary_period(self):
+        url = f"{LKP_1C_URL}scheduleDelivery/supplier/temporaryPeriod"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+        # return {"dateFrom": "2022-11-20", "dateTo": "2022-11-30"}
 
 
 class AbstractSchedule(abc.ABC):

@@ -19,3 +19,7 @@ class InvoicesRegisterEditBody(BaseModel):
 class InvoicesRegisterSendBody(BaseModel):
     register_id: str = Field(description="ID реестра", alias="registerId")
 
+
+class DocumentsCheckBody(BaseModel):
+    invoices: List[str] = Field(description="ID ПН через запятую")
+

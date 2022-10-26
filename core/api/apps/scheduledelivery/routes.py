@@ -13,7 +13,8 @@ from core.api.apps.scheduledelivery.schemas.responces import ScheduleDeliverySuc
     ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationStatusSuccessResponseData, \
     ScheduleDeliveryApplicationFromSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData, \
     ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliverySettingsSuccessResponseData, \
-    ChangeApplicationSuccessResponseData, ScheduleDeliveryPossibleOptionsSuccessResponseData
+    ChangeApplicationSuccessResponseData, ScheduleDeliveryPossibleOptionsSuccessResponseData, \
+    ScheduleDeliveryTemporaryPeriodSuccessResponseData
 from core.api.apps.scheduledelivery.service_v1 import ScheduleService, ConditionService, ApplicationService, \
     CommonService
 from core.srv.db.mongodb import engine
@@ -523,3 +524,25 @@ async def api_schedule_delivery_application_preview(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return ScheduleDeliveryCondSuccessResponseData(data=data)
+
+
+@v1_0.get("/temporary_period",
+          responses={
+              200: {"model": ScheduleDeliveryTemporaryPeriodSuccessResponseData,
+                    "description": "Success api schedule delivery temporary period"},
+              400: {"model": ErrorResponseData, "description": "Api schedule delivery temporary period error"}
+          })
+@inject
+async def api_schedule_delivery_temporary_period(response: Response,
+                                                 authorization: str = Security(api_key_header),
+                                                 service: CommonService = Depends(
+                                                     Provide[ScheduleDeliveryContainer.common_service])):
+    """
+    Получает  период для временных графиков
+    """
+    try:
+        data = await service.get_temporary_period()
+    except ScheduleDeliveryException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ScheduleDeliveryTemporaryPeriodSuccessResponseData(data=data)
