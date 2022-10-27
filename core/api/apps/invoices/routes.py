@@ -73,7 +73,8 @@ async def api_get_invoices(response: Response,
                            supplier_invoice_number: Optional[str] = Query(None, description="Номер ТТН",
                                                                           alias="supplierInvoiceNumber"),
                            sum: Optional[str] = Query(None, description="Фильтр по сумме"),
-                           supplier_invoice_sum: Optional[str] = Query(None, description="Фильтр по сумме ТТН", alias="supplierInvoiceSum"),
+                           supplier_invoice_sum: Optional[str] = Query(None, description="Фильтр по сумме ТТН",
+                                                                       alias="supplierInvoiceSum"),
                            service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает список накладных
@@ -98,8 +99,8 @@ async def api_get_invoices(response: Response,
     add_parameter('orderNumber', order_number)
     add_parameter('number', number)
     add_parameter('supplierInvoiceNumber', supplier_invoice_number)
-    add_parameter('sum', float(sum) if sum else sum )
-    add_parameter('supplierInvoiceSum', float(supplier_invoice_sum) if supplier_invoice_sum else supplier_invoice_sum )
+    add_parameter('sum', float(sum) if sum else sum)
+    add_parameter('supplierInvoiceSum', float(supplier_invoice_sum) if supplier_invoice_sum else supplier_invoice_sum)
 
     if not offset is None:
         params['offset'] = offset
@@ -158,6 +159,27 @@ async def api_get_invoices_excel(response: Response,
 
     try:
         data = await service.get_invoices_excel(supplier_id, date_from, date_to, error, params)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return GetExcelSuccessResponseData(data=data)
+
+
+@v1_0.get("/documents/invoice/excel/{invoice_id}", responses={
+    200: {"model": GetExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices excel error"},
+})
+@inject
+async def api_get_invoice_excel(response: Response,
+                                authorization: str = Security(api_key_header),
+                                invoice_id: str = Query(None, description="id ПН"),
+
+                                service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
+    """
+    Получает Счет Фактуру excel по ПН
+    """
+    try:
+        data = await service.get_invoice_excel(invoice_id)
     except InvoicesException as e:
         return ErrorResponseData(messages=e.args)
 
