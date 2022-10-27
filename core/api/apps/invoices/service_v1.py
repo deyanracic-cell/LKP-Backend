@@ -33,11 +33,15 @@ class AbstractInvoice(abc.ABC):
 
     @abc.abstractmethod
     async def get_invoices_excel(self, supplier_id: str = None,
-                           date_from: Optional[datetime.date] = None,
-                           date_to: Optional[datetime.date] = None,
-                           with_errors: Optional[bool] = True,
-                           params: Optional[dict] = None) -> str:
+                                 date_from: Optional[datetime.date] = None,
+                                 date_to: Optional[datetime.date] = None,
+                                 with_errors: Optional[bool] = True,
+                                 params: Optional[dict] = None) -> str:
         """Метод для получения отчета excel по накладным"""
+
+    @abc.abstractmethod
+    async def get_invoice_excel(self, invoice_id: str) -> str:
+        """Метод для получения счет фактуры excel по накладной"""
 
     @abc.abstractmethod
     async def get_invoice(self, id: str = None) -> InvoiceData:
@@ -89,15 +93,21 @@ class InvoiceService(AbstractInvoice):
         return content.get('data')
 
     async def get_invoices_excel(self, supplier_id=None,
-                           date_from=None,
-                           date_to=None,
-                           with_errors=True,
-                           params: Optional[dict] = None):
+                                 date_from=None,
+                                 date_to=None,
+                                 with_errors=True,
+                                 params: Optional[dict] = None):
         url = f"{LKP_1C_URL}invoices/documents/invoicesExcel/{supplier_id}/{date_from}/{date_to}/{with_errors}"
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
 
         self._validate(content)
 
+        return content.get('data')
+
+    async def get_invoice_excel(self, invoice_id):
+        url = f"{LKP_1C_URL}invoices/documents/invoiceExcel/{invoice_id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
         return content.get('data')
 
     async def get_invoice(self, id=None):
