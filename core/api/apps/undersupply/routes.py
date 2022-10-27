@@ -103,6 +103,13 @@ async def api_undersupply_to_excel(response: Response,
     except UndersupplyException as e:
         return ErrorResponseData(messages=e.args)
 
+    headers = {"Content-Disposition": "filename=undersupply.xlsx"}
+    return Response(
+        data,
+        headers=headers,
+        media_type="file/xlsx"
+    )
+
     return GetUndersypplyExcelSuccessResponseData(data=data)
 
 

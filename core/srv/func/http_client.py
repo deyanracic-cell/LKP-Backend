@@ -157,6 +157,8 @@ class AsyncBaseApi(AbstractAsyncHTTP):
 
                 if "json" in http_response.content_type:
                     body = await http_response.json()
+                elif "octet-stream" in http_response.content_type:
+                    body = await http_response.read()
                 else:
                     body = await http_response.text()
 
