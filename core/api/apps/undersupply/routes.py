@@ -81,7 +81,7 @@ async def api_undersupply_table(response: Response,
 
 
 @v1_0.get("/excel/supplier/{state}/{supplier_id}/{stores_code}/{wares_code}/{order_code}/{order_date}", responses={
-    200: {"model": GetUndersypplyExcelSuccessResponseData, "description": "OK"},
+    200: {"description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api excel supplier error"},
 })
 @inject
@@ -103,14 +103,15 @@ async def api_undersupply_to_excel(response: Response,
     except UndersupplyException as e:
         return ErrorResponseData(messages=e.args)
 
-    headers = {"Content-Disposition": "filename=undersupply.xlsx", "Content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+    headers = {
+        "Content-Disposition": "filename=undersupply.xlsx",
+        "Content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }
     return Response(
         data,
         headers=headers,
         media_type="file/xlsx"
     )
-
-    return GetUndersypplyExcelSuccessResponseData(data=data)
 
 
 @v1_0.get(
