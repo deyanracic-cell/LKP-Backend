@@ -29,12 +29,24 @@ async def api_get_filters(response: Response,
                           date_from: Optional[datetime.date] = Query(None, description="Период с...", alias="dateFrom"),
                           date_to: Optional[datetime.date] = Query(None, description="Период по...", alias="dateTo"),
                           error: Optional[bool] = Query(True, description="С ошибками"),
+                          payment_date_from: Optional[datetime.date] = Query(None, description="Период с...",
+                                                                             alias="paymentDateFrom"),
+                          payment_date_to: Optional[datetime.date] = Query(None, description="Период по...",
+                                                                           alias="paymentDateTo"),
                           service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает списки значений допустимых фильтров
     """
+    params = {}
+
+    def add_parameter(name: str, value):
+        if value:
+            params[name] = value
+
+    add_parameter('paymentDateFrom', str(payment_date_from))
+    add_parameter('paymentDateTo', str(payment_date_to))
     try:
-        data = await service.get_filters(supplier_id, date_from, date_to, error)
+        data = await service.get_filters(supplier_id, date_from, date_to, error, params)
     except InvoicesException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -250,14 +262,14 @@ async def api_get_invoices_register(response: Response,
     return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
-@v1_0.get("/statistic", responses={
+@v1_0.get("/statistic/{supplier_id}", responses={
     200: {"model": GetInvoicesStatisticSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
 async def api_get_invoices_statistic(response: Response,
                                      authorization: str = Security(api_key_header),
-                                     supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+                                     supplier_id: str = Query(None, description="Код поставщика"),
                                      service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Получает статистику для виджета на главном экране
@@ -272,7 +284,7 @@ async def api_get_invoices_statistic(response: Response,
 
 @v1_0.post("/documents/registers",
            responses={
-               200: {"model": GetStatusRegisterSuccessResponseData,
+               200: {"model": GetInvoicesRegisterSuccessResponseData,
                      "description": "OK"},
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
@@ -285,7 +297,8 @@ async def api_register_add(response: Response, request: Request,
     Добавляет реестр накладных
     """
     try:
-        data = await service.add_register(body)
+        dataAdd = await service.add_register(body)
+        data = await service.get_invoices_register(dataAdd.id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -293,12 +306,12 @@ async def api_register_add(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return GetStatusRegisterSuccessResponseData(data=data)
+    return GetInvoicesRegisterSuccessResponseData(data=data)
 
 
 @v1_0.put("/documents/registers/{id}",
           responses={
-              200: {"model": GetStatusRegisterSuccessResponseData,
+              200: {"model": GetInvoicesStatisticSuccessResponseData,
                     "description": "OK"},
               400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
           })
@@ -312,7 +325,8 @@ async def api_register_edit(response: Response, request: Request,
     Редактирует реестр накладных
     """
     try:
-        data = await service.save_register(body, id)
+        dataChg = await service.save_register(body, id)
+        data = await service.get_invoices_register(id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -320,7 +334,7 @@ async def api_register_edit(response: Response, request: Request,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return GetStatusRegisterSuccessResponseData(data=data)
+    return GetInvoicesStatisticSuccessResponseData(data=data)
 
 
 @v1_0.delete("/documents/registers/{id}", responses={

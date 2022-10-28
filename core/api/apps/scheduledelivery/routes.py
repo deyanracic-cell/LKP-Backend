@@ -13,7 +13,8 @@ from core.api.apps.scheduledelivery.schemas.responces import ScheduleDeliverySuc
     ScheduleDeliveryApplicationConditionSuccessResponseData, ScheduleDeliveryApplicationStatusSuccessResponseData, \
     ScheduleDeliveryApplicationFromSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData, \
     ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliverySettingsSuccessResponseData, \
-    ChangeApplicationSuccessResponseData, ScheduleDeliveryPossibleOptionsSuccessResponseData
+    ChangeApplicationSuccessResponseData, ScheduleDeliveryPossibleOptionsSuccessResponseData, \
+    ScheduleDeliveryTemporaryPeriodSuccessResponseData
 from core.api.apps.scheduledelivery.service_v1 import ScheduleService, ConditionService, ApplicationService, \
     CommonService
 from core.srv.db.mongodb import engine
@@ -306,14 +307,14 @@ async def api_schedule_delivery_applications_statistics(response: Response,
 @inject
 async def api_schedule_delivery_application_add(response: Response,
                                                 authorization: str = Security(api_key_header),
-                                                app: ScheduleDeliveryApplicationBody = Body(..., embed=True),
+                                                body: ScheduleDeliveryApplicationBody = Body(...),
                                                 service: ApplicationService = Depends(
                                                     Provide[ScheduleDeliveryContainer.application_service])):
     """
     Сохраняет завявку на изменение графика (Но не отправляет её на согласование !)
     """
     try:
-        data = await service.application_add(app)
+        data = await service.application_add(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -333,14 +334,14 @@ async def api_schedule_delivery_application_add(response: Response,
 @inject
 async def api_schedule_delivery_application_send(response: Response,
                                                  authorization: str = Security(api_key_header),
-                                                 app: ScheduleDeliverySendApplicationBody = Body(..., embed=True),
+                                                 body: ScheduleDeliverySendApplicationBody = Body(...),
                                                  service: ApplicationService = Depends(
                                                      Provide[ScheduleDeliveryContainer.application_service])):
     """
     Отправляет на согласование завявку на изменение графика
     """
     try:
-        data = await service.application_send(app)
+        data = await service.application_send(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -348,7 +349,7 @@ async def api_schedule_delivery_application_send(response: Response,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ChangeApplicationSuccessResponseData(data={'id': app.sd_application_id})
+    return ChangeApplicationSuccessResponseData(data={'id': body.sd_application_id})
 
 
 @v1_0.post("/application_change_approval",
@@ -360,14 +361,14 @@ async def api_schedule_delivery_application_send(response: Response,
 @inject
 async def application_change_approval(response: Response,
                                       authorization: str = Security(api_key_header),
-                                      app: ScheduleDeliveryChgApprovalApplicationBody = Body(..., embed=True),
+                                      body: ScheduleDeliveryChgApprovalApplicationBody = Body(...),
                                       service: ApplicationService = Depends(
                                           Provide[ScheduleDeliveryContainer.application_service])):
     """
    Согласовывает/отклоняет заявку
     """
     try:
-        data = await service.application_change_approval(app)
+        data = await service.application_change_approval(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -375,10 +376,10 @@ async def application_change_approval(response: Response,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ChangeApplicationSuccessResponseData(data={'id': app.sd_application_id})
+    return ChangeApplicationSuccessResponseData(data={'id': body.sd_application_id})
 
 
-@v1_0.post("/application_delete",
+@v1_0.delete("/application_delete",
            responses={
                200: {"model": ChangeApplicationSuccessResponseData,
                      "description": "Success api change approval schedule application"},
@@ -387,8 +388,7 @@ async def application_change_approval(response: Response,
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
-                                                            app: ScheduleDeliverySendApplicationBody = Body(...,
-                                                                                                            embed=True),
+                                                            body: ScheduleDeliverySendApplicationBody = Body(...),
                                                             service: ApplicationService = Depends(
                                                                 Provide[
                                                                     ScheduleDeliveryContainer.application_service])):
@@ -396,7 +396,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
     Удаляет заявку
     """
     try:
-        data = await service.application_delete(app)
+        await service.application_delete(body)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -404,7 +404,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return ChangeApplicationSuccessResponseData(data={'id': app.sd_application_id})
+    return ChangeApplicationSuccessResponseData(data={'id': body.sd_application_id})
 
 
 @v1_0.get("/available_sending/{supplier_id}",
@@ -453,7 +453,7 @@ async def api_schedule_delivery_settings(response: Response,
     return ScheduleDeliverySettingsSuccessResponseData(data=data)
 
 
-@v1_0.post("/settings/edit",
+@v1_0.put("/settings/{login}",
            responses={
                200: {"model": SuccessResponseData,
                      "description": "Success api send schedule delivery settings"},
@@ -462,6 +462,7 @@ async def api_schedule_delivery_settings(response: Response,
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
+                                                            login: str = Query(None, description="Пользователь"),
                                                             body: ScheduleDeliverySettingsEditBody = Body(...),
                                                             service: CommonService = Depends(
                                                                 Provide[ScheduleDeliveryContainer.common_service])):
@@ -469,7 +470,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
     Сохраняет настройки пользователя
     """
     try:
-        await service.settings_edit(body)
+        await service.settings_edit(login, body)
     except Exception as e:
         return ErrorResponseData(messages=[f'Ошибка при сохранении настроек пользователя: {e}'])
     return SuccessResponseData()
@@ -523,3 +524,25 @@ async def api_schedule_delivery_application_preview(response: Response,
         return ErrorResponseData(messages=e.args)
 
     return ScheduleDeliveryCondSuccessResponseData(data=data)
+
+
+@v1_0.get("/temporary_period",
+          responses={
+              200: {"model": ScheduleDeliveryTemporaryPeriodSuccessResponseData,
+                    "description": "Success api schedule delivery temporary period"},
+              400: {"model": ErrorResponseData, "description": "Api schedule delivery temporary period error"}
+          })
+@inject
+async def api_schedule_delivery_temporary_period(response: Response,
+                                                 authorization: str = Security(api_key_header),
+                                                 service: CommonService = Depends(
+                                                     Provide[ScheduleDeliveryContainer.common_service])):
+    """
+    Получает  период для временных графиков
+    """
+    try:
+        data = await service.get_temporary_period()
+    except ScheduleDeliveryException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ScheduleDeliveryTemporaryPeriodSuccessResponseData(data=data)

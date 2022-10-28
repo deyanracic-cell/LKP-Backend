@@ -21,6 +21,7 @@ class ScheduleDeliveryApplicationData(BaseModel):
     time_order: str = Field(description="Время до которого нужно сделать заказ", alias="timeOrder")
     sending: str = Field(description="Способ отправки, id", alias="sending")
     date_from: str = Field(description="Дата применения графика, если пусто - сразу", alias="dateFrom")
+    date_to: str = Field(description="Дата окончания действия графика, если заполнено - временный", alias="dateTo")
     comment: str = Field(description="Комментарий", alias="comment")
     delivery_days: Optional[List[ScheduleDeliveryDeliveryDayBody]] = Field(description="дни поставки и кол-во дней до "
                                                                                        "заказа", alias="deliveryDays")
@@ -49,7 +50,7 @@ class ScheduleDeliveryChgApprovalApplicationBody(BaseModel):
 
 
 class ScheduleDeliverySettingsEditBody(BaseModel):
-    login: str = Field(description="логин", alias="login")
+    # login: str = Field(description="логин", alias="login")
     crash_by_region: str = Field(description="Отображать условия поставок в разрезе регионов", alias="crashByRegion")
     crash_by_city: str = Field(description="Отображать условия поставок в разрезе городов", alias="crashByCity")
 
