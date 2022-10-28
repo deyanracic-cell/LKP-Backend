@@ -81,6 +81,9 @@ class UndersupplyService(AbstractUndersupply):
 
     @staticmethod
     def _validate(content):
+        if isinstance(content, bytes):
+            return
+
         if not content:
             raise Exception(f'при получении данных произошла ошибка')
 
@@ -191,7 +194,8 @@ class UndersupplyService(AbstractUndersupply):
 
         self._validate(content)
 
-        return content.get('data')
+        return content
+        # return content.get('data')
 
     async def get_reason_all(self):
         url = LKP_1C_URL + '/undersupply/reason/all/'

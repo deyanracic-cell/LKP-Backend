@@ -41,6 +41,10 @@ class AbstractInvoice(abc.ABC):
         """Метод для получения отчета excel по накладным"""
 
     @abc.abstractmethod
+    async def get_invoice_excel(self, invoice_id: str) -> str:
+        """Метод для получения счет фактуры excel по накладной"""
+
+    @abc.abstractmethod
     async def get_invoice(self, id: str = None) -> InvoiceData:
         """Метод для получения данных накладной"""
 
@@ -100,6 +104,12 @@ class InvoiceService(AbstractInvoice):
 
         self._validate(content)
 
+        return content.get('data')
+
+    async def get_invoice_excel(self, invoice_id):
+        url = f"{LKP_1C_URL}invoices/documents/invoiceExcel/{invoice_id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
         return content.get('data')
 
     async def get_invoice(self, id=None):

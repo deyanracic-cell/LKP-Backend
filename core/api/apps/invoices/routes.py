@@ -177,6 +177,27 @@ async def api_get_invoices_excel(response: Response,
     return GetExcelSuccessResponseData(data=data)
 
 
+@v1_0.get("/documents/invoice/excel/{invoice_id}", responses={
+    200: {"model": GetExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices excel error"},
+})
+@inject
+async def api_get_invoice_excel(response: Response,
+                                authorization: str = Security(api_key_header),
+                                invoice_id: str = Query(None, description="id ПН"),
+
+                                service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
+    """
+    Получает Счет Фактуру excel по ПН
+    """
+    try:
+        data = await service.get_invoice_excel(invoice_id)
+    except InvoicesException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return GetExcelSuccessResponseData(data=data)
+
+
 @v1_0.get("/documents/invoices/{id}", responses={
     200: {"model": GetInvoiceSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
