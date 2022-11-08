@@ -201,16 +201,18 @@ class ConditionService(AbstractCondition):
 
     @staticmethod
     def _add_parameter(name: str, value, params):
-        if value:
+        if value and value != "None":
             params[name] = value
         return params
 
     async def get_schedule_delivery_conditions(self, supplier_id=None,
-                                               stores=None, crash_by_region=None, crash_by_city=None):
+                                               stores=None, crash_by_region=None, crash_by_city=None,
+                                               temporary_or_regular=None):
         params = {}
         params = self._add_parameter('stores', stores, params)
         params = self._add_parameter('groupByCity', crash_by_city, params)
         params = self._add_parameter('groupByRegion', crash_by_region, params)
+        params = self._add_parameter('temporaryOrRegular', temporary_or_regular, params)
         current_date = datetime.now().date()
         url = f"{LKP_1C_URL}scheduleDelivery/supplier/scheduleDeliveryConditions/{supplier_id}/{current_date}/"
         content = await self.__client1C.get(url, MethodResult.Data, params=params)

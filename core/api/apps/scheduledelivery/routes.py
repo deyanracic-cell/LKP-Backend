@@ -74,7 +74,7 @@ async def excel_schedule_delivery(response: Response,
     return ExcelSuccessResponseData(data=data)
 
 
-@v1_0.get("/conditions/{login}/{supplier_id}/{stores}",
+@v1_0.get("/conditions/{login}/{supplier_id}/{stores}/{temporary_or_regular}",
           responses={
               200: {"model": ScheduleDeliveryCondSuccessResponseData, "description": "Success api schedule delivery "
                                                                                      "conditions"},
@@ -86,6 +86,9 @@ async def api_schedule_delivery_conditions(response: Response,
                                            login: str = Query(None, description="Код поставщика"),
                                            supplier_id: str = Query(None, description="Код поставщика"),
                                            stores: Optional[str] = Query(None, description="Список магазинов"),
+                                           temporary_or_regular: Optional[str] = Query(None, description="Постоянные, "
+                                                                                                         "временные "
+                                                                                                         "условия"),
                                            service: ConditionService = Depends(
                                                Provide[ScheduleDeliveryContainer.condition_service])):
     """
@@ -95,7 +98,8 @@ async def api_schedule_delivery_conditions(response: Response,
         settings = await engine.find_one(Settings, Settings.login == login)
         data = await service.get_schedule_delivery_conditions(supplier_id, stores,
                                                               'True' if settings and settings.crash_by_region else 'False',
-                                                              'True' if settings and settings.crash_by_city else 'False')
+                                                              'True' if settings and settings.crash_by_city else 'False',
+                                                              temporary_or_regular)
     except ScheduleDeliveryException as e:
         return ErrorResponseData(messages=e.args)
 
