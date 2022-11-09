@@ -35,6 +35,8 @@ class ScheduleDeliveryApplicationBody(BaseModel):
     sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
     user_uuid: str = Field(description="UUID создателязаявки", alias="userUuid")
     # is_common: bool = Field(description="Общий график / индивидуальный", alias="isCommon")
+    is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
+                                                  alias="isTemporarySchedule")
 
 
 class ScheduleDeliverySendApplicationBody(BaseModel):

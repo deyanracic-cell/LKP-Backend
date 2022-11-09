@@ -42,8 +42,8 @@ class SchedulePropsData(BaseModelSchemaODM):
 
 class ScheduleData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата доставки")
-    is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
-                                                  alias="isTemporarySchedule")
+    # is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
+    #                                               alias="isTemporarySchedule")
     props_data: List[SchedulePropsData] = Field(description="Список свойств доставки по дням", alias="propsData")
 
 
@@ -54,6 +54,9 @@ class ScheduleDeliveryData(BaseModelSchemaODM):
     format: Optional[ObjectData] = Field(description="Формат магазина")
     schedule_delivery: Optional[List[ScheduleData]] = Field(description="Список дат с графиками в периоде",
                                                             alias="scheduleDelivery")
+    temporary_schedule_delivery: Optional[List[ScheduleData]] = Field(description="Список дат с временными графиками "
+                                                                                  "в периоде",
+                                                                      alias="temporaryScheduleDelivery")
 
 
 class ScheduleDeliveryDaysData(BaseModelSchemaODM):
@@ -92,6 +95,8 @@ class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
                                                                "поставщику", alias="needApprovalSupplier")
     author_is_supplier: Optional[bool] = Field(description="Создатель - контрагент?", alias="authorIsSupplier")
     comment_status: Optional[str] = Field(description="Статус комментария заявки", alias="commentStatus")
+    is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
+                                                  alias="isTemporarySchedule")
 
 
 class ScheduleDeliveryApplicationConditionSuccessData(BaseModelSchemaODM):
