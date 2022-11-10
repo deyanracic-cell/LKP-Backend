@@ -319,6 +319,9 @@ async def api_schedule_delivery_application_add(response: Response,
     """
     try:
         data = await service.application_add(body)
+        if body.need_send:
+            await service.application_send(ScheduleDeliverySendApplicationBody(sdApplicationId=data,
+                                                                               userUuid=body.user_uuid))
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])

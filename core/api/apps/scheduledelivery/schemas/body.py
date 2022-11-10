@@ -37,6 +37,8 @@ class ScheduleDeliveryApplicationBody(BaseModel):
     # is_common: bool = Field(description="Общий график / индивидуальный", alias="isCommon")
     is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
                                                   alias="isTemporarySchedule")
+    need_send: Optional[bool] = Field(description="Отправить заявку на согласование",
+                                                  alias="needSend")
 
 
 class ScheduleDeliverySendApplicationBody(BaseModel):
