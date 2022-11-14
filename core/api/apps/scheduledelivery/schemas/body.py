@@ -68,4 +68,6 @@ class ScheduleDeliveryConditionsDeleteBody(BaseModel):
     producers: str = Field(description="Список id производителей", alias="producers")
     temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
     comment: str = Field(description="Комментарий", alias="comment")
+    is_temporary_schedule: Optional[bool] = Field(default=False, description="Признак, заявка на временный графика",
+                                                  alias="isTemporarySchedule")
 
