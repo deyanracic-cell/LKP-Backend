@@ -20,7 +20,8 @@ class AbstractInvoice(abc.ABC):
     async def get_filters(self, supplier_id: str = None,
                           date_from: Optional[datetime.date] = None,
                           date_to: Optional[datetime.date] = None,
-                          with_errors: Optional[bool] = True) -> InvoicesFiltersData:
+                          with_errors: Optional[bool] = True,
+                          params: Optional[dict] = None) -> InvoicesFiltersData:
         """Метод для получения списков доступных значений фильтров"""
 
     @abc.abstractmethod
@@ -72,9 +73,10 @@ class InvoiceService(AbstractInvoice):
     async def get_filters(self, supplier_id=None,
                           date_from=None,
                           date_to=None,
-                          with_errors=True):
+                          with_errors=True,
+                          params: Optional[dict] = None):
         url = f"{LKP_1C_URL}invoices/filters/{supplier_id}/{date_from}/{date_to}/{with_errors}"
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
 
         self._validate(content)
 

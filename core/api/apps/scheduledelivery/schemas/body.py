@@ -21,6 +21,7 @@ class ScheduleDeliveryApplicationData(BaseModel):
     time_order: str = Field(description="Время до которого нужно сделать заказ", alias="timeOrder")
     sending: str = Field(description="Способ отправки, id", alias="sending")
     date_from: str = Field(description="Дата применения графика, если пусто - сразу", alias="dateFrom")
+    date_to: str = Field(description="Дата окончания действия графика, если заполнено - временный", alias="dateTo")
     comment: str = Field(description="Комментарий", alias="comment")
     delivery_days: Optional[List[ScheduleDeliveryDeliveryDayBody]] = Field(description="дни поставки и кол-во дней до "
                                                                                        "заказа", alias="deliveryDays")
@@ -34,6 +35,10 @@ class ScheduleDeliveryApplicationBody(BaseModel):
     sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
     user_uuid: str = Field(description="UUID создателязаявки", alias="userUuid")
     # is_common: bool = Field(description="Общий график / индивидуальный", alias="isCommon")
+    is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
+                                                  alias="isTemporarySchedule")
+    need_send: Optional[bool] = Field(description="Отправить заявку на согласование",
+                                                  alias="needSend")
 
 
 class ScheduleDeliverySendApplicationBody(BaseModel):
@@ -49,7 +54,7 @@ class ScheduleDeliveryChgApprovalApplicationBody(BaseModel):
 
 
 class ScheduleDeliverySettingsEditBody(BaseModel):
-    login: str = Field(description="логин", alias="login")
+    # login: str = Field(description="логин", alias="login")
     crash_by_region: str = Field(description="Отображать условия поставок в разрезе регионов", alias="crashByRegion")
     crash_by_city: str = Field(description="Отображать условия поставок в разрезе городов", alias="crashByCity")
 
@@ -57,10 +62,13 @@ class ScheduleDeliverySettingsEditBody(BaseModel):
 class ScheduleDeliveryConditionsDeleteBody(BaseModel):
     user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
     supplier_code: str = Field(description="Код поставщика", alias="supplierCode")
-    date_from: str = Field(description="Дата применения", alias="dateFrom")
+    date_from: str = Field(description="Дата применения удаления", alias="dateFrom")
+    original_date_from: str = Field(description="Дата применения графика", alias="originalDateFrom")
     stores_list: str = Field(description="Список id магазинов", alias="storeList")
     wares_groups: str = Field(description="Список id товарных групп", alias="waresGroups")
     producers: str = Field(description="Список id производителей", alias="producers")
     temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
     comment: str = Field(description="Комментарий", alias="comment")
+    is_temporary_schedule: Optional[bool] = Field(default=False, description="Признак, заявка на временный графика",
+                                                  alias="isTemporarySchedule")
 
