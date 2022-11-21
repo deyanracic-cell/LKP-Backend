@@ -40,4 +40,4 @@ class PromoProposalChange(BaseModel):
     purchase_end: str = Field(description="конец периода закупа", alias="purchaseEnd")
     cell_id: str = Field(description="УИД ячейки промо", alias="cellID")
     cities: List[Cities] = Field(description="массив городов", alias="cities")
-    items: str = Field(description="массив описания номенклатуры заявки", alias="items")
+    items: List[ItemsPromo] = Field(description="массив описания номенклатуры заявки", alias="items")
