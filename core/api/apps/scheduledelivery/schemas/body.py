@@ -62,10 +62,13 @@ class ScheduleDeliverySettingsEditBody(BaseModel):
 class ScheduleDeliveryConditionsDeleteBody(BaseModel):
     user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
     supplier_code: str = Field(description="Код поставщика", alias="supplierCode")
-    date_from: str = Field(description="Дата применения", alias="dateFrom")
+    date_from: str = Field(description="Дата применения удаления", alias="dateFrom")
+    original_date_from: str = Field(description="Дата применения графика", alias="originalDateFrom")
     stores_list: str = Field(description="Список id магазинов", alias="storeList")
     wares_groups: str = Field(description="Список id товарных групп", alias="waresGroups")
     producers: str = Field(description="Список id производителей", alias="producers")
     temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
     comment: str = Field(description="Комментарий", alias="comment")
+    is_temporary_schedule: Optional[bool] = Field(default=False, description="Признак, заявка на временный графика",
+                                                  alias="isTemporarySchedule")
 
