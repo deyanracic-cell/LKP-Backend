@@ -42,7 +42,9 @@ class SchedulePropsData(BaseModelSchemaODM):
 
 class ScheduleData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата доставки")
-    props_data: List[SchedulePropsData] = Field(description="Список свойств доставки по дням", alias="propsData")
+    schedule_data: Optional[List[SchedulePropsData]] = Field(description="Список свойств доставки", alias="scheduleData")
+    temporary_schedule_data: Optional[List[SchedulePropsData]] = Field(description="Список свойств доставки (временной)",
+                                                                 alias="temporaryScheduleData")
 
 
 class ScheduleDeliveryData(BaseModelSchemaODM):
@@ -72,6 +74,8 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения условия, если пусто - сразу",
                                                            alias="dateFrom")
     date_to: Optional[Union[datetime.date, str]] = Field(description="Дата окончания условия", alias="dateTo")
+    is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
+                                                  alias="isTemporarySchedule")
     # is_common: Optional[bool] = Field(description="Признак общий или индивидуальный график", alias="isCommon")
     delivery_days: Optional[List[ScheduleDeliveryDaysData]] = Field(description="Список дней поставки",
                                                                     alias="deliveryDays")
@@ -88,6 +92,8 @@ class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
                                                                "поставщику", alias="needApprovalSupplier")
     author_is_supplier: Optional[bool] = Field(description="Создатель - контрагент?", alias="authorIsSupplier")
     comment_status: Optional[str] = Field(description="Статус комментария заявки", alias="commentStatus")
+    is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
+                                                  alias="isTemporarySchedule")
 
 
 class ScheduleDeliveryApplicationConditionSuccessData(BaseModelSchemaODM):
@@ -97,8 +103,8 @@ class ScheduleDeliveryApplicationConditionSuccessData(BaseModelSchemaODM):
                                                               alias="newData")
     sd_application_id: Optional[str] = Field(description="Заявка на изменение условий поставок",
                                              alias="sdApplicationId")
-    date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения графика",
-                                                           alias="dateFrom")
+    # date_from: Optional[Union[datetime.date, str]] = Field(description="Дата применения графика",
+    #                                                        alias="dateFrom")
     is_application_add_delete: Optional[bool] = Field(description="Признак, заявка на отключение графика",
                                                       alias="isApplicationAddDelete")
 
@@ -128,3 +134,8 @@ class PossibleOptionsData(BaseModelSchemaODM):
     wares_group_id: Optional[str] = Field(description="Товарная группа", alias="waresGroupId")
     producer_id: Optional[str] = Field(description="Производитель", alias="producerId")
     temp_mode_id: Optional[str] = Field(description="Температурный режим", alias="tempModeId")
+
+
+class TemporaryPeriodData(BaseModelSchemaODM):
+    date_from: Optional[Union[datetime.date, str]] = Field(description="Начало", alias="dateFrom")
+    date_to: Optional[Union[datetime.date, str]] = Field(description="Конец", alias="dateTo")

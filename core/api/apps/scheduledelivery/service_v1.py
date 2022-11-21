@@ -12,7 +12,7 @@ from core.api.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicat
     ScheduleDeliveryConditionsDeleteBody
 from core.api.apps.scheduledelivery.schemas.data import ScheduleDeliveryData, ScheduleDeliveryConditionData, \
     ScheduleDeliveryApplicationsData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationStatusData, \
-    ApplicationsStatisticsData, SettingsData, PossibleOptionsData
+    ApplicationsStatisticsData, SettingsData, PossibleOptionsData, TemporaryPeriodData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
@@ -31,12 +31,16 @@ class AbstractCommon(abc.ABC):
         """Метод для получения настроек"""
 
     @abc.abstractmethod
-    async def settings_edit(self, body: ScheduleDeliverySettingsEditBody) -> bool:
+    async def settings_edit(self, login:str, body: ScheduleDeliverySettingsEditBody) -> bool:
         """Метод для сохранения настроек"""
 
     @abc.abstractmethod
     async def get_possible_options(self, supplier_id: str = None) -> List[PossibleOptionsData]:
         """Метод для получения соответствия товарных групп + производителей + ТР"""
+
+    @abc.abstractmethod
+    async def get_temporary_period(self) -> Optional[TemporaryPeriodData]:
+        """Метод для получения периода временных графиков"""
 
 
 class CommonService(AbstractCommon):
@@ -68,10 +72,10 @@ class CommonService(AbstractCommon):
 
     async def get_settings(self, login=None):
         settings = await engine.find_one(Settings, Settings.login == login)
-        return settings
+        return settings if settings else {"crash_by_region": False, "crash_by_city": True}
 
-    async def settings_edit(self, body: ScheduleDeliverySettingsEditBody):
-        settings = Settings(login=body.login, crash_by_region=body.crash_by_region, crash_by_city=body.crash_by_city)
+    async def settings_edit(self, login, body: ScheduleDeliverySettingsEditBody):
+        settings = Settings(login=login, crash_by_region=body.crash_by_region, crash_by_city=body.crash_by_city)
         await engine.save(settings)
         return True
 
@@ -80,6 +84,13 @@ class CommonService(AbstractCommon):
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
+
+    async def get_temporary_period(self):
+        url = f"{LKP_1C_URL}scheduleDelivery/supplier/temporaryPeriod"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+        # return {"dateFrom": "2022-11-20", "dateTo": "2022-11-30"}
 
 
 class AbstractSchedule(abc.ABC):
@@ -190,16 +201,18 @@ class ConditionService(AbstractCondition):
 
     @staticmethod
     def _add_parameter(name: str, value, params):
-        if value:
+        if value and value != "None":
             params[name] = value
         return params
 
     async def get_schedule_delivery_conditions(self, supplier_id=None,
-                                               stores=None, crash_by_region=None, crash_by_city=None):
+                                               stores=None, crash_by_region=None, crash_by_city=None,
+                                               temporary_or_regular=None):
         params = {}
         params = self._add_parameter('stores', stores, params)
         params = self._add_parameter('groupByCity', crash_by_city, params)
         params = self._add_parameter('groupByRegion', crash_by_region, params)
+        params = self._add_parameter('temporaryOrRegular', temporary_or_regular, params)
         current_date = datetime.now().date()
         url = f"{LKP_1C_URL}scheduleDelivery/supplier/scheduleDeliveryConditions/{supplier_id}/{current_date}/"
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
