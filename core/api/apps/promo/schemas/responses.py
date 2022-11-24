@@ -22,7 +22,7 @@ class PromoAgreementSuccessResponseData(SuccessResponseData):
 
 
 class PromoProposalApprovalSuccessResponseData(SuccessResponseData):
-    data: List[PromoProposalApprovalData]
+    data: PromoProposalData
 
 
 class PromoProposalCreateSuccessResponseData(SuccessResponseData):
