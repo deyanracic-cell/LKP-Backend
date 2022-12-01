@@ -8,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
+
+from core.api.apps.wares.containers import WaresContainer
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.app_log import AppLog
 from core.api.apps.auth.containers import AuthContainer
@@ -47,6 +49,7 @@ undersupply_container = UndersupplyContainer()
 schedule_delivery_container = ScheduleDeliveryContainer()
 promo_container = PromoContainer()
 price_change = PriceChangeContainer()
+wares = WaresContainer()
 
 
 @app.exception_handler(RequestValidationError)

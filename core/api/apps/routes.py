@@ -13,6 +13,7 @@ from core.api.apps.banners.routes import v1_0 as banners_v_1_0
 from core.api.apps.auth.routes import v1_0 as auth_v_1_0
 from core.api.apps.user_managers.routes import v1_0 as user_managers_v_1_0
 from core.api.apps.price_change.routes import v1_0 as price_change_v_1_0
+from core.api.apps.wares.routes import v1_0 as wares_v_1_0
 from core.srv.config import API_VERSION
 router = APIRouter()
 
@@ -34,4 +35,6 @@ router.include_router(invoices_v_1_0, prefix=f'{API_VERSION}/invoices', tags=['i
 router.include_router(documents_v_1_0, prefix=f'{API_VERSION}/documents', tags=['documents'])
 router.include_router(instructions_v_1_0, prefix=f'{API_VERSION}/instructions', tags=['instructions'])
 router.include_router(price_change_v_1_0, prefix=f'{API_VERSION}/price_change', tags=['price_change'],
+                      dependencies=[Depends(verify_token_header)])
+router.include_router(wares_v_1_0, prefix=f'{API_VERSION}/wares', tags=['wares'],
                       dependencies=[Depends(verify_token_header)])
