@@ -56,6 +56,9 @@ class InvoiceService(AbstractInvoice):
 
     @staticmethod
     def _validate(content):
+        if isinstance(content, bytes):
+            return
+
         if not content:
             raise Exception(f'при получении с-ф произошла ошибка')
 
@@ -107,10 +110,10 @@ class InvoiceService(AbstractInvoice):
         return content.get('data')
 
     async def get_invoice_excel(self, invoice_id):
-        url = f"{LKP_1C_URL}invoices/documents/invoiceExcel/{invoice_id}"
+        url = f"{LKP_1C_URL}invoices/documents/invoicesExcel/{invoice_id}"
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content
 
     async def get_invoice(self, id=None):
         url = f"{LKP_1C_URL}invoices/documents/invoices/{id}"
