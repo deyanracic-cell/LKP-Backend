@@ -18,7 +18,7 @@ class PromoProposalSuccessResponseData(SuccessResponseData):
 
 
 class PromoAgreementSuccessResponseData(SuccessResponseData):
-    data: List[PromoAgreementData]
+    data: PromoAgreementData
 
 
 class PromoProposalApprovalSuccessResponseData(SuccessResponseData):
