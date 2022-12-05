@@ -195,7 +195,15 @@ async def api_get_invoice_excel(response: Response,
     except InvoicesException as e:
         return ErrorResponseData(messages=e.args)
 
-    return GetExcelSuccessResponseData(data=data)
+    headers = {
+        "Content-Disposition": "filename=invoice.xlsx",
+        "Content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }
+    return Response(
+        data,
+        headers=headers,
+        media_type="file/xlsx"
+    )
 
 
 @v1_0.get("/documents/invoices/{id}", responses={

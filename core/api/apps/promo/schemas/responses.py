@@ -14,15 +14,15 @@ class CitiesSuccessResponseData(SuccessResponseData):
 
 
 class PromoProposalSuccessResponseData(SuccessResponseData):
-    data: List[PromoProposalData]
+    data: PromoProposalData
 
 
 class PromoAgreementSuccessResponseData(SuccessResponseData):
-    data: List[PromoAgreementData]
+    data: PromoAgreementData
 
 
 class PromoProposalApprovalSuccessResponseData(SuccessResponseData):
-    data: List[PromoProposalApprovalData]
+    data: PromoProposalData
 
 
 class PromoProposalCreateSuccessResponseData(SuccessResponseData):
