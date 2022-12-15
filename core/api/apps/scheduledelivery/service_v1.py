@@ -12,7 +12,7 @@ from core.api.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicat
     ScheduleDeliveryConditionsDeleteBody
 from core.api.apps.scheduledelivery.schemas.data import ScheduleDeliveryData, ScheduleDeliveryConditionData, \
     ScheduleDeliveryApplicationsData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationStatusData, \
-    ApplicationsStatisticsData, SettingsData, PossibleOptionsData, TemporaryPeriodData
+    ApplicationsStatisticsData, SettingsData, PossibleOptionsData, PeriodData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
@@ -39,8 +39,12 @@ class AbstractCommon(abc.ABC):
         """Метод для получения соответствия товарных групп + производителей + ТР"""
 
     @abc.abstractmethod
-    async def get_temporary_period(self) -> Optional[TemporaryPeriodData]:
+    async def get_temporary_period(self) -> Optional[PeriodData]:
         """Метод для получения периода временных графиков"""
+
+    @abc.abstractmethod
+    async def get_prohibition_period(self) -> Optional[PeriodData]:
+        """Метод для получения периода запрета даты применения для регулярных графиков"""
 
 
 class CommonService(AbstractCommon):
@@ -90,7 +94,14 @@ class CommonService(AbstractCommon):
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
-        # return {"dateFrom": "2022-11-20", "dateTo": "2022-11-30"}
+        # return {"dateFrom": "2022-12-20", "dateTo": "2022-12-30"}
+
+    async def get_prohibition_period(self):
+        url = f"{LKP_1C_URL}scheduleDelivery/supplier/regularProhibitionPeriod"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+        # return {"dateFrom": "2022-12-20", "dateTo": "2022-12-30"}
 
 
 class AbstractSchedule(abc.ABC):
