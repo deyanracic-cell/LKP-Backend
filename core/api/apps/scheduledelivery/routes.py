@@ -14,7 +14,7 @@ from core.api.apps.scheduledelivery.schemas.responces import ScheduleDeliverySuc
     ScheduleDeliveryApplicationFromSuccessResponseData, ScheduleDeliveryApplicationsStatisticsSuccessResponseData, \
     ScheduleDeliveryAvailableSendingSuccessResponseData, ScheduleDeliverySettingsSuccessResponseData, \
     ChangeApplicationSuccessResponseData, ScheduleDeliveryPossibleOptionsSuccessResponseData, \
-    ScheduleDeliveryTemporaryPeriodSuccessResponseData
+    ScheduleDeliveryPeriodSuccessResponseData
 from core.api.apps.scheduledelivery.service_v1 import ScheduleService, ConditionService, ApplicationService, \
     CommonService
 from core.srv.db.mongodb import engine
@@ -387,11 +387,11 @@ async def application_change_approval(response: Response,
 
 
 @v1_0.delete("/application_delete",
-           responses={
-               200: {"model": ChangeApplicationSuccessResponseData,
-                     "description": "Success api change approval schedule application"},
-               400: {"model": ErrorResponseData, "description": "Api change approval schedule application error"}
-           })
+             responses={
+                 200: {"model": ChangeApplicationSuccessResponseData,
+                       "description": "Success api change approval schedule application"},
+                 400: {"model": ErrorResponseData, "description": "Api change approval schedule application error"}
+             })
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
@@ -461,11 +461,11 @@ async def api_schedule_delivery_settings(response: Response,
 
 
 @v1_0.put("/settings/{login}",
-           responses={
-               200: {"model": SuccessResponseData,
-                     "description": "Success api send schedule delivery settings"},
-               400: {"model": ErrorResponseData, "description": "Api send schedule delivery settings error"}
-           })
+          responses={
+              200: {"model": SuccessResponseData,
+                    "description": "Success api send schedule delivery settings"},
+              400: {"model": ErrorResponseData, "description": "Api send schedule delivery settings error"}
+          })
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
                                                             authorization: str = Security(api_key_header),
@@ -535,7 +535,7 @@ async def api_schedule_delivery_application_preview(response: Response,
 
 @v1_0.get("/temporary_period",
           responses={
-              200: {"model": ScheduleDeliveryTemporaryPeriodSuccessResponseData,
+              200: {"model": ScheduleDeliveryPeriodSuccessResponseData,
                     "description": "Success api schedule delivery temporary period"},
               400: {"model": ErrorResponseData, "description": "Api schedule delivery temporary period error"}
           })
@@ -552,4 +552,26 @@ async def api_schedule_delivery_temporary_period(response: Response,
     except ScheduleDeliveryException as e:
         return ErrorResponseData(messages=e.args)
 
-    return ScheduleDeliveryTemporaryPeriodSuccessResponseData(data=data)
+    return ScheduleDeliveryPeriodSuccessResponseData(data=data)
+
+
+@v1_0.get("/prohibition_period",
+          responses={
+              200: {"model": ScheduleDeliveryPeriodSuccessResponseData,
+                    "description": "Success api schedule delivery prohibition period"},
+              400: {"model": ErrorResponseData, "description": "Api schedule delivery prohibition period error"}
+          })
+@inject
+async def api_schedule_delivery_prohibition_period(response: Response,
+                                                   authorization: str = Security(api_key_header),
+                                                   service: CommonService = Depends(
+                                                       Provide[ScheduleDeliveryContainer.common_service])):
+    """
+    Получает  период запрета для применения регулярных графиков
+    """
+    try:
+        data = await service.get_prohibition_period()
+    except ScheduleDeliveryException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ScheduleDeliveryPeriodSuccessResponseData(data=data)

@@ -2,7 +2,7 @@ from typing import Optional, List
 from core.api.apps.scheduledelivery.schemas.data import ObjectData, StoresData, ScheduleDeliveryData, \
     ScheduleDeliveryConditionData, ScheduleDeliveryApplicationsData, WaresGroupData, \
     ApplicationStatusData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationsStatisticsData, SettingsData, \
-    ChangeApplicationData, PossibleOptionsData, TemporaryPeriodData
+    ChangeApplicationData, PossibleOptionsData, PeriodData
 from core.base.schemas.responses import SuccessResponseData
 
 
@@ -79,5 +79,5 @@ class ScheduleDeliveryPossibleOptionsSuccessResponseData(SuccessResponseData):
     data: List[PossibleOptionsData]
 
 
-class ScheduleDeliveryTemporaryPeriodSuccessResponseData(SuccessResponseData):
-    data: TemporaryPeriodData
+class ScheduleDeliveryPeriodSuccessResponseData(SuccessResponseData):
+    data: PeriodData

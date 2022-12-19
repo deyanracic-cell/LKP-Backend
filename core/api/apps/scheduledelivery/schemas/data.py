@@ -136,6 +136,6 @@ class PossibleOptionsData(BaseModelSchemaODM):
     temp_mode_id: Optional[str] = Field(description="Температурный режим", alias="tempModeId")
 
 
-class TemporaryPeriodData(BaseModelSchemaODM):
+class PeriodData(BaseModelSchemaODM):
     date_from: Optional[Union[datetime.date, str]] = Field(description="Начало", alias="dateFrom")
     date_to: Optional[Union[datetime.date, str]] = Field(description="Конец", alias="dateTo")
