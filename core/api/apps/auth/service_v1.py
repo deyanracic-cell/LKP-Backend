@@ -214,10 +214,10 @@ class AuthService(AbstractAuth):
         info_sms = await get_info_sms(phone=phone, code=db_user.code)
         if info_sms:
             await engine.delete(info_sms)
-            if not info_sms.sended:
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=info_sms.text)
-            else:
-                return info_sms
+            # if not info_sms.sended:
+            #     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=info_sms.text)
+            # else:
+            return info_sms
         else:
             return SmsResultData()
 
