@@ -18,6 +18,7 @@ from core.api.apps.scheduledelivery.schemas.responces import ScheduleDeliverySuc
 from core.api.apps.scheduledelivery.service_v1 import ScheduleService, ConditionService, ApplicationService, \
     CommonService
 from core.srv.db.mongodb import engine
+from core.srv.messages_log import MessagesLog
 from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
@@ -374,14 +375,27 @@ async def application_change_approval(response: Response,
     """
    Согласовывает/отклоняет заявку
     """
+    messages_log = MessagesLog()
     try:
+
+        messages_log.info(message=f'application_change_approval  Start. body: {body}',
+                          definition='application_change_approval')
         data = await service.application_change_approval(body)
     except HTTPException as e:
         response.status_code = e.status_code
+
+        messages_log.error(message=f'application_change_approval  HTTPException: {e.detail}',
+                           definition='application_change_approval')
         return ErrorResponseData(messages=[e.detail])
     except ScheduleDeliveryException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
+
+        messages_log.error(message=f'application_change_approval  ScheduleDeliveryException: {e.args}',
+                           definition='application_change_approval')
         return ErrorResponseData(messages=e.args)
+
+    messages_log.info(message=f'application_change_approval  End. result: {data}',
+                      definition='application_change_approval')
 
     return ChangeApplicationSuccessResponseData(data={'id': body.sd_application_id})
 

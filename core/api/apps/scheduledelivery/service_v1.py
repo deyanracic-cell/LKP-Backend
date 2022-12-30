@@ -16,6 +16,7 @@ from core.api.apps.scheduledelivery.schemas.data import ScheduleDeliveryData, Sc
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
+from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
@@ -31,7 +32,7 @@ class AbstractCommon(abc.ABC):
         """Метод для получения настроек"""
 
     @abc.abstractmethod
-    async def settings_edit(self, login:str, body: ScheduleDeliverySettingsEditBody) -> bool:
+    async def settings_edit(self, login: str, body: ScheduleDeliverySettingsEditBody) -> bool:
         """Метод для сохранения настроек"""
 
     @abc.abstractmethod
@@ -301,6 +302,7 @@ class ApplicationService(AbstractApplication):
 
     def __init__(self, client1c_container):
         self.__client1C = client1c_container.service()
+        self.messages_log = MessagesLog()
 
     @staticmethod
     def _validate_error(content):
@@ -393,7 +395,21 @@ class ApplicationService(AbstractApplication):
 
     async def application_change_approval(self, body: ScheduleDeliveryChgApprovalApplicationBody):
         url = f"{LKP_1C_URL}scheduleDelivery/applicationChangeApproval"
+
+        self.messages_log.info(message=f'application_change_approval  Start 1C',
+                               definition='application_change_approval')
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+
+        if not isinstance(content, dict):
+            self.messages_log.info(message=f'application_change_approval  After 1C. content1: {content.status_code} {json.loads(content.body).get("messages")}',
+                               definition='application_change_approval')
+
+        else:
+            self.messages_log.info(message=f'application_change_approval  After 1C. content2: {content.get("messages")}',
+                               definition='application_change_approval')
+
+        # self.messages_log.info(message=f'After 1C. content: {str(content)}',
+        #                        definition='application_change_approval')
         self._validate_error(content)
         return True
 
