@@ -5,7 +5,7 @@ from core.api.apps.instructions.containers import InstructionsContainer
 from core.api.apps.instructions.exceptions import InstructionsException
 from core.api.apps.instructions.schemas.responses import InstructionResponseData
 from core.api.apps.instructions.service_v1 import InstructionsService
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()

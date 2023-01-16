@@ -26,3 +26,22 @@ def set_settings():
         os.environ['MONGODB_IP'] = '10.21.11.198'
         os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/test_LKP_zavarin/hs/api/'
         # os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/LKP_Bogomyakov/hs/api/'
+
+    os.environ['SMS_SECRET_KEY'] = 'LKPTokenProtected'
+
+    os.environ['AUTH_SCHEMA']  = "JWT" # JWT это формат токена, а схема должна быть Bearer
+    os.environ['ACCESS_TOKEN_EXPIRES'] = '60'
+    os.environ['REFRESH_TOKEN_EXPIRES'] = str(60 * 24 * 3)  # 3 days
+
+    os.environ['LOCAL_SUBNETS'] = '''
+    127.0.0.0/8
+    10.0.0.0/8
+    192.168.0.0/16
+    172.16.0.0/12
+    '''
+
+    os.environ['WHITE_SUBNETS'] = '''
+    37.29.0.0/16
+    80.83.0.0/16
+    85.26.0.0/16
+    '''

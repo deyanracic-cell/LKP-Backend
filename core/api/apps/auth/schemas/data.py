@@ -5,6 +5,7 @@ from core.api.apps.auth.models import User
 from core.base.schemas.base import _TokenData, _ProfileData
 from core.base.schemas.core import BaseModelSchema
 from core.srv.config import ACCESS_TOKEN_EXPIRE_MINUTES
+from core.srv.services.security.schemas.token import SecurityTokenData
 
 
 class ProfileData(BaseModelSchema, _ProfileData):
@@ -34,6 +35,14 @@ class TokenData(BaseModelSchema, _TokenData):
             accessToken=user.access_token,
             refreshToken=user.refresh_token,
             expiresIn=(dt + ACCESS_TOKEN_EXPIRE_MINUTES * 60) * 1000
+        )
+
+    @classmethod
+    def from_security_service_token_data(cls, token_data: SecurityTokenData):
+        return cls(
+            accessToken=token_data.access_token,
+            refreshToken=token_data.refresh_token,
+            expiresIn=token_data.expires_in
         )
 
 

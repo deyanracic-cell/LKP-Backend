@@ -18,13 +18,17 @@ from core.api.apps.auth.schemas.data import TokenData, ProfileData, AuthBySmsDat
 from core.api.apps.user_managers.user_services_managers import UserServiceManager
 from core.srv.config import LKP_1C_URL, FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN
 from core.srv.db.mongodb import engine
+from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
-from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
-from core.srv.services.security.token import create_access_token, create_refresh_token, decode_token
+from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
+
+from core.srv.services.security.services.user_security import UserSecurityService
 
 
 class AbstractAuth(abc.ABC):
+    _user_repository: UserMongoRepository
+    _user_security_service: UserSecurityService
     __client1C: AbstractClient1c
 
     @abc.abstractmethod
@@ -36,7 +40,7 @@ class AbstractAuth(abc.ABC):
         """Метод для получения сервисов """
 
     @abc.abstractmethod
-    async def authorizate(self, user: User = None) -> User:
+    async def authorizate(self, user: User) -> User:
         """Метод для заполнения сервисов и поставщиков """
 
     @abc.abstractmethod
@@ -141,7 +145,7 @@ class AuthService(AbstractAuth):
             services = content.get('data')
         return services
 
-    async def authorizate(self, user=None) -> User:
+    async def authorizate(self, user: User) -> User:
         if not user.UUID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="Неверные настройки пользователя. Обратитесь, "
@@ -161,9 +165,11 @@ class AuthService(AbstractAuth):
 
         user.suppliers = suppliers.get('data').get('suppliers')
         user.current_supplier = suppliers.get('data').get('currentSupplier')
-        user.access_token = create_access_token(data={"username": user.login})
-        user.refresh_token = create_refresh_token(data={"username": user.login})
-        await engine.save(user)
+        token_data = self._user_security_service.create_token_data_by_user(user=user)
+        user.access_token = token_data.access_token
+        user.refresh_token = token_data.refresh_token
+
+        await self._user_repository.save_user(user=user)
 
         return user
 
@@ -175,7 +181,7 @@ class AuthService(AbstractAuth):
         return data
 
     async def confirm_sms(self, body: ConfirmSmsBody):
-        db_user = await get_user_from_login(body.login)
+        db_user = await self._user_repository.get_user_by_login(login=body.login)
         self._validate_user(db_user)
         try:
             await db_user.check_authorization_code(body.code)
@@ -189,19 +195,21 @@ class AuthService(AbstractAuth):
         db_user.phone = phone.number
         db_user.code = None
         await engine.save(db_user)
+        await self._user_repository.save_user(user=db_user)
+
         user_data = await self.authorizate(db_user)
         data = TokenData.create_from_user(user=user_data)
         return data
 
     async def check_form(self, login=None):
-        db_user = await get_user_from_login(login)
+        db_user = await self._user_repository.get_user_by_login(login=login)
         self._validate_user(db_user)
         data = ProfileData.create_from_user(user=db_user)
         return data
 
     async def send_sms(self, body: AuthBySmsBody, background_tasks: BackgroundTasks):
         phone = Phone(body.phone)
-        db_user = await get_user_from_login(body.login)
+        db_user = await self._user_repository.get_user_by_login(login=body.login)
         self._validate_user(db_user)
         phone.is_valid_number()
         await db_user.send_code(background_tasks, phone.number)
@@ -209,7 +217,7 @@ class AuthService(AbstractAuth):
         return data
 
     async def sms_sended_result(self, login=None, phone=None):
-        db_user = await get_user_from_login(login)
+        db_user = await self._user_repository.get_user_by_login(login=login)
         self._validate_user(db_user)
         info_sms = await get_info_sms(phone=phone, code=db_user.code)
         if info_sms:

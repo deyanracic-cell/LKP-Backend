@@ -12,7 +12,7 @@ from core.api.apps.undersupply.schemas.responses import GetUndersypplyReportActu
     GetUndersypplyReasonSuccessResponseData, GetUndersypplyExcelSuccessResponseData, \
     AttachmentsRegistrySuccessResponseData
 from core.api.apps.undersupply.service_v1 import UndersupplyService, PenaltyService
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 

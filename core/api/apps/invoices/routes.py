@@ -11,7 +11,7 @@ from core.api.apps.invoices.schemas.responces import GetInvoicesSuccessResponseD
     GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData, \
     GetInvoicesFiltersSuccessResponseData, GetExcelSuccessResponseData
 from core.api.apps.invoices.service_v1 import InvoiceService, RegisterService
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 

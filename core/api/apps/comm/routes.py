@@ -9,7 +9,7 @@ from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.scheduledelivery.schemas.responces import AvailableStoresSuccessResponseData, \
     AvailableWaresGroupsSuccessResponseData, AvailableProducersSuccessResponseData, AvailableTempModeSuccessResponseData
 from core.srv.func.func import get_user
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()

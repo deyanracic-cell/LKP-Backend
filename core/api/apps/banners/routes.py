@@ -5,7 +5,7 @@ from core.api.apps.banners.containers import BannersContainer
 from core.api.apps.banners.exceptions import BannersException
 from core.api.apps.banners.schemas.responses import BannersSuccessResponseData, BannerSuccessResponseData
 from core.api.apps.banners.service_v1 import BannersService
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()

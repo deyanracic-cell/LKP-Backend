@@ -5,7 +5,7 @@ from core.api.apps.documents.containers import DocumentsContainer
 from core.api.apps.documents.exceptions import DocumentsException
 from core.api.apps.documents.schemas.responses import DocumentResponseData
 from core.api.apps.documents.service_v1 import DocumentsService
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()

@@ -7,7 +7,7 @@ from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.wares.containers import WaresContainer
 from core.api.apps.wares.exceptions import WaresException
 from core.api.apps.wares.schemas.responses import ApplicationsSuccessResponseData, ValueSuccessResponseData
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()

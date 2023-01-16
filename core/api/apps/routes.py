@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from core.admin_panel.start import router as start_router
 from core.srv.config import PREFIX_ADMIN
-from core.srv.services.security.dependencies import verify_token_header
+from core.srv.security.dependencies import RequestVerificationService
 from core.api.apps.comm.routes import v1_0 as comm_v_1_0
 from core.api.apps.invoices.routes import v1_0 as invoices_v_1_0
 from core.api.apps.undersupply.routes import v1_0 as undersupply_v_1_0
@@ -19,22 +19,22 @@ router = APIRouter()
 
 router.include_router(auth_v_1_0, prefix=f'{API_VERSION}/auth', tags=['auth'])
 router.include_router(comm_v_1_0, prefix=f'{API_VERSION}/comm', tags=["comm"],
-                      dependencies=[Depends(verify_token_header)])
+                      dependencies=[Depends(RequestVerificationService.verify_token_header)])
 router.include_router(undersupply_v_1_0, prefix=f'{API_VERSION}/undersupply', tags=["undersupply"],
-                      dependencies=[Depends(verify_token_header)])
+                      dependencies=[Depends(RequestVerificationService.verify_token_header)])
 router.include_router(banners_v_1_0, prefix=f'{API_VERSION}/banners', tags=['banners'])
 router.include_router(promo_v_1_0, prefix=f'{API_VERSION}/promo', tags=['promo'],
-                      dependencies=[Depends(verify_token_header)])
+                      dependencies=[Depends(RequestVerificationService.verify_token_header)])
 router.include_router(scheduledelivery_v_1_0, prefix=f'{API_VERSION}/schedule_delivery', tags=["schedule_delivery"],
-                      dependencies=[Depends(verify_token_header)])
+                      dependencies=[Depends(RequestVerificationService.verify_token_header)])
 router.include_router(user_managers_v_1_0, prefix=f'{API_VERSION}/user_handlers', tags=["user_handlers"],
-                      dependencies=[Depends(verify_token_header)])
+                      dependencies=[Depends(RequestVerificationService.verify_token_header)])
 router.include_router(start_router, prefix=f'{PREFIX_ADMIN}')
 router.include_router(invoices_v_1_0, prefix=f'{API_VERSION}/invoices', tags=['invoices'],
-                      dependencies=[Depends(verify_token_header)])
+                      dependencies=[Depends(RequestVerificationService.verify_token_header)])
 router.include_router(documents_v_1_0, prefix=f'{API_VERSION}/documents', tags=['documents'])
 router.include_router(instructions_v_1_0, prefix=f'{API_VERSION}/instructions', tags=['instructions'])
 router.include_router(price_change_v_1_0, prefix=f'{API_VERSION}/price_change', tags=['price_change'],
-                      dependencies=[Depends(verify_token_header)])
+                      dependencies=[Depends(RequestVerificationService.verify_token_header)])
 router.include_router(wares_v_1_0, prefix=f'{API_VERSION}/wares', tags=['wares'],
-                      dependencies=[Depends(verify_token_header)])
+                      dependencies=[Depends(RequestVerificationService.verify_token_header)])

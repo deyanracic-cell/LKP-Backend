@@ -1,12 +1,14 @@
-from fastapi import APIRouter, Request
+from dependency_injector.wiring import Provide
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from core.containers import containers
 from core.srv.config import TEMPLATES_DIR, PREFIX_ADMIN, FAILED_LOGINS_EXPIRES_IN
 from core.srv.db.mongodb import engine
-from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
-from core.srv.services.security.token import create_access_token, create_refresh_token
 from core.srv.func.func import get_item_user, get_user_from_login
+from core.srv.services.security.containers import SecurityAppContainer
+from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
+from core.srv.services.security.services.user_security import UserSecurityService
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
@@ -25,7 +27,10 @@ async def start_get(request: Request):
 
 
 @router.route("/login", methods=['GET', 'POST'])
-async def login(request: Request):
+async def login(request: Request,
+                user_security_service: UserSecurityService = Depends(
+                    Provide[SecurityAppContainer.user_security_service])
+                ):
     form = await request.form()
     error = None
     if request.method == 'POST':
@@ -40,8 +45,10 @@ async def login(request: Request):
                     user.hashed_password):
                 error = 'Invalid login or password!'
             else:
-                user.access_token = create_access_token(data={"username": user.login})
-                user.refresh_token = create_refresh_token(data={"username": user.login})
+                token_data = user_security_service.create_token_data_by_user(user=user)
+
+                user.access_token = token_data.access_token
+                user.refresh_token = token_data.refresh_token
                 await engine.save(user)
                 response = RedirectResponse(f'{PREFIX_ADMIN}', status_code=303)
                 response.set_cookie(key="token", value=user.access_token)

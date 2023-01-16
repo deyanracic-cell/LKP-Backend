@@ -19,7 +19,7 @@ from core.api.apps.scheduledelivery.service_v1 import ScheduleService, Condition
     CommonService
 from core.srv.db.mongodb import engine
 from core.srv.messages_log import MessagesLog
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 

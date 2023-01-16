@@ -12,7 +12,7 @@ from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessRespo
     ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData
 from core.api.apps.price_change.service_vTEST import PriceChangeService as PriceChangeServiceTEST
 from core.api.apps.price_change.service_v1 import PriceChangeService
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()

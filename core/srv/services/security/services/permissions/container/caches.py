@@ -1,6 +1,6 @@
 import aioredis
-from dependency_injector import providers, containers
 
+from dependency_injector import providers, containers
 from core.srv.cache.redis import get_redis_pool_from_storage
 from core.srv.config import RedisDatabases
 

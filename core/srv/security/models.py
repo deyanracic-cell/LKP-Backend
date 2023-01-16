@@ -25,3 +25,4 @@ class FailedLogin(BaseModel):
 
 class FailedLoginsList(BaseModel):
     login: List[FailedLogin]
+

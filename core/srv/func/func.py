@@ -1,5 +1,7 @@
 import datetime
 from typing import Any, Union
+
+from dependency_injector.wiring import Provide
 from fastapi import FastAPI
 from functools import wraps
 from bson import ObjectId
@@ -11,10 +13,13 @@ from starlette.exceptions import HTTPException
 from core.api.apps.auth.models import User
 from core.base.models import UserSendedSmsResult
 from core.srv.db.mongodb import engine
-from core.srv.services.security.dependencies import (user_authorized, has_access)
 from core.srv.config import AUTHORIZED_ZONE, AUTHORIZED_PATH
 from fastapi import status
 from core.srv.func.http_client import AsyncBaseApi
+from core.srv.services.security.containers import SecurityAppContainer
+from core.srv.services.security.services.user_security import UserSecurityService
+from core.srv.services.users.containers import UsersAppContainer
+from core.srv.services.users.services.user import UserService
 
 async_api_client = AsyncBaseApi()
 
@@ -89,35 +94,45 @@ async def delete_user_sended_sms_result() -> None:
     await collection.delete_many({'date': {'$lte': del_date}})
 
 
-def permission(perm, method):
-    """
-    Декоратор для проверки прав у пользователя на роутер
-    """
+class PermissionUtils:
+    user_service: UserService = Provide[UsersAppContainer.user_service]
+    user_security_service: UserSecurityService = Provide[SecurityAppContainer.user_security_service]
 
-    def get_result(call_next):
-        @wraps(call_next)
-        async def wrapper(*args, **kwargs):
-            user = None
-            if 'user' in kwargs:
-                user = kwargs['user']
-            if user is None:
-                if 'authorization' in kwargs:
-                    user = await get_user(raw_token=kwargs['authorization'])
-                elif 'request' in kwargs:
-                    token = kwargs['request'].cookies.get('token')
-                    user = await user_authorized(token) if token else None
+    @classmethod
+    def permission(cls, perm, method):
+        """
+        Декоратор для проверки прав у пользователя на роутер
+        """
 
-            if not await has_access(user, perm, method):
-                if 'request' in kwargs:
-                    kwargs['request'].state.error = "Нет прав на операцию"
-                response = JSONResponse(status_code=401, content={"error": "Нет прав на операцию"})
-            else:
-                response = await call_next(*args, **kwargs)
-            return response
+        def get_result(call_next):
+            @wraps(call_next)
+            async def wrapper(*args, **kwargs):
+                user = None
+                if 'user' in kwargs:
+                    user = kwargs['user']
+                if user is None:
+                    if 'authorization' in kwargs:
+                        user = await cls.user_service.get_user_by_full_token(full_token=kwargs["authorization"])
+                    elif 'request' in kwargs:
+                        token = kwargs['request'].cookies.get('token')
 
-        return wrapper
+                        try:
+                            user = await cls.user_security_service.get_user_by_token(token=token)
+                        except Exception:
+                            user = None
 
-    return get_result
+                has_access = await cls.user_security_service.has_access(user=user, endpoint=perm, method=method)
+                if not has_access:
+                    if 'request' in kwargs:
+                        kwargs['request'].state.error = "Нет прав на операцию"
+                    response = JSONResponse(status_code=401, content={"error": "Нет прав на операцию"})
+                else:
+                    response = await call_next(*args, **kwargs)
+                return response
+
+            return wrapper
+
+        return get_result
 
 
 def authorized_path_append(app: FastAPI) -> None:
@@ -172,3 +187,11 @@ def camel_case(func):
 async def get_user_from_login(login):
     user = await engine.find_one(User, User.login == login.lower())
     return user
+
+
+def get_client_ip(request) -> str:
+    forwarded_for: str = request.headers['x-forwarded-for']\
+        if 'x-forwarded-for' in request.headers else request.client.host
+    client_ip = forwarded_for.split(", ")
+
+    return client_ip[0]

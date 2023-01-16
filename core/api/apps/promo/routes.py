@@ -11,7 +11,7 @@ from core.api.apps.promo.schemas.responses import CellsAvailableSuccessResponseD
     PromoProposalCreateSuccessResponseData
 from core.api.apps.promo.service_v1 import PromoService
 from core.srv.func.func import get_user
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()

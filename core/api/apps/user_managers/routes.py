@@ -7,7 +7,7 @@ from core.api.apps.user_managers.exceptions import UserManagersException
 from core.api.apps.user_managers.schemas.responses import NewUserSupplierResponseScheme, NewUserScheme, \
     UserAccessGroupsOperationsScheme, UserAccessGroupsOperationsResponseScheme, UserUpdateResponseSchema
 from core.api.apps.user_managers.service_v1 import UserManagersService
-from core.srv.services.security.security import api_key_header
+from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()
