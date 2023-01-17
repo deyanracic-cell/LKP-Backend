@@ -1,4 +1,5 @@
 import abc
+import dataclasses
 import json
 from datetime import datetime
 from typing import List
@@ -20,16 +21,18 @@ from core.srv.config import LKP_1C_URL, FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIR
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
+from core.srv.security.token import JWTUtils
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 
 from core.srv.services.security.services.user_security import UserSecurityService
 
 
+@dataclasses.dataclass
 class AbstractAuth(abc.ABC):
     _user_repository: UserMongoRepository
     _user_security_service: UserSecurityService
-    __client1C: AbstractClient1c
+    _client1C: AbstractClient1c
 
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str = None) -> List[str]:
@@ -68,10 +71,6 @@ class AbstractAuth(abc.ABC):
         """Метод для разлогинивания"""
 
     @abc.abstractmethod
-    async def refresh_token(self, refresh_token: str) -> TokenData:
-        """Метод для Получение новой пары токенов через refresh token"""
-
-    @abc.abstractmethod
     async def me(self, db_user: User) -> ProfileData:
         """Метод для обновления инфы по пользователю"""
 
@@ -82,8 +81,8 @@ class AbstractAuth(abc.ABC):
 
 class AuthService(AbstractAuth):
 
-    def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+    # def __init__(self, client1c_container):
+    #     self.__client1C = client1c_container.service()
 
     @staticmethod
     def _validate(content):
@@ -131,7 +130,7 @@ class AuthService(AbstractAuth):
 
     async def get_user_segments(self, user_id=None):
         url = f'{LKP_1C_URL}core/user/segments/{user_id}'
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
 
@@ -140,7 +139,7 @@ class AuthService(AbstractAuth):
         services = []
         if user.need_chk_legitimacy is False:
             url = f'{LKP_1C_URL}core/services/{user.UUID}'
-            content = await self.__client1C.get(url, MethodResult.Data)
+            content = await self._client1C.get(url, MethodResult.Data)
             self._validate_services(self, content)
             services = content.get('data')
         return services
@@ -155,7 +154,7 @@ class AuthService(AbstractAuth):
         user_service_manager = UserServiceManager(user=user, new_services=services)
         await user_service_manager.get_started_with_services()
         url = f'{LKP_1C_URL}core/user/suppliers/{user.UUID}'
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
         suppliers = content
         if suppliers.get('error') == 1:
@@ -235,19 +234,6 @@ class AuthService(AbstractAuth):
         db_user.refresh_token = None
         await engine.save(db_user)
         return True
-
-    async def refresh_token(self, refresh_token=None):
-        if not refresh_token:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Не передан токен")
-        decode_token(refresh_token)
-        user = await engine.find_one(User, User.refresh_token == refresh_token)
-        if user is None:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized user")
-        user.access_token = create_access_token(data={"username": user.login})
-        user.refresh_token = create_refresh_token(data={"username": user.login})
-        await engine.save(user)
-        data = TokenData.create_from_user(user=user)
-        return data
 
     async def me(self, db_user=None):
         self._validate_user(db_user)

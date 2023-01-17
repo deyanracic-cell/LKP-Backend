@@ -3,8 +3,7 @@ import dataclasses
 from loguru import logger
 from tzlocal import get_localzone
 
-from core.api.apps.auth.v1.models import User
-from core.srv.api.processing_new.apps.processing import ProcessingApps
+from core.api.apps.auth.models import User
 from core.srv.db.repositories.sms import SmsMongoRepository
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.services.core.services import BaseService

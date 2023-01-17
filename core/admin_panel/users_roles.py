@@ -1,7 +1,8 @@
 import re
 
+from dependency_injector.wiring import inject, Provide
 from email_validator import EmailNotValidError, validate_email
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from odmantic import ObjectId
@@ -14,6 +15,8 @@ from core.srv.func.func import to_object_id, get_user_from_login
 from core.srv.security.security import get_password_hash
 from core.srv.func.func import get_item_user
 from core.api.apps.user_managers.user_services_managers import UserServiceRoleDBManger
+from core.srv.services.users.containers import UsersAppContainer
+from core.srv.services.users.services.user import UserService
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
@@ -94,13 +97,17 @@ async def permissions_with_selected(selected_permissions):
 
 
 @router.get('/users/{login}')
-async def user_get(request: Request, login: str):
-    item = await engine.find_one(User, User.login == login)
-    roles = await roles_with_selected(item.roles if item else [])
+@inject
+async def user_get(request: Request, login: str,
+                   user_service: UserService = Depends(
+                       Provide[UsersAppContainer.user_service])
+                   ):
+    user = await user_service.get_user_by_id(login)
+    roles = await roles_with_selected(user.roles if user else [])
     user_auth = await get_item_user(request)
 
     return templates.TemplateResponse("user.html", {"request": request,
-                                                    "data": item,
+                                                    "data": user,
                                                     'roles': roles,
                                                     'login_old': login,
                                                     'user_auth': user_auth})

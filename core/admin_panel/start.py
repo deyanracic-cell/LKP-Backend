@@ -1,4 +1,4 @@
-from dependency_injector.wiring import Provide
+from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -27,6 +27,7 @@ async def start_get(request: Request):
 
 
 @router.route("/login", methods=['GET', 'POST'])
+@inject
 async def login(request: Request,
                 user_security_service: UserSecurityService = Depends(
                     Provide[SecurityAppContainer.user_security_service])

@@ -17,10 +17,10 @@ class UserMongoRepository(BaseRepository):
 
     async def get_user_by_id(self, user_id: Union[str, ObjectId]) -> Optional[User]:
         """Получить пользователя по id"""
-        if isinstance(user_id, str):
-            user_id = ObjectId(user_id)
+        # if isinstance(user_id, str):
+        #     user_id = ObjectId(user_id)
 
-        return await engine.find_one(User, self._model.id == user_id)
+        return await engine.find_one(User, self._model.login == user_id)
 
     async def is_exists_user_by_email(self, email: str) -> bool:
         """Существует ли пользователь с данным email"""

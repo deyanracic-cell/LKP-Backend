@@ -86,13 +86,3 @@ class UserService(BaseService):
         """
         user = await self._user_repository.get_user_by_id(user_id)
         return user
-
-    @logger.catch(exclude=BaseUserException, reraise=True, onerror=services_pipeline_logger.service.onerror)
-    def is_processing_user(self, user: User) -> bool:
-        """Зарегистрирован ли пользователь в процессинге"""
-        return bool(user.processing_id)
-
-    @logger.catch(exclude=BaseUserException, reraise=True, onerror=services_pipeline_logger.service.onerror)
-    def is_user_register_completed(self, user: User) -> bool:
-        """Прошел ли пользователь полную регистрацию"""
-        return bool(user.client_registered)

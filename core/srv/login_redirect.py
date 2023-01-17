@@ -2,18 +2,12 @@ from dependency_injector.wiring import Provide
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_PATH, AUTH_HEADER_NAME, PREFIX_ADMIN, AUTHORIZED_ZONE
+from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_PATH, AUTH_HEADER_NAME, PREFIX_ADMIN
 from core.srv.func.url import get_endpoint_by_request
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.security.exceptions import TokenIsExpiredException, NoAuthCookieInRequestException
 from core.srv.services.security.services.security import SecurityService
 from core.srv.services.security.services.user_security import UserSecurityService
-from core.admin_panel.banners import router as banner_router
-from core.admin_panel.documents import router as documents_router
-from core.admin_panel.legitimacy import router as legitimacy_router
-from core.admin_panel.users_roles import router as users_roles_router
-from core.admin_panel.instructions import router as instructions_router
-from core.admin_panel.upload_files import router as upload_files_routers
 from core.srv.permissions import Permission as PermissionRouter
 
 
@@ -36,17 +30,6 @@ class LoginRedirect:
         """
         Инициализация
         """
-        app.include_router(users_roles_router, prefix=f'{PREFIX_ADMIN}', tags=["admin/users", AUTHORIZED_ZONE])
-        app.include_router(banner_router, prefix=f'{PREFIX_ADMIN}/banners', tags=["admin/banners", AUTHORIZED_ZONE])
-        app.include_router(legitimacy_router, prefix=f'{PREFIX_ADMIN}/legitimacy', tags=["admin/legitimacy",
-                                                                                         AUTHORIZED_ZONE])
-        app.include_router(instructions_router, prefix=f'{PREFIX_ADMIN}/instructions', tags=["admin/instructions",
-                                                                                             AUTHORIZED_ZONE])
-        app.include_router(documents_router, prefix=f'{PREFIX_ADMIN}/documents', tags=["admin/documents",
-                                                                                       AUTHORIZED_ZONE])
-        app.include_router(upload_files_routers, prefix=f'{PREFIX_ADMIN}/upload_files', tags=["admin/upload_files",
-                                                                                       AUTHORIZED_ZONE])
-
         # подключаем роутеры, в которых особые разрешения
         PermissionRouter(app)
 
@@ -68,7 +51,7 @@ class LoginRedirect:
                 try:
                     token = cls.security_service.get_access_token_by_request_cookies(request)
                 except NoAuthCookieInRequestException:
-                    return RedirectResponse("/login", status_code=303)
+                    return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
 
                 try:
                     refresh_token = cls.security_service.get_refresh_token_by_request_cookies(request)
@@ -98,11 +81,11 @@ class LoginRedirect:
                         user = await cls.user_security_service.get_user_by_token(token=refresh_token)
                     except Exception:
                         # incredible case
-                        return RedirectResponse("/login", status_code=303)
+                        return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
 
                 except Exception:
                     # серьезные проблемы с токеном => отправляем на страницу авторизации
-                    return RedirectResponse("/login", status_code=303)
+                    return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
 
                 has_access = await cls.user_security_service.has_access_by_request(user=user, request=request)
                 if not has_access:

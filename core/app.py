@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
 
+from core.admin_panel.routes import admin_panel_router
 from core.api.apps.wares.containers import WaresContainer
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.app_log import AppLog
@@ -75,6 +76,9 @@ async def validation_exception_handler(request: Request, exc: ValueError):
 
 
 LoginRedirect(app)
+
+# подключение роутов админ панели
+app.include_router(admin_panel_router)
 
 if not ALLOWED_HOSTS:
     ALLOWED_HOSTS = ["*"]

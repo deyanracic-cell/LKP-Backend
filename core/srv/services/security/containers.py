@@ -12,7 +12,7 @@ class SecurityAppContainer(containers.DeclarativeContainer):
 
     wiring_config = containers.WiringConfiguration(modules=(
         "core.api.apps.auth.routes",
-        "core.admin_panel.start.routes",
+        "core.admin_panel.start",
         "core.srv.security.dependencies",
         "core.srv.login_redirect",
         "core.srv.func.func",

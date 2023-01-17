@@ -8,12 +8,15 @@ from core.srv.services.users.services.user import UserService
 
 class UsersAppContainer(containers.DeclarativeContainer):
     wiring_config = containers.WiringConfiguration(modules=[
-        ".routes",
-        "core.srv.dependencies",
+        "core.api.apps.auth.routes",
+        "core.admin_panel.admin",
+        "core.admin_panel.start",
+        "core.admin_panel.users_roles",
         "core.srv.security.dependencies",
         "core.srv.func.func",
         "core.srv.app_log",
     ])
+    # "core.srv.dependencies",
 
     _core = providers.Container(
         ServiceCoreContainer,
