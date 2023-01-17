@@ -5,7 +5,7 @@ import os
 import zipfile
 from typing import List, Optional
 
-from core.srv.config import LOGS_DIR, LOG_DATE_PATTERN, LOG_DATETIME_PATTERN
+from core.srv.config import LOGS_DIR, LOG_DATE_FORMAT, LOG_DATETIME_FORMAT
 from core.srv.loggers.apps.zip_logs.exceptions import NotFoundRotatedLogFilesException
 from core.srv.loggers.apps.zip_logs.services.base import ZipLogsService
 
@@ -89,8 +89,8 @@ class ZipLogsByNameService(ZipLogsService):
     archive_filename_pattern: str = "{name}-{date}.zip"
     compression: int = zipfile.ZIP_DEFLATED
 
-    date_pattern: str = LOG_DATE_PATTERN
-    datetime_pattern: str = LOG_DATETIME_PATTERN
+    date_pattern: str = LOG_DATE_FORMAT
+    datetime_pattern: str = LOG_DATETIME_FORMAT
 
     def _get_raw_log_paths(self) -> List[str]:
         """Найти все лог файлы, соответствующие заданному glob паттерну"""

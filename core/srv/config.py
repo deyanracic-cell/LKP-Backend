@@ -3,6 +3,8 @@ import os
 import pathlib
 
 from starlette.datastructures import CommaSeparatedStrings, Secret
+
+from core.srv.loggers.configs import LoggingConfigs
 from core.srv.settings import set_settings
 
 set_settings()
@@ -91,3 +93,7 @@ SMS_SECRET_KEY = os.getenv('SMS_SECRET_KEY')
 
 LOCAL_SUBNETS = os.getenv('LOCAL_SUBNETS')
 WHITE_SUBNETS =  os.getenv('WHITE_SUBNETS')
+
+# Logging config
+_LOGGING_CONFIG_PATH = os.path.join(ROOT_DIR, "configs", "logging.yml")
+logging_config = LoggingConfigs.parse_yml(_LOGGING_CONFIG_PATH)
