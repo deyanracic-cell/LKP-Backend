@@ -1,9 +1,9 @@
 from typing import Dict
 
-# import yaml
+import yaml
 from loguru import logger
 from pydantic import BaseModel, root_validator, validator
-# from yaml import SafeLoader
+from yaml import SafeLoader
 
 
 class LoggerConfigItem(BaseModel):
@@ -37,11 +37,10 @@ class LoggingConfigs(BaseModel):
 
     @classmethod
     def parse_yml(cls, path: str):
-        # with open(path, "r") as f:
-        #     data = yaml.load(f)
-        #
-        # return cls.parse_obj(data)
-        return ""
+        with open(path, "r") as f:
+            data = yaml.load(f, Loader=SafeLoader)
+
+        return cls.parse_obj(data)
 
     def get_logger(self, name: str) -> LoggerConfigItem:
         """Получить конфиг данные по имени логгера"""

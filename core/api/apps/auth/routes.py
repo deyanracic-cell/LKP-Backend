@@ -232,7 +232,7 @@ async def api_me(request: Request,
     try:
         print('me.request.headers:', request.headers)
         print('получаем пользователя из api_me')
-        # time.sleep(1)
+        time.sleep(1)
         user = await user_service.get_user_by_request(request)
         print('U S E R: ', user)
         user_legitim = await get_user_legitim(user)
