@@ -2,6 +2,18 @@ from typing import Dict
 
 from dependency_injector import containers
 
+from core.api.apps.auth.containers import AuthContainer
+from core.api.apps.banners.containers import BannersContainer
+from core.api.apps.comm.containers import CommContainer
+from core.api.apps.documents.containers import DocumentsContainer
+from core.api.apps.instructions.containers import InstructionsContainer
+from core.api.apps.invoices.containers import InvoiceContainer
+from core.api.apps.price_change.containers import PriceChangeContainer
+from core.api.apps.promo.containers import PromoContainer
+from core.api.apps.scheduledelivery.containers import ScheduleDeliveryContainer
+from core.api.apps.undersupply.containers import UndersupplyContainer
+from core.api.apps.user_managers.containers import UserManagersContainer
+from core.api.apps.wares.containers import WaresContainer
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer
 from core.srv.services.users.containers import UsersAppContainer
@@ -37,7 +49,17 @@ class DIUtils:
         Инициализация контейнеров API слоя представления
         """
         return dict(
-
+            user_managers=UserManagersContainer(),
+            comm=CommContainer(),
+            documents=DocumentsContainer(),
+            instructions=InstructionsContainer(),
+            banners=BannersContainer(),
+            invoice=InvoiceContainer(),
+            undersupply=UndersupplyContainer(),
+            schedule_delivery=ScheduleDeliveryContainer(),
+            promo=PromoContainer(),
+            price_change=PriceChangeContainer(),
+            wares=WaresContainer()
         )
 
     @classmethod
@@ -48,6 +70,7 @@ class DIUtils:
         return dict(
             security=SecurityAppContainer(),
             users=UsersAppContainer(),
+            auth=AuthContainer(),
             upload_user_to_1c_tasks=UploadUserTo1CTasksContainer(),
         )
 

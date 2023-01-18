@@ -1,5 +1,5 @@
 import datetime
-from typing import Optional, List
+from typing import Optional
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
@@ -11,7 +11,6 @@ from core.api.apps.invoices.schemas.responces import GetInvoicesSuccessResponseD
     GetStatusRegisterSuccessResponseData, GetInvoicesStatisticSuccessResponseData, \
     GetInvoicesFiltersSuccessResponseData, GetExcelSuccessResponseData
 from core.api.apps.invoices.service_v1 import InvoiceService, RegisterService
-from core.srv.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 
@@ -23,9 +22,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_filters(response: Response,
-                          authorization: str = Security(api_key_header),
-                          supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+async def api_get_filters(supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
                           date_from: Optional[datetime.date] = Query(None, description="Период с...", alias="dateFrom"),
                           date_to: Optional[datetime.date] = Query(None, description="Период по...", alias="dateTo"),
                           error: Optional[bool] = Query(True, description="С ошибками"),
@@ -58,9 +55,7 @@ async def api_get_filters(response: Response,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_invoices(response: Response,
-                           authorization: str = Security(api_key_header),
-                           supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+async def api_get_invoices(supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
                            date_from: Optional[datetime.date] = Query(None, description="Период с...",
                                                                       alias="dateFrom"),
                            date_to: Optional[datetime.date] = Query(None, description="Период по...", alias="dateTo"),
@@ -129,9 +124,7 @@ async def api_get_invoices(response: Response,
     400: {"model": ErrorResponseData, "description": "Api invoices excel error"},
 })
 @inject
-async def api_get_invoices_excel(response: Response,
-                                 authorization: str = Security(api_key_header),
-                                 supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+async def api_get_invoices_excel(supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
                                  date_from: Optional[datetime.date] = Query(None, description="Период с...",
                                                                             alias="dateFrom"),
                                  date_to: Optional[datetime.date] = Query(None, description="Период по...",
@@ -182,9 +175,7 @@ async def api_get_invoices_excel(response: Response,
     400: {"model": ErrorResponseData, "description": "Api invoices excel error"},
 })
 @inject
-async def api_get_invoice_excel(response: Response,
-                                authorization: str = Security(api_key_header),
-                                invoice_id: str = Query(None, description="id ПН"),
+async def api_get_invoice_excel(invoice_id: str = Query(None, description="id ПН"),
 
                                 service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
@@ -211,9 +202,7 @@ async def api_get_invoice_excel(response: Response,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_invoice(response: Response,
-                          authorization: str = Security(api_key_header),
-                          id: str = None,
+async def api_get_invoice(id: str = None,
                           service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
     Получает данные накладной
@@ -231,9 +220,7 @@ async def api_get_invoice(response: Response,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_invoices_registers(response: Response,
-                                     authorization: str = Security(api_key_header),
-                                     supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
+async def api_get_invoices_registers(supplier_id: str = Query(None, description="Код поставщика", alias="supplierId"),
                                      date_from: Optional[datetime.date] = Query(None, description="Период с...",
                                                                                 alias="dateFrom"),
                                      date_to: Optional[datetime.date] = Query(None, description="Период по...",
@@ -255,9 +242,7 @@ async def api_get_invoices_registers(response: Response,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_invoices_register(response: Response,
-                                    authorization: str = Security(api_key_header),
-                                    id: str = None,
+async def api_get_invoices_register(id: str = None,
                                     service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Получает данные реестра накладных
@@ -275,9 +260,7 @@ async def api_get_invoices_register(response: Response,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_invoices_statistic(response: Response,
-                                     authorization: str = Security(api_key_header),
-                                     supplier_id: str = Query(None, description="Код поставщика"),
+async def api_get_invoices_statistic(supplier_id: str = Query(None, description="Код поставщика"),
                                      service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Получает статистику для виджета на главном экране
@@ -297,8 +280,7 @@ async def api_get_invoices_statistic(response: Response,
                400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
            })
 @inject
-async def api_register_add(response: Response, request: Request,
-                           authorization: str = Security(api_key_header),
+async def api_register_add(response: Response,
                            body: InvoicesRegisterAddBody = Body(...),
                            service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
@@ -324,8 +306,7 @@ async def api_register_add(response: Response, request: Request,
               400: {"model": ErrorResponseData, "description": "Api invoices applications error"}
           })
 @inject
-async def api_register_edit(response: Response, request: Request,
-                            authorization: str = Security(api_key_header),
+async def api_register_edit(response: Response,
                             id: str = None,
                             body: InvoicesRegisterEditBody = Body(...),
                             service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
@@ -350,8 +331,7 @@ async def api_register_edit(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_register_delete(response: Response, request: Request,
-                              authorization: str = Security(api_key_header),
+async def api_register_delete(response: Response,
                               id: str = None,
                               service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
@@ -377,8 +357,7 @@ async def api_register_delete(response: Response, request: Request,
 
            })
 @inject
-async def api_register_send(response: Response, request: Request,
-                            authorization: str = Security(api_key_header),
+async def api_register_send(response: Response,
                             id: str = None,
                             service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
@@ -401,9 +380,7 @@ async def api_register_send(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_documents_check(response: Response,
-                              authorization: str = Security(api_key_header),
-                              register_id: str = Query(None, description="id Реестра"),
+async def api_documents_check(register_id: str = Query(None, description="id Реестра"),
                               body: DocumentsCheckBody = Body(...),
                               service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """

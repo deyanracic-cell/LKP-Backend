@@ -1,11 +1,10 @@
-from fastapi import APIRouter, Response, Depends
-from fastapi.params import Security, Query
+from fastapi import APIRouter, Depends
+from fastapi.params import Query
 from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.banners.containers import BannersContainer
 from core.api.apps.banners.exceptions import BannersException
 from core.api.apps.banners.schemas.responses import BannersSuccessResponseData, BannerSuccessResponseData
 from core.api.apps.banners.service_v1 import BannersService
-from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()
@@ -16,9 +15,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Found banners error"}
 })
 @inject
-async def api_banners(response: Response,
-                      authorization: str = Security(api_key_header),
-                      service: BannersService = Depends(
+async def api_banners(service: BannersService = Depends(
                           Provide[BannersContainer.banners_service])):
     """
     Получает список баннеров
@@ -36,9 +33,7 @@ async def api_banners(response: Response,
     400: {"model": ErrorResponseData, "description": "Found banner error"}
 })
 @inject
-async def api_banners(response: Response,
-                      authorization: str = Security(api_key_header),
-                      id: str = Query(None, description="ID баннера"),
+async def api_banners(id: str = Query(None, description="ID баннера"),
 
                       service: BannersService = Depends(
                           Provide[BannersContainer.banners_service])):

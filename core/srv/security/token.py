@@ -60,7 +60,10 @@ class JWTUtils:
 
     @classmethod
     def _decode(cls, token: str) -> Dict[str, Any]:
-        return jwt.decode(token, key=str(SECRET_KEY), algorithms=[cls.algorithm])
+        print('jwt.decode(token, key=str(SECRET_KEY), algorithms=[cls.algorithm])', token)
+        rr = jwt.decode(token, key=str(SECRET_KEY), algorithms=[cls.algorithm])
+        print('rr = jwt.decode(token, key=str(SECRET_KEY), algorithms=[cls.algorithm])', rr)
+        return rr
 
     @classmethod
     def create_access_token(cls, data: dict) -> Tuple[str, float]:

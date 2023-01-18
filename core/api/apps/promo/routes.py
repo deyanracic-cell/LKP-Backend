@@ -1,4 +1,3 @@
-from typing import Optional
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from starlette.exceptions import HTTPException
 from fastapi.params import Security, Query
@@ -10,9 +9,10 @@ from core.api.apps.promo.schemas.responses import CellsAvailableSuccessResponseD
     PromoProposalSuccessResponseData, PromoAgreementSuccessResponseData, PromoProposalApprovalSuccessResponseData, \
     PromoProposalCreateSuccessResponseData
 from core.api.apps.promo.service_v1 import PromoService
-from core.srv.func.func import get_user
-from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
+
+from core.srv.services.users.containers import UsersAppContainer
+from core.srv.services.users.services.user import UserService
 
 v1_0 = APIRouter()
 
@@ -22,9 +22,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api api_cells_available error"},
 })
 @inject
-async def api_cells_available(response: Response,
-                              authorization: str = Security(api_key_header),
-                              supplier_id: str = Query(None, description="Код поставщика"),
+async def api_cells_available(supplier_id: str = Query(None, description="Код поставщика"),
                               date_to: str = Query(None, description="Период по..."),
                               service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
@@ -43,9 +41,7 @@ async def api_cells_available(response: Response,
     400: {"model": ErrorResponseData, "description": "Api api_cities error"},
 })
 @inject
-async def api_cities(response: Response,
-                     authorization: str = Security(api_key_header),
-                     service: PromoService = Depends(Provide[PromoContainer.promo_service])):
+async def api_cities(service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Получает города (группы магазинов)
     """
@@ -62,9 +58,7 @@ async def api_cities(response: Response,
     400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_get error"},
 })
 @inject
-async def api_promo_proposal_get(response: Response,
-                                 authorization: str = Security(api_key_header),
-                                 proposal_id: str = Query(None, description="Идентификатор заявки"),
+async def api_promo_proposal_get(proposal_id: str = Query(None, description="Идентификатор заявки"),
                                  service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Получает статус заявки
@@ -82,9 +76,7 @@ async def api_promo_proposal_get(response: Response,
     400: {"model": ErrorResponseData, "description": "Api api_promo_agreement_get error"},
 })
 @inject
-async def api_promo_agreement_get(response: Response,
-                                  authorization: str = Security(api_key_header),
-                                  proposal_id: str = Query(None, description="Идентификатор заявки"),
+async def api_promo_agreement_get(proposal_id: str = Query(None, description="Идентификатор заявки"),
                                   service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Получает статус заявки
@@ -105,14 +97,15 @@ async def api_promo_agreement_get(response: Response,
            })
 @inject
 async def api_promo_proposal_approval(response: Response, request: Request,
-                                      authorization: str = Security(api_key_header),
                                       body: PromoProposalApproval = Body(...),
+                                      user_service: UserService = Depends(
+                                          Provide[UsersAppContainer.user_service]),
                                       service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Отправка на согласование
     """
     try:
-        user = await get_user(request)
+        user = await user_service.get_user_by_request(request)
         data = await service.promo_proposal_approval(body, user.UUID)
     except HTTPException as e:
         response.status_code = e.status_code
@@ -126,20 +119,21 @@ async def api_promo_proposal_approval(response: Response, request: Request,
 
 @v1_0.put("/proposal",
           responses={
-               200: {"model": SuccessResponseData,
-                     "description": "OK"},
-               400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_put error"}
-           })
+              200: {"model": SuccessResponseData,
+                    "description": "OK"},
+              400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_put error"}
+          })
 @inject
 async def api_promo_proposal_put(response: Response, request: Request,
-                                 authorization: str = Security(api_key_header),
                                  body: PromoProposalChange = Body(...),
+                                 user_service: UserService = Depends(
+                                          Provide[UsersAppContainer.user_service]),
                                  service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Редактирование предложения на промо
     """
     try:
-        user = await get_user(request)
+        user = await user_service.get_user_by_request(request)
         await service.promo_proposal_change(body, user.UUID)
     except HTTPException as e:
         response.status_code = e.status_code
@@ -159,14 +153,15 @@ async def api_promo_proposal_put(response: Response, request: Request,
            })
 @inject
 async def api_promo_proposal_post(response: Response, request: Request,
-                                  authorization: str = Security(api_key_header),
                                   body: PromoProposalCreate = Body(...),
+                                  user_service: UserService = Depends(
+                                          Provide[UsersAppContainer.user_service]),
                                   service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Создание предложения на промо
     """
     try:
-        user = await get_user(request)
+        user = await user_service.get_user_by_request(request)
         data = await service.promo_proposal_create(body, user.UUID)
     except HTTPException as e:
         response.status_code = e.status_code

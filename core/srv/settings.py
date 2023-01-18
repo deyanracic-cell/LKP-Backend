@@ -30,7 +30,7 @@ def set_settings():
     os.environ['SMS_SECRET_KEY'] = 'LKPTokenProtected'
 
     os.environ['AUTH_SCHEMA']  = "JWT" # JWT это формат токена, а схема должна быть Bearer
-    os.environ['ACCESS_TOKEN_EXPIRES'] = '60'
+    os.environ['ACCESS_TOKEN_EXPIRES'] = '5'
     os.environ['REFRESH_TOKEN_EXPIRES'] = str(60 * 24 * 3)  # 3 days
 
     os.environ['LOCAL_SUBNETS'] = '''

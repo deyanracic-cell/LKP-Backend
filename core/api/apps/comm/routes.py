@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Response, Request, Depends
+from fastapi import APIRouter, Request, Depends
 from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.comm.containers import CommContainer
@@ -8,9 +8,10 @@ from core.api.apps.comm.schemas.responses import SuppliersSuccessResponseData, \
 from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.scheduledelivery.schemas.responces import AvailableStoresSuccessResponseData, \
     AvailableWaresGroupsSuccessResponseData, AvailableProducersSuccessResponseData, AvailableTempModeSuccessResponseData
-from core.srv.func.func import get_user
-from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
+
+from core.srv.services.users.containers import UsersAppContainer
+from core.srv.services.users.services.user import UserService
 
 v1_0 = APIRouter()
 
@@ -20,14 +21,15 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_user_segments(response: Response, request: Request,
-                            authorization: str = Security(api_key_header),
+async def api_user_segments(request: Request,
+                            user_service: UserService = Depends(
+                                Provide[UsersAppContainer.user_service]),
                             service: CommService = Depends(Provide[CommContainer.comm_service])):
     """
     Получает сегментам из 1С
     """
     try:
-        user = await get_user(request)
+        user = await user_service.get_user_by_request(request)
         data = await service.get_user_segments(user.UUID)
     except CommException as e:
         return ErrorResponseData(messages=e.args)
@@ -40,14 +42,15 @@ async def api_user_segments(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_suppliers(response: Response, request: Request,
-                        authorization: str = Security(api_key_header),
+async def api_suppliers(request: Request,
+                        user_service: UserService = Depends(
+                                Provide[UsersAppContainer.user_service]),
                         service: CommService = Depends(Provide[CommContainer.comm_service])):
     """
     Получает доступных контрагентов
     """
     try:
-        user = await get_user(request)
+        user = await user_service.get_user_by_request(request)
         data = await service.get_user_suppliers(user.UUID)
     except CommException as e:
         return ErrorResponseData(messages=e.args)
@@ -60,9 +63,7 @@ async def api_suppliers(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_stores(response: Response, request: Request,
-                     authorization: str = Security(api_key_header),
-                     service: CommService = Depends(Provide[CommContainer.comm_service])):
+async def api_stores(service: CommService = Depends(Provide[CommContainer.comm_service])):
     """
     Получае списка магазинов
     """
@@ -79,9 +80,7 @@ async def api_stores(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_segments(response: Response, request: Request,
-                       authorization: str = Security(api_key_header),
-                       service: CommService = Depends(Provide[CommContainer.comm_service])):
+async def api_segments(service: CommService = Depends(Provide[CommContainer.comm_service])):
     """
     Получает сегменты
     """
@@ -99,9 +98,7 @@ async def api_segments(response: Response, request: Request,
               400: {"model": ErrorResponseData, "description": "Api formats stores error"}
           })
 @inject
-async def api_formats_stores(response: Response, request: Request,
-                             authorization: str = Security(api_key_header),
-                             supplier_id: str = Query(None, description="Код поставщика"),
+async def api_formats_stores(supplier_id: str = Query(None, description="Код поставщика"),
                              service: CommService = Depends(Provide[CommContainer.comm_service])):
     """
     Получает формат магазинов, список магазинов доступные поставщику
@@ -121,9 +118,7 @@ async def api_formats_stores(response: Response, request: Request,
               400: {"model": ErrorResponseData, "description": "Api available wares groups error"}
           })
 @inject
-async def api_available_wares_groups(response: Response, request: Request,
-                                     authorization: str = Security(api_key_header),
-                                     supplier_id: str = Query(None, description="Код поставщика"),
+async def api_available_wares_groups(supplier_id: str = Query(None, description="Код поставщика"),
                                      service: CommService = Depends(Provide[CommContainer.comm_service])):
     """
     Получает список товарных групп, доступных поставщику
@@ -142,9 +137,7 @@ async def api_available_wares_groups(response: Response, request: Request,
               400: {"model": ErrorResponseData, "description": "Api available producers error"}
           })
 @inject
-async def api_available_producers(response: Response, request: Request,
-                                  authorization: str = Security(api_key_header),
-                                  supplier_id: str = Query(None, description="Код поставщика"),
+async def api_available_producers(supplier_id: str = Query(None, description="Код поставщика"),
                                   service: CommService = Depends(Provide[CommContainer.comm_service])):
     """
     Получает список производителей доступных поставщику
@@ -163,9 +156,7 @@ async def api_available_producers(response: Response, request: Request,
               400: {"model": ErrorResponseData, "description": "Api available temp_modes error"}
           })
 @inject
-async def api_available_temp_modes(response: Response, request: Request,
-                                   authorization: str = Security(api_key_header),
-                                   supplier_id: str = Query(None, description="Код поставщика"),
+async def api_available_temp_modes(supplier_id: str = Query(None, description="Код поставщика"),
                                    service: CommService = Depends(Provide[CommContainer.comm_service])):
     """
     Получает список температурных режимов доступных поставщику

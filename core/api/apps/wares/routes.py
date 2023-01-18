@@ -1,13 +1,11 @@
-from fastapi import APIRouter, Response, Body, Request, Depends, status
-from starlette.exceptions import HTTPException
-from fastapi.params import Security, Query
+from fastapi import APIRouter, Depends
+from fastapi.params import Query
 
 from core.api.apps.wares.service_vTEST import WaresServiceTEST
 from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.wares.containers import WaresContainer
 from core.api.apps.wares.exceptions import WaresException
 from core.api.apps.wares.schemas.responses import ApplicationsSuccessResponseData, ValueSuccessResponseData
-from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()
@@ -18,9 +16,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_applications(response: Response,
-                           authorization: str = Security(api_key_header),
-                           supplier_id: str = Query(None, description="Код поставщика"),
+async def api_applications(supplier_id: str = Query(None, description="Код поставщика"),
                            wares_group: str = Query(None, description="Товарная группа",
                                                     alias="waresGroup"),
                            author_me: bool = Query(None, description="Автор",
@@ -47,9 +43,7 @@ async def api_applications(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_wares_groups(response: Response,
-                           authorization: str = Security(api_key_header),
-                           supplier_id: str = Query(None, description="Код поставщика"),
+async def api_wares_groups(supplier_id: str = Query(None, description="Код поставщика"),
                            service: WaresServiceTEST = Depends(
                                Provide[WaresContainer.wares_service_test])):
     """

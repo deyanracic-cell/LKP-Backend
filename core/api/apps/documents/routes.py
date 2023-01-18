@@ -5,7 +5,6 @@ from core.api.apps.documents.containers import DocumentsContainer
 from core.api.apps.documents.exceptions import DocumentsException
 from core.api.apps.documents.schemas.responses import DocumentResponseData
 from core.api.apps.documents.service_v1 import DocumentsService
-from core.srv.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()
@@ -17,9 +16,7 @@ v1_0 = APIRouter()
               400: {"model": ErrorResponseData, "description": "Found document error"}
           })
 @inject
-async def api_get_document(response: Response,
-                           authorization: str = Security(api_key_header),
-                           code: str = Query(None, description="Код документа"),
+async def api_get_document(code: str = Query(None, description="Код документа"),
                            service: DocumentsService = Depends(
                                Provide[DocumentsContainer.documents_service])):
     """

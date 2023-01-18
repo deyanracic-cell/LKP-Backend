@@ -1,11 +1,13 @@
-import jwt
+import time
+
 from fastapi import APIRouter, Response, Request, Depends
-from fastapi.params import Security, Query, Body
+from fastapi.params import Query, Body
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
 from starlette.exceptions import HTTPException
 
+from core.api.apps.auth.models import User
 from core.api.apps.auth.schemas.data import TokenData
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.auth.containers import AuthContainer
@@ -15,13 +17,15 @@ from core.api.apps.auth.schemas.responses import AuthLoginSuccessResponseData, C
     CheckFormSuccessResponseData, AuthBySmsSuccessResponseData, SmsResultSuccessResponseData, \
     RefreshTokenSuccessResponseData, AuthMeSuccessResponseData
 from core.api.apps.auth.service_v1 import AuthService
-from core.srv.func.func import get_user, get_user_legitim
+from core.srv.dependencies import get_user
+from core.srv.func.func import get_user_legitim
 from dependency_injector.wiring import inject, Provide
 
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.security.exceptions import TokenIsExpiredException
 from core.srv.services.security.services.user_security import UserSecurityService
-from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
+from core.srv.services.users.containers import UsersAppContainer
+from core.srv.services.users.services.user import UserService
 
 v1_0 = APIRouter()
 
@@ -60,6 +64,7 @@ async def api_login(response: Response, request: Request,
     """
     try:
         data = await service.login(user, request.client.host)
+        print('data.ccess_token:', data.access_token)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -119,7 +124,7 @@ async def api_check_form(login: str = Query(None, description="Логин"),
                400: {"model": ErrorResponseData, "description": "Sms sent error"}
            })
 @inject
-async def api_send_sms(response: Response, request: Request, background_tasks: BackgroundTasks,
+async def api_send_sms(response: Response, background_tasks: BackgroundTasks,
                        body: AuthBySmsBody = Body(...),
                        service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
@@ -147,8 +152,7 @@ async def api_send_sms(response: Response, request: Request, background_tasks: B
               400: {"model": ErrorResponseData, "description": "Sms sent error"}
           })
 @inject
-async def api_sms_sended_result(response: Response,
-                                login: str = Query(None, description="Логин"),
+async def api_sms_sended_result(login: str = Query(None, description="Логин"),
                                 phone: str = Query(None, description="Телефон"),
                                 service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
@@ -168,13 +172,13 @@ async def api_sms_sended_result(response: Response,
               400: {"model": ErrorResponseData, "description": "Logout error"}
           })
 @inject
-async def api_logout(response: Response, request: Request,
+async def api_logout(request: Request,
+                     user: User = Depends(get_user),
                      service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Разлогин
     """
     try:
-        user = await get_user(request)
         data = await service.logout(user)
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
@@ -218,16 +222,25 @@ async def api_refresh(body: RefreshBody = Body(...),
               400: {"model": ErrorResponseData, "description": "Authorization error"}
           })
 @inject
-async def api_me(response: Response, request: Request,
+async def api_me(request: Request,
+                 user_service: UserService = Depends(
+                     Provide[UsersAppContainer.user_service]),
                  service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Обновление инфы по пользователю
     """
     try:
-        user = await get_user_legitim(request)
-        data = await service.me(user)
+        print('me.request.headers:', request.headers)
+        print('получаем пользователя из api_me')
+        time.sleep(1)
+        user = await user_service.get_user_by_request(request)
+        print('U S E R: ', user)
+        user_legitim = await get_user_legitim(user)
+        data = await service.me(user_legitim)
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
+    except Exception:
+        raise HTTPException(status_code=401, detail="неавторизованный пользователь")
 
     return AuthMeSuccessResponseData(data=data)
 
@@ -238,14 +251,14 @@ async def api_me(response: Response, request: Request,
                400: {"model": ErrorResponseData, "description": "Legitimacy update error"}
            })
 @inject
-async def api_send_legitimacy(response: Response, request: Request, background_tasks: BackgroundTasks,
+async def api_send_legitimacy(response: Response, request: Request,
                               body: LegitimacyBody = Body(...),
+                              user: User = Depends(get_user),
                               service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Подтверждение легитимность
     """
     try:
-        user = await get_user(request)
         data = await service.send_legitimacy(body, user)
     except AuthException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST

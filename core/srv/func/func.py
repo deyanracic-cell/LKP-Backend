@@ -7,14 +7,11 @@ from functools import wraps
 from bson import ObjectId
 import stringcase
 from odmantic import Model
-from fastapi import Request
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException
 from core.api.apps.auth.models import User
 from core.base.models import UserSendedSmsResult
 from core.srv.db.mongodb import engine
 from core.srv.config import AUTHORIZED_ZONE, AUTHORIZED_PATH
-from fastapi import status
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.security.services.user_security import UserSecurityService
@@ -24,34 +21,10 @@ from core.srv.services.users.services.user import UserService
 async_api_client = AsyncBaseApi()
 
 
-def handle_errors(code):
-    if code == status.HTTP_404_NOT_FOUND:
-        raise HTTPException(status_code=404, detail="Not found")
-    elif code == status.HTTP_500_INTERNAL_SERVER_ERROR:
-        raise HTTPException(status_code=500, detail="непредвиденная ошибка")
-
-
-async def get_user(request: Request = None, raw_token=None):
-    if not raw_token:
-        raw_token = request.headers.get('Authorization')
-    try:
-        token = raw_token.split(' ')[1]
-    except Exception:
-        raise HTTPException(status_code=401, detail="неавторизованный пользователь")
-    user = await engine.find_one(User, User.access_token == token)
-    return user
-
-
-async def get_user_legitim(request: Request = None, raw_token=None):
-    if not raw_token:
-        raw_token = request.headers.get('Authorization')
-    try:
-        token = raw_token.split(' ')[1]
-    except Exception:
-        raise HTTPException(status_code=401, detail="неавторизованный пользователь")
+async def get_user_legitim(user: User) -> User:
     pipeline = [
         {
-            "$match": {"access_token": token}
+            "$match": {"_id": user.login}
         },
         {
             "$lookup": {
@@ -73,8 +46,8 @@ async def get_user_legitim(request: Request = None, raw_token=None):
     # в obj_legitimacy выводим только те пункты, которые пользователь не подтвердил
     collection = engine.get_collection(User)
     data = []
-    async for user in collection.aggregate(pipeline):
-        data.append(User.parse_doc(user))
+    async for user_legitim in collection.aggregate(pipeline):
+        data.append(User.parse_doc(user_legitim))
     return data[0] if len(data) != 0 else None
 
 

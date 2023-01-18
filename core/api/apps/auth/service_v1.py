@@ -177,6 +177,7 @@ class AuthService(AbstractAuth):
         await self._validate_login(body.login, body.password, db_user, client_host)
         user_data = await self.authorizate(db_user)
         data = TokenData.create_from_user(user=user_data)
+
         return data
 
     async def confirm_sms(self, body: ConfirmSmsBody):
@@ -198,6 +199,7 @@ class AuthService(AbstractAuth):
 
         user_data = await self.authorizate(db_user)
         data = TokenData.create_from_user(user=user_data)
+
         return data
 
     async def check_form(self, login=None):
@@ -213,6 +215,7 @@ class AuthService(AbstractAuth):
         phone.is_valid_number()
         await db_user.send_code(background_tasks, phone.number)
         data = AuthUserData.create_from_user(user=db_user)
+
         return data
 
     async def sms_sended_result(self, login=None, phone=None):
@@ -233,6 +236,7 @@ class AuthService(AbstractAuth):
         db_user.access_token = None
         db_user.refresh_token = None
         await engine.save(db_user)
+
         return True
 
     async def me(self, db_user=None):
@@ -240,6 +244,7 @@ class AuthService(AbstractAuth):
         db_user.services = await self.user_get_services(db_user)
         await engine.save(db_user)
         data = ProfileData.create_from_user(user=db_user)
+
         return data
 
     async def send_legitimacy(self, body: LegitimacyBody, db_user=None):
@@ -252,6 +257,7 @@ class AuthService(AbstractAuth):
         user_service_manager = UserServiceManager(user=db_user, new_services=db_user.services)
         await user_service_manager.get_started_with_services()
         await engine.save(db_user)
+
         return True
 
 

@@ -28,7 +28,7 @@ class AppLog:
         # базовый логгер
         logger.add(os.path.join(LOGS_DIR, 'log.csv'),
                    format='{time},{level},{extra[client]},{extra[user]},{extra[method]},{extra[path]},'
-                          '"{message}",{extra[code]},{extra[duration]},{extra[headers]}',
+                          '"{message}",{extra[code]},{extra[duration]},{extra[headers]},,{extra[body]}',
                    filter=lambda record: "client" in record["extra"],
                    retention="2 days",
                    enqueue=True)
@@ -42,7 +42,7 @@ class AppLog:
                                          record.get('extra', {}).get('duration', 0) > LOG_OVERTIME_DURATION,
                    enqueue=True)
 
-        self._my_logger = logger.bind(client='', user='', method='', path='', code='', duration=0, headers='')
+        self._my_logger = logger.bind(client='', user='', method='', path='', code='', duration=0, headers='', body='')
         self._my_logger.info(f'Using MongoDB: {MONGODB_IP}')
         self.init_middleware(app)
 
@@ -61,6 +61,8 @@ class AppLog:
 
     async def response_with_log(self, request: Request, call_next):
         start_time = time.time()
+
+        # body_str = await request.body()
 
         is_error = False
         message_error = ''
@@ -82,15 +84,16 @@ class AppLog:
                 cookie = request.headers.get('cookie')
                 if cookie:
                     user = request.cookies.get('userlogin')
-                else:
-                    try:
-                        _user = await self._user_service.get_user_by_request(request)
-                        user = _user.phone
-                    except Exception:
-                        pass
+                # else:
+                    # try:
+                    #     # _user = await self._user_service.get_user_by_request(request)
+                    #     # user = _user.phone
+                    # except Exception:
+                    #     pass
 
             client = get_client_ip(request)
-
+            # body_str = await request.body()
+            # print('ddddddddddddddddd', body_str)
             log_bind = self._my_logger.bind(client=client,
                                             user=user,
                                             method=request.method,

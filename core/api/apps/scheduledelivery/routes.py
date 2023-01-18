@@ -19,7 +19,6 @@ from core.api.apps.scheduledelivery.service_v1 import ScheduleService, Condition
     CommonService
 from core.srv.db.mongodb import engine
 from core.srv.messages_log import MessagesLog
-from core.srv.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 
@@ -31,9 +30,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api schedule delivery error"}
 })
 @inject
-async def api_schedule_delivery(response: Response,
-                                authorization: str = Security(api_key_header),
-                                supplier_id: str = Query(None, description="Код поставщика"),
+async def api_schedule_delivery(supplier_id: str = Query(None, description="Код поставщика"),
                                 date_from: Optional[str] = Query(None, description="Период с..."),
                                 date_to: Optional[str] = Query(None, description="Период по..."),
                                 stores: Optional[str] = Query(None, description="Список магазинов"),
@@ -56,9 +53,7 @@ async def api_schedule_delivery(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery error"}
           })
 @inject
-async def excel_schedule_delivery(response: Response,
-                                  authorization: str = Security(api_key_header),
-                                  supplier_id: str = Query(None, description="Код поставщика"),
+async def excel_schedule_delivery(supplier_id: str = Query(None, description="Код поставщика"),
                                   date_from: Optional[str] = Query(None, description="Период с..."),
                                   date_to: Optional[str] = Query(None, description="Период по..."),
                                   stores: Optional[str] = Query(None, description="Список магазинов"),
@@ -82,9 +77,7 @@ async def excel_schedule_delivery(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions error"}
           })
 @inject
-async def api_schedule_delivery_conditions(response: Response,
-                                           authorization: str = Security(api_key_header),
-                                           login: str = Query(None, description="Код поставщика"),
+async def api_schedule_delivery_conditions(login: str = Query(None, description="Код поставщика"),
                                            supplier_id: str = Query(None, description="Код поставщика"),
                                            stores: Optional[str] = Query(None, description="Список магазинов"),
                                            temporary_or_regular: Optional[str] = Query(None, description="Постоянные, "
@@ -113,9 +106,7 @@ async def api_schedule_delivery_conditions(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions error"}
           })
 @inject
-async def excel_schedule_delivery_conditions(response: Response,
-                                             authorization: str = Security(api_key_header),
-                                             login: str = Query(None, description="Код поставщика"),
+async def excel_schedule_delivery_conditions(login: str = Query(None, description="Код поставщика"),
                                              supplier_id: str = Query(None, description="Код поставщика"),
                                              stores: Optional[str] = Query(None, description="Список магазинов"),
                                              service: ConditionService = Depends(
@@ -138,9 +129,7 @@ async def excel_schedule_delivery_conditions(response: Response,
                400: {"model": ErrorResponseData, "description": "Api schedule delivery conditions del error"}
            })
 @inject
-async def api_delete_condition(response: Response,
-                               authorization: str = Security(api_key_header),
-                               body: ScheduleDeliveryConditionsDeleteBody = Body(...),
+async def api_delete_condition(body: ScheduleDeliveryConditionsDeleteBody = Body(...),
                                service: ApplicationService = Depends(
                                    Provide[ScheduleDeliveryContainer.application_service])):
     """
@@ -161,9 +150,7 @@ async def api_delete_condition(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
           })
 @inject
-async def api_schedule_delivery_applications(response: Response,
-                                             authorization: str = Security(api_key_header),
-                                             supplier_id: str = Query(None, description="Код поставщика"),
+async def api_schedule_delivery_applications(supplier_id: str = Query(None, description="Код поставщика"),
                                              user_uuid: str = Query(None, description="Пользователь"),
                                              date_from: Optional[str] = Query(None,
                                                                               description="Период с..."),
@@ -192,9 +179,7 @@ async def api_schedule_delivery_applications(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery application error"}
           })
 @inject
-async def api_schedule_delivery_application_info(response: Response,
-                                                 authorization: str = Security(api_key_header),
-                                                 supplier_id: str = Query(None, description="Код поставщика"),
+async def api_schedule_delivery_application_info(supplier_id: str = Query(None, description="Код поставщика"),
                                                  user_uuid: str = Query(None, description="Пользователь"),
                                                  sd_application_id: Optional[str] = Query(None,
                                                                                           description="Идентификатор заявки"),
@@ -218,9 +203,7 @@ async def api_schedule_delivery_application_info(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery application error"}
           })
 @inject
-async def api_schedule_delivery_application_condition(response: Response,
-                                                      authorization: str = Security(api_key_header),
-                                                      application_id: Optional[str] = Query(None,
+async def api_schedule_delivery_application_condition(application_id: Optional[str] = Query(None,
                                                                                             description="Идентификатор заявки"),
                                                       service: ApplicationService = Depends(
                                                           Provide[ScheduleDeliveryContainer.application_service])):
@@ -242,9 +225,7 @@ async def api_schedule_delivery_application_condition(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
           })
 @inject
-async def api_schedule_delivery_applications_status(response: Response,
-                                                    authorization: str = Security(api_key_header),
-                                                    service: ApplicationService = Depends(
+async def api_schedule_delivery_applications_status(service: ApplicationService = Depends(
                                                         Provide[ScheduleDeliveryContainer.application_service])):
     """
         Получает статусы заявок на изменения условий графика доставки поставщика
@@ -264,9 +245,7 @@ async def api_schedule_delivery_applications_status(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
           })
 @inject
-async def api_schedule_delivery_applications_from(response: Response,
-                                                  authorization: str = Security(api_key_header),
-                                                  supplier_id: str = Query(None, description="Код поставщика"),
+async def api_schedule_delivery_applications_from(supplier_id: str = Query(None, description="Код поставщика"),
                                                   service: ApplicationService = Depends(
                                                       Provide[ScheduleDeliveryContainer.application_service])):
     """
@@ -287,9 +266,7 @@ async def api_schedule_delivery_applications_from(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
           })
 @inject
-async def api_schedule_delivery_applications_statistics(response: Response,
-                                                        authorization: str = Security(api_key_header),
-                                                        supplier_id: str = Query(None, description="Код поставщика"),
+async def api_schedule_delivery_applications_statistics(supplier_id: str = Query(None, description="Код поставщика"),
                                                         service: ApplicationService = Depends(
                                                             Provide[ScheduleDeliveryContainer.application_service])):
     """
@@ -311,7 +288,6 @@ async def api_schedule_delivery_applications_statistics(response: Response,
            })
 @inject
 async def api_schedule_delivery_application_add(response: Response,
-                                                authorization: str = Security(api_key_header),
                                                 body: ScheduleDeliveryApplicationBody = Body(...),
                                                 service: ApplicationService = Depends(
                                                     Provide[ScheduleDeliveryContainer.application_service])):
@@ -341,7 +317,6 @@ async def api_schedule_delivery_application_add(response: Response,
            })
 @inject
 async def api_schedule_delivery_application_send(response: Response,
-                                                 authorization: str = Security(api_key_header),
                                                  body: ScheduleDeliverySendApplicationBody = Body(...),
                                                  service: ApplicationService = Depends(
                                                      Provide[ScheduleDeliveryContainer.application_service])):
@@ -368,7 +343,6 @@ async def api_schedule_delivery_application_send(response: Response,
            })
 @inject
 async def application_change_approval(response: Response,
-                                      authorization: str = Security(api_key_header),
                                       body: ScheduleDeliveryChgApprovalApplicationBody = Body(...),
                                       service: ApplicationService = Depends(
                                           Provide[ScheduleDeliveryContainer.application_service])):
@@ -408,7 +382,6 @@ async def application_change_approval(response: Response,
              })
 @inject
 async def api_schedule_delivery_application_change_approval(response: Response,
-                                                            authorization: str = Security(api_key_header),
                                                             body: ScheduleDeliverySendApplicationBody = Body(...),
                                                             service: ApplicationService = Depends(
                                                                 Provide[
@@ -435,9 +408,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
           })
 @inject
-async def api_schedule_delivery_available_sending(response: Response,
-                                                  authorization: str = Security(api_key_header),
-                                                  supplier_id: str = Query(None, description="Код поставщика"),
+async def api_schedule_delivery_available_sending(supplier_id: str = Query(None, description="Код поставщика"),
                                                   service: CommonService = Depends(
                                                       Provide[ScheduleDeliveryContainer.common_service])):
     """
@@ -458,9 +429,7 @@ async def api_schedule_delivery_available_sending(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery settings error"}
           })
 @inject
-async def api_schedule_delivery_settings(response: Response,
-                                         authorization: str = Security(api_key_header),
-                                         login: str = Query(None, description="Пользователь"),
+async def api_schedule_delivery_settings(login: str = Query(None, description="Пользователь"),
                                          service: CommonService = Depends(
                                              Provide[ScheduleDeliveryContainer.common_service])):
     """
@@ -481,9 +450,7 @@ async def api_schedule_delivery_settings(response: Response,
               400: {"model": ErrorResponseData, "description": "Api send schedule delivery settings error"}
           })
 @inject
-async def api_schedule_delivery_application_change_approval(response: Response,
-                                                            authorization: str = Security(api_key_header),
-                                                            login: str = Query(None, description="Пользователь"),
+async def api_schedule_delivery_application_change_approval(login: str = Query(None, description="Пользователь"),
                                                             body: ScheduleDeliverySettingsEditBody = Body(...),
                                                             service: CommonService = Depends(
                                                                 Provide[ScheduleDeliveryContainer.common_service])):
@@ -504,9 +471,7 @@ async def api_schedule_delivery_application_change_approval(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery possible options error"}
           })
 @inject
-async def api_schedule_delivery_possible_options(response: Response,
-                                                 authorization: str = Security(api_key_header),
-                                                 supplier_id: str = Query(None, description="Код поставщика"),
+async def api_schedule_delivery_possible_options(supplier_id: str = Query(None, description="Код поставщика"),
                                                  service: CommonService = Depends(
                                                      Provide[ScheduleDeliveryContainer.common_service])):
     """
@@ -528,7 +493,6 @@ async def api_schedule_delivery_possible_options(response: Response,
            })
 @inject
 async def api_schedule_delivery_application_preview(response: Response,
-                                                    authorization: str = Security(api_key_header),
                                                     body: ScheduleDeliveryApplicationBody = Body(...),
                                                     service: ApplicationService = Depends(
                                                         Provide[ScheduleDeliveryContainer.application_service])):
@@ -554,9 +518,7 @@ async def api_schedule_delivery_application_preview(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery temporary period error"}
           })
 @inject
-async def api_schedule_delivery_temporary_period(response: Response,
-                                                 authorization: str = Security(api_key_header),
-                                                 service: CommonService = Depends(
+async def api_schedule_delivery_temporary_period(service: CommonService = Depends(
                                                      Provide[ScheduleDeliveryContainer.common_service])):
     """
     Получает  период для временных графиков
@@ -576,9 +538,7 @@ async def api_schedule_delivery_temporary_period(response: Response,
               400: {"model": ErrorResponseData, "description": "Api schedule delivery prohibition period error"}
           })
 @inject
-async def api_schedule_delivery_prohibition_period(response: Response,
-                                                   authorization: str = Security(api_key_header),
-                                                   service: CommonService = Depends(
+async def api_schedule_delivery_prohibition_period(service: CommonService = Depends(
                                                        Provide[ScheduleDeliveryContainer.common_service])):
     """
     Получает  период запрета для применения регулярных графиков
