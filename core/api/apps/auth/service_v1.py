@@ -198,7 +198,7 @@ class AuthService(AbstractAuth):
         await self._user_repository.save_user(user=db_user)
 
         user_data = await self._login(db_user)
-        data = TokenData.create_from_user(user=user_data)
+        data = TokenData.from_security_service_token_data(token_data=user_data)
 
         return data
 
