@@ -84,16 +84,15 @@ class AppLog:
                 cookie = request.headers.get('cookie')
                 if cookie:
                     user = request.cookies.get('userlogin')
-                # else:
-                    # try:
-                    #     # _user = await self._user_service.get_user_by_request(request)
-                    #     # user = _user.phone
-                    # except Exception:
-                    #     pass
+                else:
+                    try:
+                        _user = await self._user_service.get_user_by_request(request)
+                        user = _user.phone
+                    except Exception:
+                        pass
 
             client = get_client_ip(request)
-            # body_str = await request.body()
-            # print('ddddddddddddddddd', body_str)
+
             log_bind = self._my_logger.bind(client=client,
                                             user=user,
                                             method=request.method,

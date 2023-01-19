@@ -38,7 +38,6 @@ class SecurityService(BaseServiceNoLogging):
 
     def _decode_token(self, token: str) -> Dict[str, Any]:
         try:
-            print('_decode_token', token)
             payload = JWTUtils.decode_token(token)
         except jwt.ExpiredSignatureError as e:
             msg_err = "Время действия токена истекло"
@@ -109,7 +108,6 @@ class SecurityService(BaseServiceNoLogging):
         :raises NotExpectedTokenTypeException: если токен имеет не верный тип (т.е. не access)
         :raises CriticalTokenSecurityException: если произошла ошибка при декодировании токена
         """
-        print('Процедура валидации токена', access_token)
         payload = self._decode_token(token=access_token)
 
         if not JWTUtils.is_access_token_by_payload(payload=payload):

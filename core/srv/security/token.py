@@ -29,7 +29,7 @@ class JWTUtils:
 
     @classmethod
     def _get_issued_at_timestamp(cls) -> float:
-        iat_timestamp = datetime.datetime.now().timestamp()
+        iat_timestamp = int(datetime.datetime.now().timestamp())
         return iat_timestamp
 
     @classmethod
@@ -60,10 +60,7 @@ class JWTUtils:
 
     @classmethod
     def _decode(cls, token: str) -> Dict[str, Any]:
-        print('jwt.decode(token, key=str(SECRET_KEY), algorithms=[cls.algorithm])', token)
-        rr = jwt.decode(token, key=str(SECRET_KEY), algorithms=[cls.algorithm])
-        print('rr = jwt.decode(token, key=str(SECRET_KEY), algorithms=[cls.algorithm])', rr)
-        return rr
+        return jwt.decode(token, key=str(SECRET_KEY), algorithms=[cls.algorithm])
 
     @classmethod
     def create_access_token(cls, data: dict) -> Tuple[str, float]:

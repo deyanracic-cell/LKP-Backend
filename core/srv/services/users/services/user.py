@@ -29,13 +29,10 @@ class UserService(BaseService):
         auth_schema, token = self._security_service.get_parsed_full_token(full_token=full_token)
 
         self._security_service.verify_auth_schema(auth_schema=auth_schema)
-        print('Пытаемся провалидировать токен:', token)
         self._security_service.verify_access_token(access_token=token)
-        print('Провалидировали токен:', token)
+
         try:
-            print('Ищем пользователя:', token)
             user = await self._user_security_service.get_user_by_token(token=token)
-            print('Нашли пользователя:', user)
         except Exception as e:
             msg_err = "Не удалось найти пользователя по токену"
             self.app_logger.logger.error(msg_err)

@@ -23,6 +23,7 @@ from dependency_injector.wiring import inject, Provide
 
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.security.exceptions import TokenIsExpiredException
+from core.srv.services.security.services.security import SecurityService
 from core.srv.services.security.services.user_security import UserSecurityService
 from core.srv.services.users.containers import UsersAppContainer
 from core.srv.services.users.services.user import UserService
@@ -64,7 +65,6 @@ async def api_login(response: Response, request: Request,
     """
     try:
         data = await service.login(user, request.client.host)
-        print('data.ccess_token:', data.access_token)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
@@ -111,7 +111,7 @@ async def api_check_form(login: str = Query(None, description="Логин"),
     Получает пользователя по логину
     """
     try:
-        data = await service.check_form(login)
+        data = await service.check_form(login=login, token='')
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -223,20 +223,17 @@ async def api_refresh(body: RefreshBody = Body(...),
           })
 @inject
 async def api_me(request: Request,
-                 user_service: UserService = Depends(
-                     Provide[UsersAppContainer.user_service]),
+                 user: User = Depends(get_user),
+                 security_service: SecurityService = Depends(
+                    Provide[SecurityAppContainer.security_service]),
                  service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Обновление инфы по пользователю
     """
     try:
-        print('me.request.headers:', request.headers)
-        print('получаем пользователя из api_me')
-        time.sleep(1)
-        user = await user_service.get_user_by_request(request)
-        print('U S E R: ', user)
+        token = security_service.get_full_token_by_request_headers(request)
         user_legitim = await get_user_legitim(user)
-        data = await service.me(user_legitim)
+        data = await service.me(user=user_legitim, token=token)
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
     except Exception:

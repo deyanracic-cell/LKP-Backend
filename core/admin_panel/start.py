@@ -48,12 +48,12 @@ async def login(request: Request,
             else:
                 token_data = user_security_service.create_token_data_by_user(user=user)
 
-                user.access_token = token_data.access_token
-                user.refresh_token = token_data.refresh_token
-                await engine.save(user)
+                # user.access_token = token_data.access_token
+                # user.refresh_token = token_data.refresh_token
+                # await engine.save(user)
                 response = RedirectResponse(f'{PREFIX_ADMIN}', status_code=303)
-                response.set_cookie(key="token", value=user.access_token)
-                response.set_cookie(key="refresh", value=user.refresh_token)
+                response.set_cookie(key="token", value=token_data.access_token)
+                response.set_cookie(key="refresh", value=token_data.refresh_token)
                 response.set_cookie(key="userlogin", value=user.login)
 
                 return response
@@ -69,10 +69,10 @@ async def logout(request: Request):
     user_auth = await get_item_user(request)
     response = RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
 
-    if user_auth:
-        user_auth.access_token = None
-        user_auth.refresh_token = None
-        await engine.save(user_auth)
+    # if user_auth:
+        # user_auth.access_token = None
+        # user_auth.refresh_token = None
+        # await engine.save(user_auth)
 
     response.delete_cookie(key="token")
     response.delete_cookie(key="refresh")
