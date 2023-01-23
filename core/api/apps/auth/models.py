@@ -35,8 +35,8 @@ class User(Model):
     phone: Optional[str] = None
     disabled: Optional[bool] = False
     hashed_password: Optional[str] = None
-    access_token: Optional[str] = None
-    refresh_token: Optional[str] = None
+    # access_token: Optional[str] = None
+    # refresh_token: Optional[str] = None
     roles: Optional[List[ObjectId]] = []
     UUID: Optional[str] = ''
     email: Optional[str] = None

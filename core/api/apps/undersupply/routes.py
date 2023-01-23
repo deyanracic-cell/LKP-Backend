@@ -9,10 +9,8 @@ from core.api.apps.undersupply.schemas.body import UndersupplySetStatus, Penalty
 from core.api.apps.undersupply.schemas.responses import GetUndersypplyReportActualServiceLevelSuccessResponseData, \
     GetUndersypplyTableSuccessResponseData, GetPenaltyInfoSuccessResponseData, \
     GetPenaltyRegistrySuccessResponseData, GetPaymentSuccessResponseData, GetUndersypplyParamsSuccessResponseData, \
-    GetUndersypplyReasonSuccessResponseData, GetUndersypplyExcelSuccessResponseData, \
-    AttachmentsRegistrySuccessResponseData
+    GetUndersypplyReasonSuccessResponseData, AttachmentsRegistrySuccessResponseData
 from core.api.apps.undersupply.service_v1 import UndersupplyService, PenaltyService
-from core.srv.services.security.security import api_key_header
 from starlette.exceptions import HTTPException
 from dependency_injector.wiring import inject, Provide
 
@@ -24,9 +22,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api actual_service error"},
 })
 @inject
-async def api_report_actual_service_level(response: Response,
-                                          authorization: str = Security(api_key_header),
-                                          supplier_id: str = Query(None, description="Код поставщика"),
+async def api_report_actual_service_level(supplier_id: str = Query(None, description="Код поставщика"),
                                           date_from: str = Query(None, description="Период с...", alias="dateFrom"),
                                           date_to: str = Query(None, description="Период по...", alias="dateTo"),
                                           stores: Optional[str] = Query(None, description="Список магазинов"),
@@ -50,9 +46,7 @@ async def api_report_actual_service_level(response: Response,
     400: {"model": ErrorResponseData, "description": "Api undersupply table error"},
 })
 @inject
-async def api_undersupply_table(response: Response,
-                                authorization: str = Security(api_key_header),
-                                supplier_id: str = Query(None, description="Код поставщика"),
+async def api_undersupply_table(supplier_id: str = Query(None, description="Код поставщика"),
                                 status: str = Query(None, description="Фильтр по статусу"),
                                 date_from: str = Query(None, description="Период с..."),
                                 date_to: str = Query(None, description="Период по..."),
@@ -85,9 +79,7 @@ async def api_undersupply_table(response: Response,
     400: {"model": ErrorResponseData, "description": "Api excel supplier error"},
 })
 @inject
-async def api_undersupply_to_excel(response: Response,
-                                   authorization: str = Security(api_key_header),
-                                   state: str = Query(None, description=""),
+async def api_undersupply_to_excel(state: str = Query(None, description=""),
                                    supplier_id: str = Query(None, description="Код поставщика"),
                                    stores_code: str = Query(None, description="Список магазинов"),
                                    wares_code: str = Query(None, description="Список товаров"),
@@ -120,9 +112,7 @@ async def api_undersupply_to_excel(response: Response,
                400: {"model": ErrorResponseData, "description": "Api undersupply params error"},
                })
 @inject
-async def api_undersupply_params(response: Response,
-                                 authorization: str = Security(api_key_header),
-                                 order_num: str = Query(None, description=""),
+async def api_undersupply_params(order_num: str = Query(None, description=""),
                                  order_date: str = Query(None, description=""),
                                  nom_code: str = Query(None, description=""),
                                  state: str = Query(None, description=""),
@@ -147,9 +137,7 @@ async def api_undersupply_params(response: Response,
           responses={200: {"model": GetUndersypplyReasonSuccessResponseData, "description": "OK"},
                      400: {"model": ErrorResponseData, "description": "Api reason all error"}})
 @inject
-async def api_reason_all(response: Response,
-                         authorization: str = Security(api_key_header),
-                         service: UndersupplyService = Depends(Provide[UndersupplyContainer.undersupply_service])):
+async def api_reason_all(service: UndersupplyService = Depends(Provide[UndersupplyContainer.undersupply_service])):
     """
     Получает причину недопоставки
     """
@@ -168,8 +156,7 @@ async def api_reason_all(response: Response,
                400: {"model": ErrorResponseData, "description": "Api set status error"}
            })
 @inject
-async def api_set_status(response: Response, request: Request,
-                         authorization: str = Security(api_key_header),
+async def api_set_status(response: Response,
                          body: UndersupplySetStatus = Body(...),
                          service: UndersupplyService = Depends(Provide[UndersupplyContainer.undersupply_service])):
     """
@@ -194,8 +181,7 @@ async def api_set_status(response: Response, request: Request,
                400: {"model": ErrorResponseData, "description": "Api excel upload error"}
            })
 @inject
-async def upload_undersupply_from_excel(response: Response, request: Request,
-                                        authorization: str = Security(api_key_header),
+async def upload_undersupply_from_excel(response: Response,
                                         body: UndersupplyUploadFromExcel = Body(...),
                                         service: UndersupplyService = Depends(
                                             Provide[UndersupplyContainer.undersupply_service])):
@@ -219,9 +205,7 @@ async def upload_undersupply_from_excel(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api penalty error"},
 })
 @inject
-async def api_get_penalty(response: Response,
-                          authorization: str = Security(api_key_header),
-                          supplier_id: str = Query(None, description="Код поставщика"),
+async def api_get_penalty(supplier_id: str = Query(None, description="Код поставщика"),
                           service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
     Получает уведомление о штрафах поставщику
@@ -239,9 +223,7 @@ async def api_get_penalty(response: Response,
     400: {"model": ErrorResponseData, "description": "Api registry error"},
 })
 @inject
-async def api_get_registry(response: Response,
-                           authorization: str = Security(api_key_header),
-                           supplier_id: str = Query(None, description="Код поставщика"),
+async def api_get_registry(supplier_id: str = Query(None, description="Код поставщика"),
                            date_from: str = Query(None, description="Период с..."),
                            date_to: str = Query(None, description="Период по..."),
                            service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
@@ -261,9 +243,7 @@ async def api_get_registry(response: Response,
     400: {"model": ErrorResponseData, "description": "Api get payments options error"},
 })
 @inject
-async def api_get_payment(response: Response,
-                          authorization: str = Security(api_key_header),
-                          service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
+async def api_get_payment(service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
     Получает значения перечисления "ВариантыОплатыШтрафа"
     """
@@ -282,8 +262,7 @@ async def api_get_payment(response: Response,
                400: {"model": ErrorResponseData, "description": "Api confirm registry error"}
            })
 @inject
-async def api_confirm_registry(response: Response, request: Request,
-                               authorization: str = Security(api_key_header),
+async def api_confirm_registry(response: Response,
                                body: List[PenaltyRegistryConfirm] = Body(...),
                                service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
@@ -308,8 +287,7 @@ async def api_confirm_registry(response: Response, request: Request,
                400: {"model": ErrorResponseData, "description": "Api save registry error"}
            })
 @inject
-async def api_save_registry(response: Response, request: Request,
-                            authorization: str = Security(api_key_header),
+async def api_save_registry(response: Response,
                             body: List[PenaltyRegistrySave] = Body(...),
                             service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
@@ -333,7 +311,6 @@ async def api_save_registry(response: Response, request: Request,
 })
 @inject
 async def api_attachments(response: Response,
-                          authorization: str = Security(api_key_header),
                           supplier_id: str = Query(None, description="Код поставщика"),
                           date: str = Query(None, description="Дата"),
                           segment: str = Query(None, description="Сегмент"),

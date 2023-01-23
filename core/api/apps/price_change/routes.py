@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from starlette.exceptions import HTTPException
 from fastapi.params import Security, Query
-from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.price_change.exceptions import PriceChangeException
 from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd, \
@@ -10,9 +10,7 @@ from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessRespo
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
     DirectionsSuccessResponseData, IdSuccessResponseData, WaresHistorySuccessResponseData, \
     ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData
-from core.api.apps.price_change.service_vTEST import PriceChangeService as PriceChangeServiceTEST
 from core.api.apps.price_change.service_v1 import PriceChangeService
-from core.srv.services.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()
@@ -23,9 +21,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_wares_groups(response: Response,
-                           authorization: str = Security(api_key_header),
-                           supplier_id: str = Query(None, description="Код поставщика"),
+async def api_wares_groups(supplier_id: str = Query(None, description="Код поставщика"),
                            show_disabled: bool = Query(None, description="Показать неактивные",
                                                        alias="showDisabled"),
                            service: PriceChangeService = Depends(
@@ -46,9 +42,7 @@ async def api_wares_groups(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_applications(response: Response,
-                           authorization: str = Security(api_key_header),
-                           supplier_id: str = Query(None, description="Код поставщика"),
+async def api_applications(supplier_id: str = Query(None, description="Код поставщика"),
                            application_id: str = Query(None, description="Идентификатор заявки",
                                                        alias="applicationId"),
                            service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
@@ -68,9 +62,7 @@ async def api_applications(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_excel(response: Response,
-                    authorization: str = Security(api_key_header),
-                    supplier_id: str = Query(None, description="Код поставщика"),
+async def api_excel(supplier_id: str = Query(None, description="Код поставщика"),
                     wares_group: str = Query(None, description="Товарная группа"),
                     service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
     """
@@ -89,9 +81,7 @@ async def api_excel(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_wares_group_list_wares(response: Response,
-                                     authorization: str = Security(api_key_header),
-                                     supplier_id: str = Query(None, description="Код поставщика"),
+async def api_wares_group_list_wares(supplier_id: str = Query(None, description="Код поставщика"),
                                      wares_group: str = Query(None, description="Товарная группа"),
                                      activity: bool = Query(None, description="Только активные товары",
                                                             alias="activity"),
@@ -115,9 +105,7 @@ async def api_wares_group_list_wares(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_directions(response: Response,
-                         authorization: str = Security(api_key_header),
-                         service: PriceChangeService = Depends(
+async def api_directions(service: PriceChangeService = Depends(
                              Provide[PriceChangeContainer.price_change_service])):
     """
     Получает список форматов магазинов (при создании заявок)
@@ -138,8 +126,7 @@ async def api_directions(response: Response,
 
           })
 @inject
-async def api_application_get(response: Response, request: Request,
-                              authorization: str = Security(api_key_header),
+async def api_application_get(response: Response,
                               application_id: str = Query(None, description="Идентификатор заявки"),
                               activity: bool = Query(None, description="Только активные товары",
                                                      alias="activity"),
@@ -170,8 +157,7 @@ async def api_application_get(response: Response, request: Request,
 
            })
 @inject
-async def api_application_add(response: Response, request: Request,
-                              authorization: str = Security(api_key_header),
+async def api_application_add(response: Response,
                               body: PriceChangeApplicationAdd = Body(...),
                               service: PriceChangeService = Depends(
                                   Provide[PriceChangeContainer.price_change_service])):
@@ -199,8 +185,7 @@ async def api_application_add(response: Response, request: Request,
 
           })
 @inject
-async def api_application_chg(response: Response, request: Request,
-                              authorization: str = Security(api_key_header),
+async def api_application_chg(response: Response,
                               application_id: str = Query(None, description="Идентификатор заявки"),
                               body: PriceChangeApplicationAdd = Body(...),
                               service: PriceChangeService = Depends(
@@ -226,9 +211,7 @@ async def api_application_chg(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_wares_history(response: Response,
-                            authorization: str = Security(api_key_header),
-                            supplier_id: str = Query(None, description="Код поставщика"),
+async def api_wares_history(supplier_id: str = Query(None, description="Код поставщика"),
                             wares: str = Query(None, description="Номенклатура"),
                             wares_group: str = Query(None, description="Прайс лист"),
                             service: PriceChangeService = Depends(
@@ -251,8 +234,7 @@ async def api_wares_history(response: Response,
                400: {"model": ErrorResponseData, "description": "Api excel upload error"}
            })
 @inject
-async def upload_from_excel(response: Response, request: Request,
-                            authorization: str = Security(api_key_header),
+async def upload_from_excel(response: Response,
                             supplier_id: str = Query(None, description="Код поставщика"),
                             wares_group: str = Query(None, description="Товарная группа"),
                             application_id: str = Query(None, description="Идентификатор заявки",
@@ -280,9 +262,7 @@ async def upload_from_excel(response: Response, request: Request,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_excel_application(response: Response,
-                                authorization: str = Security(api_key_header),
-                                application_id: str = Query(None, description="Идентификатор заявки"),
+async def api_excel_application(application_id: str = Query(None, description="Идентификатор заявки"),
                                 service: PriceChangeService = Depends(
                                     Provide[PriceChangeContainer.price_change_service])):
     """
@@ -301,9 +281,7 @@ async def api_excel_application(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_application_re_approve(response: Response,
-                                     authorization: str = Security(api_key_header),
-                                     body: PriceChangeApplicationReApproveData = Body(...),
+async def api_application_re_approve(body: PriceChangeApplicationReApproveData = Body(...),
                                      supplier_id: str = Query(None, description="Поставщик",
                                                               alias="supplierId"),
                                      service: PriceChangeService = Depends(
@@ -325,9 +303,7 @@ async def api_application_re_approve(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_application_send_to_approve(response: Response,
-                                          authorization: str = Security(api_key_header),
-                                          body: PriceChangeApplicationSendToApproveData = Body(...),
+async def api_application_send_to_approve(body: PriceChangeApplicationSendToApproveData = Body(...),
                                           service: PriceChangeService = Depends(
                                               Provide[PriceChangeContainer.price_change_service])):
     """
@@ -347,9 +323,7 @@ async def api_application_send_to_approve(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_application_cancel_formation(response: Response,
-                                           authorization: str = Security(api_key_header),
-                                           body: PriceChangeApplicationReApproveData = Body(...),
+async def api_application_cancel_formation(body: PriceChangeApplicationReApproveData = Body(...),
                                            supplier_id: str = Query(None, description="Поставщик",
                                                                     alias="supplierId"),
                                            service: PriceChangeService = Depends(
@@ -371,9 +345,7 @@ async def api_application_cancel_formation(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_application_attachments(response: Response,
-                                      authorization: str = Security(api_key_header),
-                                      application_id: str = Query(None, description="Идентификатор заявки"),
+async def api_application_attachments(application_id: str = Query(None, description="Идентификатор заявки"),
                                       service: PriceChangeService = Depends(
                                           Provide[PriceChangeContainer.price_change_service])):
     """
@@ -392,9 +364,7 @@ async def api_application_attachments(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def post_application_attachment(response: Response,
-                                      authorization: str = Security(api_key_header),
-                                      application_id: str = Query(None, description="Идентификатор заявки"),
+async def post_application_attachment(application_id: str = Query(None, description="Идентификатор заявки"),
                                       body: PriceChangeApplicationAttachmentsAdd = Body(...),
                                       service: PriceChangeService = Depends(
                                           Provide[PriceChangeContainer.price_change_service])):
@@ -415,9 +385,7 @@ async def post_application_attachment(response: Response,
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def del_application_attachment(response: Response,
-                                     authorization: str = Security(api_key_header),
-                                     application_id: str = Query(None, description="Идентификатор заявки"),
+async def del_application_attachment(application_id: str = Query(None, description="Идентификатор заявки"),
                                      body: IDBody = Body(...),
                                      service: PriceChangeService = Depends(
                                          Provide[PriceChangeContainer.price_change_service])):

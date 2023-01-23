@@ -8,8 +8,8 @@ from passlib.context import CryptContext
 from pydantic import parse_obj_as
 from pydantic.json import pydantic_encoder
 from core.srv.config import FAILED_LOGINS_COUNT
-from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
-from core.srv.services.security.shemas import FailedLoginsList, FailedLogin
+from core.srv.security.models import FailedLoginsList, FailedLogin
+from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 
 
 class AbstractLogin(abc.ABC):

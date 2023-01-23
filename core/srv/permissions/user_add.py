@@ -1,13 +1,13 @@
 from fastapi import APIRouter, FastAPI, Request
 from core.srv.config import API_VERSION
-from core.srv.func.func import permission
+from core.srv.func.func import PermissionUtils
 from core.api.apps.auth.models import User
 
 router = APIRouter()
 
 
 @router.get('/access')
-@permission('user_add', 'GET')
+@PermissionUtils.permission('user_add', 'GET')
 async def access(request: Request, user: User = None):
     return True
 

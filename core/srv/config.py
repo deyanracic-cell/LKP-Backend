@@ -3,14 +3,18 @@ import os
 import pathlib
 
 from starlette.datastructures import CommaSeparatedStrings, Secret
+
+from core.srv.loggers.configs import LoggingConfigs
 from core.srv.settings import set_settings
 
 set_settings()
 
-AUTH_SERVER = ''
+AUTH_HEADER_NAME = "Authorization"
 JWT_TOKEN_PREFIX = "Token"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60  # one hour
-REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 3  # 3 days
+
+AUTH_SCHEMA = os.getenv('AUTH_SCHEMA')
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv('ACCESS_TOKEN_EXPIRES'))
+REFRESH_TOKEN_EXPIRE_MINUTES = int(os.getenv('REFRESH_TOKEN_EXPIRES'))
 
 API_VERSION = '/api/v1.0'
 TRANSFER_URL = ''
@@ -84,3 +88,12 @@ PREFIX_ADMIN = '/admin'
 PERMISSIONS_EXPIRES_IN = 600
 FAILED_LOGINS_COUNT = 3
 FAILED_LOGINS_EXPIRES_IN = 1200
+
+SMS_SECRET_KEY = os.getenv('SMS_SECRET_KEY')
+
+LOCAL_SUBNETS = os.getenv('LOCAL_SUBNETS')
+WHITE_SUBNETS =  os.getenv('WHITE_SUBNETS')
+
+# Logging config
+_LOGGING_CONFIG_PATH = os.path.join(ROOT_DIR, "configs", "logging.yml")
+logging_config = LoggingConfigs.parse_yml(_LOGGING_CONFIG_PATH)

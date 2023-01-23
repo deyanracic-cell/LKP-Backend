@@ -9,7 +9,7 @@ class AbstractLoggingMixin:
 
     @staticmethod
     @abc.abstractmethod
-    def get_logger(this) -> AppLogger:
+    def _get_logger(this) -> AppLogger:
         pass
 
     @staticmethod
@@ -25,12 +25,12 @@ class AbstractLoggingMixin:
     def _logging_decorator(cls, func):
         def wrapper(*args, **kwargs):
             this = func.__self__
-            app_logger = cls.get_logger(this)
+            app_logger = cls._get_logger(this)
 
             with app_logger.contextualize(dict(module=f"{func.__module__}.{func.__qualname__}",
                                                args=str(args),
                                                kwargs=str(kwargs))) as cl:
-                cl.logger.debug(cls._get_log_called_message(func))
+                cl.logger.trace(cls._get_log_called_message(func))
 
                 result = func(*args, **kwargs)
 
@@ -53,7 +53,7 @@ class AppLoggingMixin(AbstractLoggingMixin):
     """Логгер миксин для классов с логером в атрибуте 'app_logger'"""
 
     @staticmethod
-    def get_logger(this) -> AppLogger:
+    def _get_logger(this) -> AppLogger:
         return this.app_logger
 
 
@@ -62,5 +62,5 @@ class LoggingMixin(AbstractLoggingMixin):
     app_logger = AppLogger(name="LoggingMixinLogger")
 
     @staticmethod
-    def get_logger(this) -> AppLogger:
+    def _get_logger(this) -> AppLogger:
         return LoggingMixin.app_logger

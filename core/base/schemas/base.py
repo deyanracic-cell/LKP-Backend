@@ -79,5 +79,4 @@ class _ProfileData(BaseModel):
 class _TokenData(BaseModel):
     access_token: Optional[str] = Field(None)
     refresh_token: Optional[str] = Field(None)
-    expires_in: Optional[float] = Field(None,
-                                        description="время с начала времен в миллисекундах + время жизни токена")
+    expires_in: Optional[float] = Field(None, description="время с начала времен в миллисекундах + время жизни токена")

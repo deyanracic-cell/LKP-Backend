@@ -1,4 +1,5 @@
 import abc
+import dataclasses
 import json
 from datetime import datetime
 from typing import List
@@ -6,6 +7,7 @@ from typing import List
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
+
 from starlette.exceptions import HTTPException
 
 from core.base.schemas.responses import ErrorResponseData
@@ -18,14 +20,20 @@ from core.api.apps.auth.schemas.data import TokenData, ProfileData, AuthBySmsDat
 from core.api.apps.user_managers.user_services_managers import UserServiceManager
 from core.srv.config import LKP_1C_URL, FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN
 from core.srv.db.mongodb import engine
+from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
-from core.srv.services.security.exceptions import SecurityExceedingLimitLoginException
-from core.srv.services.security.token import create_access_token, create_refresh_token, decode_token
+from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
+from core.srv.services.security.schemas.token import SecurityTokenData
+
+from core.srv.services.security.services.user_security import UserSecurityService
 
 
+@dataclasses.dataclass
 class AbstractAuth(abc.ABC):
-    __client1C: AbstractClient1c
+    _user_repository: UserMongoRepository
+    _user_security_service: UserSecurityService
+    _client1C: AbstractClient1c
 
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str = None) -> List[str]:
@@ -36,10 +44,6 @@ class AbstractAuth(abc.ABC):
         """Метод для получения сервисов """
 
     @abc.abstractmethod
-    async def authorizate(self, user: User = None) -> User:
-        """Метод для заполнения сервисов и поставщиков """
-
-    @abc.abstractmethod
     async def login(self, body: AuthLoginBody, client_host: str = None) -> TokenData:
         """Метод для авторизации"""
 
@@ -48,7 +52,7 @@ class AbstractAuth(abc.ABC):
         """Метод для авторизации по коду с телефона"""
 
     @abc.abstractmethod
-    async def check_form(self, login: str) -> TokenData:
+    async def check_form(self, login: str, token: str) -> TokenData:
         """Метод для проверки пользователя по логину"""
 
     @abc.abstractmethod
@@ -60,15 +64,11 @@ class AbstractAuth(abc.ABC):
         """Метод для проверки отправки смс"""
 
     @abc.abstractmethod
-    async def logout(self, db_user: User) -> bool:
+    async def logout(self, user: User) -> bool:
         """Метод для разлогинивания"""
 
     @abc.abstractmethod
-    async def refresh_token(self, refresh_token: str) -> TokenData:
-        """Метод для Получение новой пары токенов через refresh token"""
-
-    @abc.abstractmethod
-    async def me(self, db_user: User) -> ProfileData:
+    async def me(self, user: User, token: str) -> ProfileData:
         """Метод для обновления инфы по пользователю"""
 
     @abc.abstractmethod
@@ -78,8 +78,8 @@ class AbstractAuth(abc.ABC):
 
 class AuthService(AbstractAuth):
 
-    def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+    # def __init__(self, client1c_container):
+    #     self.__client1C = client1c_container.service()
 
     @staticmethod
     def _validate(content):
@@ -127,7 +127,7 @@ class AuthService(AbstractAuth):
 
     async def get_user_segments(self, user_id=None):
         url = f'{LKP_1C_URL}core/user/segments/{user_id}'
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
 
@@ -136,12 +136,16 @@ class AuthService(AbstractAuth):
         services = []
         if user.need_chk_legitimacy is False:
             url = f'{LKP_1C_URL}core/services/{user.UUID}'
-            content = await self.__client1C.get(url, MethodResult.Data)
+            content = await self._client1C.get(url, MethodResult.Data)
             self._validate_services(self, content)
             services = content.get('data')
         return services
 
-    async def authorizate(self, user=None) -> User:
+    @staticmethod
+    def _supplier_url(user: User):
+        return f'{LKP_1C_URL}core/user/suppliers/{user.UUID}'
+
+    async def _login(self, user: User) -> SecurityTokenData:
         if not user.UUID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="Неверные настройки пользователя. Обратитесь, "
@@ -150,8 +154,7 @@ class AuthService(AbstractAuth):
         services = await self.user_get_services(user)
         user_service_manager = UserServiceManager(user=user, new_services=services)
         await user_service_manager.get_started_with_services()
-        url = f'{LKP_1C_URL}core/user/suppliers/{user.UUID}'
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._client1C.get(self._supplier_url(user), MethodResult.Data)
         self._validate(content)
         suppliers = content
         if suppliers.get('error') == 1:
@@ -161,21 +164,24 @@ class AuthService(AbstractAuth):
 
         user.suppliers = suppliers.get('data').get('suppliers')
         user.current_supplier = suppliers.get('data').get('currentSupplier')
-        user.access_token = create_access_token(data={"username": user.login})
-        user.refresh_token = create_refresh_token(data={"username": user.login})
-        await engine.save(user)
+        token_data = self._user_security_service.create_token_data_by_user(user=user)
+        # user.access_token = token_data.access_token
+        # user.refresh_token = token_data.refresh_token
 
-        return user
+        await self._user_repository.save_user(user=user)
+
+        return token_data
 
     async def login(self, body: AuthLoginBody, client_host=None):
         db_user = await get_user_from_login(body.login)
         await self._validate_login(body.login, body.password, db_user, client_host)
-        user_data = await self.authorizate(db_user)
-        data = TokenData.create_from_user(user=user_data)
+        user_data = await self._login(db_user)
+        data = TokenData.from_security_service_token_data(token_data=user_data)
+
         return data
 
     async def confirm_sms(self, body: ConfirmSmsBody):
-        db_user = await get_user_from_login(body.login)
+        db_user = await self._user_repository.get_user_by_login(login=body.login)
         self._validate_user(db_user)
         try:
             await db_user.check_authorization_code(body.code)
@@ -189,27 +195,31 @@ class AuthService(AbstractAuth):
         db_user.phone = phone.number
         db_user.code = None
         await engine.save(db_user)
-        user_data = await self.authorizate(db_user)
-        data = TokenData.create_from_user(user=user_data)
+        await self._user_repository.save_user(user=db_user)
+
+        user_data = await self._login(db_user)
+        data = TokenData.from_security_service_token_data(token_data=user_data)
+
         return data
 
-    async def check_form(self, login=None):
-        db_user = await get_user_from_login(login)
+    async def check_form(self, login, token):
+        db_user = await self._user_repository.get_user_by_login(login=login)
         self._validate_user(db_user)
-        data = ProfileData.create_from_user(user=db_user)
+        data = ProfileData.create_from_user(user=db_user, token=token)
         return data
 
     async def send_sms(self, body: AuthBySmsBody, background_tasks: BackgroundTasks):
         phone = Phone(body.phone)
-        db_user = await get_user_from_login(body.login)
+        db_user = await self._user_repository.get_user_by_login(login=body.login)
         self._validate_user(db_user)
         phone.is_valid_number()
         await db_user.send_code(background_tasks, phone.number)
         data = AuthUserData.create_from_user(user=db_user)
+
         return data
 
     async def sms_sended_result(self, login=None, phone=None):
-        db_user = await get_user_from_login(login)
+        db_user = await self._user_repository.get_user_by_login(login=login)
         self._validate_user(db_user)
         info_sms = await get_info_sms(phone=phone, code=db_user.code)
         if info_sms:
@@ -221,31 +231,21 @@ class AuthService(AbstractAuth):
         else:
             return SmsResultData()
 
-    async def logout(self, db_user=None):
-        self._validate_user(db_user)
-        db_user.access_token = None
-        db_user.refresh_token = None
-        await engine.save(db_user)
+    async def logout(self, user=None):
+        self._validate_user(user)
+        # db_user.access_token = None
+        # db_user.refresh_token = None
+        # await self._user_repository.save_user(user)
+
         return True
 
-    async def refresh_token(self, refresh_token=None):
-        if not refresh_token:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Не передан токен")
-        decode_token(refresh_token)
-        user = await engine.find_one(User, User.refresh_token == refresh_token)
-        if user is None:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized user")
-        user.access_token = create_access_token(data={"username": user.login})
-        user.refresh_token = create_refresh_token(data={"username": user.login})
-        await engine.save(user)
-        data = TokenData.create_from_user(user=user)
-        return data
+    async def me(self, user, token) -> ProfileData:
+        self._validate_user(user)
+        user.services = await self.user_get_services(user)
+        await self._user_repository.save_user(user)
 
-    async def me(self, db_user=None):
-        self._validate_user(db_user)
-        db_user.services = await self.user_get_services(db_user)
-        await engine.save(db_user)
-        data = ProfileData.create_from_user(user=db_user)
+        data = ProfileData.create_from_user(user=user, token=token)
+
         return data
 
     async def send_legitimacy(self, body: LegitimacyBody, db_user=None):
@@ -258,6 +258,7 @@ class AuthService(AbstractAuth):
         user_service_manager = UserServiceManager(user=db_user, new_services=db_user.services)
         await user_service_manager.get_started_with_services()
         await engine.save(db_user)
+
         return True
 
 

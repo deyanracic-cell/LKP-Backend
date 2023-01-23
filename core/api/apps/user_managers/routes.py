@@ -7,7 +7,6 @@ from core.api.apps.user_managers.exceptions import UserManagersException
 from core.api.apps.user_managers.schemas.responses import NewUserSupplierResponseScheme, NewUserScheme, \
     UserAccessGroupsOperationsScheme, UserAccessGroupsOperationsResponseScheme, UserUpdateResponseSchema
 from core.api.apps.user_managers.service_v1 import UserManagersService
-from core.srv.services.security.security import api_key_header
 from dependency_injector.wiring import inject, Provide
 
 v1_0 = APIRouter()
@@ -21,7 +20,6 @@ v1_0 = APIRouter()
 @inject
 async def create_users(response: Response,
                        users_data: List[NewUserScheme],
-                       authorization: str = Security(api_key_header),
                        service: UserManagersService = Depends(
                            Provide[UserManagersContainer.user_managers_service])):
     """
@@ -45,7 +43,6 @@ async def create_users(response: Response,
 @inject
 async def update_user_access_groups(response: Response,
                                     access_groups_data: UserAccessGroupsOperationsScheme,
-                                    authorization: str = Security(api_key_header),
                                     service: UserManagersService = Depends(
                                         Provide[UserManagersContainer.user_managers_service])):
     """
@@ -70,7 +67,6 @@ async def update_user_access_groups(response: Response,
 @inject
 async def update_user(response: Response,
                       user_data: NewUserScheme,
-                      authorization: str = Security(api_key_header),
                       service: UserManagersService = Depends(
                           Provide[UserManagersContainer.user_managers_service])):
     """

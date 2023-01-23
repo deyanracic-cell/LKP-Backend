@@ -7,7 +7,7 @@ from typing import Optional
 from pydantic import parse_obj_as
 from pydantic.json import pydantic_encoder
 
-from core.srv.services.security.shemas import PermissionModel
+from core.srv.security.models import PermissionModel
 
 
 @dataclasses.dataclass
@@ -80,4 +80,3 @@ class PermissionsRedisCache(AbstractPermissionsCache,
             print(f'Ошибка при записи доступов в Redis: {e}')
             # TODO Тут необходимо записать ошибку в лог
             return
-

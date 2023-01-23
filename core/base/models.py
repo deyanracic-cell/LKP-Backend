@@ -11,6 +11,11 @@ class UserSendedSmsResult(Model):
     date: datetime
 
 
+class SendedSms(Model):
+    phone: str
+    date: datetime
+
+
 class Legitimacy(Model):
     name: str
     innerHTML: str = ''

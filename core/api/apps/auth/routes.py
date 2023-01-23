@@ -1,11 +1,14 @@
-import jwt
+import time
+
 from fastapi import APIRouter, Response, Request, Depends
-from fastapi.params import Security, Query, Body
+from fastapi.params import Query, Body
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
 from starlette.exceptions import HTTPException
 
+from core.api.apps.auth.models import User
+from core.api.apps.auth.schemas.data import TokenData
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.auth.containers import AuthContainer
 from core.api.apps.auth.exceptions import AuthException
@@ -14,10 +17,16 @@ from core.api.apps.auth.schemas.responses import AuthLoginSuccessResponseData, C
     CheckFormSuccessResponseData, AuthBySmsSuccessResponseData, SmsResultSuccessResponseData, \
     RefreshTokenSuccessResponseData, AuthMeSuccessResponseData
 from core.api.apps.auth.service_v1 import AuthService
-from core.srv.func.func import get_user, get_user_legitim
-from core.srv.services.security.security import api_key_header
+from core.srv.dependencies import get_user
+from core.srv.func.func import get_user_legitim
 from dependency_injector.wiring import inject, Provide
-from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
+
+from core.srv.services.security.containers import SecurityAppContainer
+from core.srv.services.security.exceptions import TokenIsExpiredException
+from core.srv.services.security.services.security import SecurityService
+from core.srv.services.security.services.user_security import UserSecurityService
+from core.srv.services.users.containers import UsersAppContainer
+from core.srv.services.users.services.user import UserService
 
 v1_0 = APIRouter()
 
@@ -29,7 +38,6 @@ v1_0 = APIRouter()
           })
 @inject
 async def api_test(response: Response, request: Request,
-                   authorization: str = Security(api_key_header),
                    service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Тестовый роут
@@ -50,7 +58,6 @@ async def api_test(response: Response, request: Request,
            })
 @inject
 async def api_login(response: Response, request: Request,
-                    authorization: str = Security(api_key_header),
                     user: AuthLoginBody = Body(..., embed=True),
                     service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
@@ -74,8 +81,7 @@ async def api_login(response: Response, request: Request,
                400: {"model": ErrorResponseData, "description": "Authorization error"}
            })
 @inject
-async def api_confirm_sms(response: Response, request: Request,
-                          authorization: str = Security(api_key_header),
+async def api_confirm_sms(response: Response,
                           body: ConfirmSmsBody = Body(...),
                           service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
@@ -99,15 +105,13 @@ async def api_confirm_sms(response: Response, request: Request,
               400: {"model": ErrorResponseData, "description": "Found user error"}
           })
 @inject
-async def api_check_form(response: Response,
-                         authorization: str = Security(api_key_header),
-                         login: str = Query(None, description="Логин"),
+async def api_check_form(login: str = Query(None, description="Логин"),
                          service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Получает пользователя по логину
     """
     try:
-        data = await service.check_form(login)
+        data = await service.check_form(login=login, token='')
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -120,8 +124,7 @@ async def api_check_form(response: Response,
                400: {"model": ErrorResponseData, "description": "Sms sent error"}
            })
 @inject
-async def api_send_sms(response: Response, request: Request, background_tasks: BackgroundTasks,
-                       authorization: str = Security(api_key_header),
+async def api_send_sms(response: Response, background_tasks: BackgroundTasks,
                        body: AuthBySmsBody = Body(...),
                        service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
@@ -149,9 +152,7 @@ async def api_send_sms(response: Response, request: Request, background_tasks: B
               400: {"model": ErrorResponseData, "description": "Sms sent error"}
           })
 @inject
-async def api_sms_sended_result(response: Response,
-                                authorization: str = Security(api_key_header),
-                                login: str = Query(None, description="Логин"),
+async def api_sms_sended_result(login: str = Query(None, description="Логин"),
                                 phone: str = Query(None, description="Телефон"),
                                 service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
@@ -171,14 +172,13 @@ async def api_sms_sended_result(response: Response,
               400: {"model": ErrorResponseData, "description": "Logout error"}
           })
 @inject
-async def api_logout(response: Response, request: Request,
-                     authorization: str = Security(api_key_header),
+async def api_logout(request: Request,
+                     user: User = Depends(get_user),
                      service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Разлогин
     """
     try:
-        user = await get_user(request)
         data = await service.logout(user)
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
@@ -192,27 +192,26 @@ async def api_logout(response: Response, request: Request,
                400: {"model": ErrorResponseData, "description": "Token update error"}
            })
 @inject
-async def api_refresh(response: Response, request: Request, background_tasks: BackgroundTasks,
-                      authorization: str = Security(api_key_header),
-                      body: RefreshBody = Body(...),
-                      service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_refresh(body: RefreshBody = Body(...),
+                      user_security_service: UserSecurityService = Depends(
+                          Provide[SecurityAppContainer.user_security_service])
+                      ):
     """
-    Получение новой пары токенов через refresh token
+    Обновление токена:
     """
+    refresh_token = body.refresh_token
+
+    if not refresh_token:
+        raise HTTPException(status_code=401, detail="Не передан токен")
+
     try:
-        data = await service.refresh_token(body.refresh_token)
-    except HTTPException as e:
-        response.status_code = e.status_code
-        return ErrorResponseData(messages=[e.detail])
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="token expired")
-    except AuthException as e:
-        response.status_code = status.HTTP_400_BAD_REQUEST
-        return ErrorResponseData(messages=e.args)
-    except AttributeError:
-        raise HTTPException(status_code=401, detail="Неверный токен")
+        token_data = await user_security_service.create_token_data_by_refresh_token(refresh_token=refresh_token)
+    except TokenIsExpiredException:
+        raise HTTPException(status_code=401, detail="Истек срок действия refresh токена")
     except Exception:
-        raise HTTPException(status_code=401, detail="invalid token")
+        raise HTTPException(status_code=401, detail="Неверный токен")
+
+    data = TokenData.from_security_service_token_data(token_data=token_data)
 
     return RefreshTokenSuccessResponseData(data=data)
 
@@ -223,17 +222,22 @@ async def api_refresh(response: Response, request: Request, background_tasks: Ba
               400: {"model": ErrorResponseData, "description": "Authorization error"}
           })
 @inject
-async def api_me(response: Response, request: Request,
-                 authorization: str = Security(api_key_header),
+async def api_me(request: Request,
+                 user: User = Depends(get_user),
+                 security_service: SecurityService = Depends(
+                    Provide[SecurityAppContainer.security_service]),
                  service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Обновление инфы по пользователю
     """
     try:
-        user = await get_user_legitim(request)
-        data = await service.me(user)
+        token = security_service.get_full_token_by_request_headers(request)
+        user_legitim = await get_user_legitim(user)
+        data = await service.me(user=user_legitim, token=token)
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
+    except Exception:
+        raise HTTPException(status_code=401, detail="неавторизованный пользователь")
 
     return AuthMeSuccessResponseData(data=data)
 
@@ -244,15 +248,14 @@ async def api_me(response: Response, request: Request,
                400: {"model": ErrorResponseData, "description": "Legitimacy update error"}
            })
 @inject
-async def api_send_legitimacy(response: Response, request: Request, background_tasks: BackgroundTasks,
-                              authorization: str = Security(api_key_header),
+async def api_send_legitimacy(response: Response, request: Request,
                               body: LegitimacyBody = Body(...),
+                              user: User = Depends(get_user),
                               service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Подтверждение легитимность
     """
     try:
-        user = await get_user(request)
         data = await service.send_legitimacy(body, user)
     except AuthException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST

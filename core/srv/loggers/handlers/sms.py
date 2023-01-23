@@ -2,10 +2,11 @@ import dataclasses
 from typing import Optional, Union, Iterable
 
 from celery import shared_task
+from loguru import logger
 
-from core.srv import settings
 from core.srv.api import sms
 from core.srv.loggers.handlers.core.handler import BaseHandler
+from core.srv.utils.server import is_production
 
 
 @dataclasses.dataclass
@@ -17,16 +18,17 @@ class SmsNotificationHandler(BaseHandler):
     phones: Iterable[str]
     name: Optional[str] = None
 
+    @staticmethod
     @shared_task
-    def send_sms_task(self, phone: str, message: str):
+    def send_sms_task(phone: str, message: str):
         response = sms.just_send_sms(phone, message)
         if response.status_code != 200:
-            self.app_logger.logger.error(f"Не удалось отправить смс на номер {phone}")
+            logger.error(f"Не удалось отправить смс на номер {phone}")
 
     def send_sms_on_error(self, message: Union[BaseException, str]):
         self.app_logger.logger.info("Начало отправки смс сообщений об ошибке")
 
-        if not settings.is_production():
+        if not is_production():
             self.app_logger.logger.warning("Отправка смс сообщений отменена, т.к. это не production сервер")
             return
 
