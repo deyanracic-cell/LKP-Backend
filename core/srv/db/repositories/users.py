@@ -13,7 +13,7 @@ class UserMongoRepository(BaseRepository):
 
     async def get_user_by_login(self, login: str) -> Optional[User]:
         """Получить пользователя по логину"""
-        return await engine.find_one(self._model, self._model.login == login)
+        return await engine.find_one(self._model, self._model.login == login.lower())
 
     async def get_user_by_id(self, user_id: Union[str, ObjectId]) -> Optional[User]:
         """Получить пользователя по id"""
