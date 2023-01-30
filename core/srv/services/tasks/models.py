@@ -6,7 +6,7 @@ from core.api.apps.user_managers.models import AccessGroup, AccessGroupOperation
 from core.base.models import AbstractTask, AbstractTaskData
 
 
-class UploadUserTo1CTaskData(EmbeddedModel, AbstractTaskData):
+class UploadUserTo1CTaskData(AbstractTaskData):
     user_login: str
 
 
@@ -19,7 +19,7 @@ class UploadUserTo1CTask(Model, AbstractTask):
         collection = "task"
 
 
-class UpdateAccessGroupIn1CTaskData(EmbeddedModel, AbstractTaskData):
+class UpdateAccessGroupIn1CTaskData(AbstractTaskData):
     user_login: str
     access_group: Optional[List[AccessGroupOperation]] = []
 
