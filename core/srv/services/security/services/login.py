@@ -8,6 +8,7 @@ from passlib.context import CryptContext
 from pydantic import parse_obj_as
 from pydantic.json import pydantic_encoder
 from core.srv.config import FAILED_LOGINS_COUNT
+from core.srv.security import security
 from core.srv.security.models import FailedLoginsList, FailedLogin
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 
@@ -78,10 +79,7 @@ class LoginService(AbstractLogin):
         """
         Сравнение введенного пароля с хэшем
         """
-        salt = hashed_password[:len(hashed_password) - 32]
-        hash_object = salt + str(hashlib.md5(bytes(salt, encoding='utf-8') +
-                                             bytes(plain_password, encoding='utf-8')).hexdigest())
-        return hashed_password == hash_object
+        return security.verify_password( plain_password, hashed_password)
 
     async def verify_password(self, client, login, plain_password, hashed_password):
         try:
