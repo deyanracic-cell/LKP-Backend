@@ -20,6 +20,7 @@ class Role(Model):
     name: str
     disabled: Optional[bool] = False
     access: List[ObjectId]
+    excluded: Optional[bool] = False
 
 
 class Service(Model):
