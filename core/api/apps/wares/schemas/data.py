@@ -1,4 +1,4 @@
-from odmantic import Field
+from pydantic import Field
 
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
