@@ -60,7 +60,7 @@ class UserServiceManager:
         if self._user.roles:
             for role in self._user.roles:
                 role = await engine.find_one(Role, Role.id == role)
-                if role.name == "admin" or role.name == "comm":
+                if role.name == "admin" or role.name == "comm" or role.name == 'user_handlers':
                     excluded_roles.append(role.id)
         return excluded_roles
 
