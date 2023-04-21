@@ -22,6 +22,7 @@ class ApplicationsData(BaseModelSchemaODM):
     number: str = Field(description="Номер")
     date: str = Field(description="Дата применения цены")
     status: Value = Field(description="Статус")
+    error: bool = Field(default=False, description="Есть ли ошибки ")
 
 
 class PriceWaresData(BaseModelSchemaODM):
