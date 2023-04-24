@@ -74,7 +74,7 @@ class LoginRedirect:
                     except Exception:
                         # значит какие-то проблемы с refresh токеном (истек срок действия или он невалидный)
                         # в любом случае заворачиваем запрос и отправляем на страницу авторизации
-                        return RedirectResponse("/login", status_code=303)
+                        return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
 
                     # если токены успешно обновлены, значит refresh токен валиден и по нему можно получить пользователя
                     try:
