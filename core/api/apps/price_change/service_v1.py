@@ -50,6 +50,10 @@ class AbstractPriceChange(abc.ABC):
         """Метод для получения истории изменения цены у номенклатуры """
 
     @abc.abstractmethod
+    async def get_wares_history_excel(self, supplier_id: str, wares: str, wares_group: str) -> str:
+        """Метод для получения excel истории изменения цены у номенклатуры """
+
+    @abc.abstractmethod
     async def get_application(self, application_id: str = None, activity: bool = None, searched_wares: str = None) -> \
             ApplicationGetData:
         """Метод для получения информации о заявке """
@@ -168,6 +172,12 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_history(self, supplier_id, wares, wares_group):
         url = f'{LKP_1C_URL}price/history/wares/{wares}/{supplier_id}/{wares_group}'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_wares_history_excel(self, supplier_id, wares, wares_group):
+        url = f'{LKP_1C_URL}price/history/excel/wares/{wares}/{supplier_id}/{wares_group}'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
