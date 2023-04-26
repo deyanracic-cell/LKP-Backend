@@ -9,9 +9,11 @@ from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, P
 from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
     DirectionsSuccessResponseData, IdSuccessResponseData, WaresHistorySuccessResponseData, \
-    ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData
+    ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData, \
+    WaresRulesSuccessResponseData
 from core.api.apps.price_change.service_v1 import PriceChangeService
 from dependency_injector.wiring import inject, Provide
+from core.api.apps.price_change.service_vTEST import PriceChangeService as PriceChangeServiceTEST
 
 v1_0 = APIRouter()
 
@@ -106,7 +108,7 @@ async def api_wares_group_list_wares(supplier_id: str = Query(None, description=
 })
 @inject
 async def api_directions(service: PriceChangeService = Depends(
-                             Provide[PriceChangeContainer.price_change_service])):
+    Provide[PriceChangeContainer.price_change_service])):
     """
     Получает список форматов магазинов (при создании заявок)
     """
@@ -225,6 +227,27 @@ async def api_wares_history(supplier_id: str = Query(None, description="Код �
         return ErrorResponseData(messages=e.args)
 
     return WaresHistorySuccessResponseData(data=data)
+
+
+@v1_0.get("/wares/history/excel/{supplier_id}/{wares}/{wares_group}", responses={
+    200: {"model": ExcelSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_wares_history_excel(supplier_id: str = Query(None, description="Код поставщика"),
+                            wares: str = Query(None, description="Номенклатура"),
+                            wares_group: str = Query(None, description="Прайс лист"),
+                            service: PriceChangeService = Depends(
+                                Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает excel историю изменения цены у номенклатуры
+    """
+    try:
+        data = await service.get_wares_history_excel(supplier_id, wares, wares_group)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ExcelSuccessResponseData(data=data)
 
 
 @v1_0.post("/application/excel/upload/{supplier_id}/{wares_group}",
@@ -398,3 +421,21 @@ async def del_application_attachment(application_id: str = Query(None, descripti
         return ErrorResponseData(messages=e.args)
 
     return IdSuccessResponseData(data={"id": body.id})
+
+
+@v1_0.get("/wares/rules", responses={
+    200: {"model": WaresRulesSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_wares_rules(service: PriceChangeService = Depends(
+    Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает список правил при изменении цен у номенклатуре
+    """
+    try:
+        data = await service.get_wares_rules()
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return WaresRulesSuccessResponseData(data=data)

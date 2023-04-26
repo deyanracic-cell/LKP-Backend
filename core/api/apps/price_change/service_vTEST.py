@@ -679,3 +679,9 @@ class PriceChangeService(AbstractPriceChange):
 
     async def del_application_attachment(self, application_id=None, file_id=None):
         print('')
+
+    async def get_wares_rules(self):
+        return {
+            "inflation": 15,
+            "day": 30
+        }

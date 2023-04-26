@@ -93,3 +93,8 @@ class ApplicationAttachmentsListData(BaseModelSchemaODM):
     name: str = Field(description="Наименование", alias="name")
     date: str = Field(description="Дата", alias="date")
     author: str = Field(description="Автор", alias="author")
+
+
+class WaresRulesData(BaseModelSchemaODM):
+    inflation: float = Field(description="Инфляция")
+    day: int = Field(description="Кол-во дней с последнего изменения цен")
