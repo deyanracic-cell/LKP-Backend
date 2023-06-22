@@ -14,6 +14,7 @@ from core.api.apps.auth.routes import v1_0 as auth_v_1_0
 from core.api.apps.user_managers.routes import v1_0 as user_managers_v_1_0
 from core.api.apps.price_change.routes import v1_0 as price_change_v_1_0
 from core.api.apps.wares.routes import v1_0 as wares_v_1_0
+from core.api.apps.outsourcing.routes import v1_0 as outsourcing_v_1_0
 from core.srv.config import API_VERSION
 from core.srv.security.security import api_key_header
 
@@ -52,6 +53,8 @@ protected_router.include_router(invoices_v_1_0, prefix=f'{API_VERSION}/invoices'
 protected_router.include_router(price_change_v_1_0, prefix=f'{API_VERSION}/price_change', tags=['price_change'],
                                 dependencies=[Depends(RequestVerificationService.verify_token_header)])
 protected_router.include_router(wares_v_1_0, prefix=f'{API_VERSION}/wares', tags=['wares'],
+                                dependencies=[Depends(RequestVerificationService.verify_token_header)])
+protected_router.include_router(outsourcing_v_1_0, prefix=f'{API_VERSION}/outsourcing', tags=['outsourcing'],
                                 dependencies=[Depends(RequestVerificationService.verify_token_header)])
 
 # подключение роутов к api роуту

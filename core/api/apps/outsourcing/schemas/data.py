@@ -1,0 +1,61 @@
+import datetime
+from typing import List, Optional
+
+from pydantic import Field
+
+from core.base.data import ObjectData
+from core.base.schemas.odm.core import BaseModelSchemaODM
+
+
+class OutsourcingApplicationData(BaseModelSchemaODM):
+    date: Optional[datetime.date] = Field(description="Дата")
+    time_start: Optional[datetime.time] = Field(description="Время начала", alias="timeStart")
+    time_end: Optional[datetime.time] = Field(description="Время окончания", alias="timeEnd")
+    comment: str = Field(description="Комментарий")
+    count_fact: int = Field(description="Потребность факт", alias="countFact")
+    count_plan: int = Field(description="Потребность план", alias="countPlan")
+
+
+class OutsourcingApplicationsData(BaseModelSchemaODM):
+    shop: ObjectData = Field(description="Магазин")
+    direction: ObjectData = Field(description="Направление")
+    type_work: ObjectData = Field(description="Тип работы", alias="typeWork")
+    outsourcing_application: List[OutsourcingApplicationData] = Field(description="Список дат в периоде",
+                                                                      alias="outsourcingApplication")
+
+
+class OutsourcingEmployeeData(BaseModelSchemaODM):
+    employee: str = Field(description="СОтрудник")
+    employee_guid: str = Field(description="ГУИД сотрудника", alias="employeeGuid")
+    city: str = Field(description="Город")
+    city_guid: str = Field(description="ГУИД города", alias="cityGuid")
+    date: Optional[datetime.date] = Field(description="Дата применения")
+
+
+class OutsourcingPretensionData(BaseModelSchemaODM):
+    shop: ObjectData = Field(description="Магазин")
+    date: Optional[datetime.date] = Field(description="Дата")
+    guid: str = Field(description="GUID")
+    name: str = Field(description="Документ")
+    number: str = Field(description="Номер Документа")
+    status: str = Field(description="Статус")
+    responsible: str = Field(description="Ответственный")
+
+
+class OutsourcingEmployeesWorkTimeData(BaseModelSchemaODM):
+    date: Optional[datetime.date] = Field(description="Дата")
+    employee: ObjectData = Field(description="Сотрудник")
+    direction: ObjectData = Field(description="Направление")
+    type_work: ObjectData = Field(description="Вид работ", alias="typeWork")
+    count_fact: int = Field(description="Кол-во часов, факт", alias="countFact")
+    count_pretension: Optional[int] = Field(description="Кол-во часов, в претензии", alias="countPretension")
+
+
+class ApplicationAttachmentsListData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    name: str = Field(description="Наименование", alias="name")
+    date: str = Field(description="Дата", alias="date")
+    author: str = Field(description="Автор", alias="author")
+
+class IdData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор заявки", alias="id")

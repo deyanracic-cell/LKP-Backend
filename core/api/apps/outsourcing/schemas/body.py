@@ -1,0 +1,34 @@
+import datetime
+from typing import Optional, List
+
+from pydantic import BaseModel, Field
+
+
+class OutsourcingAddEmployeeBody(BaseModel):
+    name: str = Field(description="ФИО сотрудника")
+    city: str = Field(description="GUID города")
+    date: Optional[datetime.date] = Field(description="Дата")
+
+
+class OutsourcingAddExcelEmployeeBody(BaseModel):
+    data: str = Field(description="Данные", alias="data")
+
+
+class OutsourcingAddPretensionEmployee(BaseModel):
+    employee: str = Field(description="Сотрудник GUID")
+    direction: str = Field(description="Направление GUID")
+    type_work: str = Field(description="Вид работы GUID", alias="typeWork")
+    hours: int = Field(description="Часы")
+    date: str = Field(description="Дата работы")
+
+
+class OutsourcingAddPretensionBody(BaseModel):
+    store: str = Field(description="Магазин")
+    comment: str = Field(description="Комментарий")
+    employees: List[OutsourcingAddPretensionEmployee] = Field(description="Список сотрудников, по которым претензия")
+
+class OutsourcingAttachmentsAdd(BaseModel):
+    extension: str = Field(description="Расширение", alias="extension")
+    name: str = Field(description="Название документа", alias="name")
+    data: str = Field(description="Документ", alias="data")
+    user_uuid: str = Field(description="Идентификатор пользователя", alias="userUuid")

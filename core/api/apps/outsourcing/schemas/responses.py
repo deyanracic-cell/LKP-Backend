@@ -1,0 +1,37 @@
+from core.api.apps.comm.schemas.data import Value
+from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
+    OutsourcingPretensionData, OutsourcingEmployeesWorkTimeData, IdData, ApplicationAttachmentsListData
+from core.base.schemas.responses import SuccessResponseData
+from typing import List
+
+
+class ExcelSuccessResponseData(SuccessResponseData):
+    data: str
+
+
+class ApplicationsSuccessResponseData(SuccessResponseData):
+    data: List[OutsourcingApplicationsData]
+
+
+class ValueSuccessResponseData(SuccessResponseData):
+    data: List[Value]
+
+
+class EmployeesSuccessResponseData(SuccessResponseData):
+    data: List[OutsourcingEmployeeData]
+
+
+class PretensionsSuccessResponseData(SuccessResponseData):
+    data: List[OutsourcingPretensionData]
+
+
+class EmployeesWorkTimeSuccessResponseData(SuccessResponseData):
+    data: List[OutsourcingEmployeesWorkTimeData]
+
+
+class IdSuccessResponseData(SuccessResponseData):
+    data: IdData
+
+
+class ApplicationAttachmentsSuccessResponseData(SuccessResponseData):
+    data: List[ApplicationAttachmentsListData]

@@ -8,6 +8,7 @@ from core.api.apps.comm.containers import CommContainer
 from core.api.apps.documents.containers import DocumentsContainer
 from core.api.apps.instructions.containers import InstructionsContainer
 from core.api.apps.invoices.containers import InvoiceContainer
+from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.promo.containers import PromoContainer
 from core.api.apps.scheduledelivery.containers import ScheduleDeliveryContainer
@@ -59,6 +60,7 @@ class DIUtils:
             schedule_delivery=ScheduleDeliveryContainer(),
             promo=PromoContainer(),
             price_change=PriceChangeContainer(),
+            outsourcing=OutsourcingContainer(),
             wares=WaresContainer()
         )
 
