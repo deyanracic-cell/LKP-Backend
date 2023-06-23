@@ -57,5 +57,15 @@ class ApplicationAttachmentsListData(BaseModelSchemaODM):
     date: str = Field(description="Дата", alias="date")
     author: str = Field(description="Автор", alias="author")
 
+
 class IdData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор заявки", alias="id")
+
+
+class OutsourcingPretensionInfoData(OutsourcingPretensionData):
+    employees: List[OutsourcingEmployeesWorkTimeData] = Field(description="Данные по сотрудникам")
+    date_from: Optional[datetime.date] = Field(description="Дата", alias="dateFrom")
+    date_to: Optional[datetime.date] = Field(description="Дата", alias="dateTo")
+    comment: str = Field(description="Комментарий")
+    can_edit: bool = Field(description="Можно редактировать претензию", alias="canEdit")
+    can_send_to_approve: bool = Field(description="Можно отправить на согласование претензию", alias="canSendToApprove")

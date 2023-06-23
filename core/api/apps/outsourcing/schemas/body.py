@@ -24,8 +24,13 @@ class OutsourcingAddPretensionEmployee(BaseModel):
 
 class OutsourcingAddPretensionBody(BaseModel):
     store: str = Field(description="Магазин")
-    comment: str = Field(description="Комментарий")
+    date_from: Optional[datetime.date] = Field(description="Дата", alias="dateFrom")
+    date_to: Optional[datetime.date] = Field(description="Дата", alias="dateTo")
+    comment: Optional[str] = Field(description="Комментарий")
+    pretension_id: Optional[str] = Field(description="Комментарий", alias='pretensionId')
+    need_send_to_approve: bool = Field(description="Комментарий", alias='needSendToApprove')
     employees: List[OutsourcingAddPretensionEmployee] = Field(description="Список сотрудников, по которым претензия")
+
 
 class OutsourcingAttachmentsAdd(BaseModel):
     extension: str = Field(description="Расширение", alias="extension")

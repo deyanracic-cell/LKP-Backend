@@ -2,11 +2,13 @@ import abc
 import json
 from typing import List
 
+from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
-    OutsourcingEmployeesWorkTimeData, ApplicationAttachmentsListData
+    OutsourcingEmployeesWorkTimeData, ApplicationAttachmentsListData, OutsourcingPretensionData, \
+    OutsourcingPretensionInfoData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -27,22 +29,35 @@ class AbstractOutsourcing(abc.ABC):
         """Метод для получения сотрудников аутсорс"""
 
     @abc.abstractmethod
-    async def add_employee(self, supplier_id: str, body: OutsourcingAddEmployeeBody) -> \
+    async def add_employee(self, supplier_id: str, body: OutsourcingAddEmployeeBody, user: User) -> \
             List[OutsourcingEmployeeData]:
         """Метод для добавления сотрудников аутсорс"""
 
     @abc.abstractmethod
-    async def add_employee_excel(self, supplier_id: str, body: OutsourcingAddExcelEmployeeBody) -> \
+    async def add_employee_excel(self, supplier_id: str, body: OutsourcingAddExcelEmployeeBody, user: User) -> \
             List[str]:
         """Метод для добавления сотрудников аутсорс из файла excel"""
 
     @abc.abstractmethod
-    async def delete_employee(self, supplier_id: str, employee_guid: str) -> bool:
+    async def delete_employee(self, supplier_id: str, employee_guid: str, user: User) -> bool:
         """Метод для деактивации сотрудника"""
 
     @abc.abstractmethod
-    async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody) -> str:
+    async def get_pretensions(self, supplier_id: str, date_from=None, date_to=None, stores: str = None,
+                              pretension_guid: str = None) -> List[OutsourcingPretensionData]:
+        """Метод для получения списка претензий"""
+
+    @abc.abstractmethod
+    async def get_pretension_info(self, pretension_id: str) -> OutsourcingPretensionInfoData:
+        """Метод для получения полной информации по претензии"""
+
+    @abc.abstractmethod
+    async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody, user: User) -> str:
         """Метод для добавления претензии"""
+
+    @abc.abstractmethod
+    async def send_to_approve_pretension(self, pretension_id: str, user: User):
+        """Метод для отправления претензии на согласование"""
 
     @abc.abstractmethod
     async def get_employees_work_time(self, supplier_id: str,
@@ -52,7 +67,8 @@ class AbstractOutsourcing(abc.ABC):
         """Метод для получения списка сотрудников  и вид работ по направлению за указанный период на магазине"""
 
     @abc.abstractmethod
-    async def get_pretension_attachments(self, application_id: str, file_id: str = None) -> List[ApplicationAttachmentsListData]:
+    async def get_pretension_attachments(self, application_id: str, file_id: str = None) -> List[
+        ApplicationAttachmentsListData]:
         """Метод для получения списка файлов"""
 
     @abc.abstractmethod
@@ -60,9 +76,8 @@ class AbstractOutsourcing(abc.ABC):
         """Метод для прикрепления файла"""
 
     @abc.abstractmethod
-    async def del_pretension_attachment(self, application_id: str, file_id: str):
+    async def del_pretension_attachment(self, application_id: str, file_id: str, user: User):
         """Метод для удаления файла"""
-
 
 
 class OutsourcingService(AbstractOutsourcing):
@@ -75,6 +90,13 @@ class OutsourcingService(AbstractOutsourcing):
         if value:
             params[name] = value
         return params
+
+    @staticmethod
+    def _add_user_body(body, user: User):
+        return {**body.dict(), **{
+            "user_uuid": user.UUID,
+            "user_login": user.login
+        }}
 
     @staticmethod
     def _validate(content):
@@ -106,21 +128,24 @@ class OutsourcingService(AbstractOutsourcing):
         self._validate(content)
         return content.get('data')
 
-    async def add_employee(self, supplier_id, body: OutsourcingAddEmployeeBody):
+    async def add_employee(self, supplier_id, body: OutsourcingAddEmployeeBody, user: User):
         url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/'
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        content = await self.__client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
         self._validate(content)
         return content.get('data')
 
-    async def add_employee_excel(self, supplier_id, body: OutsourcingAddExcelEmployeeBody):
+    async def add_employee_excel(self, supplier_id, body: OutsourcingAddExcelEmployeeBody, user: User):
         url = f'{LKP_1C_URL}outsourcing/employees/excel/{supplier_id}/'
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        content = await self.__client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
         self._validate(content)
         return content.get('data')
 
-    async def delete_employee(self, supplier_id: str, employee_guid: str):
+    async def delete_employee(self, supplier_id: str, employee_guid: str, user: User):
+        params = {}
+        params = self._add_parameter('userUuid', user.UUID, params)
+        params = self._add_parameter('userLogin', user.login, params)
         url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/{employee_guid}'
-        content = await self.__client1C.delete(url)
+        content = await self.__client1C.delete(url, params=params)
         self._validate(content)
         return True
 
@@ -136,11 +161,25 @@ class OutsourcingService(AbstractOutsourcing):
         self._validate(content)
         return content.get('data')
 
-    async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody):
-        url = f'{LKP_1C_URL}outsourcing/pretensions/{supplier_id}/'
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+    async def get_pretension_info(self, pretension_id: str):
+        url = f'{LKP_1C_URL}outsourcing/pretensions/{pretension_id}/info'
+        content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
+
+    async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody, user: User):
+        url = f'{LKP_1C_URL}outsourcing/pretensions/{supplier_id}/'
+        content = await self.__client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
+        self._validate(content)
+        return content.get('data')
+
+    async def send_to_approve_pretension(self, pretension_id: str, user: User):
+        params = {}
+        params = self._add_parameter('userUuid', user.UUID, params)
+        params = self._add_parameter('userLogin', user.login, params)
+        url = f"{LKP_1C_URL}outsourcing/pretension/{pretension_id}/sendToApprove"
+        content = await self.__client1C.delete(url, params=params)
+        self._validate(content)
 
     async def get_employees_work_time(self, supplier_id: str, date_from=None, date_to=None, store: str = None,
                                       pretension_guid: str = None):
@@ -168,9 +207,11 @@ class OutsourcingService(AbstractOutsourcing):
         self._validate(content)
         return content.get('data')
 
-    async def del_pretension_attachment(self, application_id, file_id):
+    async def del_pretension_attachment(self, application_id, file_id, user: User):
         url = f"{LKP_1C_URL}outsourcing/pretension/{application_id}/attachments"
         params = {}
         params = self._add_parameter('fileId', file_id, params)
+        params = self._add_parameter('userUuid', user.UUID, params)
+        params = self._add_parameter('userLogin', user.login, params)
         content = await self.__client1C.delete(url, params=params)
         self._validate(content)

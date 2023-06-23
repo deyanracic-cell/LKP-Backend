@@ -1,5 +1,6 @@
 import json
 
+from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody
@@ -330,7 +331,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
             },
         ]
 
-    async def add_employee(self, supplier_id, body: OutsourcingAddEmployeeBody):
+    async def add_employee(self, supplier_id, body: OutsourcingAddEmployeeBody, user: User):
+
         return [{
             "employee": body.name,
             "employeeGuid": body.name,
@@ -532,13 +534,13 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
         },
         ]
 
-    async def add_employee_excel(self, supplier_id, body: OutsourcingAddExcelEmployeeBody):
+    async def add_employee_excel(self, supplier_id, body: OutsourcingAddExcelEmployeeBody, user: User):
         return ['employeeGuid']
 
-    async def delete_employee(self, supplier_id: str, employee_guid: str):
+    async def delete_employee(self, supplier_id: str, employee_guid: str, user: User):
         return True
 
-    async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody):
+    async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody, user: User):
         return 'pretensionGuid'
 
     async def get_pretensions(self, supplier_id: str, date_from=None, date_to=None, stores: str = None,
@@ -548,8 +550,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 {
                     "shop": {"id": "0", "value": "Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)"},
                     "date": "2023-06-13",
-                    "guid": "546dfhn54k54",
-                    "name": "Претензия Новая",
+                    "guid": "54654k54",
+                    "name": "Претензия Обновленная",
                     "number": "0000005151",
                     "status": "Статус",
                     "responsible": "Иванов Иван",
@@ -802,6 +804,52 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
             },
         ]
 
+    async def get_pretension_info(self, pretension_id: str):
+        return {
+            "shop": {"id": "01", "value": "Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)"},
+            "date": "2023-06-13",
+            "guid": "546dfhn54k54",
+            "name": "Претензия Новая",
+            "number": "0000005151",
+            "status": "Статус",
+            "responsible": "Иванов Иван",
+            'dateFrom': "2023-06-01",
+            'dateTo': "2023-06-11",
+            "comment": "test",
+            "canEdit": True,
+            "canSendToApprove": True,
+            "employees": [
+                {
+                    "date": "2023-06-13",
+                    "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
+                    "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
+                    "typeWork": {"id": "Выполнение отдельных кухонных работ",
+                                 "value": "Выполнение отдельных кухонных работ"},
+                    "countFact": 8,
+                    "countPretension": 10
+                },
+                {
+                    "date": "2023-06-13",
+                    "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
+                    "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
+                    "typeWork": {"id": "Выполнение отдельных кухонных работ",
+                                 "value": "Выполнение отдельных кухонных работ"},
+                    "countFact": 8,
+                    "countPretension": 11
+                },
+                {
+                    "date": "2023-06-13",
+                    "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
+                    "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
+                    "typeWork": {"id": "Выполнение отдельных кухонных работ",
+                                 "value": "Выполнение отдельных кухонных работ"},
+                    "countFact": 8,
+                    "countPretension": 12
+                },
+
+            ]
+        }
+
     async def get_employees_work_time(self, supplier_id: str, date_from=None, date_to=None, store: str = None,
                                       pretension_guid: str = None):
         return [
@@ -922,9 +970,11 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
             {"id": "14", "name": "файл", "date": "2023-06-01", "author": "автор"},
         ]
 
-
     async def post_pretension_attachment(self, application_id, body):
         return 'attachment_id'
 
-    async def del_pretension_attachment(self, application_id, file_id):
+    async def del_pretension_attachment(self, application_id, file_id, user: User):
         return True
+
+    async def send_to_approve_pretension(self, pretension_id: str, user: User):
+        print("1")

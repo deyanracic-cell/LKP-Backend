@@ -4,15 +4,17 @@ from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Depends
 from fastapi.params import Query, Body
 
+from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd
 from core.api.apps.outsourcing.schemas.responses import ApplicationsSuccessResponseData, EmployeesSuccessResponseData, \
     PretensionsSuccessResponseData, EmployeesWorkTimeSuccessResponseData, IdSuccessResponseData, \
-    ApplicationAttachmentsSuccessResponseData
+    ApplicationAttachmentsSuccessResponseData, OutsourcingPretensionInfoSuccessResponseData
 from core.api.apps.outsourcing.service_vTEST import OutsourcingServiceTEST
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.srv.dependencies import get_user
 
 v1_0 = APIRouter()
 
@@ -67,6 +69,7 @@ async def api_employees(supplier_id: str = Query(None, description="Код по�
            })
 @inject
 async def api_add_employee(supplier_id: str = Query(None, description="Код поставщика"),
+                           user: User = Depends(get_user),
                            body: OutsourcingAddEmployeeBody = Body(...),
                            service: OutsourcingServiceTEST = Depends(
                                Provide[OutsourcingContainer.outsourcing_service_test])):
@@ -74,7 +77,7 @@ async def api_add_employee(supplier_id: str = Query(None, description="Код п
     Сохраняет настройки пользователя
     """
     try:
-        data = await service.add_employee(supplier_id, body)
+        data = await service.add_employee(supplier_id, body, user)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
     return EmployeesSuccessResponseData(data=data)
@@ -89,13 +92,14 @@ async def api_add_employee(supplier_id: str = Query(None, description="Код п
 @inject
 async def api_add_excel_employee(supplier_id: str = Query(None, description="Код поставщика"),
                                  body: OutsourcingAddExcelEmployeeBody = Body(...),
+                                 user: User = Depends(get_user),
                                  service: OutsourcingServiceTEST = Depends(
                                      Provide[OutsourcingContainer.outsourcing_service_test])):
     """
     Прикрепляет файл к заявке
     """
     try:
-        file = await service.add_employee_excel(supplier_id, body)
+        file = await service.add_employee_excel(supplier_id, body, user)
         data = await service.get_employees(supplier_id=supplier_id, employee_guid=(','.join(file)))
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
@@ -111,13 +115,14 @@ async def api_add_excel_employee(supplier_id: str = Query(None, description="К�
 @inject
 async def api_delete_employee(supplier_id: str = Query(None, description="Код поставщика"),
                               employee_guid: str = Query(None, description="ГУИД сотрудника"),
+                              user: User = Depends(get_user),
                               service: OutsourcingServiceTEST = Depends(
                                   Provide[OutsourcingContainer.outsourcing_service_test])):
     """
     Декативирует сотрудника
     """
     try:
-        file = await service.delete_employee(supplier_id, employee_guid)
+        file = await service.delete_employee(supplier_id, employee_guid, user)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
     return SuccessResponseData()
@@ -151,15 +156,18 @@ async def api_pretensions(supplier_id: str = Query(None, description="Код п�
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_pretensions(supplier_id: str = Query(None, description="Код поставщика"),
-                          body: OutsourcingAddPretensionBody = Body(...),
-                          service: OutsourcingServiceTEST = Depends(
-                              Provide[OutsourcingContainer.outsourcing_service_test])):
+async def post_pretensions(supplier_id: str = Query(None, description="Код поставщика"),
+                           body: OutsourcingAddPretensionBody = Body(...),
+                           user: User = Depends(get_user),
+                           service: OutsourcingServiceTEST = Depends(
+                               Provide[OutsourcingContainer.outsourcing_service_test])):
     """
     СОхраняет претензию
     """
     try:
-        pretension = await service.add_pretension(supplier_id, body)
+        pretension = await service.add_pretension(supplier_id, body, user)
+        if body.need_send_to_approve:
+            await service.send_to_approve_pretension(pretension, user)
         data = await service.get_pretensions(supplier_id=supplier_id, pretension_guid=pretension)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
@@ -188,6 +196,25 @@ async def api_employees_work_time(supplier_id: str = Query(None, description="К
         return ErrorResponseData(messages=e.args)
 
     return EmployeesWorkTimeSuccessResponseData(data=data)
+
+
+@v1_0.get("/pretension/{pretension_id}", responses={
+    200: {"model": OutsourcingPretensionInfoSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_pretension_ifo(pretension_id: str = Query(None, description="Идентификатор заявки"),
+                             service: OutsourcingServiceTEST = Depends(
+                                 Provide[OutsourcingContainer.outsourcing_service_test])):
+    """
+    Получает полную информацию по претензии
+    """
+    try:
+        data = await service.get_pretension_info(pretension_id)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return OutsourcingPretensionInfoSuccessResponseData(data=data)
 
 
 @v1_0.get("/pretension/{application_id}/attachments", responses={
@@ -237,13 +264,14 @@ async def post_application_attachment(application_id: str = Query(None, descript
 @inject
 async def del_application_attachment(application_id: str = Query(None, description="Идентификатор заявки"),
                                      attachment_id: str = Query(None, description="Идентификатор заявки"),
+                                     user: User = Depends(get_user),
                                      service: OutsourcingServiceTEST = Depends(
                                          Provide[OutsourcingContainer.outsourcing_service_test])):
     """
     Удаляет файл
     """
     try:
-        await service.del_pretension_attachment(application_id, attachment_id)
+        await service.del_pretension_attachment(application_id, attachment_id, user)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
