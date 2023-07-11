@@ -5,10 +5,11 @@ from typing import List
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
-    OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd
+    OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
+    OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
     OutsourcingEmployeesWorkTimeData, ApplicationAttachmentsListData, OutsourcingPretensionData, \
-    OutsourcingPretensionInfoData
+    OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -19,9 +20,26 @@ class AbstractOutsourcing(abc.ABC):
 
     @abc.abstractmethod
     async def get_applications(self, supplier_id: str,
-                               date_from: str = None, date_to: str = None, stores: str = None) -> \
+                               date_from: str = None, date_to: str = None, stores: str = None, type_work: str = None,
+                               direction: str = None) -> \
             List[OutsourcingApplicationsData]:
         """Метод для получения заявки на аутсорс"""
+
+    @abc.abstractmethod
+    async def get_application_day_employees(self, supplier_id: str,
+                                            date: str, store: str, type_work: str,
+                                            direction: str) -> \
+            List[OutsourcingApplicationDayEmployeeData]:
+        """Метод для получения сотрудников в заявке на день на аутсорс"""
+
+    @abc.abstractmethod
+    async def add_application_row(self, supplier_id: str, body: OutsourcingApplicationAddRowBody, user: User) -> bool:
+        """Метод для добавления сотрудников на строку"""
+
+
+    @abc.abstractmethod
+    async def add_application_day(self, supplier_id: str, body: OutsourcingApplicationAddDayBody, user: User) -> bool:
+        """Метод для добавления сотрудников на день"""
 
     @abc.abstractmethod
     async def get_employees(self, supplier_id: str, stores: str = None, employee_guid: str = None) -> \
@@ -79,6 +97,10 @@ class AbstractOutsourcing(abc.ABC):
     async def del_pretension_attachment(self, application_id: str, file_id: str, user: User):
         """Метод для удаления файла"""
 
+    @abc.abstractmethod
+    async def get_outsourcing_statistic(self, supplier_id: str) -> OutsourcingStatisticData:
+        """Метод для получения статистики сервиса"""
+
 
 class OutsourcingService(AbstractOutsourcing):
 
@@ -109,15 +131,43 @@ class OutsourcingService(AbstractOutsourcing):
         if content.get('error'):
             raise OutsourcingException(*content.get('messages'))
 
-    async def get_applications(self, supplier_id, date_from=None, date_to=None, stores=None):
+    async def get_applications(self, supplier_id, date_from=None, date_to=None, stores=None, type_work=None,
+                               direction=None):
         params = {}
         params = self._add_parameter('dateFrom', date_from, params)
         params = self._add_parameter('dateTo', date_to, params)
         params = self._add_parameter('stores', stores, params)
+        params = self._add_parameter('typeWork', stores, params)
+        params = self._add_parameter('direction', stores, params)
         url = f'{LKP_1C_URL}outsourcing/applications/{supplier_id}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
+
+    async def get_application_day_employees(self, supplier_id: str,
+                                            date: str, store: str, type_work: str,
+                                            direction: str):
+        params = {}
+        params = self._add_parameter('date', date, params)
+        params = self._add_parameter('store', store, params)
+        params = self._add_parameter('typeWork', type_work, params)
+        params = self._add_parameter('direction', direction, params)
+        url = f'{LKP_1C_URL}outsourcing/application/employees/{supplier_id}/'
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
+        self._validate(content)
+        return content.get('data')
+
+    async def add_application_row(self, supplier_id, body: OutsourcingApplicationAddRowBody, user: User):
+        url = f'{LKP_1C_URL}outsourcing/applications/{supplier_id}/'
+        content = await self.__client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
+        self._validate(content)
+        return True
+
+    async def add_application_day(self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User):
+        url = f'{LKP_1C_URL}outsourcing/applications/day/{supplier_id}/'
+        content = await self.__client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
+        self._validate(content)
+        return True
 
     async def get_employees(self, supplier_id, stores=None, employee_guid=None):
         params = {}
@@ -215,3 +265,9 @@ class OutsourcingService(AbstractOutsourcing):
         params = self._add_parameter('userLogin', user.login, params)
         content = await self.__client1C.delete(url, params=params)
         self._validate(content)
+
+    async def get_outsourcing_statistic(self, supplier_id=None):
+        url = f"{LKP_1C_URL}outsourcing/statistic/{supplier_id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')

@@ -37,3 +37,30 @@ class OutsourcingAttachmentsAdd(BaseModel):
     name: str = Field(description="Название документа", alias="name")
     data: str = Field(description="Документ", alias="data")
     user_uuid: str = Field(description="Идентификатор пользователя", alias="userUuid")
+
+
+class OutsourcingApplicationAddRow(BaseModel):
+    employee: str = Field(description="Сотрудник GUID")
+    date_from: Optional[datetime.date] = Field(description="Дата", alias="dateFrom")
+    date_to: Optional[datetime.date] = Field(description="Дата", alias="dateTo")
+
+
+class OutsourcingApplicationAddRowBody(BaseModel):
+    type_work: str = Field(description="Вид работ", alias="typeWork")
+    direction: str = Field(description="Направление")
+    store: str = Field(description="Магазин")
+    employees: List[OutsourcingApplicationAddRow] = Field(description="Список сотрудников")
+
+
+class OutsourcingApplicationAddDay(BaseModel):
+    employee: str = Field(description="Сотрудник GUID", alias='employeeGuid')
+    time_start: Optional[datetime.time] = Field(description="Дата", alias="timeStart")
+    time_end: Optional[datetime.time] = Field(description="Дата", alias="timeEnd")
+
+
+class OutsourcingApplicationAddDayBody(BaseModel):
+    type_work: str = Field(description="Вид работ", alias="typeWork")
+    direction: str = Field(description="Направление")
+    store: str = Field(description="Магазин")
+    date: Optional[datetime.date] = Field(description="Дата", alias="date")
+    employees: List[OutsourcingApplicationAddDay] = Field(description="Список сотрудников")

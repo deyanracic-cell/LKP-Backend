@@ -69,3 +69,15 @@ class OutsourcingPretensionInfoData(OutsourcingPretensionData):
     comment: str = Field(description="Комментарий")
     can_edit: bool = Field(description="Можно редактировать претензию", alias="canEdit")
     can_send_to_approve: bool = Field(description="Можно отправить на согласование претензию", alias="canSendToApprove")
+
+
+class OutsourcingStatisticData(BaseModelSchemaODM):
+    creating: Optional[int] = Field(description="Кол-во созданных заявок")
+    to_be_agreed: Optional[int] = Field(description="Кол-во заявок, требующих согласование", alias="toBeAgreed")
+
+
+class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
+    time_start: Optional[datetime.time] = Field(description="Время начала работы", alias="timeStart")
+    time_end: Optional[datetime.time] = Field(description="Время окончания работы", alias="timeEnd")
+    employee: ObjectData = Field(description="Сотрудник")
+

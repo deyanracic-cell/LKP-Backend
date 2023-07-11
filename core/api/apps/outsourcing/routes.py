@@ -8,15 +8,36 @@ from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
-    OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd
+    OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
+    OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.schemas.responses import ApplicationsSuccessResponseData, EmployeesSuccessResponseData, \
     PretensionsSuccessResponseData, EmployeesWorkTimeSuccessResponseData, IdSuccessResponseData, \
-    ApplicationAttachmentsSuccessResponseData, OutsourcingPretensionInfoSuccessResponseData
+    ApplicationAttachmentsSuccessResponseData, OutsourcingPretensionInfoSuccessResponseData, \
+    GetOutsourcingStatisticSuccessResponseData, OutsourcingApplicationDayEmployeesResponseData
 from core.api.apps.outsourcing.service_vTEST import OutsourcingServiceTEST
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.dependencies import get_user
 
 v1_0 = APIRouter()
+
+
+@v1_0.get("/statistic/{supplier_id}", responses={
+    200: {"model": GetOutsourcingStatisticSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+@inject
+async def api_get_outsourcing_statistic(supplier_id: str = Query(None, description="Код поставщика"),
+                                        service: OutsourcingServiceTEST = Depends(
+                                            Provide[OutsourcingContainer.outsourcing_service_test])):
+    """
+    Получает статистику для виджета на главном экране
+    """
+    try:
+        data = await service.get_outsourcing_statistic(supplier_id)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return GetOutsourcingStatisticSuccessResponseData(data=data)
 
 
 @v1_0.get("/applications/{supplier_id}/{date_from}/{date_to}/{stores}", responses={
@@ -38,6 +59,79 @@ async def api_applications(supplier_id: str = Query(None, description="Код п
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
+    return ApplicationsSuccessResponseData(data=data)
+
+
+@v1_0.get("/application/employees/{supplier_id}/{date}/{store}/{direction}/{type_work}", responses={
+    200: {"model": OutsourcingApplicationDayEmployeesResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_application_day_employees(supplier_id: str = Query(None, description="Код поставщика"),
+                                        date: Optional[str] = Query(None, description="Дата"),
+                                        store: Optional[str] = Query(None, description="Магазин"),
+                                        direction: Optional[str] = Query(None, description="Направление"),
+                                        type_work: Optional[str] = Query(None, description="Вид работы"),
+                                        service: OutsourcingServiceTEST = Depends(
+                                            Provide[OutsourcingContainer.outsourcing_service_test])):
+    """
+    Получает сотрудников заявки Планирование дня на аутсорс
+    """
+    try:
+        data = await service.get_application_day_employees(supplier_id, date, store, type_work, direction)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return OutsourcingApplicationDayEmployeesResponseData(data=data)
+
+
+@v1_0.post("/applications/{supplier_id}/{date_from}/{date_to}", responses={
+    200: {"model": ApplicationsSuccessResponseData,
+          "description": "Ok"},
+    400: {"model": ErrorResponseData, "description": "Api error"}
+})
+@inject
+async def api_add_application_row(supplier_id: str = Query(None, description="Код поставщика"),
+                                  date_from: Optional[str] = Query(None, description="Период с..."),
+                                  date_to: Optional[str] = Query(None, description="Период по..."),
+                                  body: OutsourcingApplicationAddRowBody = Body(...),
+                                  user: User = Depends(get_user),
+                                  service: OutsourcingServiceTEST = Depends(
+                                      Provide[OutsourcingContainer.outsourcing_service_test])):
+    """
+    Назначает сотрудников по строке
+    """
+    try:
+        await service.add_application_row(supplier_id, body, user)
+        data = await service.get_applications(supplier_id, date_from, date_to, body.store, body.type_work,
+                                              body.direction)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+    return ApplicationsSuccessResponseData(data=data)
+
+
+@v1_0.post("/applications/day/{supplier_id}/{date_from}/{date_to}", responses={
+    200: {"model": ApplicationsSuccessResponseData,
+          "description": "Ok"},
+    400: {"model": ErrorResponseData, "description": "Api error"}
+})
+@inject
+async def api_add_application_day(supplier_id: str = Query(None, description="Код поставщика"),
+                                  date_from: Optional[str] = Query(None, description="Период с..."),
+                                  date_to: Optional[str] = Query(None, description="Период по..."),
+                                  body: OutsourcingApplicationAddDayBody = Body(...),
+                                  user: User = Depends(get_user),
+                                  service: OutsourcingServiceTEST = Depends(
+                                      Provide[OutsourcingContainer.outsourcing_service_test])):
+    """
+    Планирование сотрудников на день
+    """
+    try:
+        await service.add_application_day(supplier_id, body, user)
+        data = await service.get_applications(supplier_id, date_from, date_to, body.store, body.type_work,
+                                              body.direction)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
     return ApplicationsSuccessResponseData(data=data)
 
 
