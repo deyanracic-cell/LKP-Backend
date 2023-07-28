@@ -228,7 +228,7 @@ class OutsourcingService(AbstractOutsourcing):
         params = self._add_parameter('userUuid', user.UUID, params)
         params = self._add_parameter('userLogin', user.login, params)
         url = f"{LKP_1C_URL}outsourcing/pretension/{pretension_id}/sendToApprove"
-        content = await self.__client1C.delete(url, params=params)
+        content = await self.__client1C.put(url, params=params)
         self._validate(content)
 
     async def get_employees_work_time(self, supplier_id: str, date_from=None, date_to=None, store: str = None,
