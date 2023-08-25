@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Response, Depends
-from fastapi.params import Security, Query
+from fastapi import APIRouter, Depends
+from fastapi import Path
 from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.documents.containers import DocumentsContainer
 from core.api.apps.documents.exceptions import DocumentsException
@@ -16,7 +16,7 @@ v1_0 = APIRouter()
               400: {"model": ErrorResponseData, "description": "Found document error"}
           })
 @inject
-async def api_get_document(code: str = Query(None, description="Код документа"),
+async def api_get_document(code: str = Path(..., description="Код документа"),
                            service: DocumentsService = Depends(
                                Provide[DocumentsContainer.documents_service])):
     """

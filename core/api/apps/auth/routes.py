@@ -1,7 +1,7 @@
 import time
 
 from fastapi import APIRouter, Response, Request, Depends
-from fastapi.params import Query, Body
+from fastapi import Query, Body, Path
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
@@ -105,7 +105,7 @@ async def api_confirm_sms(response: Response,
               400: {"model": ErrorResponseData, "description": "Found user error"}
           })
 @inject
-async def api_check_form(login: str = Query(None, description="Логин"),
+async def api_check_form(login: str = Path(..., description="Логин"),
                          service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Получает пользователя по логину
@@ -152,8 +152,8 @@ async def api_send_sms(response: Response, background_tasks: BackgroundTasks,
               400: {"model": ErrorResponseData, "description": "Sms sent error"}
           })
 @inject
-async def api_sms_sended_result(login: str = Query(None, description="Логин"),
-                                phone: str = Query(None, description="Телефон"),
+async def api_sms_sended_result(login: str = Path(..., description="Логин"),
+                                phone: str = Path(..., description="Телефон"),
                                 service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Получает результат отправки смс
