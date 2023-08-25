@@ -1,6 +1,6 @@
 from typing import Optional, List
-from fastapi import APIRouter, Response, Body, Request, Depends, status
-from fastapi.params import Security, Query
+from fastapi import APIRouter, Response, Body, Depends, status
+from fastapi import Query, Path
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.undersupply.containers import UndersupplyContainer
 from core.api.apps.undersupply.exceptions import UndersupplyException
@@ -22,7 +22,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api actual_service error"},
 })
 @inject
-async def api_report_actual_service_level(supplier_id: str = Query(None, description="Код поставщика"),
+async def api_report_actual_service_level(supplier_id: str = Path(..., description="Код поставщика"),
                                           date_from: str = Query(None, description="Период с...", alias="dateFrom"),
                                           date_to: str = Query(None, description="Период по...", alias="dateTo"),
                                           stores: Optional[str] = Query(None, description="Список магазинов"),
@@ -46,10 +46,10 @@ async def api_report_actual_service_level(supplier_id: str = Query(None, descrip
     400: {"model": ErrorResponseData, "description": "Api undersupply table error"},
 })
 @inject
-async def api_undersupply_table(supplier_id: str = Query(None, description="Код поставщика"),
-                                status: str = Query(None, description="Фильтр по статусу"),
-                                date_from: str = Query(None, description="Период с..."),
-                                date_to: str = Query(None, description="Период по..."),
+async def api_undersupply_table(supplier_id: str = Path(..., description="Код поставщика"),
+                                status: str = Path(..., description="Фильтр по статусу"),
+                                date_from: str = Path(..., description="Период с..."),
+                                date_to: str = Path(..., description="Период по..."),
                                 limit: Optional[int] = Query(1000000, description="Количество записей"),
                                 offset: Optional[int] = Query(0, description="Сдвиг"),
                                 sort: Optional[str] = Query(None, description="Поле сортировки"),
@@ -79,12 +79,12 @@ async def api_undersupply_table(supplier_id: str = Query(None, description="Ко
     400: {"model": ErrorResponseData, "description": "Api excel supplier error"},
 })
 @inject
-async def api_undersupply_to_excel(state: str = Query(None, description=""),
-                                   supplier_id: str = Query(None, description="Код поставщика"),
-                                   stores_code: str = Query(None, description="Список магазинов"),
-                                   wares_code: str = Query(None, description="Список товаров"),
-                                   order_code: str = Query(None, description="Код заказа"),
-                                   order_date: str = Query(None, description="Дата заказа"),
+async def api_undersupply_to_excel(state: str = Path(..., description=""),
+                                   supplier_id: str = Path(..., description="Код поставщика"),
+                                   stores_code: str = Path(..., description="Список магазинов"),
+                                   wares_code: str = Path(..., description="Список товаров"),
+                                   order_code: str = Path(..., description="Код заказа"),
+                                   order_date: str = Path(..., description="Дата заказа"),
                                    service: UndersupplyService = Depends(
                                        Provide[UndersupplyContainer.undersupply_service])):
     """
@@ -112,13 +112,13 @@ async def api_undersupply_to_excel(state: str = Query(None, description=""),
                400: {"model": ErrorResponseData, "description": "Api undersupply params error"},
                })
 @inject
-async def api_undersupply_params(order_num: str = Query(None, description=""),
-                                 order_date: str = Query(None, description=""),
-                                 nom_code: str = Query(None, description=""),
-                                 state: str = Query(None, description=""),
-                                 arrive_date: str = Query(None, description=""),
-                                 date_from: str = Query(None, description="Период с..."),
-                                 date_to: str = Query(None, description="Период по..."),
+async def api_undersupply_params(order_num: str = Path(..., description=""),
+                                 order_date: str = Path(..., description=""),
+                                 nom_code: str = Path(..., description=""),
+                                 state: str = Path(..., description=""),
+                                 arrive_date: str = Path(..., description=""),
+                                 date_from: str = Path(..., description="Период с..."),
+                                 date_to: str = Path(..., description="Период по..."),
                                  service: UndersupplyService = Depends(
                                      Provide[UndersupplyContainer.undersupply_service])):
     """
@@ -205,7 +205,7 @@ async def upload_undersupply_from_excel(response: Response,
     400: {"model": ErrorResponseData, "description": "Api penalty error"},
 })
 @inject
-async def api_get_penalty(supplier_id: str = Query(None, description="Код поставщика"),
+async def api_get_penalty(supplier_id: str = Path(..., description="Код поставщика"),
                           service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
     Получает уведомление о штрафах поставщику
@@ -223,9 +223,9 @@ async def api_get_penalty(supplier_id: str = Query(None, description="Код п�
     400: {"model": ErrorResponseData, "description": "Api registry error"},
 })
 @inject
-async def api_get_registry(supplier_id: str = Query(None, description="Код поставщика"),
-                           date_from: str = Query(None, description="Период с..."),
-                           date_to: str = Query(None, description="Период по..."),
+async def api_get_registry(supplier_id: str = Path(..., description="Код поставщика"),
+                           date_from: str = Path(..., description="Период с..."),
+                           date_to: str = Path(..., description="Период по..."),
                            service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
     Получает состав реестра штрафов поставщика
@@ -311,9 +311,9 @@ async def api_save_registry(response: Response,
 })
 @inject
 async def api_attachments(response: Response,
-                          supplier_id: str = Query(None, description="Код поставщика"),
-                          date: str = Query(None, description="Дата"),
-                          segment: str = Query(None, description="Сегмент"),
+                          supplier_id: str = Path(..., description="Код поставщика"),
+                          date: str = Path(..., description="Дата"),
+                          segment: str = Path(..., description="Сегмент"),
                           service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
     Получает отчеты по штрафам
