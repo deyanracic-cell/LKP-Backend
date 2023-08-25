@@ -1,7 +1,7 @@
 import datetime
 from typing import Optional
-from fastapi import APIRouter, Response, Body, Depends, status
-from fastapi import Query, Path
+from fastapi import APIRouter, Response, Body, Request, Depends, status
+from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.invoices.containers import InvoiceContainer
 from core.api.apps.invoices.exceptions import InvoicesException
@@ -175,7 +175,7 @@ async def api_get_invoices_excel(supplier_id: str = Query(None, description="К�
     400: {"model": ErrorResponseData, "description": "Api invoices excel error"},
 })
 @inject
-async def api_get_invoice_excel(invoice_id: str = Path(..., description="id ПН"),
+async def api_get_invoice_excel(invoice_id: str = Query(None, description="id ПН"),
 
                                 service: InvoiceService = Depends(Provide[InvoiceContainer.invoice_service])):
     """
@@ -260,7 +260,7 @@ async def api_get_invoices_register(id: str = None,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_invoices_statistic(supplier_id: str = Path(..., description="Код поставщика"),
+async def api_get_invoices_statistic(supplier_id: str = Query(None, description="Код поставщика"),
                                      service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """
     Получает статистику для виджета на главном экране
@@ -380,7 +380,7 @@ async def api_register_send(response: Response,
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_documents_check(register_id: str = Path(..., description="id Реестра"),
+async def api_documents_check(register_id: str = Query(None, description="id Реестра"),
                               body: DocumentsCheckBody = Body(...),
                               service: RegisterService = Depends(Provide[InvoiceContainer.register_service])):
     """

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from fastapi import Path
+from fastapi.params import Query
 from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.banners.containers import BannersContainer
 from core.api.apps.banners.exceptions import BannersException
@@ -33,7 +33,7 @@ async def api_banners(service: BannersService = Depends(
     400: {"model": ErrorResponseData, "description": "Found banner error"}
 })
 @inject
-async def api_banners(id: str = Path(..., description="ID баннера"),
+async def api_banners(id: str = Query(None, description="ID баннера"),
 
                       service: BannersService = Depends(
                           Provide[BannersContainer.banners_service])):

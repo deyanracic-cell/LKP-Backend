@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Response, Body, Request, Depends, status
 from starlette.exceptions import HTTPException
-from fastapi import Path
+from fastapi.params import Security, Query
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.promo.containers import PromoContainer
 from core.api.apps.promo.exceptions import PromoException
@@ -22,8 +22,8 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api api_cells_available error"},
 })
 @inject
-async def api_cells_available(supplier_id: str = Path(..., description="Код поставщика"),
-                              date_to: str = Path(..., description="Период по..."),
+async def api_cells_available(supplier_id: str = Query(None, description="Код поставщика"),
+                              date_to: str = Query(None, description="Период по..."),
                               service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Получает настройки промо и доступные ячейки за месяц периода
@@ -58,7 +58,7 @@ async def api_cities(service: PromoService = Depends(Provide[PromoContainer.prom
     400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_get error"},
 })
 @inject
-async def api_promo_proposal_get(proposal_id: str = Path(..., description="Идентификатор заявки"),
+async def api_promo_proposal_get(proposal_id: str = Query(None, description="Идентификатор заявки"),
                                  service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Получает статус заявки
@@ -76,7 +76,7 @@ async def api_promo_proposal_get(proposal_id: str = Path(..., description="Ид�
     400: {"model": ErrorResponseData, "description": "Api api_promo_agreement_get error"},
 })
 @inject
-async def api_promo_agreement_get(proposal_id: str = Path(..., description="Идентификатор заявки"),
+async def api_promo_agreement_get(proposal_id: str = Query(None, description="Идентификатор заявки"),
                                   service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Получает статус заявки
