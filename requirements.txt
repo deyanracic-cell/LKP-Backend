@@ -5,7 +5,7 @@ email-validator==2.0.0.post2
 exchangelib==5.1.0
 celery==5.3.1
 dependency-injector==4.41.0
-gunicorn==20.1.0
+gunicorn==21.2.0
 jinja2==3.1.2
 fastapi==0.94.0
 fastapi-utils==0.2.1
