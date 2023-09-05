@@ -199,13 +199,26 @@ class User1CApiManager:
             raise User1CApiManagerException(res.get("messages"))
 
     @staticmethod
+    def _generate_supplier_codes(user: User) -> Optional[Union[int, List[Union[int, str]]]]:
+        supplier_codes = []
+        if user.suppliers:
+            for sup in user.suppliers:
+                code = dict(sup).get("supplier_code") or dict(sup).get("id")
+                if code:
+                    supplier_codes.append(code)
+                else:
+                    raise User1CApiManagerException(f'Отсутствует код поставщика для {user.login}: {user.suppliers}')
+
+        return supplier_codes
+
+    @staticmethod
     def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
         """
         Формирование данных для отправки в 1с при создании пользователей
         """
+        supplier_codes = User1CApiManager._generate_supplier_codes(user)
         return NewUserScheme(
-            supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers if
-                            user.suppliers is not None] if user.suppliers else [],
+            supplier_codes=supplier_codes,
             password=user.hashed_password,
             full_name=user.name,
             email=user.email or user.login)
@@ -215,8 +228,9 @@ class User1CApiManager:
         """
         Формирование данных для отправки в 1с при обновлении ролей
         """
+        supplier_codes = User1CApiManager._generate_supplier_codes(user)
         return NewUserFor1CScheme(
-            supplier_codes=[dict(sup).get("supplier_code") or dict(sup).get("id") for sup in user.suppliers],
+            supplier_codes=supplier_codes,
             password=user.hashed_password,
             full_name=user.name
         )
