@@ -3,6 +3,7 @@
   hosts: dev
   gather_facts: no
   become: yes
+  become_user: dev
   tasks:
   - name: Synchronization using rsync protocol (pull)
     synchronize:
