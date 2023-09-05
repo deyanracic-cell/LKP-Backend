@@ -212,11 +212,11 @@ class User1CApiManager:
         return supplier_codes
 
     @staticmethod
-    def _generate_data_to_send_on_creation(self, user: User) -> NewUserScheme:
+    def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
         """
         Формирование данных для отправки в 1с при создании пользователей
         """
-        supplier_codes = self._generate_supplier_codes(user)
+        supplier_codes = User1CApiManager._generate_supplier_codes(user)
         return NewUserScheme(
             supplier_codes=supplier_codes,
             password=user.hashed_password,
@@ -224,11 +224,11 @@ class User1CApiManager:
             email=user.email or user.login)
 
     @staticmethod
-    def _generate_data_to_send_on_update(self, user: User) -> NewUserFor1CScheme:
+    def _generate_data_to_send_on_update(user: User) -> NewUserFor1CScheme:
         """
         Формирование данных для отправки в 1с при обновлении ролей
         """
-        supplier_codes = self._generate_supplier_codes(user)
+        supplier_codes = User1CApiManager._generate_supplier_codes(user)
         return NewUserFor1CScheme(
             supplier_codes=supplier_codes,
             password=user.hashed_password,
