@@ -2,15 +2,15 @@ from dataclasses import dataclass
 from typing import List, Optional, Union
 from odmantic import query
 from starlette.exceptions import HTTPException
+
 from core.api.apps.auth.models import User
 from core.srv.db.mongodb import engine
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
-from core.api.apps.user_managers.models import Supplier, AccessGroup, role_codes, AccessGroupOperation
-from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, AccessGroupScheme, \
-    UserAccessGroupsOperationsScheme, \
-    AccessGroupOperationScheme, UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
+from core.api.apps.user_managers.models import Supplier, AccessGroupOperation
+from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, UserAccessGroupsOperationsScheme, \
+    UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
 from core.srv.config import LKP_1C_URL
 
 # ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
@@ -262,10 +262,10 @@ class User1CApiManager:
             except OutdatedTaskException as e:
                 await self._upload_user_tasks_service.delete(task)
             except User1CApiManagerException as e:
-                self.messages_log.error(message=f'Error message: {e.txt}',
+                self.messages_log.error(message=f'{e.txt}',
                                         definition='create_users_in_1c')
             except HTTPException as e:
-                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
+                self.messages_log.error(message=f'{e.detail}',
                                         definition='client1c.post')
 
     async def update_users_in_1c(self):
@@ -277,19 +277,19 @@ class User1CApiManager:
             try:
                 user = await self._get_user_by_task(task)
                 new_user = self._generate_data_to_send_on_update(user)
-                res = await client1c.put(f'{self.base_url}user/access_groups', new_user.dict(by_alias=True),
+                res = await client1c.put(f'{self.base_url}user/', new_user.dict(by_alias=True),
                                          {"guid": user.UUID})
                 self._error_handler(res)
                 await self._update_user_tasks_service.delete(task)
             except OutdatedTaskException as e:
                 # await self._upload_user_tasks_service.delete(task)
-                self.messages_log.error(message=f'Error message: {e.args}',
+                self.messages_log.error(message=f'{e.args}',
                                         definition='update_users_in_1c')
             except User1CApiManagerException as e:
-                self.messages_log.error(message=f'Error message: {e.txt}',
+                self.messages_log.error(message=f'{e.txt}',
                                         definition='update_users_in_1c')
             except HTTPException as e:
-                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
+                self.messages_log.error(message=f'{e.detail}',
                                         definition='client1c.put')
 
     async def update_access_group_user_in_1c(self):
@@ -307,14 +307,14 @@ class User1CApiManager:
                 await self._update_user_tasks_service.delete(task)
             except OutdatedTaskException as e:
                 # await self._upload_user_tasks_service.delete(task)
-                self.messages_log.error(message=f'Error message: {e.args}',
-                                        definition='update_users_in_1c')
+                self.messages_log.error(message=f'{e.args}',
+                                        method='update_access_group_user_in_1c')
             except User1CApiManagerException as e:
-                self.messages_log.error(message=f'Error message: {e.txt}',
-                                        definition='update_users_in_1c')
+                self.messages_log.error(message=f'{e.txt}',
+                                        method='update_access_group_user_in_1c')
             except HTTPException as e:
-                self.messages_log.error(message=f'Error message: {e.detail}; url: {self.base_url}',
-                                        definition='client1c.put')
+                self.messages_log.error(message=f'{e.detail}',
+                                        method='update_access_group_user_in_1c')
 
     async def start_work_cycle(self):
         """

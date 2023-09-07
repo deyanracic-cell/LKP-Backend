@@ -1,4 +1,6 @@
-result_backend = 'mongodb://127.0.0.1:27017/'
+from core.srv.config import MONGODB_IP
+
+result_backend = f'mongodb://{MONGODB_IP}:27017/'
 
 MONGODB_BACKEND_SETTINGS = {
     'database': 'celery',
