@@ -15,6 +15,7 @@ class UsersAppContainer(containers.DeclarativeContainer):
         "core.srv.security.dependencies",
         "core.srv.func.func",
         "core.srv.app_log",
+        "core.api.apps.comm.routes"
     ])
     # "core.srv.dependencies",
 

@@ -6,7 +6,9 @@ from core.srv.services.client_1c.containers import Client1cContainer
 class CommContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения Comm"""
 
-    wiring_config = containers.WiringConfiguration(modules=[".routes"])
+    wiring_config = containers.WiringConfiguration(modules=[
+        ".routes"
+    ])
 
     _client1c_container = providers.Container(
         Client1cContainer

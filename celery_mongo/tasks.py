@@ -56,11 +56,11 @@ def load_order_history_from_kafka_task():
 celery.conf.beat_schedule = {
     'add-every-60-min_exchange_portal': {
         'task': 'celery_mongo.tasks.exchange_portal_task',
-        'schedule': crontab(minute=30)
+        'schedule': crontab(minute='30')
     },
     'add-every-60-min_del_sms_result': {
         'task': 'celery_mongo.tasks.delete_user_sended_sms_result',
-        'schedule': crontab(minute=20)
+        'schedule': crontab(minute='20')
     },
     'user-to-1c-every-10-min': {
         'task': 'celery_mongo.tasks.user_to_1c_task',
