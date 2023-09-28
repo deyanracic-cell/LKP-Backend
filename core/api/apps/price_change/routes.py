@@ -259,7 +259,7 @@ async def api_wares_history_excel(supplier_id: str = Path(..., description="Ко
 async def upload_from_excel(response: Response,
                             supplier_id: str = Path(..., description="Код поставщика"),
                             wares_group: str = Path(..., description="Товарная группа"),
-                            application_id: str = Path(..., description="Идентификатор заявки",
+                            application_id: str = Query(None, description="Идентификатор заявки",
                                                        alias="applicationId"),
                             body: PriceChangeApplicationData = Body(...),
                             # data: str = Query(None, description="Файл эксель", alias="data"),
