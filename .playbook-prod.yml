@@ -5,6 +5,7 @@
   become: yes
   tasks:
   - name: Synchronization using rsync protocol (pull)
+    become_user: dev
     synchronize:
       mode: push
       src: ./
