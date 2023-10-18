@@ -1,0 +1,13 @@
+from core.base.schemas.core import BaseModelSchema
+
+
+class PartnerTypeData(BaseModelSchema):
+    """No description"""
+    code: str
+    name: str
+
+
+class PartnerByInnData(BaseModelSchema):
+    """No description"""
+    name: str
+    address: str

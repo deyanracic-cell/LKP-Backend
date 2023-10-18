@@ -11,6 +11,7 @@ from core.api.apps.documents.routes import v1_0 as documents_v_1_0
 from core.api.apps.instructions.routes import v1_0 as instructions_v_1_0
 from core.api.apps.banners.routes import v1_0 as banners_v_1_0
 from core.api.apps.auth.routes import v1_0 as auth_v_1_0
+from core.api.apps.registration.routes import v1_0 as registration_v_1_0
 from core.api.apps.user_managers.routes import v1_0 as user_managers_v_1_0
 from core.api.apps.price_change.routes import v1_0 as price_change_v_1_0
 from core.api.apps.wares.routes import v1_0 as wares_v_1_0
@@ -31,6 +32,7 @@ protected_router = APIRouter(
 )
 
 public_router.include_router(auth_v_1_0, prefix=f'{API_VERSION}/auth', tags=['auth'])
+public_router.include_router(registration_v_1_0, prefix=f'{API_VERSION}/registration', tags=['registration'])
 public_router.include_router(banners_v_1_0, prefix=f'{API_VERSION}/banners', tags=['banners'])
 public_router.include_router(start_router, prefix=f'{PREFIX_ADMIN}')
 public_router.include_router(documents_v_1_0, prefix=f'{API_VERSION}/documents', tags=['documents'])
