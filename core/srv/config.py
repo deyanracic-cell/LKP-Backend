@@ -97,3 +97,5 @@ WHITE_SUBNETS =  os.getenv('WHITE_SUBNETS')
 # Logging config
 _LOGGING_CONFIG_PATH = os.path.join(ROOT_DIR, "configs", "logging.yml")
 logging_config = LoggingConfigs.parse_yml(_LOGGING_CONFIG_PATH)
+
+INFO_INN_URL = 'https://egrul.itsoft.ru/short_data/'
