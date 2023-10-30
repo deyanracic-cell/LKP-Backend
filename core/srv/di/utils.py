@@ -3,6 +3,7 @@ from typing import Dict
 from dependency_injector import containers
 
 from core.api.apps.auth.containers import AuthContainer
+from core.api.apps.form_supplier.containers import FormSupplierContainer
 from core.api.apps.registration.containers import RegistrationContainer
 from core.api.apps.banners.containers import BannersContainer
 from core.api.apps.comm.containers import CommContainer
@@ -60,6 +61,7 @@ class DIUtils:
             schedule_delivery=ScheduleDeliveryContainer(),
             promo=PromoContainer(),
             price_change=PriceChangeContainer(),
+            form_supplier=FormSupplierContainer(),
             wares=WaresContainer()
         )
 
