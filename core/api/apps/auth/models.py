@@ -26,6 +26,10 @@ class Role(Model):
 class Service(Model):
     name: str = Field(primary_field=True)
     roles: Optional[List[ObjectId]] = []
+    title: Optional[str] = ''
+    code: Optional[str] = ''
+    description: Optional[str] = ''
+    partner_view: Optional[bool] = False
 
 
 class User(Model):

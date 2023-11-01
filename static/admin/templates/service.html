@@ -17,20 +17,61 @@
         </h3>
 
         <form name="service" class="needs-validation was-validated" novalidate>
-            {% if service == None %}
-                <div class="row col-md-4">
-                    <div class="input-group">
-                        <span class="input-group-text">Name:</span>
-                        <input id="nameInput" required type="text" name="name" class="form-control"
-                               value={{ service.name }}>
-                        <div class="invalid-feedback">
-                            Please enter name
+
+
+            <div class="row">
+
+                <div class="col-md-5">
+
+
+                    {% if service == None %}
+                        <div class="row mb-3">
+                            <div class="input-group">
+                                <span class="input-group-text w-25">Name:</span>
+                                <input id="nameInput" required type="text" name="name" class="form-control"
+                                       value={{ service.name }}>
+                                <div class="invalid-feedback">
+                                    Please enter name
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div></div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text w-25">Title:</span>
+                            <input type="text" name="title" class="form-control" value={{ service.title }}>
                         </div>
                     </div>
+
+                    <div class="row mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text w-25">Corportal code:</span>
+                            <input type="text" name="code" class="form-control" value={{ service.code }}>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <span class="mb-2 h5">
+                            <label>
+                                <input class="form-check-input me-1" name="partner_view" type="checkbox"
+                                       {% if service.partner_view == True %}checked="checked"{% endif %}>
+                            </label>
+                            <span class="form-check-label">View registration services list</span>
+                        </span>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text w-25">Description:</span>
+                            <textarea class="w-75" name="description">{{ service.description }}</textarea>
+                        </div>
+                    </div>
+
                 </div>
-            {% else %}
-                <div></div>
-            {% endif %}
+            </div>
 
             <br/>
             <div class="row col-md-4 group_block" style=" max-height: 25rem;  overflow: auto;">
@@ -39,7 +80,7 @@
                         <thead>
                         <tr>
                             <th>
-                                <span class="mb-2 h5"><input class="form-check-input" type="checkbox">Roles</span>
+                                <span class="mb-2 h5"><input class="form-check-input me-1" type="checkbox">Roles</span>
                             </th>
                         </tr>
                         </thead>
