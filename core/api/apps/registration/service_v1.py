@@ -7,22 +7,19 @@ import requests
 from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
-from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, WaresGroupData, ServiceData
-from core.srv.config import INFO_INN_URL
+from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, ServiceData
+from core.srv.config import INFO_INN_URL, LKP_1C_URL
 from core.srv.db.mongodb import engine
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
 @dataclasses.dataclass
 class AbstractRegistration(abc.ABC):
+    __client1C: AbstractClient1c
 
     @abc.abstractmethod
     async def get_partner_types(self) -> List[PartnerTypeData]:
         """Метод для получения типов компаний для регистрации"""
-
-    @abc.abstractmethod
-    async def get_wares_groups(self) -> List[WaresGroupData]:
-        """Метод для получения группы товаров"""
 
     @abc.abstractmethod
     async def get_services(self) -> List[ServiceData]:
@@ -38,6 +35,9 @@ class AbstractRegistration(abc.ABC):
 
 
 class RegistrationService(AbstractRegistration):
+
+    def __init__(self, client1c_container):
+        self.__client1C = client1c_container.service()
 
     @staticmethod
     def _validate(content):
@@ -58,51 +58,6 @@ class RegistrationService(AbstractRegistration):
                     PartnerType(code='customer', name='Заказчик транспортных услуг')]
             engine.save_all(data)
         return data
-
-    async def get_wares_groups(self):
-        return [
-            {"name": 'группа1', "code": "группа 1"},
-            {"name": 'группа2', "code": "группа 2"},
-            {"name": 'группа3', "code": "группа 3"},
-            {"name": 'группа4', "code": "группа 4"},
-            {"name": 'группа5', "code": "группа 5"},
-            {"name": 'группа6', "code": "группа 6"},
-            {"name": 'группа7', "code": "группа 7"},
-            {"name": 'группа8', "code": "группа 8"},
-            {"name": 'группа9', "code": "группа 9"},
-            {"name": 'группа10', "code": "группа 10"},
-            {"name": 'группа11', "code": "группа 11"},
-            {"name": 'группа2', "code": "группа 2"},
-            {"name": 'группа3', "code": "группа 3"},
-            {"name": 'группа4', "code": "группа 4"},
-            {"name": 'группа5', "code": "группа 5"},
-            {"name": 'группа6', "code": "группа 6"},
-            {"name": 'группа7', "code": "группа 7"},
-            {"name": 'группа8', "code": "группа 8"},
-            {"name": 'группа9', "code": "группа 9"},
-            {"name": 'группа10', "code": "группа 10"},
-            {"name": 'группа11', "code": "группа 11"},
-            {"name": 'группа2', "code": "группа 2"},
-            {"name": 'группа3', "code": "группа 3"},
-            {"name": 'группа4', "code": "группа 4"},
-            {"name": 'группа5', "code": "группа 5"},
-            {"name": 'группа6', "code": "группа 6"},
-            {"name": 'группа7', "code": "группа 7"},
-            {"name": 'группа8', "code": "группа 8"},
-            {"name": 'группа9', "code": "группа 9"},
-            {"name": 'группа10', "code": "группа 10"},
-            {"name": 'группа11', "code": "группа 11"},
-            {"name": 'группа2', "code": "группа 2"},
-            {"name": 'группа3', "code": "группа 3"},
-            {"name": 'группа4', "code": "группа 4"},
-            {"name": 'группа5', "code": "группа 5"},
-            {"name": 'группа6', "code": "группа 6"},
-            {"name": 'группа7', "code": "группа 7"},
-            {"name": 'группа8', "code": "группа 8"},
-            {"name": 'группа9', "code": "группа 9"},
-            {"name": 'группа10', "code": "группа 10"},
-            {"name": 'группа11', "code": "группа 11"},
-        ]
 
     async def get_services(self):
         return [

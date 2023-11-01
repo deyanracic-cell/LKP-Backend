@@ -3,7 +3,7 @@ import json
 from typing import List
 from core.base.data import ObjectData
 from core.api.apps.comm.exceptions import CommException
-from core.api.apps.comm.schemas.data import SuppliersData, Value
+from core.api.apps.comm.schemas.data import SuppliersData, Value, WaresGroupCommData
 from core.api.apps.scheduledelivery.schemas.data import StoresData, WaresGroupData
 from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -27,6 +27,10 @@ class AbstractComm(abc.ABC):
     @abc.abstractmethod
     async def get_segments(self) -> List[Value]:
         """Метод для получения сегментам из 1С """
+
+    @abc.abstractmethod
+    async def get_wares_groups(self) -> List[WaresGroupCommData]:
+        """Метод для получения групп товаров из 1С """
 
     @abc.abstractmethod
     async def get_available_stores(self, supplier_id: str = None) -> List[StoresData]:
@@ -81,6 +85,12 @@ class CommService(AbstractComm):
 
     async def get_segments(self):
         url = f'{LKP_1C_URL}core/segments'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+
+    async def get_wares_groups(self):
+        url = f'{LKP_1C_URL}core/wares_groups'
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')

@@ -1,5 +1,6 @@
 from dependency_injector import containers, providers
 
+from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.registration.service_v1 import RegistrationService
 from core.srv.config import LKP_AUTHORIZATION
 from core.srv.func.http_client import AsyncBaseApi
@@ -28,14 +29,12 @@ class RegistrationContainer(containers.DeclarativeContainer):
         Client1cContainer
     )
 
-    _client1C = providers.Factory(
-        Client1cService,
-        authorization=f'Basic {LKP_AUTHORIZATION}',
-        api_client=AsyncBaseApi(),
-        logger=MessagesLog()
+    common_service = providers.Factory(
+        CommService,
+        client1c_container=_client1c_container
     )
 
     registration_service = providers.Factory(
         RegistrationService,
-        # _client1C=_client1C
+        client1c_container=_client1c_container
     )

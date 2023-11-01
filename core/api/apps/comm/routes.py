@@ -4,7 +4,7 @@ from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.comm.containers import CommContainer
 from core.api.apps.comm.exceptions import CommException
 from core.api.apps.comm.schemas.responses import SuppliersSuccessResponseData, \
-    SegmentsUserSuccessResponseData, ValuesSuccessResponseData
+    SegmentsUserSuccessResponseData, ValuesSuccessResponseData, WaresGroupsCommSuccessResponseData
 from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.scheduledelivery.schemas.responces import AvailableStoresSuccessResponseData, \
     AvailableWaresGroupsSuccessResponseData, AvailableProducersSuccessResponseData, AvailableTempModeSuccessResponseData
@@ -90,6 +90,23 @@ async def api_segments(service: CommService = Depends(Provide[CommContainer.comm
         return ErrorResponseData(messages=e.args)
 
     return ValuesSuccessResponseData(data=data)
+
+
+@v1_0.get("/core/wares_groups", responses={
+    200: {"model": WaresGroupsCommSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_wares_groups(service: CommService = Depends(Provide[CommContainer.comm_service])):
+    """
+    Получает группы товаров
+    """
+    try:
+        data = await service.get_wares_groups()
+    except CommException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return WaresGroupsCommSuccessResponseData(data=data)
 
 
 @v1_0.get("/available_stores/{supplier_id}",

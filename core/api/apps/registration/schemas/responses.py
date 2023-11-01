@@ -1,6 +1,7 @@
 from typing import List
 
-from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, WaresGroupData, ServiceData
+from core.api.apps.comm.schemas.data import WaresGroupCommData
+from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, ServiceData
 from core.base.schemas.responses import SuccessResponseData
 
 
@@ -9,7 +10,7 @@ class PartnerTypeSuccessResponseData(SuccessResponseData):
 
 
 class WaresGroupSuccessResponseData(SuccessResponseData):
-    data: List[WaresGroupData]
+    data: List[WaresGroupCommData]
 
 
 class ServicesSuccessResponseData(SuccessResponseData):

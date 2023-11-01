@@ -1,6 +1,8 @@
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Depends, Path, Body
 
+from core.api.apps.comm.containers import CommContainer
+from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.registration.containers import RegistrationContainer
 from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
@@ -38,7 +40,7 @@ async def api_get_partner_types(
           })
 @inject
 async def api_get_wares_groups(
-        service: RegistrationService = Depends(Provide[RegistrationContainer.registration_service])):
+        service: CommService = Depends(Provide[RegistrationContainer.common_service])):
     """
     Получает группы товаров
     """

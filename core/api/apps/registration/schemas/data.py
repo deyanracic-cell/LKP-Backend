@@ -7,13 +7,6 @@ class PartnerTypeData(BaseModelSchema):
     name: str
 
 
-class WaresGroupData(BaseModelSchema):
-    """No description"""
-    code: str
-    name: str
-
-
-
 class ServiceData(BaseModelSchema):
     """No description"""
     code: str

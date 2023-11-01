@@ -1,7 +1,7 @@
 from core.base.schemas.responses import SuccessResponseData
 from typing import List
 
-from core.api.apps.comm.schemas.data import SuppliersData, Value
+from core.api.apps.comm.schemas.data import SuppliersData, Value, WaresGroupCommData
 
 
 class SegmentsUserSuccessResponseData(SuccessResponseData):
@@ -18,3 +18,7 @@ class SuppliersSuccessResponseData(SuccessResponseData):
 
 class ValuesSuccessResponseData(SuccessResponseData):
     data: List[Value]
+
+
+class WaresGroupsCommSuccessResponseData(SuccessResponseData):
+    data: List[WaresGroupCommData]
