@@ -10,7 +10,8 @@ class PartnerTypeData(BaseModelSchema):
 class ServiceData(BaseModelSchema):
     """No description"""
     code: str
-    name: str
+    title: str
+    description: str
 
 
 class PartnerByInnData(BaseModelSchema):

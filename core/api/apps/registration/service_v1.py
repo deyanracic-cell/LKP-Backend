@@ -4,6 +4,7 @@ import json
 from typing import List
 import requests
 
+from core.api.apps.auth.models import Service
 from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
@@ -64,16 +65,8 @@ class RegistrationService(AbstractRegistration):
         return data
 
     async def get_services(self):
-        return [
-            {"name": 'Ассортиментная матрица', "code": "Ассортиментная матрица"},
-            {"name": 'Аутсорсинг', "code": "Аутсорсинг"},
-            {"name": 'Диспетчер документов', "code": "Диспетчер документов"},
-            {"name": 'Изменение цен прайса', "code": "Изменение цен прайса"},
-            {"name": 'Мерчендайзинг', "code": "Мерчендайзинг"},
-            {"name": 'Недопоставки', "code": "Недопоставки"},
-            {"name": 'Промо-акции', "code": "Промо-акции"},
-            {"name": 'Формирование номенклатуры', "code": "Формирование номенклатуры"},
-        ]
+        data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())
+        return data
 
     async def get_data_by_inn(self, inn):
         url = INFO_INN_URL + f'?{inn}'
