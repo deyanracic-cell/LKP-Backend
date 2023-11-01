@@ -8,14 +8,16 @@ from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, ServiceData
-from core.srv.config import INFO_INN_URL, LKP_1C_URL
+from core.srv.config import INFO_INN_URL, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
+from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
 @dataclasses.dataclass
 class AbstractRegistration(abc.ABC):
     __client1C: AbstractClient1c
+    __client_corportal: AbstractClient1c
 
     @abc.abstractmethod
     async def get_partner_types(self) -> List[PartnerTypeData]:
@@ -36,8 +38,10 @@ class AbstractRegistration(abc.ABC):
 
 class RegistrationService(AbstractRegistration):
 
-    def __init__(self, client1c_container):
+    def __init__(self, client1c_container, client_corportal_container):
         self.__client1C = client1c_container.service()
+        self.__client_corportal = client_corportal_container
+
 
     @staticmethod
     def _validate(content):
@@ -76,4 +80,7 @@ class RegistrationService(AbstractRegistration):
         return requests.get(url).json()
 
     async def registration_partner(self, body):
+        url = f'{LKP_CORPORTAL_URL}registrationSupplier.php'
+        content = await self.__client_corportal.post(url, keys_to_camelcase(body.dict()))
+        self._validate(content)
         return True

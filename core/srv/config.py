@@ -25,6 +25,9 @@ MAX_CONNECTIONS_COUNT = int(os.getenv('MAX_CONNECTIONS_COUNT', 10))
 MIN_CONNECTIONS_COUNT = int(os.getenv('MIN_CONNECTIONS_COUNT', 10))
 SECRET_KEY = Secret(os.getenv('SECRET_KEY', 'secret key for project'))
 
+LKP_CORPORTAL_URL = os.getenv('LKP_CORPORTAL_URL')
+LKP_CORPORTAL_AUTHORIZATION = os.getenv("LKP_CORPORTAL_AUTHORIZATION")
+
 SMS_LOGIN = 'Samberi'
 SMS_PASSWORD = 'Samberi1199'
 SMS_URL = 'https://integrationapi.net/rest/v2'

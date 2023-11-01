@@ -2,7 +2,7 @@ from dependency_injector import containers, providers
 
 from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.registration.service_v1 import RegistrationService
-from core.srv.config import LKP_AUTHORIZATION
+from core.srv.config import LKP_AUTHORIZATION, LKP_CORPORTAL_AUTHORIZATION
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
@@ -34,7 +34,15 @@ class RegistrationContainer(containers.DeclarativeContainer):
         client1c_container=_client1c_container
     )
 
+    _client_corportal = providers.Factory(
+        Client1cService,
+        authorization=f'Basic {LKP_CORPORTAL_AUTHORIZATION}',
+        api_client=AsyncBaseApi(),
+        logger=MessagesLog()
+    )
+
     registration_service = providers.Factory(
         RegistrationService,
-        client1c_container=_client1c_container
+        client1c_container=_client1c_container,
+        client_corportal_container=_client_corportal
     )
