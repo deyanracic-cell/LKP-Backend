@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+    {% set active_nav = 'registration_file_list' %}
+    {% set username = user_auth.name %}
+    {% include "includes/navbar.html" %}
+
+    <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
+    <script src="{{ url_for('static', path='admin/js/registration.js') }}"></script>
+    <style>
+        .input-group-text {
+            width: 5rem;
+        }
+    </style>
+    <div class="block1 row mb-3">
+        <h3 class="page-header col-md-6">
+            {% if data != None %}
+                Edit File
+            {% else %}
+                Add File
+            {% endif %}
+        </h3>
+        <form action="" method="POST">
+
+            <div class="row">
+
+                <div class="col-md-9">
+
+                    <div class="row mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text w-25">Corportal code:</span>
+                            <input type="text" name="code" {% if data != None  %} readonly {% else %}{% endif %} class="form-control" required value={{ data.code }}>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text w-25">Title:</span>
+                            <input type="text" name="title" class="form-control" required value={{ data.title }}>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <span class="mb-2 h5">
+                            <label>
+                                <input class="form-check-input me-1" name="required" type="checkbox"
+                                       {% if data.required == True %}checked="checked"{% endif %}>
+                            </label>
+                            <span class="form-check-label">Required</span>
+                        </span>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text w-25">Title template file:</span>
+                            <input type="text" name="title_template" class="form-control" value={{ data.title_template }}>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="row col-md-12">
+                <div class="col-md-9">
+                    <label for="file_template" class="form-label">Загрузить шаблон файла (PDF)</label>
+                    <input id="file_template" class="form-control" type="hidden" name="file_template"
+                           value="">
+                    <iframe data-var="file_template" src="/admin/upload_files/iframe_upload_pdf/file_template"
+                            class="w-100" style="height: 50px;"
+                            scrolling="no" align="left"></iframe>
+
+                    <div class="col-12 text-danger soc_image_err"></div>
+                </div>
+                <div class="col-md-3 text-center">
+                    <a data-fancybox="file_template_gallery" class="file_template_a" href="">
+                        <iframe class="rounded mx-auto file_template_pdf" src="" style="width:200px; height:200px;"
+                                frameborder="0"></iframe>
+                    </a>
+                </div>
+                <script>
+                    loadFileTemplate('{% if data != None and data.path !='' %}{{data.path}}{% else %}{% endif %}');
+                </script>
+            </div>
+
+            <br>
+            <div class="col-12">
+                <button class="btn btn-small btn-primary" type="submit">Save</button>
+            </div>
+        </form>
+    </div>
+
+{% endblock %}
