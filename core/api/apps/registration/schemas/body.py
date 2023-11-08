@@ -17,3 +17,4 @@ class RegistrationPartnerBody(BaseModel):
     password: str = Field(description="Пароль")
     wares_group: List[str] = Field(description="Группы товаров поставщика", alias='waresGroup')
     services: List[str] = Field(description="Планирую работать в следующих сервисах ЛКП")
+    hashed_password: Optional[str] = Field(description="Хэш пароля", alias='hashedPassword')

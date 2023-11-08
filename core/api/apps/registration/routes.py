@@ -10,6 +10,7 @@ from core.api.apps.registration.schemas.responses import PartnerTypeSuccessRespo
     PartnerByInnSuccessResponseData, WaresGroupSuccessResponseData, ServicesSuccessResponseData
 from core.api.apps.registration.service_v1 import RegistrationService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.srv.security.security import get_password_hash
 
 v1_0 = APIRouter()
 
@@ -102,6 +103,8 @@ async def api_documents_check(body: RegistrationPartnerBody = Body(...),
     Регистрация партнера
     """
     try:
+        if body.password is not None and body.password != '':
+            body.hashed_password = get_password_hash(body.password)
         await service.registration_partner(body)
     except RegistrationException as e:
         return ErrorResponseData(messages=e.args)
