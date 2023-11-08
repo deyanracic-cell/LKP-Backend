@@ -1,8 +1,29 @@
 from typing import List
 
-from core.api.apps.form_supplier.schemas.data import SupplierByNameData
+from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
+    FreeDeliveryData, TempModeData, TaxSystemData
 from core.base.schemas.responses import SuccessResponseData
 
 
 class SupplierByNameSuccessResponseData(SuccessResponseData):
     data: List[SupplierByNameData]
+
+
+class OrganizationTypesSuccessResponseData(SuccessResponseData):
+    data: List[OrganizationTypeData]
+
+
+class ValueLabelSuccessResponseData(SuccessResponseData):
+    data: List[ValueLabelData]
+
+
+class FreeDeliverySuccessResponseData(SuccessResponseData):
+    data: List[FreeDeliveryData]
+
+
+class TempModesSuccessResponseData(SuccessResponseData):
+    data: List[TempModeData]
+
+
+class TaxSystemsSuccessResponseData(SuccessResponseData):
+    data: List[TaxSystemData]

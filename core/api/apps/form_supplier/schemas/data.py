@@ -1,5 +1,6 @@
 import enum
 from typing import Optional
+
 from pydantic import Field
 
 from core.base.schemas.core import BaseModelSchema
@@ -52,3 +53,24 @@ class SupplierByName(BaseModelSchema):
 
 class SupplierByNameData(BaseModelSchema):
     data: SupplierByName = Field(description=" ")
+
+
+class ValueLabelData(BaseModelSchema):
+    value: str = Field(title='Значение для отправки в битрикс')
+    label: str = Field(title='Описание поля для выпадающего списка')
+
+
+class OrganizationTypeData(ValueLabelData):
+    code: str = Field(title='Код типа организации в соотвествии с DADATA')
+
+
+class FreeDeliveryData(ValueLabelData):
+    need_city: bool = Field(title='При выборе пункта выводить поле выбора города', alias="needCity")
+
+
+class TempModeData(ValueLabelData):
+    need_detail: bool = Field(title='При выборе пункта выводить поле с описанием', alias="needDetail")
+
+
+class TaxSystemData(ValueLabelData):
+    payer_VAT: bool = Field(title='плательщик НДС', alias="payerVAT")

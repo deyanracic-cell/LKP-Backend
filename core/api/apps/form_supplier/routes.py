@@ -3,7 +3,9 @@ from fastapi import APIRouter, Depends, Path
 
 from core.api.apps.form_supplier.containers import FormSupplierContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException
-from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessResponseData
+from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessResponseData, \
+    OrganizationTypesSuccessResponseData, ValueLabelSuccessResponseData, FreeDeliverySuccessResponseData, \
+    TempModesSuccessResponseData, TaxSystemsSuccessResponseData
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData
 
@@ -28,3 +30,203 @@ async def api_get_supplier_info_by_name(text: str = Path(..., description="Те�
         return ErrorResponseData(messages=e.args)
 
     return SupplierByNameSuccessResponseData(data=data)
+
+
+@v1_0.get("/organization_types",
+          responses={
+              200: {"model": OrganizationTypesSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_organization_types(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список типов организаций
+    """
+    try:
+        data = await service.get_organization_types()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return OrganizationTypesSuccessResponseData(data=data)
+
+
+@v1_0.get("/organization_status/trademark",
+          responses={
+              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_organization_status_trademark(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Статус в отношении категории или ТМ
+    """
+    try:
+        data = await service.get_organization_status_trademark()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ValueLabelSuccessResponseData(data=data)
+
+
+@v1_0.get("/commercial_offer/types",
+          responses={
+              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_commercial_offer_types(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Вид коммерческого предложения * (Статус договора)
+    """
+    try:
+        data = await service.get_commercial_offer_types()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ValueLabelSuccessResponseData(data=data)
+
+
+@v1_0.get("/method_sending",
+          responses={
+              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_method_sending(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Способ отправки грузов
+    """
+    try:
+        data = await service.get_method_sending()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ValueLabelSuccessResponseData(data=data)
+
+
+@v1_0.get("/conditions_sending",
+          responses={
+              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_method_sending(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Условия отправки грузов
+    """
+    try:
+        data = await service.get_conditions_sending()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ValueLabelSuccessResponseData(data=data)
+
+
+@v1_0.get("/free_delivery",
+          responses={
+              200: {"model": FreeDeliverySuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_free_delivery(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Бесплатная доставка Поставщика до
+    """
+    try:
+        data = await service.get_free_delivery()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return FreeDeliverySuccessResponseData(data=data)
+
+
+@v1_0.get("/temp_modes",
+          responses={
+              200: {"model": TempModesSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_temp_modes(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Рекомендуемый температурный режим для грузов
+    """
+    try:
+        data = await service.get_temp_modes()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return TempModesSuccessResponseData(data=data)
+
+
+@v1_0.get("/tax_systems",
+          responses={
+              200: {"model": TaxSystemsSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_tax_systems(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Система налогообложения
+    """
+    try:
+        data = await service.get_tax_systems()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return TaxSystemsSuccessResponseData(data=data)
+
+
+@v1_0.get("/cities",
+          responses={
+              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_cities(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Городов
+    """
+    try:
+        data = await service.get_cities()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ValueLabelSuccessResponseData(data=data)
+
+
+@v1_0.get("/areas",
+          responses={
+              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_areas(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Охват
+    """
+    try:
+        data = await service.get_areas()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ValueLabelSuccessResponseData(data=data)
