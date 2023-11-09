@@ -7,9 +7,9 @@ class CommercialOfferFile(Model):
     """
     Модель списка файлов коммерческого предложения
     """
-    code: str = Field(primary_field=True)
+    code: str
     title: str
-    title_template: str
-    link_template: str
+    title_template: Optional[str] = ''
+    link_template: Optional[str] = ''
     required: Optional[bool] = False
 

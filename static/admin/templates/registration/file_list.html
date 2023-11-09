@@ -29,11 +29,14 @@
                     <td>{{ file.title }}</td>
                     <td>{{ file.title_template }}</td>
                     <td>{{ file.link_template }}</td>
-                    <td width="50">{% if file.required == True %} Yes {% else %} No {% endif %}</td>
+                    <td class="text-center"><label>
+                        <input class="form-check-input" disabled type="checkbox"
+                               {% if file.required == True %}checked="checked"{% endif %}>
+                    </label></td>
 
-                    <td><a href="/admin/registration/file_list/{{ file.code }}" class="btn btn-primary btn-sm"><i
+                    <td><a href="/admin/registration/file_list/{{ file.id }}" class="btn btn-primary btn-sm"><i
                             class="icofont-edit-alt"></i></a>
-                        <a href="file-delete/{{ file.code }}"
+                        <a href="file-delete/{{ file.id }}"
                            onclick="return confirm('Вы уверены, что хотите удалить документ?')"
                            class="btn btn-danger btn-sm"><i class="icofont-ui-delete"></i></a></td>
                 </tr>

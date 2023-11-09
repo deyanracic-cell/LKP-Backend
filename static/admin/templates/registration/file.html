@@ -30,14 +30,14 @@
                     <div class="row mb-3">
                         <div class="input-group">
                             <span class="input-group-text w-25">Corportal code:</span>
-                            <input type="text" name="code" {% if data != None  %} readonly {% else %}{% endif %} class="form-control" required value={{ data.code }}>
+                            <input type="text" name="code" class="form-control" required value="{{ data.code }}">
                         </div>
                     </div>
 
                     <div class="row mb-3">
                         <div class="input-group">
                             <span class="input-group-text w-25">Title:</span>
-                            <input type="text" name="title" class="form-control" required value={{ data.title }}>
+                            <input type="text" name="title" class="form-control" required value="{{ data.title }}">
                         </div>
                     </div>
 
@@ -54,7 +54,8 @@
                     <div class="row mb-3">
                         <div class="input-group">
                             <span class="input-group-text w-25">Title template file:</span>
-                            <input type="text" name="title_template" class="form-control" value={{ data.title_template }}>
+                            <input type="text" name="title_template" class="form-control"
+                                   value="{{ data.title_template }}">
                         </div>
                     </div>
                 </div>

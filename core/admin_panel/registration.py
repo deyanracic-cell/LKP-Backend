@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request
+from odmantic import ObjectId
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
@@ -15,6 +16,37 @@ router = APIRouter()
 @router.get('/file_list')
 async def files_get(request: Request):
     items = await engine.find(CommercialOfferFile)
+    if len(items) == 0:
+        items = [
+            CommercialOfferFile(code='0', title='Прайс-лист', required=True),
+            CommercialOfferFile(code='1',
+                                title='Свидетельство о государственной регистрации физического лица в качестве индивидуального предпринимателя (ОГРНИП)',
+                                required=True),
+            CommercialOfferFile(code='2', title='Свидетельство о постановке на учёт в налоговом органе (ИНН)',
+                                required=True),
+            CommercialOfferFile(code='3', title='Паспорт индивидуального предпринимателя (2,3 и 5 страницы)',
+                                required=True),
+            CommercialOfferFile(code='4',
+                                title='Действующий договор аренды нежилого помещения / свидетельство о праве собственности на нежилое помещение (на офис, стоимость по договору можно ретушировать)',
+                                required=True),
+            CommercialOfferFile(code='5', title='Банковские реквизиты поставщика по форме банка', required=True),
+            CommercialOfferFile(code='6',
+                                title='Действующая лицензия на продажу алкогольной продукции (обязателен к предоставлению, если стоит галка в поле «Наличие алкогольной лицензии» - да)',
+                                required=False),
+            CommercialOfferFile(code='7',
+                                title='Документы, подтверждающие статус официального дистрибьютора от производителя, если поставщик не является производителем',
+                                required=True),
+            CommercialOfferFile(code='8',
+                                title='Доверенность на лицо, подписывающее договор (если договор подписывает не Директор юр.лица)',
+                                required=True),
+            CommercialOfferFile(code='9',
+                                title='Декларация по НДС за последний период / Письмо-подтверждение о системе налогообложения Поставщика от ФНС',
+                                required=True),
+            CommercialOfferFile(code='10',
+                                title='Действующий договор аренды нежилого помещения / свидетельство о праве собственности на нежилое помещение (на складские / производственные помещения, стоимость по договору можно ретушировать)',
+                                required=False),
+        ]
+        await engine.save_all(items)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("registration/file_list.html", {'request': request, 'files': items,
                                                                       'user_auth': user_auth})
@@ -31,7 +63,7 @@ async def file_post(request: Request, id: str):
     try:
         param = {'code': code}
         if id != 'new':
-            param['_id'] = {'$ne': id}
+            param['_id'] = {'$ne': ObjectId(id)}
         file_old = await engine.find_one(CommercialOfferFile, param)
         if file_old:
             raise HTTPException(400, detail=f'File {code} already exist')
@@ -39,10 +71,10 @@ async def file_post(request: Request, id: str):
             file = CommercialOfferFile(code=code, title=title, title_template=title_template,
                                        link_template=link_template, required=required)
         else:
-            file = await engine.find_one(CommercialOfferFile, CommercialOfferFile.code == id)
+            file = await engine.find_one(CommercialOfferFile, CommercialOfferFile.id == ObjectId(id))
             if file is None:
                 raise HTTPException(400, detail='File not found')
-            # file.code = code
+            file.code = code
             file.title = title
             file.title_template = title_template
             file.link_template = link_template
@@ -58,7 +90,7 @@ async def file_post(request: Request, id: str):
 
 @router.get('/file_list/{id}')
 async def file_get(request: Request, id: str):
-    item = await engine.find_one(CommercialOfferFile, CommercialOfferFile.code == id)
+    item = await engine.find_one(CommercialOfferFile, CommercialOfferFile.id == ObjectId(id))
     user_auth = await get_item_user(request)
     return templates.TemplateResponse("registration/file.html",
                                       {'request': request, 'data': item, 'user_auth': user_auth})
@@ -67,7 +99,7 @@ async def file_get(request: Request, id: str):
 @router.get('/file-delete/{id}')
 async def instruction_delete(request: Request, id: str):
     try:
-        file = await engine.find_one(CommercialOfferFile, CommercialOfferFile.code == id)
+        file = await engine.find_one(CommercialOfferFile, CommercialOfferFile.id == ObjectId(id))
         if file is None:
             raise HTTPException(400, detail='File not found')
         await engine.delete(file)
