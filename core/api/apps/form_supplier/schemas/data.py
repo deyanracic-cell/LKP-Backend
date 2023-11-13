@@ -74,3 +74,15 @@ class TempModeData(ValueLabelData):
 
 class TaxSystemData(ValueLabelData):
     payer_VAT: bool = Field(title='плательщик НДС', alias="payerVAT")
+
+
+class FileData(BaseModelSchema):
+    code: str = Field(title='Код для отправки в битрикс')
+    title: str = Field(title='заголовок')
+    title_template: Optional[str] = Field(title='заголовок шаблона для скачивания', alias='titleTemplate')
+    link_template: Optional[str] = Field(title='ссылка шаблона для скачивания', alias='linkTemplate')
+    required: Optional[bool] = Field(title='обязательно ли для заполнения')
+
+
+class FileUploadData(BaseModelSchema):
+    path: str = Field(title='Ссылка на сохраненый документ')

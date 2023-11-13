@@ -1,7 +1,7 @@
 from typing import List
 
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
-    FreeDeliveryData, TempModeData, TaxSystemData
+    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData
 from core.base.schemas.responses import SuccessResponseData
 
 
@@ -27,3 +27,11 @@ class TempModesSuccessResponseData(SuccessResponseData):
 
 class TaxSystemsSuccessResponseData(SuccessResponseData):
     data: List[TaxSystemData]
+
+
+class FileListSuccessResponseData(SuccessResponseData):
+    data: List[FileData]
+
+
+class FileUploadSuccessResponseData(SuccessResponseData):
+    data: FileUploadData

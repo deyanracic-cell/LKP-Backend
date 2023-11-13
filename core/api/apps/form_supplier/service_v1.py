@@ -1,9 +1,13 @@
 import abc
 import dataclasses
 import json
+import os
+import shutil
 from typing import List
 
 from dadata import Dadata
+from fastapi import File, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from core.api.apps.form_supplier.entities import OrganizationsTypes, OrganizationsStatusTrademark, CommercialOfferTypes, \
     MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo
@@ -11,9 +15,11 @@ from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.mappers import organizations_types_to_result, organization_status_trademark_to_result, \
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result
+from core.api.apps.form_supplier.models import CommercialOfferFile
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
-    FreeDeliveryData, TempModeData, TaxSystemData
-from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES
+    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData
+from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR
+from core.srv.db.mongodb import engine
 
 
 @dataclasses.dataclass
@@ -62,6 +68,18 @@ class AbstractFormSupplier(abc.ABC):
     async def get_areas(self) -> List[ValueLabelData]:
         """Метод для получения Охвата"""
 
+    @abc.abstractmethod
+    async def get_files(self) -> List[FileData]:
+        """Метод для получения файлов для прикрепления к анкете"""
+
+    @abc.abstractmethod
+    async def post_file(self, file: UploadFile) -> FileUploadData:
+        """Метод для сохранения файла для прикрепления к анкете"""
+
+    @abc.abstractmethod
+    async def delete_file(self, file: UploadFile) -> bool:
+        """Метод для удаления файла, прикрепленного к анкете"""
+
 
 class FormSupplierService(AbstractFormSupplier):
 
@@ -75,6 +93,14 @@ class FormSupplierService(AbstractFormSupplier):
 
         if content.get('error'):
             raise FormSupplierException(*content.get('messages'))
+
+    @staticmethod
+    def _path(filename):
+        rel_url = "/".join((DOCS_URL, filename))
+        abs_url = os.environ['SERVER_URL'] + rel_url
+
+        file_path = os.path.join(DOCS_DIR, filename)
+        return {"abs_url": abs_url, "file_path": file_path}
 
     async def get_data_by_name(self, text):
         dadata = Dadata(TOKEN_DADATA)
@@ -137,3 +163,34 @@ class FormSupplierService(AbstractFormSupplier):
     async def get_areas(self):
         result = [{"value": "Армения", "label": "Армения"}, {"value": "Артем", "label": "Артем"}]
         return result
+
+    async def get_files(self):
+        data = await engine.find(CommercialOfferFile)
+        return data if data else []
+
+    async def post_file(self, file):
+        try:
+            filename = file.filename
+            path = self._path(filename)
+
+            # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
+            f = await run_in_threadpool(open, path.get('file_path'), 'wb')
+            await run_in_threadpool(shutil.copyfileobj, file.file, f)
+        except Exception:
+            raise FormSupplierException(f'Ошибка при загрузке файла {file.filename}')
+        finally:
+            if 'f' in locals(): await run_in_threadpool(f.close)
+            await file.close()
+
+        # return FileUploadData(path=file_path)
+        return FileUploadData(path=path.get('abs_url'))
+
+    async def delete_file(self, file):
+        try:
+            filename = file.filename
+            file_path = self._path(filename).get('file_path')
+            if os.path.isfile(file_path):
+                os.remove(file_path)
+        except Exception as e:
+            raise FormSupplierException(f'Ошибка при удалении файла {e}')
+        return True

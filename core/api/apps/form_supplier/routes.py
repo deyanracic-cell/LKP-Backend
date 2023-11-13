@@ -1,13 +1,14 @@
 from dependency_injector.wiring import inject, Provide
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Form, UploadFile
 
 from core.api.apps.form_supplier.containers import FormSupplierContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessResponseData, \
     OrganizationTypesSuccessResponseData, ValueLabelSuccessResponseData, FreeDeliverySuccessResponseData, \
-    TempModesSuccessResponseData, TaxSystemsSuccessResponseData
+    TempModesSuccessResponseData, TaxSystemsSuccessResponseData, FileListSuccessResponseData, \
+    FileUploadSuccessResponseData
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
-from core.base.schemas.responses import ErrorResponseData
+from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 
 v1_0 = APIRouter()
 
@@ -230,3 +231,61 @@ async def api_get_areas(
         return ErrorResponseData(messages=e.args)
 
     return ValueLabelSuccessResponseData(data=data)
+
+
+@v1_0.get("/files",
+          responses={
+              200: {"model": FileListSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_files(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список файлов для прикрепления к анкете
+    """
+    try:
+        data = await service.get_files()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return FileListSuccessResponseData(data=data)
+
+
+@v1_0.post("/files", responses={
+    200: {"model": FileUploadSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def post_file(file: UploadFile, user_uuid: str = Form(..., alias='userUuid'),
+                    service: FormSupplierService = Depends(
+                        Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Прикрепляет файл к заявке
+    """
+    try:
+        data = await service.post_file(file)
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return FileUploadSuccessResponseData(data=data)
+
+
+@v1_0.delete("/files", responses={
+    200: {"model": SuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def delete_file(file: UploadFile, user_uuid: str = Form(..., alias='userUuid'),
+                    service: FormSupplierService = Depends(
+                        Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Удаляет файл
+    """
+    try:
+        data = await service.delete_file(file)
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SuccessResponseData()
