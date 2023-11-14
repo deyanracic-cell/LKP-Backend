@@ -1,6 +1,7 @@
 import enum
 from typing import Optional
 
+from odmantic import ObjectId
 from pydantic import Field
 
 from core.base.schemas.core import BaseModelSchema
@@ -85,4 +86,7 @@ class FileData(BaseModelSchema):
 
 
 class FileUploadData(BaseModelSchema):
-    path: str = Field(title='Ссылка на сохраненый документ')
+    id: ObjectId = Field(title='Идентификатор коллекции UploadFileFormSupplierHistory')
+    path_abs: str = Field(title='Ссылка на сохраненый документ', alias='pathAbs')
+    path_real: str = Field(title='Ссылка на сохраненый документ', alias='pathReal')
+    path_user: str = Field(title='Подменная Ссылка с пользовательским названием', alias='pathUser')

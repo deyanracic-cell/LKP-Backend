@@ -3,10 +3,11 @@ import dataclasses
 import json
 import os
 import shutil
+import uuid
 from typing import List
 
 from dadata import Dadata
-from fastapi import File, UploadFile
+from odmantic import ObjectId
 from starlette.concurrency import run_in_threadpool
 
 from core.api.apps.form_supplier.entities import OrganizationsTypes, OrganizationsStatusTrademark, CommercialOfferTypes, \
@@ -15,7 +16,8 @@ from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.mappers import organizations_types_to_result, organization_status_trademark_to_result, \
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result
-from core.api.apps.form_supplier.models import CommercialOfferFile
+from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory
+from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData
 from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR
@@ -73,11 +75,11 @@ class AbstractFormSupplier(abc.ABC):
         """Метод для получения файлов для прикрепления к анкете"""
 
     @abc.abstractmethod
-    async def post_file(self, file: UploadFile) -> FileUploadData:
+    async def post_file(self, body: FormSupplierFileAdd) -> FileUploadData:
         """Метод для сохранения файла для прикрепления к анкете"""
 
     @abc.abstractmethod
-    async def delete_file(self, file: UploadFile) -> bool:
+    async def delete_file(self, id: str) -> bool:
         """Метод для удаления файла, прикрепленного к анкете"""
 
 
@@ -168,14 +170,21 @@ class FormSupplierService(AbstractFormSupplier):
         data = await engine.find(CommercialOfferFile)
         return data if data else []
 
-    async def post_file(self, file):
+    async def post_file(self, body):
+        file = body.file
         try:
-            filename = file.filename
+            filename_user = file.filename
+            filename = str(uuid.uuid4()) + '.' + file.content_type.split('/')[-1]
+            path_user = self._path(filename_user)
             path = self._path(filename)
 
             # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
             f = await run_in_threadpool(open, path.get('file_path'), 'wb')
             await run_in_threadpool(shutil.copyfileobj, file.file, f)
+            data = UploadFileFormSupplierHistory(code_file=body.code_file, form_id=body.form_id, user_id=body.user_id,
+                                                 supplier_id=body.supplier_id, path_user=path_user.get('abs_url'),
+                                                 path_abs=path.get('abs_url'), path_real=path.get('file_path'))
+            await engine.save(data)
         except Exception:
             raise FormSupplierException(f'Ошибка при загрузке файла {file.filename}')
         finally:
@@ -183,14 +192,18 @@ class FormSupplierService(AbstractFormSupplier):
             await file.close()
 
         # return FileUploadData(path=file_path)
-        return FileUploadData(path=path.get('abs_url'))
+        return data
 
-    async def delete_file(self, file):
+    async def delete_file(self, id):
         try:
-            filename = file.filename
-            file_path = self._path(filename).get('file_path')
+            data = await engine.find_one(UploadFileFormSupplierHistory,
+                                         UploadFileFormSupplierHistory.id == ObjectId(id))
+            if data is None:
+                raise FormSupplierException(f'Файл не найден')
+            file_path = data.path_real
             if os.path.isfile(file_path):
                 os.remove(file_path)
+            await engine.delete(data)
         except Exception as e:
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
         return True

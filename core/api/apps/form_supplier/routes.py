@@ -1,8 +1,11 @@
+from typing import Optional
+
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Depends, Path, Form, UploadFile
 
 from core.api.apps.form_supplier.containers import FormSupplierContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException
+from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd
 from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessResponseData, \
     OrganizationTypesSuccessResponseData, ValueLabelSuccessResponseData, FreeDeliverySuccessResponseData, \
     TempModesSuccessResponseData, TaxSystemsSuccessResponseData, FileListSuccessResponseData, \
@@ -258,33 +261,39 @@ async def api_get_files(
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def post_file(file: UploadFile, user_uuid: str = Form(..., alias='userUuid'),
+async def post_file(file: UploadFile,
+                    user_id: str = Form(..., alias='userId'),
+                    code_file: str = Form(..., alias='codeFile'),
+                    form_id: str = Form(..., alias='formId'),
+                    supplier_id: Optional[str] = Form(..., alias='supplierId'),
                     service: FormSupplierService = Depends(
                         Provide[FormSupplierContainer.form_supplier_service])):
     """
     Прикрепляет файл к заявке
     """
     try:
-        data = await service.post_file(file)
+        data = await service.post_file(
+            FormSupplierFileAdd(user_id=user_id, code_file=code_file, form_id=form_id, supplier_id=supplier_id,
+                                file=file))
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
     return FileUploadSuccessResponseData(data=data)
 
 
-@v1_0.delete("/files", responses={
+@v1_0.delete("/files/{id}", responses={
     200: {"model": SuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def delete_file(file: UploadFile, user_uuid: str = Form(..., alias='userUuid'),
-                    service: FormSupplierService = Depends(
-                        Provide[FormSupplierContainer.form_supplier_service])):
+async def delete_file(id: str = Path(..., description="Идентификатор коллекции UploadFileFormSupplierHistory"),
+                      service: FormSupplierService = Depends(
+                          Provide[FormSupplierContainer.form_supplier_service])):
     """
     Удаляет файл
     """
     try:
-        data = await service.delete_file(file)
+        data = await service.delete_file(id)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
