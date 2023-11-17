@@ -11,21 +11,24 @@ from odmantic import ObjectId
 from starlette.concurrency import run_in_threadpool
 
 from core.api.apps.form_supplier.entities import OrganizationsTypes, OrganizationsStatusTrademark, CommercialOfferTypes, \
-    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo
+    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo, Contacts
 from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.mappers import organizations_types_to_result, organization_status_trademark_to_result, \
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
-    temp_modes_to_result, tax_systems_to_result
+    temp_modes_to_result, tax_systems_to_result, contacts_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
-    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData
-from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR
+    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData
+from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL
 from core.srv.db.mongodb import engine
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
 @dataclasses.dataclass
 class AbstractFormSupplier(abc.ABC):
+    __client1C: AbstractClient1c
+    __client_corportal: AbstractClient1c
     @abc.abstractmethod
     async def get_data_by_name(self, inn: str) -> SupplierByNameData:
         """Метод для получения данных компании по части названия"""
@@ -63,7 +66,11 @@ class AbstractFormSupplier(abc.ABC):
         """Метод для получения Система налогообложения"""
 
     @abc.abstractmethod
-    async def get_cities(self) -> List[ValueLabelData]:
+    async def get_contacts(self) -> List[ContactData]:
+        """Метод для получения списка контактов"""
+
+    @abc.abstractmethod
+    async def get_cities(self) -> List[CityData]:
         """Метод для получения Городов"""
 
     @abc.abstractmethod
@@ -84,6 +91,10 @@ class AbstractFormSupplier(abc.ABC):
 
 
 class FormSupplierService(AbstractFormSupplier):
+
+    def __init__(self, client1c_container, client_corportal_container):
+        self.__client1C = client1c_container.service()
+        self.__client_corportal = client_corportal_container
 
     @staticmethod
     def _validate(content):
@@ -157,10 +168,17 @@ class FormSupplierService(AbstractFormSupplier):
             result.append(tax_systems_to_result(key))
         return result
 
-    async def get_cities(self):
-        result = [{"value": "До РЦ Хабаровск", "label": "До РЦ Хабаровск"},
-                  {"value": "г. Хабаровск", "label": "г. Хабаровск"}]
+    async def get_contacts(self):
+        result = []
+        for key in Contacts:
+            result.append(contacts_to_result(key))
         return result
+
+    async def get_cities(self):
+        url = f'{LKP_1C_URL}core/cities'
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
 
     async def get_areas(self):
         result = [{"value": "Армения", "label": "Армения"}, {"value": "Артем", "label": "Артем"}]

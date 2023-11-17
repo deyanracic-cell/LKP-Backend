@@ -1,7 +1,7 @@
 from core.api.apps.form_supplier.entities import OrganizationsTypes, OrganizationsStatusTrademark, CommercialOfferTypes, \
-    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo
+    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo, Contacts
 from core.api.apps.form_supplier.schemas.data import OrganizationTypeData, ValueLabelData, FreeDeliveryData, \
-    TempModeData, TaxSystemData
+    TempModeData, TaxSystemData, ContactData
 
 
 def organizations_types_to_result(key) -> OrganizationTypeData:
@@ -98,3 +98,19 @@ def tax_systems_to_result(key) -> TaxSystemData:
                                  payerVAT=False)
         case TaxSystemsCargo.ESHN:
             return TaxSystemData(value=key.value, label='ЕСХН — единый сельскохозяйственный налог', payerVAT=True)
+
+
+def contacts_to_result(key) -> ContactData:
+    match key:
+        case Contacts.manager:
+            return ContactData(id=key.value, value='Руководитель', required=True)
+        case Contacts.accountant:
+            return ContactData(id=key.value, value='Главный бухгалтер', required=True)
+        case Contacts.salesDepartment:
+            return ContactData(id=key.value, value='Начальник отдела продаж', required=False)
+        case Contacts.commercialDirector:
+            return ContactData(id=key.value, value='Коммерческий директор', required=False)
+        case Contacts.recAccountant:
+            return ContactData(id=key.value, value='Бухгалтер по сверкам', required=False)
+        case Contacts.accountDevManager:
+            return ContactData(id=key.value, value='Менеджер по развитию ключевых клиентов', required=False)

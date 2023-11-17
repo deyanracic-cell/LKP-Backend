@@ -53,3 +53,12 @@ class TaxSystemsCargo(enum.Enum):
     PATENT = 'ПАТЕНТ'
     ENVD = 'ЕНВД'
     ESHN = 'ЕСХН'
+
+
+class Contacts(enum.Enum):
+    manager = 'manager'
+    accountant = 'accountant'
+    salesDepartment = 'salesDepartment'
+    commercialDirector = 'commercialDirector'
+    recAccountant = 'recAccountant'
+    accountDevManager = 'accountDevManager'

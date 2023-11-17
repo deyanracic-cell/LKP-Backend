@@ -58,7 +58,8 @@ class RegistrationService(AbstractRegistration):
     async def get_partner_types(self):
         data = await engine.find(PartnerType, PartnerType.active == True)
         if not data:
-            data = [PartnerType(code='supplier', name='Поставщик'), PartnerType(code='outsourcing', name='Аутсорсинг'),
+            data = [PartnerType(code='supplier', name='Поставщик'),
+                    PartnerType(code='outsourcing', name='Аутсорсинг'),
                     PartnerType(code='tc', name='Транспортная компания'),
                     PartnerType(code='customer', name='Заказчик транспортных услуг')]
             engine.save_all(data)

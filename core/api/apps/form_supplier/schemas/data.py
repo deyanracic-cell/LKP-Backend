@@ -4,6 +4,7 @@ from typing import Optional
 from odmantic import ObjectId
 from pydantic import Field
 
+from core.api.apps.comm.schemas.data import Value
 from core.base.schemas.core import BaseModelSchema
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
@@ -61,6 +62,12 @@ class ValueLabelData(BaseModelSchema):
     label: str = Field(title='Описание поля для выпадающего списка')
 
 
+class CityData(BaseModelSchema):
+    id: str = Field(title='Идентификатор')
+    value: str = Field(title='Наименование')
+    region: Value = Field(title='Регион')
+
+
 class OrganizationTypeData(ValueLabelData):
     code: str = Field(title='Код типа организации в соотвествии с DADATA')
 
@@ -75,6 +82,10 @@ class TempModeData(ValueLabelData):
 
 class TaxSystemData(ValueLabelData):
     payer_VAT: bool = Field(title='плательщик НДС', alias="payerVAT")
+
+
+class ContactData(Value):
+    required: bool = Field(title='обязательное поле')
 
 
 class FileData(BaseModelSchema):

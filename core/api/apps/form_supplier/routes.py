@@ -1,15 +1,15 @@
 from typing import Optional
 
 from dependency_injector.wiring import inject, Provide
-from fastapi import APIRouter, Depends, Path, Form, UploadFile
+from fastapi import APIRouter, Depends, Path, Form, UploadFile, Body
 
 from core.api.apps.form_supplier.containers import FormSupplierContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException
-from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd
+from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessResponseData, \
     OrganizationTypesSuccessResponseData, ValueLabelSuccessResponseData, FreeDeliverySuccessResponseData, \
     TempModesSuccessResponseData, TaxSystemsSuccessResponseData, FileListSuccessResponseData, \
-    FileUploadSuccessResponseData
+    FileUploadSuccessResponseData, CitiesSuccessResponseData, ContactsSuccessResponseData
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 
@@ -196,9 +196,29 @@ async def api_get_tax_systems(
     return TaxSystemsSuccessResponseData(data=data)
 
 
+@v1_0.get("/contacts",
+          responses={
+              200: {"model": ContactsSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_contacts(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список КОнтактов
+    """
+    try:
+        data = await service.get_contacts()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ContactsSuccessResponseData(data=data)
+
+
 @v1_0.get("/cities",
           responses={
-              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
+              200: {"model": CitiesSuccessResponseData, "description": "Success found"},
               400: {"model": ErrorResponseData, "description": "Found error"}
           })
 @inject
@@ -213,7 +233,7 @@ async def api_get_cities(
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return ValueLabelSuccessResponseData(data=data)
+    return CitiesSuccessResponseData(data=data)
 
 
 @v1_0.get("/areas",
@@ -294,6 +314,26 @@ async def delete_file(id: str = Path(..., description="Идентификато�
     """
     try:
         data = await service.delete_file(id)
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SuccessResponseData()
+
+
+@v1_0.post("/", responses={
+    200: {"model": SuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+@inject
+async def save_form_supplier(body: FormSupplierBody = Body(...),
+                      service: FormSupplierService = Depends(
+                          Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Сохранение регистрационной анкеты
+    """
+    try:
+        print('')
+        # await service.registration_partner(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
