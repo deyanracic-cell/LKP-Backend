@@ -2,7 +2,7 @@ from typing import Optional
 
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Depends
-from fastapi.params import Query, Body
+from fastapi.params import Query, Body, Path
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
@@ -26,7 +26,7 @@ v1_0 = APIRouter()
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def api_get_outsourcing_statistic(supplier_id: str = Query(None, description="Код поставщика"),
+async def api_get_outsourcing_statistic(supplier_id: str = Path(..., description="Код поставщика"),
                                         service: OutsourcingServiceTEST = Depends(
                                             Provide[OutsourcingContainer.outsourcing_service_test])):
     """
@@ -45,10 +45,10 @@ async def api_get_outsourcing_statistic(supplier_id: str = Query(None, descripti
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_applications(supplier_id: str = Query(None, description="Код поставщика"),
-                           date_from: Optional[str] = Query(None, description="Период с..."),
-                           date_to: Optional[str] = Query(None, description="Период по..."),
-                           stores: Optional[str] = Query(None, description="Список магазинов"),
+async def api_applications(supplier_id: str = Path(..., description="Код поставщика"),
+                           date_from: Optional[str] = Path(..., description="Период с..."),
+                           date_to: Optional[str] = Path(..., description="Период по..."),
+                           stores: Optional[str] = Path(..., description="Список магазинов"),
                            service: OutsourcingServiceTEST = Depends(
                                Provide[OutsourcingContainer.outsourcing_service_test])):
     """
@@ -67,11 +67,11 @@ async def api_applications(supplier_id: str = Query(None, description="Код п
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_application_day_employees(supplier_id: str = Query(None, description="Код поставщика"),
-                                        date: Optional[str] = Query(None, description="Дата"),
-                                        store: Optional[str] = Query(None, description="Магазин"),
-                                        direction: Optional[str] = Query(None, description="Направление"),
-                                        type_work: Optional[str] = Query(None, description="Вид работы"),
+async def api_application_day_employees(supplier_id: str = Path(..., description="Код поставщика"),
+                                        date: Optional[str] = Path(..., description="Дата"),
+                                        store: Optional[str] = Path(..., description="Магазин"),
+                                        direction: Optional[str] = Path(..., description="Направление"),
+                                        type_work: Optional[str] = Path(..., description="Вид работы"),
                                         service: OutsourcingServiceTEST = Depends(
                                             Provide[OutsourcingContainer.outsourcing_service_test])):
     """
@@ -91,9 +91,9 @@ async def api_application_day_employees(supplier_id: str = Query(None, descripti
     400: {"model": ErrorResponseData, "description": "Api error"}
 })
 @inject
-async def api_add_application_row(supplier_id: str = Query(None, description="Код поставщика"),
-                                  date_from: Optional[str] = Query(None, description="Период с..."),
-                                  date_to: Optional[str] = Query(None, description="Период по..."),
+async def api_add_application_row(supplier_id: str = Path(..., description="Код поставщика"),
+                                  date_from: Optional[str] = Path(..., description="Период с..."),
+                                  date_to: Optional[str] = Path(..., description="Период по..."),
                                   body: OutsourcingApplicationAddRowBody = Body(...),
                                   user: User = Depends(get_user),
                                   service: OutsourcingServiceTEST = Depends(
@@ -116,9 +116,9 @@ async def api_add_application_row(supplier_id: str = Query(None, description="К
     400: {"model": ErrorResponseData, "description": "Api error"}
 })
 @inject
-async def api_add_application_day(supplier_id: str = Query(None, description="Код поставщика"),
-                                  date_from: Optional[str] = Query(None, description="Период с..."),
-                                  date_to: Optional[str] = Query(None, description="Период по..."),
+async def api_add_application_day(supplier_id: str = Path(..., description="Код поставщика"),
+                                  date_from: Optional[str] = Path(..., description="Период с..."),
+                                  date_to: Optional[str] = Path(..., description="Период по..."),
                                   body: OutsourcingApplicationAddDayBody = Body(...),
                                   user: User = Depends(get_user),
                                   service: OutsourcingServiceTEST = Depends(
@@ -140,8 +140,8 @@ async def api_add_application_day(supplier_id: str = Query(None, description="К
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_employees(supplier_id: str = Query(None, description="Код поставщика"),
-                        stores: Optional[str] = Query(None, description="Список магазинов"),
+async def api_employees(supplier_id: str = Path(..., description="Код поставщика"),
+                        stores: Optional[str] = Path(..., description="Список магазинов"),
                         service: OutsourcingServiceTEST = Depends(
                             Provide[OutsourcingContainer.outsourcing_service_test])):
     """
@@ -162,7 +162,7 @@ async def api_employees(supplier_id: str = Query(None, description="Код по�
                400: {"model": ErrorResponseData, "description": "Api error"}
            })
 @inject
-async def api_add_employee(supplier_id: str = Query(None, description="Код поставщика"),
+async def api_add_employee(supplier_id: str = Path(..., description="Код поставщика"),
                            user: User = Depends(get_user),
                            body: OutsourcingAddEmployeeBody = Body(...),
                            service: OutsourcingServiceTEST = Depends(
@@ -184,7 +184,7 @@ async def api_add_employee(supplier_id: str = Query(None, description="Код п
                400: {"model": ErrorResponseData, "description": "Api error"}
            })
 @inject
-async def api_add_excel_employee(supplier_id: str = Query(None, description="Код поставщика"),
+async def api_add_excel_employee(supplier_id: str = Path(..., description="Код поставщика"),
                                  body: OutsourcingAddExcelEmployeeBody = Body(...),
                                  user: User = Depends(get_user),
                                  service: OutsourcingServiceTEST = Depends(
@@ -207,8 +207,8 @@ async def api_add_excel_employee(supplier_id: str = Query(None, description="К�
                  400: {"model": ErrorResponseData, "description": "Api error"}
              })
 @inject
-async def api_delete_employee(supplier_id: str = Query(None, description="Код поставщика"),
-                              employee_guid: str = Query(None, description="ГУИД сотрудника"),
+async def api_delete_employee(supplier_id: str = Path(..., description="Код поставщика"),
+                              employee_guid: str = Path(..., description="ГУИД сотрудника"),
                               user: User = Depends(get_user),
                               service: OutsourcingServiceTEST = Depends(
                                   Provide[OutsourcingContainer.outsourcing_service_test])):
@@ -227,10 +227,10 @@ async def api_delete_employee(supplier_id: str = Query(None, description="Код
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_pretensions(supplier_id: str = Query(None, description="Код поставщика"),
-                          date_from: Optional[str] = Query(None, description="Период с..."),
-                          date_to: Optional[str] = Query(None, description="Период по..."),
-                          stores: Optional[str] = Query(None, description="Список магазинов"),
+async def api_pretensions(supplier_id: str = Path(..., description="Код поставщика"),
+                          date_from: Optional[str] = Path(..., description="Период с..."),
+                          date_to: Optional[str] = Path(..., description="Период по..."),
+                          stores: Optional[str] = Path(..., description="Список магазинов"),
                           service: OutsourcingServiceTEST = Depends(
                               Provide[OutsourcingContainer.outsourcing_service_test])):
     """
@@ -250,7 +250,7 @@ async def api_pretensions(supplier_id: str = Query(None, description="Код п�
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def post_pretensions(supplier_id: str = Query(None, description="Код поставщика"),
+async def post_pretensions(supplier_id: str = Path(..., description="Код поставщика"),
                            body: OutsourcingAddPretensionBody = Body(...),
                            user: User = Depends(get_user),
                            service: OutsourcingServiceTEST = Depends(
@@ -274,10 +274,10 @@ async def post_pretensions(supplier_id: str = Query(None, description="Код п
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_employees_work_time(supplier_id: str = Query(None, description="Код поставщика"),
-                                  date_from: Optional[str] = Query(None, description="Период с..."),
-                                  date_to: Optional[str] = Query(None, description="Период по..."),
-                                  store: Optional[str] = Query(None, description="Магазин"),
+async def api_employees_work_time(supplier_id: str = Path(..., description="Код поставщика"),
+                                  date_from: Optional[str] = Path(..., description="Период с..."),
+                                  date_to: Optional[str] = Path(..., description="Период по..."),
+                                  store: Optional[str] = Path(..., description="Магазин"),
                                   service: OutsourcingServiceTEST = Depends(
                                       Provide[OutsourcingContainer.outsourcing_service_test])):
     """
@@ -297,7 +297,7 @@ async def api_employees_work_time(supplier_id: str = Query(None, description="К
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_pretension_ifo(pretension_id: str = Query(None, description="Идентификатор заявки"),
+async def api_pretension_ifo(pretension_id: str = Path(..., description="Идентификатор заявки"),
                              service: OutsourcingServiceTEST = Depends(
                                  Provide[OutsourcingContainer.outsourcing_service_test])):
     """
@@ -316,7 +316,7 @@ async def api_pretension_ifo(pretension_id: str = Query(None, description="Ид�
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_application_attachments(application_id: str = Query(None, description="Идентификатор заявки"),
+async def api_application_attachments(application_id: str = Path(..., description="Идентификатор заявки"),
                                       service: OutsourcingServiceTEST = Depends(
                                           Provide[OutsourcingContainer.outsourcing_service_test])):
     """
@@ -335,7 +335,7 @@ async def api_application_attachments(application_id: str = Query(None, descript
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def post_application_attachment(application_id: str = Query(None, description="Идентификатор заявки"),
+async def post_application_attachment(application_id: str = Path(..., description="Идентификатор заявки"),
                                       body: OutsourcingAttachmentsAdd = Body(...),
                                       service: OutsourcingServiceTEST = Depends(
                                           Provide[OutsourcingContainer.outsourcing_service_test])):
@@ -356,8 +356,8 @@ async def post_application_attachment(application_id: str = Query(None, descript
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def del_application_attachment(application_id: str = Query(None, description="Идентификатор заявки"),
-                                     attachment_id: str = Query(None, description="Идентификатор заявки"),
+async def del_application_attachment(application_id: str = Path(..., description="Идентификатор заявки"),
+                                     attachment_id: str = Path(..., description="Идентификатор заявки"),
                                      user: User = Depends(get_user),
                                      service: OutsourcingServiceTEST = Depends(
                                          Provide[OutsourcingContainer.outsourcing_service_test])):
