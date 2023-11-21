@@ -1,5 +1,7 @@
 from typing import List
 
+from core.api.apps.form_supplier.models import FormSupplier
+from core.api.apps.form_supplier.schemas.body import FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData
 from core.base.schemas.responses import SuccessResponseData
@@ -43,3 +45,7 @@ class FileListSuccessResponseData(SuccessResponseData):
 
 class FileUploadSuccessResponseData(SuccessResponseData):
     data: FileUploadData
+
+
+class FormSupplierActiveSuccessResponseData(SuccessResponseData):
+    data: FormSupplierBody

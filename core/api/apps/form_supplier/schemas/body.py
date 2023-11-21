@@ -3,6 +3,9 @@ from typing import Optional, List
 from fastapi import File, UploadFile, Form
 from pydantic import BaseModel, Field
 
+from core.api.apps.form_supplier.models import FormSupplierStatuses, UploadFileFormSupplierHistory
+from core.base.schemas.odm.core import BaseModelSchemaODM
+
 
 class FormSupplierFileAdd(BaseModel):
     file: UploadFile = File(...)
@@ -18,7 +21,7 @@ class AlcoTable(BaseModel):
     square: str = Field(description="Площадь")
 
 
-class WaresGroup(BaseModel):
+class WaresGroup(BaseModelSchemaODM):
     wares_food: str = Field(description="Направление", alias='waresFood')
     group_type: str = Field(description="Группа", alias='groupType')
     segment_type: str = Field(description="Сегменты", alias='segmentType')
@@ -26,7 +29,7 @@ class WaresGroup(BaseModel):
     status: str = Field(description="Статус в отношении категории или ТМ")
 
 
-class SchemeTable(BaseModel):
+class SchemeTable(BaseModelSchemaODM):
     where: str = Field(description="Куда")
     way: str = Field(description="Способ отправки грузов")
     cond: str = Field(description="Условия отправки грузов")
@@ -35,33 +38,38 @@ class SchemeTable(BaseModel):
     days: str = Field(description="Срок транспортировки груза, дней")
 
 
-class ContactOfProviderTable(BaseModel):
+class ContactOfProviderTable(BaseModelSchemaODM):
     producer: str = Field(description="Производитель")
     segment: str = Field(description="Сегменты")
     city: str = Field(description="Города")
     fio: str = Field(description="ФИО, должность")
     email: str = Field(description="Эл.адрес")
     phone: str = Field(description="Телефон")
-    time_range: List[str] = Field(description="", alias='timeRange')
+    time_range: Optional[List[str]] = Field(description="", alias='timeRange')
 
 
-class Employee(BaseModel):
+class Employee(BaseModelSchemaODM):
     code: str = Field(description="Код корпортала")
-    post: str = Field(description="Роль")
-    job: str = Field(description="Должность")
-    fio: str = Field(description="Фио")
-    phone: str = Field(description="Телефон")
-    email: str = Field(description="Эл.почта")
+    post: Optional[str] = Field(description="Роль")
+    job: Optional[str] = Field(description="Должность")
+    fio: Optional[str] = Field(description="Фио")
+    phone: Optional[str] = Field(description="Телефон")
+    email: Optional[str] = Field(description="Эл.почта")
 
 
-class FormSupplierBody(BaseModel):
+class FormSupplierBody(BaseModelSchemaODM):
+    # пробовала наследовать от FormSupplier, но ошибка при преобразовании
+    user_login: str = Field(description="Идентификатор/логин пользователя", alias='userLogin')
+    current_supplier: Optional[str] = Field(description="Поставщик", alias='currentSupplier')
+    status: FormSupplierStatuses = Field(description="Статус анкеты")
     ogrn: str = Field(description="ОГРН")
     kpp: str = Field(description="КПП")
     inn: str = Field(description="ИНН")
     full_name: str = Field(description="Полное наименование", alias='fullName')
     short_name: str = Field(description="Сокращенное наименование", alias='shortName')
     type: str = Field(description="Вид поставщика")
-    holding_name: str = Field(description="Наименование холдинга (если поставщик входит в холдинг)", alias='holdingName')
+    holding_name: str = Field(description="Наименование холдинга (если поставщик входит в холдинг)",
+                              alias='holdingName')
     previous_name: str = Field(description="Предыдущее название поставщика", alias='previousName')
     okpo: str = Field(description="ОКПО")
     nds: bool = Field(description="Плательщик НДС")
@@ -75,7 +83,8 @@ class FormSupplierBody(BaseModel):
     correspondent_account: str = Field(description="Корреспондентский счет", alias='correspondentAccount')
     bank: str = Field(description="Банк")
     bik: str = Field(description="БИК")
-    additional_current_account: str = Field(description="Дополнительный расчетный счет", alias='additionalCurrentAccount')
+    additional_current_account: str = Field(description="Дополнительный расчетный счет",
+                                            alias='additionalCurrentAccount')
     additional_bank: str = Field(description="Дополнительый Банк", alias='additionalBank')
     additional_bik: str = Field(description="Дополнительный БИК", alias='additionalBik')
     position_manager: str = Field(description="Должность РУководителя", alias='positionManager')
@@ -94,10 +103,15 @@ class FormSupplierBody(BaseModel):
     alco_date_range: List[str] = Field(description="Период действия алкогольной лицензии", alias='alcoDateRange')
     alco_table: Optional[List[AlcoTable]] = Field(description="подразделения, указанные в лицензии", alias='alcoTable')
     wares_groups: Optional[List[WaresGroup]] = Field(description="Группы товаров", alias='waresGroups')
-    contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(description="Контактные данные для размещения заказов", alias='contactOfProviderTable')
-    scheme_table: Optional[List[SchemeTable]] = Field(description="транспортная схема поставок в города присутствия магазинов", alias='schemeTable')
-    commercial_offer: str = Field(description="Вид коммерческого предложения * (Статус договора)", alias='commercialOffer')
-    barcode_possibility: bool = Field(description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов", alias='barcodePossibility')
+    contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
+        description="Контактные данные для размещения заказов", alias='contactOfProviderTable')
+    scheme_table: Optional[List[SchemeTable]] = Field(
+        description="транспортная схема поставок в города присутствия магазинов", alias='schemeTable')
+    commercial_offer: str = Field(description="Вид коммерческого предложения * (Статус договора)",
+                                  alias='commercialOffer')
+    barcode_possibility: bool = Field(
+        description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов",
+        alias='barcodePossibility')
     mercury_guid: str = Field(description="GUID оставщика в базе Меркурий", alias='mercuryGuid')
     stm: bool = Field(description="Возможность производства товаров под Собственной торговой маркой")
     edi: bool = Field(description="Возможность электронного обмена документами в системе EDI")
@@ -106,5 +120,8 @@ class FormSupplierBody(BaseModel):
     pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой", alias='palletsReturn')
     pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
     temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
-    temperature_detail: str = Field(description="Укажите режим хранения и для каких видов товаров", alias='temperatureDetail')
+    temperature_detail: Optional[str] = Field(description="Укажите режим хранения и для каких видов товаров",
+                                    alias='temperatureDetail')
     personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных", alias='personalAgree')
+    file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(description="Список файлов прикрепленных к анкете",
+                                                                     alias='fileList')

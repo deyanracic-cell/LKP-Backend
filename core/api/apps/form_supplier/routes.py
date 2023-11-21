@@ -9,7 +9,8 @@ from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSu
 from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessResponseData, \
     OrganizationTypesSuccessResponseData, ValueLabelSuccessResponseData, FreeDeliverySuccessResponseData, \
     TempModesSuccessResponseData, TaxSystemsSuccessResponseData, FileListSuccessResponseData, \
-    FileUploadSuccessResponseData, CitiesSuccessResponseData, ContactsSuccessResponseData
+    FileUploadSuccessResponseData, CitiesSuccessResponseData, ContactsSuccessResponseData, \
+    FormSupplierActiveSuccessResponseData
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 
@@ -326,15 +327,36 @@ async def delete_file(id: str = Path(..., description="Идентификато�
 })
 @inject
 async def save_form_supplier(body: FormSupplierBody = Body(...),
-                      service: FormSupplierService = Depends(
-                          Provide[FormSupplierContainer.form_supplier_service])):
+                             service: FormSupplierService = Depends(
+                                 Provide[FormSupplierContainer.form_supplier_service])):
     """
     Сохранение регистрационной анкеты
     """
     try:
-        print('')
-        # await service.registration_partner(body)
+        # print('')
+        await service.registration_partner(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
     return SuccessResponseData()
+
+
+@v1_0.get("/active/{user_login}/{current_supplier}",
+          responses={
+              200: {"model": FormSupplierActiveSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_active_form(user_login: str = Path(..., description="Пользователь"),
+                              current_supplier: str = Path(..., description="Поставщик"),
+                              service: FormSupplierService = Depends(
+                                  Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает активную анкету для редактирования
+    """
+    try:
+        data = await service.get_active_form(user_login, current_supplier)
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return FormSupplierActiveSuccessResponseData(data=data)

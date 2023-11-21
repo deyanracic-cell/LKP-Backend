@@ -16,8 +16,9 @@ from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.mappers import organizations_types_to_result, organization_status_trademark_to_result, \
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result, contacts_to_result
-from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory
-from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd
+from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
+    FormSupplierStatuses
+from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData
 from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL
@@ -29,6 +30,7 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c, Met
 class AbstractFormSupplier(abc.ABC):
     __client1C: AbstractClient1c
     __client_corportal: AbstractClient1c
+
     @abc.abstractmethod
     async def get_data_by_name(self, inn: str) -> SupplierByNameData:
         """Метод для получения данных компании по части названия"""
@@ -88,6 +90,14 @@ class AbstractFormSupplier(abc.ABC):
     @abc.abstractmethod
     async def delete_file(self, id: str) -> bool:
         """Метод для удаления файла, прикрепленного к анкете"""
+
+    @abc.abstractmethod
+    async def registration_partner(self, body: FormSupplierBody) -> bool:
+        """Метод для сохранения анкеты"""
+
+    @abc.abstractmethod
+    async def get_active_form(self, user_login: str, current_supplier: str) -> FormSupplier:
+        """Метод для получения активной анкеты"""
 
 
 class FormSupplierService(AbstractFormSupplier):
@@ -191,6 +201,10 @@ class FormSupplierService(AbstractFormSupplier):
     async def post_file(self, body):
         file = body.file
         try:
+            data = await engine.find_one(FormSupplier,
+                                         FormSupplier.id == ObjectId(body.form_id))
+            if data is None:
+                raise FormSupplierException(f'Анкета не найдена')
             filename_user = file.filename
             filename = str(uuid.uuid4()) + '.' + file.content_type.split('/')[-1]
             path_user = self._path(filename_user)
@@ -199,9 +213,11 @@ class FormSupplierService(AbstractFormSupplier):
             # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
             f = await run_in_threadpool(open, path.get('file_path'), 'wb')
             await run_in_threadpool(shutil.copyfileobj, file.file, f)
-            data = UploadFileFormSupplierHistory(code_file=body.code_file, form_id=body.form_id, user_id=body.user_id,
-                                                 supplier_id=body.supplier_id, path_user=path_user.get('abs_url'),
-                                                 path_abs=path.get('abs_url'), path_real=path.get('file_path'))
+            file_model = UploadFileFormSupplierHistory(code_file=body.code_file,
+                                                       # form_id=body.form_id, user_id=body.user_id,supplier_id=body.supplier_id,
+                                                       path_user=path_user.get('abs_url'),
+                                                       path_abs=path.get('abs_url'), path_real=path.get('file_path'))
+            data.file_list.append(file_model)
             await engine.save(data)
         except Exception:
             raise FormSupplierException(f'Ошибка при загрузке файла {file.filename}')
@@ -210,7 +226,7 @@ class FormSupplierService(AbstractFormSupplier):
             await file.close()
 
         # return FileUploadData(path=file_path)
-        return data
+        return file_model
 
     async def delete_file(self, id):
         try:
@@ -225,3 +241,19 @@ class FormSupplierService(AbstractFormSupplier):
         except Exception as e:
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
         return True
+
+    async def registration_partner(self, body: FormSupplierBody):
+        try:
+            await engine.save(FormSupplier(**body.dict()))
+            # await engine.save(FormSupplier(**body.dict(by_alias=True)))
+        except Exception as e:
+            raise FormSupplierException(f'Ошибка при сохранении анкеты {e}')
+        return True
+
+    async def get_active_form(self, user_login, current_supplier):
+        data = await engine.find_one(FormSupplier,
+                                     FormSupplier.user_login == user_login,
+                                     FormSupplier.current_supplier == current_supplier,
+                                     FormSupplier.status == FormSupplierStatuses.ACTIVE
+                                     )
+        return data
