@@ -18,7 +18,7 @@ class AbstractLogger(abc.ABC):
 class MessagesLog(AbstractLogger):
     _instance = None
     _my_logger = None
-    _extra = {'client': '', 'user': '', 'method': '', 'path': '', 'code': '', 'duration': 0}
+    _extra = {'user': '', 'method': ''}
 
     def __new__(cls):
         if cls._instance is None:
@@ -26,23 +26,23 @@ class MessagesLog(AbstractLogger):
 
             logger.add(os.path.join(LOGS_DIR, 'messages_log.csv'),
                        filter=lambda record: record["extra"].get("messages_log") == "1",
-                       format="{time}, {level}, {message}",
+                       format="{time}, {level}, {message}, {extra[user]}, {extra[method]}",
                        rotation='00:00',
                        compression='zip',
                        enqueue=True)
-            cls._my_logger = logger.bind(message='')
+            cls._my_logger = logger.bind(user='', method='')
 
         return cls._instance
 
+    @staticmethod
+    def _message_normalize(message: str):
+        return message.replace("{", "<").replace("}", ">")
+
     def info(self, **kwargs: Any):
         log_bind = self._my_logger.bind(**kwargs, messages_log='1')
-        log_bind.info(kwargs.get('message'), **self._extra)
+        log_bind.info(self._message_normalize(kwargs.get('message')), **self._extra)
 
     def error(self, **kwargs: Any):
+
         log_bind = self._my_logger.bind(**kwargs, messages_log='1')
-        log_bind.error(kwargs.get('message'), **self._extra)
-
-
-
-
-
+        log_bind.error(self._message_normalize(kwargs.get('message')))
