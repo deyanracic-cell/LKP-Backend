@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import uuid
+from datetime import datetime
 from typing import List
 
 from dadata import Dadata
@@ -88,11 +89,11 @@ class AbstractFormSupplier(abc.ABC):
         """Метод для сохранения файла для прикрепления к анкете"""
 
     @abc.abstractmethod
-    async def delete_file(self, id: str) -> bool:
+    async def delete_file(self, form_id: str, id: str) -> bool:
         """Метод для удаления файла, прикрепленного к анкете"""
 
     @abc.abstractmethod
-    async def registration_partner(self, body: FormSupplierBody) -> bool:
+    async def registration_partner(self, body: FormSupplierBody) -> FormSupplier:
         """Метод для сохранения анкеты"""
 
     @abc.abstractmethod
@@ -217,7 +218,11 @@ class FormSupplierService(AbstractFormSupplier):
                                                        # form_id=body.form_id, user_id=body.user_id,supplier_id=body.supplier_id,
                                                        path_user=path_user.get('abs_url'),
                                                        path_abs=path.get('abs_url'), path_real=path.get('file_path'))
-            data.file_list.append(file_model)
+            if data.file_list:
+                data.file_list.append(file_model)
+            else:
+                data.file_list = [file_model]
+
             await engine.save(data)
         except Exception:
             raise FormSupplierException(f'Ошибка при загрузке файла {file.filename}')
@@ -228,27 +233,41 @@ class FormSupplierService(AbstractFormSupplier):
         # return FileUploadData(path=file_path)
         return file_model
 
-    async def delete_file(self, id):
+    async def delete_file(self, form_id, id):
         try:
-            data = await engine.find_one(UploadFileFormSupplierHistory,
-                                         UploadFileFormSupplierHistory.id == ObjectId(id))
+            data = await engine.find_one(FormSupplier,
+                                         FormSupplier.id == ObjectId(form_id))
             if data is None:
-                raise FormSupplierException(f'Файл не найден')
-            file_path = data.path_real
+                raise FormSupplierException(f'Анкета не найдена')
+
+            file = list(filter(lambda x: x.id == ObjectId(id), data.file_list))[0]
+
+            file_path = file.path_real
             if os.path.isfile(file_path):
                 os.remove(file_path)
-            await engine.delete(data)
+            # data.file_list = [item for item in data.file_list if item.id != ObjectId(id)]
+            data.file_list = list(filter(lambda x: x.id != ObjectId(id), data.file_list))
+            await engine.save(data)
         except Exception as e:
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
         return True
 
     async def registration_partner(self, body: FormSupplierBody):
         try:
-            await engine.save(FormSupplier(**body.dict()))
+            id = body.id
+            data = body.dict()
+            data['date'] = datetime.now()
+            del data['id']
+            if id:
+                data['id'] = ObjectId(id)
+                model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
+                # model_form = model_form.dict().update(data)
+            model_form = FormSupplier(**data)
+            await engine.save(model_form)
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))
         except Exception as e:
             raise FormSupplierException(f'Ошибка при сохранении анкеты {e}')
-        return True
+        return data
 
     async def get_active_form(self, user_login, current_supplier):
         data = await engine.find_one(FormSupplier,

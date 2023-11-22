@@ -1,4 +1,5 @@
 import enum
+from datetime import datetime
 from typing import Optional, List
 
 from odmantic import Field, Model, EmbeddedModel
@@ -78,7 +79,8 @@ class Employee(EmbeddedModel):
 class FormSupplier(Model):
     user_login: str = Field(description="Идентификатор/логин пользователя")
     current_supplier: Optional[str] = Field(description="Поставщик")
-    status: FormSupplierStatuses = Field(description="Статус анкеты")
+    status: str = Field(description="Статус анкеты FormSupplierStatuses")
+    date: Optional[datetime]
     ogrn: str = Field(description="ОГРН")
     kpp: str = Field(description="КПП")
     inn: str = Field(description="ИНН")
@@ -134,4 +136,5 @@ class FormSupplier(Model):
     pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
     temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
     personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных")
-    file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(description="Список файлов прикрепленных к анкете")
+    file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(default=[],
+                                                                     description="Список файлов прикрепленных к анкете")

@@ -1,6 +1,7 @@
-from typing import Optional, List
+from typing import Optional, List, Union
 
 from fastapi import File, UploadFile, Form
+from odmantic import ObjectId
 from pydantic import BaseModel, Field
 
 from core.api.apps.form_supplier.models import FormSupplierStatuses, UploadFileFormSupplierHistory
@@ -59,9 +60,10 @@ class Employee(BaseModelSchemaODM):
 
 class FormSupplierBody(BaseModelSchemaODM):
     # пробовала наследовать от FormSupplier, но ошибка при преобразовании
+    id: Optional[Union[str, ObjectId]] = Field(description="Идентификатор анкеты", alias='formId')
     user_login: str = Field(description="Идентификатор/логин пользователя", alias='userLogin')
     current_supplier: Optional[str] = Field(description="Поставщик", alias='currentSupplier')
-    status: FormSupplierStatuses = Field(description="Статус анкеты")
+    status: str = Field(description="Статус анкеты")
     ogrn: str = Field(description="ОГРН")
     kpp: str = Field(description="КПП")
     inn: str = Field(description="ИНН")

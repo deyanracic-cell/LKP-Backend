@@ -302,19 +302,20 @@ async def post_file(file: UploadFile,
     return FileUploadSuccessResponseData(data=data)
 
 
-@v1_0.delete("/files/{id}", responses={
+@v1_0.delete("/files/{form_id}/{id}", responses={
     200: {"model": SuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def delete_file(id: str = Path(..., description="Идентификатор коллекции UploadFileFormSupplierHistory"),
+async def delete_file(form_id: str = Path(..., description="Идентификатор анкеты"),
+                      id: str = Path(..., description="Идентификатор файла UploadFileFormSupplierHistory"),
                       service: FormSupplierService = Depends(
                           Provide[FormSupplierContainer.form_supplier_service])):
     """
     Удаляет файл
     """
     try:
-        data = await service.delete_file(id)
+        data = await service.delete_file(form_id, id)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -322,7 +323,7 @@ async def delete_file(id: str = Path(..., description="Идентификато�
 
 
 @v1_0.post("/", responses={
-    200: {"model": SuccessResponseData, "description": "OK"},
+    200: {"model": FormSupplierActiveSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
@@ -334,11 +335,11 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
     """
     try:
         # print('')
-        await service.registration_partner(body)
+        data = await service.registration_partner(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return SuccessResponseData()
+    return FormSupplierActiveSuccessResponseData(data=data)
 
 
 @v1_0.get("/active/{user_login}/{current_supplier}",
