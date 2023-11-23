@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from core.api.apps.form_supplier.models import FormSupplier
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody
@@ -48,4 +48,4 @@ class FileUploadSuccessResponseData(SuccessResponseData):
 
 
 class FormSupplierActiveSuccessResponseData(SuccessResponseData):
-    data: FormSupplierBody
+    data: Optional[FormSupplierBody]

@@ -76,11 +76,7 @@ class Employee(EmbeddedModel):
     email: Optional[str] = Field(description="Эл.почта")
 
 
-class FormSupplier(Model):
-    user_login: str = Field(description="Идентификатор/логин пользователя")
-    current_supplier: Optional[str] = Field(description="Поставщик")
-    status: str = Field(description="Статус анкеты FormSupplierStatuses")
-    date: Optional[datetime]
+class FormSupplierFirstStep(EmbeddedModel):
     ogrn: str = Field(description="ОГРН")
     kpp: str = Field(description="КПП")
     inn: str = Field(description="ИНН")
@@ -127,7 +123,7 @@ class FormSupplier(Model):
     commercial_offer: str = Field(description="Вид коммерческого предложения * (Статус договора)")
     barcode_possibility: bool = Field(
         description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов")
-    mercury_guid: str = Field(description="GUID оставщика в базе Меркурий")
+    mercury_guid: Optional[str] = Field(description="GUID оставщика в базе Меркурий")
     stm: bool = Field(description="Возможность производства товаров под Собственной торговой маркой")
     edi: bool = Field(description="Возможность электронного обмена документами в системе EDI")
     free_delivery: str = Field(description="Бесплатная доставка поставщика до")
@@ -135,6 +131,19 @@ class FormSupplier(Model):
     pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой")
     pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
     temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
+    temperature_detail: Optional[str] = Field(description="Пояснение температурный режим для грузов")
     personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных")
-    file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(default=[],
+
+
+class FormSupplierSecondStep(EmbeddedModel):
+    file_list: Optional[List[Optional[UploadFileFormSupplierHistory]]] = Field(default=None,
                                                                      description="Список файлов прикрепленных к анкете")
+
+
+class FormSupplier(Model):
+    user_login: str = Field(description="Идентификатор/логин пользователя")
+    current_supplier: Optional[str] = Field(description="Поставщик")
+    status: str = Field(description="Статус анкеты FormSupplierStatuses")
+    date: Optional[datetime]
+    first_step: FormSupplierFirstStep = Field(description="данные первого шага")
+    second_step: Optional[FormSupplierSecondStep]

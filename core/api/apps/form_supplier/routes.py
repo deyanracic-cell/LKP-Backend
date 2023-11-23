@@ -335,7 +335,7 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
     """
     try:
         # print('')
-        data = await service.registration_partner(body)
+        data = await service.registration_partner_first_step(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 

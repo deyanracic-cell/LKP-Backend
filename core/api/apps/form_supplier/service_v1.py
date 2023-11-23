@@ -5,7 +5,7 @@ import os
 import shutil
 import uuid
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 from dadata import Dadata
 from odmantic import ObjectId
@@ -93,11 +93,11 @@ class AbstractFormSupplier(abc.ABC):
         """Метод для удаления файла, прикрепленного к анкете"""
 
     @abc.abstractmethod
-    async def registration_partner(self, body: FormSupplierBody) -> FormSupplier:
+    async def registration_partner_first_step(self, body: FormSupplierBody) -> FormSupplier:
         """Метод для сохранения анкеты"""
 
     @abc.abstractmethod
-    async def get_active_form(self, user_login: str, current_supplier: str) -> FormSupplier:
+    async def get_active_form(self, user_login: str, current_supplier: str) -> Optional[FormSupplier]:
         """Метод для получения активной анкеты"""
 
 
@@ -252,16 +252,18 @@ class FormSupplierService(AbstractFormSupplier):
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
         return True
 
-    async def registration_partner(self, body: FormSupplierBody):
+    async def registration_partner_first_step(self, body: FormSupplierBody):
         try:
             id = body.id
             data = body.dict()
             data['date'] = datetime.now()
             del data['id']
-            if id:
-                data['id'] = ObjectId(id)
-                model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
-                # model_form = model_form.dict().update(data)
+            # if id:
+            #     data['id'] = ObjectId(id)
+            #     model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
+            #     model_form.first_step = FormSupplier(**data).first_step
+            #     # model_form = model_form.dict().update(data)
+            # else:
             model_form = FormSupplier(**data)
             await engine.save(model_form)
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))

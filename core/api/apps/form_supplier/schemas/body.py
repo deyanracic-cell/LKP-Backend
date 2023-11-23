@@ -58,12 +58,7 @@ class Employee(BaseModelSchemaODM):
     email: Optional[str] = Field(description="Эл.почта")
 
 
-class FormSupplierBody(BaseModelSchemaODM):
-    # пробовала наследовать от FormSupplier, но ошибка при преобразовании
-    id: Optional[Union[str, ObjectId]] = Field(description="Идентификатор анкеты", alias='formId')
-    user_login: str = Field(description="Идентификатор/логин пользователя", alias='userLogin')
-    current_supplier: Optional[str] = Field(description="Поставщик", alias='currentSupplier')
-    status: str = Field(description="Статус анкеты")
+class FormSupplierFirstStep(BaseModelSchemaODM):
     ogrn: str = Field(description="ОГРН")
     kpp: str = Field(description="КПП")
     inn: str = Field(description="ИНН")
@@ -114,7 +109,7 @@ class FormSupplierBody(BaseModelSchemaODM):
     barcode_possibility: bool = Field(
         description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов",
         alias='barcodePossibility')
-    mercury_guid: str = Field(description="GUID оставщика в базе Меркурий", alias='mercuryGuid')
+    mercury_guid: Optional[str] = Field(description="GUID оставщика в базе Меркурий", alias='mercuryGuid')
     stm: bool = Field(description="Возможность производства товаров под Собственной торговой маркой")
     edi: bool = Field(description="Возможность электронного обмена документами в системе EDI")
     free_delivery: str = Field(description="Бесплатная доставка поставщика до", alias='freeDelivery')
@@ -125,5 +120,18 @@ class FormSupplierBody(BaseModelSchemaODM):
     temperature_detail: Optional[str] = Field(description="Укажите режим хранения и для каких видов товаров",
                                     alias='temperatureDetail')
     personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных", alias='personalAgree')
+
+
+class FormSupplierSecondStep(BaseModelSchemaODM):
     file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(description="Список файлов прикрепленных к анкете",
                                                                      alias='fileList')
+
+
+class FormSupplierBody(BaseModelSchemaODM):
+    # пробовала наследовать от FormSupplier, но ошибка при преобразовании
+    id: Optional[Union[str, ObjectId]] = Field(description="Идентификатор анкеты", alias='formId')
+    user_login: str = Field(description="Идентификатор/логин пользователя", alias='userLogin')
+    current_supplier: Optional[str] = Field(description="Поставщик", alias='currentSupplier')
+    status: str = Field(description="Статус анкеты")
+    first_step: Optional[FormSupplierFirstStep] = Field(description="данные первого шага", alias='firstStep')
+    second_step: Optional[FormSupplierSecondStep] = Field(default=None, description="данные второго шага", alias='secondStep')
