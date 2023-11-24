@@ -101,3 +101,5 @@ class FileUploadData(BaseModelSchema):
     path_abs: str = Field(title='Ссылка на сохраненый документ', alias='pathAbs')
     path_real: str = Field(title='Ссылка на сохраненый документ', alias='pathReal')
     path_user: str = Field(title='Подменная Ссылка с пользовательским названием', alias='pathUser')
+    code_file: str = Field(title='', alias='codeFile')
+    file_user_name: str = Field(title='', alias='fileUserName')

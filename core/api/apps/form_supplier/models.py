@@ -23,6 +23,7 @@ class UploadFileFormSupplierHistory(Model):
     code_file: str
     # form_id: str
     path_user: str
+    file_user_name: str
     path_abs: str
     path_real: str
     # user_id: str
@@ -136,8 +137,8 @@ class FormSupplierFirstStep(EmbeddedModel):
 
 
 class FormSupplierSecondStep(EmbeddedModel):
-    file_list: Optional[List[Optional[UploadFileFormSupplierHistory]]] = Field(default=None,
-                                                                     description="Список файлов прикрепленных к анкете")
+    file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(description="Список файлов прикрепленных к анкете")
+    # ogrn: str = Field(description="ОГРН")
 
 
 class FormSupplier(Model):
@@ -146,4 +147,4 @@ class FormSupplier(Model):
     status: str = Field(description="Статус анкеты FormSupplierStatuses")
     date: Optional[datetime]
     first_step: FormSupplierFirstStep = Field(description="данные первого шага")
-    second_step: Optional[FormSupplierSecondStep]
+    second_step: FormSupplierSecondStep

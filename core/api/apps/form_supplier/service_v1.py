@@ -214,14 +214,13 @@ class FormSupplierService(AbstractFormSupplier):
             # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
             f = await run_in_threadpool(open, path.get('file_path'), 'wb')
             await run_in_threadpool(shutil.copyfileobj, file.file, f)
-            file_model = UploadFileFormSupplierHistory(code_file=body.code_file,
-                                                       # form_id=body.form_id, user_id=body.user_id,supplier_id=body.supplier_id,
+            file_model = UploadFileFormSupplierHistory(code_file=body.code_file, file_user_name= filename_user,
                                                        path_user=path_user.get('abs_url'),
                                                        path_abs=path.get('abs_url'), path_real=path.get('file_path'))
-            if data.file_list:
-                data.file_list.append(file_model)
+            if data.second_step.file_list:
+                data.second_step.file_list.append(file_model)
             else:
-                data.file_list = [file_model]
+                data.second_step.file_list = [file_model]
 
             await engine.save(data)
         except Exception:
@@ -240,13 +239,13 @@ class FormSupplierService(AbstractFormSupplier):
             if data is None:
                 raise FormSupplierException(f'Анкета не найдена')
 
-            file = list(filter(lambda x: x.id == ObjectId(id), data.file_list))[0]
+            file = list(filter(lambda x: x.id == ObjectId(id), data.second_step.file_list))[0]
 
             file_path = file.path_real
             if os.path.isfile(file_path):
                 os.remove(file_path)
             # data.file_list = [item for item in data.file_list if item.id != ObjectId(id)]
-            data.file_list = list(filter(lambda x: x.id != ObjectId(id), data.file_list))
+            data.second_step.file_list = list(filter(lambda x: x.id != ObjectId(id), data.second_step.file_list))
             await engine.save(data)
         except Exception as e:
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
@@ -258,13 +257,13 @@ class FormSupplierService(AbstractFormSupplier):
             data = body.dict()
             data['date'] = datetime.now()
             del data['id']
-            # if id:
-            #     data['id'] = ObjectId(id)
-            #     model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
-            #     model_form.first_step = FormSupplier(**data).first_step
-            #     # model_form = model_form.dict().update(data)
-            # else:
-            model_form = FormSupplier(**data)
+            if id:
+                data['id'] = ObjectId(id)
+                model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
+                model_form.first_step = FormSupplier(**data).first_step
+                # model_form = model_form.dict().update(data)
+            else:
+                model_form = FormSupplier(**data)
             await engine.save(model_form)
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))
         except Exception as e:

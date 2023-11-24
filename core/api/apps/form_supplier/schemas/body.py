@@ -4,7 +4,7 @@ from fastapi import File, UploadFile, Form
 from odmantic import ObjectId
 from pydantic import BaseModel, Field
 
-from core.api.apps.form_supplier.models import FormSupplierStatuses, UploadFileFormSupplierHistory
+from core.api.apps.form_supplier.schemas.data import FileUploadData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -16,7 +16,7 @@ class FormSupplierFileAdd(BaseModel):
     supplier_id: Optional[str] = Form(..., alias='supplierId'),
 
 
-class AlcoTable(BaseModel):
+class AlcoTable(BaseModelSchemaODM):
     adr: str = Field(description="Адрес")
     kpp: str = Field(description="КПП ОП")
     square: str = Field(description="Площадь")
@@ -118,13 +118,13 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
     temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
     temperature_detail: Optional[str] = Field(description="Укажите режим хранения и для каких видов товаров",
-                                    alias='temperatureDetail')
+                                              alias='temperatureDetail')
     personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных", alias='personalAgree')
 
 
 class FormSupplierSecondStep(BaseModelSchemaODM):
-    file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(description="Список файлов прикрепленных к анкете",
-                                                                     alias='fileList')
+    file_list: Optional[List[FileUploadData]] = Field(description="Список файлов прикрепленных к анкете",
+                                                      alias='fileList')
 
 
 class FormSupplierBody(BaseModelSchemaODM):
@@ -134,4 +134,5 @@ class FormSupplierBody(BaseModelSchemaODM):
     current_supplier: Optional[str] = Field(description="Поставщик", alias='currentSupplier')
     status: str = Field(description="Статус анкеты")
     first_step: Optional[FormSupplierFirstStep] = Field(description="данные первого шага", alias='firstStep')
-    second_step: Optional[FormSupplierSecondStep] = Field(default=None, description="данные второго шага", alias='secondStep')
+    second_step: Optional[FormSupplierSecondStep] = Field(default=None, description="данные второго шага",
+                                                          alias='secondStep')
