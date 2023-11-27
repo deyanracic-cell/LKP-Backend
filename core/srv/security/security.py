@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi.security import APIKeyHeader
 from passlib.context import CryptContext
 import hashlib
@@ -13,6 +15,16 @@ def get_password_hash(password):
     hash = hashlib.md5(bytes(password, encoding='utf-8'))
     hash.hexdigest()
     return hash.hexdigest()
+
+
+def get_password_salt_hash(password):
+    '''
+    Хэширование пароля
+    '''
+    salt = secrets.token_hex(4)
+    hash_object = salt + str(hashlib.md5(bytes(salt, encoding='utf-8') +
+                                         bytes(password, encoding='utf-8')).hexdigest())
+    return hash_object
 
 
 def verify_password(plain_password, hashed_password) -> bool:

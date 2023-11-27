@@ -75,6 +75,8 @@ class RegistrationService(AbstractRegistration):
 
     async def registration_partner(self, body):
         url = f'{LKP_CORPORTAL_URL}registrationSupplier.php'
-        content = await self.__client_corportal.post(url, keys_to_camelcase(body.dict()))
+        data = keys_to_camelcase(body.dict())
+        del data['password']
+        content = await self.__client_corportal.post(url, data)
         self._validate(content)
         return True
