@@ -322,6 +322,26 @@ async def delete_file(form_id: str = Path(..., description="Идентифика
     return SuccessResponseData()
 
 
+@v1_0.post("/first_step", responses={
+    200: {"model": FormSupplierActiveSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
+})
+@inject
+async def save_form_first_step_supplier(body: FormSupplierBody = Body(...),
+                             service: FormSupplierService = Depends(
+                                 Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Сохранение регистрационной анкеты
+    """
+    try:
+        # print('')
+        data = await service.registration_partner_first_step(body)
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return FormSupplierActiveSuccessResponseData(data=data)
+
+
 @v1_0.post("/", responses={
     200: {"model": FormSupplierActiveSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
@@ -331,11 +351,11 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
                              service: FormSupplierService = Depends(
                                  Provide[FormSupplierContainer.form_supplier_service])):
     """
-    Сохранение регистрационной анкеты
+    Сохранение регистрационной анкеты и отправление на корпортал
     """
     try:
-        # print('')
         data = await service.registration_partner_first_step(body)
+        await service.save_form_corportal(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 

@@ -22,8 +22,9 @@ from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFo
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData
-from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL
+from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
+from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
@@ -99,6 +100,10 @@ class AbstractFormSupplier(abc.ABC):
     @abc.abstractmethod
     async def get_active_form(self, user_login: str, current_supplier: str) -> Optional[FormSupplier]:
         """Метод для получения активной анкеты"""
+
+    @abc.abstractmethod
+    async def save_form_corportal(self, body: FormSupplierBody) -> FormSupplier:
+        """Метод для отправления анкеты на корпортал"""
 
 
 class FormSupplierService(AbstractFormSupplier):
@@ -277,3 +282,10 @@ class FormSupplierService(AbstractFormSupplier):
                                      FormSupplier.status == FormSupplierStatuses.ACTIVE
                                      )
         return data
+
+    async def save_form_corportal(self, body):
+        url = f'{LKP_CORPORTAL_URL}formSupplier.php'
+        data = keys_to_camelcase(body.dict())
+        content = await self.__client_corportal.post(url, data)
+        self._validate(content)
+        return True
