@@ -17,9 +17,9 @@ class SuppliersData(BaseModelSchemaODM):
 class WaresGroupCommData(BaseModelSchemaODM):
     group_id: str = Field(alias="groupId")
     group_name: str = Field(alias="groupName")
-    group_code: int = Field(alias="groupCode")
+    group_code: str = Field(alias="groupCode")
     wares_type: str = Field(alias="waresType")
-    group_type_id: int = Field(alias="groupTypeId")
+    group_type_id: str = Field(alias="groupTypeId")
     group_type_name: str = Field(alias="groupTypeName")
     mercury: bool = Field()
-    segments: List[int] = Field()
+    segments: List[str] = Field()
