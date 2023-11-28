@@ -49,6 +49,7 @@ class OutsourcingApplicationAddRowBody(BaseModel):
     type_work: str = Field(description="Вид работ", alias="typeWork")
     direction: str = Field(description="Направление")
     store: str = Field(description="Магазин")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     employees: List[OutsourcingApplicationAddRow] = Field(description="Список сотрудников")
 
 
@@ -63,4 +64,5 @@ class OutsourcingApplicationAddDayBody(BaseModel):
     direction: str = Field(description="Направление")
     store: str = Field(description="Магазин")
     date: Optional[datetime.date] = Field(description="Дата", alias="date")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     employees: List[OutsourcingApplicationAddDay] = Field(description="Список сотрудников")

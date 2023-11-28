@@ -28,7 +28,7 @@ class AbstractOutsourcing(abc.ABC):
     @abc.abstractmethod
     async def get_application_day_employees(self, supplier_id: str,
                                             date: str, store: str, type_work: str,
-                                            direction: str) -> \
+                                            direction: str, guid_task: str) -> \
             List[OutsourcingApplicationDayEmployeeData]:
         """Метод для получения сотрудников в заявке на день на аутсорс"""
 
@@ -146,12 +146,13 @@ class OutsourcingService(AbstractOutsourcing):
 
     async def get_application_day_employees(self, supplier_id: str,
                                             date: str, store: str, type_work: str,
-                                            direction: str):
+                                            direction: str, guid_task: str):
         params = {}
         params = self._add_parameter('date', date, params)
         params = self._add_parameter('store', store, params)
         params = self._add_parameter('typeWork', type_work, params)
         params = self._add_parameter('direction', direction, params)
+        params = self._add_parameter('guidTask', guid_task, params)
         url = f'{LKP_1C_URL}outsourcing/application/employees/{supplier_id}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)

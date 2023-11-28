@@ -14,6 +14,7 @@ from core.api.apps.outsourcing.schemas.responses import ApplicationsSuccessRespo
     PretensionsSuccessResponseData, EmployeesWorkTimeSuccessResponseData, IdSuccessResponseData, \
     ApplicationAttachmentsSuccessResponseData, OutsourcingPretensionInfoSuccessResponseData, \
     GetOutsourcingStatisticSuccessResponseData, OutsourcingApplicationDayEmployeesResponseData
+from core.api.apps.outsourcing.service_v1 import OutsourcingService
 from core.api.apps.outsourcing.service_vTEST import OutsourcingServiceTEST
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.dependencies import get_user
@@ -27,8 +28,8 @@ v1_0 = APIRouter()
 })
 @inject
 async def api_get_outsourcing_statistic(supplier_id: str = Path(..., description="Код поставщика"),
-                                        service: OutsourcingServiceTEST = Depends(
-                                            Provide[OutsourcingContainer.outsourcing_service_test])):
+                                        service: OutsourcingService = Depends(
+                                            Provide[OutsourcingContainer.outsourcing_service])):
     """
     Получает статистику для виджета на главном экране
     """
@@ -62,7 +63,7 @@ async def api_applications(supplier_id: str = Path(..., description="Код по
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.get("/application/employees/{supplier_id}/{date}/{store}/{direction}/{type_work}", responses={
+@v1_0.get("/application/employees/{supplier_id}/{date}/{store}/{direction}/{type_work}/{guid_task}", responses={
     200: {"model": OutsourcingApplicationDayEmployeesResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
@@ -72,13 +73,14 @@ async def api_application_day_employees(supplier_id: str = Path(..., description
                                         store: Optional[str] = Path(..., description="Магазин"),
                                         direction: Optional[str] = Path(..., description="Направление"),
                                         type_work: Optional[str] = Path(..., description="Вид работы"),
+                                        guid_task: Optional[str] = Path(..., description="Идентификатор заявки"),
                                         service: OutsourcingServiceTEST = Depends(
                                             Provide[OutsourcingContainer.outsourcing_service_test])):
     """
     Получает сотрудников заявки Планирование дня на аутсорс
     """
     try:
-        data = await service.get_application_day_employees(supplier_id, date, store, type_work, direction)
+        data = await service.get_application_day_employees(supplier_id, date, store, type_work, direction, guid_task)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 

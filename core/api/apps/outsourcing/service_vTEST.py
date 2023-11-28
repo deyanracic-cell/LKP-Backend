@@ -31,6 +31,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                     "shop": {"id": "0", "value": "Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)"},
                     "direction": {"id": "0", "value": "Направление овощи"},
                     "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                    "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                    "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     "outsourcingApplication": [
                         {
                             "date": "2023-07-13",
@@ -56,6 +58,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление овощи"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-13",
@@ -72,6 +76,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 02 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-15",
@@ -88,6 +94,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 03 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-16",
@@ -104,6 +112,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 04 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-18",
@@ -120,6 +130,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 05 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-15",
@@ -136,6 +148,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 06 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-19",
@@ -152,6 +166,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -168,6 +184,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -184,6 +202,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -200,6 +220,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -216,6 +238,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -232,6 +256,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -248,6 +274,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -264,6 +292,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -280,6 +310,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -296,6 +328,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -312,6 +346,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -328,6 +364,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -344,6 +382,8 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
                 "direction": {"id": "0", "value": "Направление кондитерское"},
                 "typeWork": {"id": "0", "value": "Выкладка товаров в торговых залах"},
+                "guidStringTask": "erferf-erferferf-eeerferf-erreferf",
+                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                 "outsourcingApplication": [
                     {
                         "date": "2023-07-17",
@@ -360,7 +400,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
 
     async def get_application_day_employees(self, supplier_id: str,
                                             date: str, store: str, type_work: str,
-                                            direction: str):
+                                            direction: str, guid_task):
         return [{
             "employee": {"id": "454выvbzdbvамы5", "value": "Петров Иван Иванович"},
             "timeStart": '12:00:00',

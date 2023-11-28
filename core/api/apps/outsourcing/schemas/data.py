@@ -20,6 +20,8 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
     shop: ObjectData = Field(description="Магазин")
     direction: ObjectData = Field(description="Направление")
     type_work: ObjectData = Field(description="Тип работы", alias="typeWork")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+    guid_task: str = Field(description="идентификатор заявки", alias="guidTask")
     outsourcing_application: List[OutsourcingApplicationData] = Field(description="Список дат в периоде",
                                                                       alias="outsourcingApplication")
 
