@@ -78,10 +78,6 @@ class AbstractFormSupplier(abc.ABC):
         """Метод для получения Городов"""
 
     @abc.abstractmethod
-    async def get_areas(self) -> List[ValueLabelData]:
-        """Метод для получения Охвата"""
-
-    @abc.abstractmethod
     async def get_files(self) -> List[FileData]:
         """Метод для получения файлов для прикрепления к анкете"""
 
@@ -195,10 +191,6 @@ class FormSupplierService(AbstractFormSupplier):
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
-
-    async def get_areas(self):
-        result = [{"value": "Армения", "label": "Армения"}, {"value": "Артем", "label": "Артем"}]
-        return result
 
     async def get_files(self):
         data = await engine.find(CommercialOfferFile)

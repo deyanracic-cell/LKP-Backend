@@ -237,26 +237,6 @@ async def api_get_cities(
     return CitiesSuccessResponseData(data=data)
 
 
-@v1_0.get("/areas",
-          responses={
-              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
-              400: {"model": ErrorResponseData, "description": "Found error"}
-          })
-@inject
-async def api_get_areas(
-        service: FormSupplierService = Depends(
-            Provide[FormSupplierContainer.form_supplier_service])):
-    """
-    Получает список Охват
-    """
-    try:
-        data = await service.get_areas()
-    except FormSupplierException as e:
-        return ErrorResponseData(messages=e.args)
-
-    return ValueLabelSuccessResponseData(data=data)
-
-
 @v1_0.get("/files",
           responses={
               200: {"model": FileListSuccessResponseData, "description": "Success found"},

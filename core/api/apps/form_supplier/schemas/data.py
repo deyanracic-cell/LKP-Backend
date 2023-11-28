@@ -65,6 +65,7 @@ class ValueLabelData(BaseModelSchema):
 class CityData(BaseModelSchema):
     id: str = Field(title='Идентификатор')
     value: str = Field(title='Наименование')
+    presence: bool = Field(title='Присутствие сети в городе')
     region: Value = Field(title='Регион')
 
 
