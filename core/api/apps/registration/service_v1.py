@@ -1,7 +1,8 @@
 import abc
 import dataclasses
 import json
-from typing import List
+from typing import List, Optional
+
 import requests
 
 from core.api.apps.auth.models import Service
@@ -9,10 +10,10 @@ from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, ServiceData
-from core.srv.config import INFO_INN_URL, LKP_1C_URL, LKP_CORPORTAL_URL
+from core.srv.config import INFO_INN_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
 @dataclasses.dataclass
@@ -29,7 +30,7 @@ class AbstractRegistration(abc.ABC):
         """Метод для получения сервисов ЛКП"""
 
     @abc.abstractmethod
-    async def get_data_by_inn(self, inn: str) -> PartnerByInnData:
+    async def get_data_by_inn(self, inn: str) -> Optional[PartnerByInnData]:
         """Метод для получения данных компании по инн"""
 
     @abc.abstractmethod
@@ -42,7 +43,6 @@ class RegistrationService(AbstractRegistration):
     def __init__(self, client1c_container, client_corportal_container):
         self.__client1C = client1c_container.service()
         self.__client_corportal = client_corportal_container
-
 
     @staticmethod
     def _validate(content):
@@ -71,7 +71,11 @@ class RegistrationService(AbstractRegistration):
 
     async def get_data_by_inn(self, inn):
         url = INFO_INN_URL + f'?{inn}'
-        return requests.get(url).json()
+        try:
+            data = requests.get(url).json()
+        except:
+            data = None
+        return data
 
     async def registration_partner(self, body):
         url = f'{LKP_CORPORTAL_URL}registrationSupplier.php'

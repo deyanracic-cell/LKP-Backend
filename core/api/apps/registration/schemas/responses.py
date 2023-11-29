@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from core.api.apps.comm.schemas.data import WaresGroupCommData
 from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, ServiceData
@@ -18,4 +18,4 @@ class ServicesSuccessResponseData(SuccessResponseData):
 
 
 class PartnerByInnSuccessResponseData(SuccessResponseData):
-    data: PartnerByInnData
+    data: Optional[PartnerByInnData]
