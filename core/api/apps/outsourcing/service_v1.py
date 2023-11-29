@@ -109,7 +109,7 @@ class OutsourcingService(AbstractOutsourcing):
 
     @staticmethod
     def _add_parameter(name: str, value, params):
-        if value:
+        if value and value!='None':
             params[name] = value
         return params
 

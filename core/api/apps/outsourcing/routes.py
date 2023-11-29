@@ -50,8 +50,8 @@ async def api_applications(supplier_id: str = Path(..., description="Код по
                            date_from: Optional[str] = Path(..., description="Период с..."),
                            date_to: Optional[str] = Path(..., description="Период по..."),
                            stores: Optional[str] = Path(..., description="Список магазинов"),
-                           service: OutsourcingServiceTEST = Depends(
-                               Provide[OutsourcingContainer.outsourcing_service_test])):
+                           service: OutsourcingService = Depends(
+                               Provide[OutsourcingContainer.outsourcing_service])):
     """
     Получает заявки на аутсорс
     """
