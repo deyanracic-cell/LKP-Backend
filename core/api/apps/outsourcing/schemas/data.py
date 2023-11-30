@@ -14,6 +14,7 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     comment: str = Field(description="Комментарий")
     count_fact: int = Field(description="Потребность факт", alias="countFact")
     count_plan: int = Field(description="Потребность план", alias="countPlan")
+    guid_task: str = Field(description="идентификатор заявки", alias="guidTask")
 
 
 class OutsourcingApplicationsData(BaseModelSchemaODM):
@@ -21,7 +22,6 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
     direction: ObjectData = Field(description="Направление")
     type_work: ObjectData = Field(description="Тип работы", alias="typeWork")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
-    guid_task: str = Field(description="идентификатор заявки", alias="guidTask")
     outsourcing_application: List[OutsourcingApplicationData] = Field(description="Список дат в периоде",
                                                                       alias="outsourcingApplication")
 

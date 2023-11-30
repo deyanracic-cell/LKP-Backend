@@ -74,8 +74,8 @@ async def api_application_day_employees(supplier_id: str = Path(..., description
                                         direction: Optional[str] = Path(..., description="Направление"),
                                         type_work: Optional[str] = Path(..., description="Вид работы"),
                                         guid_task: Optional[str] = Path(..., description="Идентификатор заявки"),
-                                        service: OutsourcingServiceTEST = Depends(
-                                            Provide[OutsourcingContainer.outsourcing_service_test])):
+                                        service: OutsourcingService = Depends(
+                                            Provide[OutsourcingContainer.outsourcing_service])):
     """
     Получает сотрудников заявки Планирование дня на аутсорс
     """
@@ -98,8 +98,8 @@ async def api_add_application_row(supplier_id: str = Path(..., description="Ко
                                   date_to: Optional[str] = Path(..., description="Период по..."),
                                   body: OutsourcingApplicationAddRowBody = Body(...),
                                   user: User = Depends(get_user),
-                                  service: OutsourcingServiceTEST = Depends(
-                                      Provide[OutsourcingContainer.outsourcing_service_test])):
+                                  service: OutsourcingService = Depends(
+                                      Provide[OutsourcingContainer.outsourcing_service])):
     """
     Назначает сотрудников по строке
     """
@@ -123,8 +123,8 @@ async def api_add_application_day(supplier_id: str = Path(..., description="Ко
                                   date_to: Optional[str] = Path(..., description="Период по..."),
                                   body: OutsourcingApplicationAddDayBody = Body(...),
                                   user: User = Depends(get_user),
-                                  service: OutsourcingServiceTEST = Depends(
-                                      Provide[OutsourcingContainer.outsourcing_service_test])):
+                                  service: OutsourcingService = Depends(
+                                      Provide[OutsourcingContainer.outsourcing_service])):
     """
     Планирование сотрудников на день
     """
@@ -144,8 +144,8 @@ async def api_add_application_day(supplier_id: str = Path(..., description="Ко
 @inject
 async def api_employees(supplier_id: str = Path(..., description="Код поставщика"),
                         stores: Optional[str] = Path(..., description="Список магазинов"),
-                        service: OutsourcingServiceTEST = Depends(
-                            Provide[OutsourcingContainer.outsourcing_service_test])):
+                        service: OutsourcingService = Depends(
+                            Provide[OutsourcingContainer.outsourcing_service])):
     """
     Получает сотрудников аутсорсеров
     """
@@ -167,8 +167,8 @@ async def api_employees(supplier_id: str = Path(..., description="Код пос�
 async def api_add_employee(supplier_id: str = Path(..., description="Код поставщика"),
                            user: User = Depends(get_user),
                            body: OutsourcingAddEmployeeBody = Body(...),
-                           service: OutsourcingServiceTEST = Depends(
-                               Provide[OutsourcingContainer.outsourcing_service_test])):
+                           service: OutsourcingService = Depends(
+                               Provide[OutsourcingContainer.outsourcing_service])):
     """
     Сохраняет настройки пользователя
     """
@@ -189,8 +189,8 @@ async def api_add_employee(supplier_id: str = Path(..., description="Код по
 async def api_add_excel_employee(supplier_id: str = Path(..., description="Код поставщика"),
                                  body: OutsourcingAddExcelEmployeeBody = Body(...),
                                  user: User = Depends(get_user),
-                                 service: OutsourcingServiceTEST = Depends(
-                                     Provide[OutsourcingContainer.outsourcing_service_test])):
+                                 service: OutsourcingService = Depends(
+                                     Provide[OutsourcingContainer.outsourcing_service])):
     """
     Прикрепляет файл к заявке
     """
@@ -212,13 +212,13 @@ async def api_add_excel_employee(supplier_id: str = Path(..., description="Ко�
 async def api_delete_employee(supplier_id: str = Path(..., description="Код поставщика"),
                               employee_guid: str = Path(..., description="ГУИД сотрудника"),
                               user: User = Depends(get_user),
-                              service: OutsourcingServiceTEST = Depends(
-                                  Provide[OutsourcingContainer.outsourcing_service_test])):
+                              service: OutsourcingService = Depends(
+                                  Provide[OutsourcingContainer.outsourcing_service])):
     """
     Декативирует сотрудника
     """
     try:
-        file = await service.delete_employee(supplier_id, employee_guid, user)
+        await service.delete_employee(supplier_id, employee_guid, user)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
     return SuccessResponseData()

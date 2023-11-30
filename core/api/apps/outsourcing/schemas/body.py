@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 class OutsourcingAddEmployeeBody(BaseModel):
     name: str = Field(description="ФИО сотрудника")
     city: str = Field(description="GUID города")
-    date: Optional[datetime.date] = Field(description="Дата")
+    date: Optional[str] = Field(description="Дата")
 
 
 class OutsourcingAddExcelEmployeeBody(BaseModel):
@@ -24,8 +24,8 @@ class OutsourcingAddPretensionEmployee(BaseModel):
 
 class OutsourcingAddPretensionBody(BaseModel):
     store: str = Field(description="Магазин")
-    date_from: Optional[datetime.date] = Field(description="Дата", alias="dateFrom")
-    date_to: Optional[datetime.date] = Field(description="Дата", alias="dateTo")
+    date_from: Optional[str] = Field(description="Дата", alias="dateFrom")
+    date_to: Optional[str] = Field(description="Дата", alias="dateTo")
     comment: Optional[str] = Field(description="Комментарий")
     pretension_id: Optional[str] = Field(description="Комментарий", alias='pretensionId')
     need_send_to_approve: bool = Field(description="Комментарий", alias='needSendToApprove')
@@ -41,8 +41,8 @@ class OutsourcingAttachmentsAdd(BaseModel):
 
 class OutsourcingApplicationAddRow(BaseModel):
     employee: str = Field(description="Сотрудник GUID")
-    date_from: Optional[datetime.date] = Field(description="Дата", alias="dateFrom")
-    date_to: Optional[datetime.date] = Field(description="Дата", alias="dateTo")
+    date_from: Optional[str] = Field(description="Дата", alias="dateFrom")
+    date_to: Optional[str] = Field(description="Дата", alias="dateTo")
 
 
 class OutsourcingApplicationAddRowBody(BaseModel):
@@ -55,14 +55,14 @@ class OutsourcingApplicationAddRowBody(BaseModel):
 
 class OutsourcingApplicationAddDay(BaseModel):
     employee: str = Field(description="Сотрудник GUID", alias='employeeGuid')
-    time_start: Optional[datetime.time] = Field(description="Дата", alias="timeStart")
-    time_end: Optional[datetime.time] = Field(description="Дата", alias="timeEnd")
+    time_start: Optional[str] = Field(description="Дата", alias="timeStart")
+    time_end: Optional[str] = Field(description="Дата", alias="timeEnd")
 
 
 class OutsourcingApplicationAddDayBody(BaseModel):
     type_work: str = Field(description="Вид работ", alias="typeWork")
     direction: str = Field(description="Направление")
     store: str = Field(description="Магазин")
-    date: Optional[datetime.date] = Field(description="Дата", alias="date")
+    date: Optional[str] = Field(description="Дата", alias="date")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     employees: List[OutsourcingApplicationAddDay] = Field(description="Список сотрудников")
