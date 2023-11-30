@@ -28,7 +28,7 @@ def set_settings():
         os.environ['MONGODB_IP'] = '10.21.11.198'
         os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/test_LKP_zavarin/hs/api/'
         # os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/LKP_Bogomyakov/hs/api/'
-        os.environ['LKP_CORPORTAL_URL'] = 'https://corportal.samberi.com/api/lkp/'
+        os.environ['LKP_CORPORTAL_URL'] = 'https://cp-w01-sand.samberi.com/api/lkp/'
         os.environ['LKP_CORPORTAL_AUTHORIZATION'] = 'bGtwOmttc2NRTHo/Vm4='
 
     os.environ['SMS_SECRET_KEY'] = 'LKPTokenProtected'
