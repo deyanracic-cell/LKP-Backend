@@ -449,7 +449,7 @@ async def api_wares_rules(service: PriceChangeService = Depends(
 @inject
 async def api_price_applications_statistics(supplier_id: str = Path(..., description="Код поставщика"),
                                             service: PriceChangeService = Depends(
-                                                Provide[PriceChangeContainer.application_service])):
+                                                Provide[PriceChangeContainer.price_change_service])):
     """
     Получает информацию по заявкам для виджета
     """
