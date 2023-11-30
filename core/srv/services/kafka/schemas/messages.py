@@ -1,5 +1,5 @@
 import dataclasses
-from typing import List, Optional
+from typing import List, Optional, Tuple, Sequence
 
 from pydantic import BaseModel, Field
 
@@ -12,6 +12,7 @@ class KafkaMessage(BaseModel):
     key: Optional[str] = Field(alias='Key')
     is_partition_eof: Optional[bool] = Field(alias='IsPartitionEOF')
     value: Optional[str] = Field(alias='Value')
+    headers: Sequence[Tuple[str, bytes]]
 
 
 @dataclasses.dataclass
