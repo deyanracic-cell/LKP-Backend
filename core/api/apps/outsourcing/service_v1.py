@@ -21,7 +21,7 @@ class AbstractOutsourcing(abc.ABC):
     @abc.abstractmethod
     async def get_applications(self, supplier_id: str,
                                date_from: str = None, date_to: str = None, stores: str = None, type_work: str = None,
-                               direction: str = None) -> \
+                               direction: str = None, guid_string_task: str = None) -> \
             List[OutsourcingApplicationsData]:
         """Метод для получения заявки на аутсорс"""
 
@@ -132,13 +132,16 @@ class OutsourcingService(AbstractOutsourcing):
             raise OutsourcingException(*content.get('messages'))
 
     async def get_applications(self, supplier_id, date_from=None, date_to=None, stores=None, type_work=None,
-                               direction=None):
+                               direction=None, guid_string_task=None):
         params = {}
+        # raise OutsourcingException('tes/t')
+        # raise Exception(f'при получении данных произошла ошибка')
         params = self._add_parameter('dateFrom', date_from, params)
         params = self._add_parameter('dateTo', date_to, params)
         params = self._add_parameter('stores', stores, params)
-        params = self._add_parameter('typeWork', stores, params)
-        params = self._add_parameter('direction', stores, params)
+        params = self._add_parameter('typeWork', type_work, params)
+        params = self._add_parameter('direction', direction, params)
+        params = self._add_parameter('guidStringTask', guid_string_task, params)
         url = f'{LKP_1C_URL}outsourcing/applications/{supplier_id}/'
         content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)

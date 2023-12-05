@@ -106,7 +106,7 @@ async def api_add_application_row(supplier_id: str = Path(..., description="Ко
     try:
         await service.add_application_row(supplier_id, body, user)
         data = await service.get_applications(supplier_id, date_from, date_to, body.store, body.type_work,
-                                              body.direction)
+                                              body.direction, body.guid_string_task)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
     return ApplicationsSuccessResponseData(data=data)
@@ -131,7 +131,7 @@ async def api_add_application_day(supplier_id: str = Path(..., description="Ко
     try:
         await service.add_application_day(supplier_id, body, user)
         data = await service.get_applications(supplier_id, date_from, date_to, body.store, body.type_work,
-                                              body.direction)
+                                              body.direction, body.guid_string_task)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
     return ApplicationsSuccessResponseData(data=data)
