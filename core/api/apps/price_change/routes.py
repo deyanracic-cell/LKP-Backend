@@ -10,7 +10,7 @@ from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessRespo
     ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
     DirectionsSuccessResponseData, IdSuccessResponseData, WaresHistorySuccessResponseData, \
     ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData, \
-    WaresRulesSuccessResponseData
+    WaresRulesSuccessResponseData, PriceApplicationsStatisticsSuccessResponseData
 from core.api.apps.price_change.service_v1 import PriceChangeService
 from dependency_injector.wiring import inject, Provide
 
@@ -260,7 +260,7 @@ async def upload_from_excel(response: Response,
                             supplier_id: str = Path(..., description="Код поставщика"),
                             wares_group: str = Path(..., description="Товарная группа"),
                             application_id: str = Query(None, description="Идентификатор заявки",
-                                                       alias="applicationId"),
+                                                        alias="applicationId"),
                             body: PriceChangeApplicationData = Body(...),
                             # data: str = Query(None, description="Файл эксель", alias="data"),
                             service: PriceChangeService = Depends(
@@ -438,3 +438,24 @@ async def api_wares_rules(service: PriceChangeService = Depends(
         return ErrorResponseData(messages=e.args)
 
     return WaresRulesSuccessResponseData(data=data)
+
+
+@v1_0.get("/applications/statistics/supplier/{supplier_id}",
+          responses={
+              200: {"model": PriceApplicationsStatisticsSuccessResponseData,
+                    "description": "Success api schedule delivery applications"},
+              400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
+          })
+@inject
+async def api_price_applications_statistics(supplier_id: str = Path(..., description="Код поставщика"),
+                                            service: PriceChangeService = Depends(
+                                                Provide[PriceChangeContainer.price_change_service])):
+    """
+    Получает информацию по заявкам для виджета
+    """
+    try:
+        data = await service.get_applications_statistics(supplier_id)
+    except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return PriceApplicationsStatisticsSuccessResponseData(data=data)
