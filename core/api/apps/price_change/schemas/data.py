@@ -98,3 +98,13 @@ class ApplicationAttachmentsListData(BaseModelSchemaODM):
 class WaresRulesData(BaseModelSchemaODM):
     inflation: float = Field(description="Инфляция")
     day: int = Field(description="Кол-во дней с последнего изменения цен")
+
+
+class ApplicationsStatisticsData(BaseModelSchemaODM):
+    creating: Optional[int] = Field(description="Кол-во созданных заявок")
+    to_be_agreed: Optional[int] = Field(description="Кол-во заявок, требующих согласование", alias="toBeAgreed")
+    to_be_agreed_supplier: Optional[int] = Field(description="Кол-во заявок, требующих согласование поставщика",
+                                                 alias="toBeAgreedSupplier")
+    to_be_agreed_manager: Optional[int] = Field(description="Кол-во заявок, требующих согласование менеджера",
+                                                alias="toBeAgreedManager")
+    overdue: Optional[int] = Field(description="Кол-во просроченных заявок")
