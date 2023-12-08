@@ -5,12 +5,13 @@ from fastapi import APIRouter, Depends, Path, Form, UploadFile, Body
 
 from core.api.apps.form_supplier.containers import FormSupplierContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException
+from core.api.apps.form_supplier.models import FormSupplierStatuses
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessResponseData, \
     OrganizationTypesSuccessResponseData, ValueLabelSuccessResponseData, FreeDeliverySuccessResponseData, \
     TempModesSuccessResponseData, TaxSystemsSuccessResponseData, FileListSuccessResponseData, \
     FileUploadSuccessResponseData, CitiesSuccessResponseData, ContactsSuccessResponseData, \
-    FormSupplierActiveSuccessResponseData
+    FormSupplierSuccessResponseData, FormSupplierActiveSuccessResponseData
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 
@@ -303,7 +304,7 @@ async def delete_file(form_id: str = Path(..., description="Идентифика
 
 
 @v1_0.post("/first_step", responses={
-    200: {"model": FormSupplierActiveSuccessResponseData, "description": "OK"},
+    200: {"model": FormSupplierSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
@@ -319,11 +320,11 @@ async def save_form_first_step_supplier(body: FormSupplierBody = Body(...),
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormSupplierActiveSuccessResponseData(data=data)
+    return FormSupplierSuccessResponseData(data=data)
 
 
 @v1_0.post("/", responses={
-    200: {"model": FormSupplierActiveSuccessResponseData, "description": "OK"},
+    200: {"model": FormSupplierSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
@@ -339,25 +340,26 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormSupplierActiveSuccessResponseData(data=data)
+    return FormSupplierSuccessResponseData(data=data)
 
 
-@v1_0.get("/active/{user_login}/{current_supplier}",
+@v1_0.get("/active/{user_login}",
           responses={
               200: {"model": FormSupplierActiveSuccessResponseData, "description": "Success found"},
               400: {"model": ErrorResponseData, "description": "Found error"}
           })
 @inject
 async def api_get_active_form(user_login: str = Path(..., description="Пользователь"),
-                              current_supplier: str = Path(..., description="Поставщик"),
+                              # current_supplier: str = Path(..., description="Поставщик"),
                               service: FormSupplierService = Depends(
                                   Provide[FormSupplierContainer.form_supplier_service])):
     """
     Получает активную анкету для редактирования
     """
     try:
-        data = await service.get_active_form(user_login, current_supplier)
+        corportal_data = await service.check_status_form_corportal(user_login)
+        data = await service.get_active_form(user_login, None if corportal_data else FormSupplierStatuses.ACTIVE.value)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormSupplierActiveSuccessResponseData(data=data)
+    return FormSupplierActiveSuccessResponseData(data={'formData': data, 'corportalData': corportal_data})

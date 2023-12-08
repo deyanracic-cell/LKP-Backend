@@ -1,10 +1,11 @@
 import enum
-from typing import Optional
+from typing import Optional, List
 
 from odmantic import ObjectId
 from pydantic import Field
 
 from core.api.apps.comm.schemas.data import Value
+# from core.api.apps.form_supplier.schemas.body import FormSupplierBody
 from core.base.schemas.core import BaseModelSchema
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
@@ -104,3 +105,10 @@ class FileUploadData(BaseModelSchema):
     path_user: str = Field(title='Подменная Ссылка с пользовательским названием', alias='pathUser')
     code_file: str = Field(title='', alias='codeFile')
     file_user_name: str = Field(title='', alias='fileUserName')
+
+
+class FormStatusCorportal(BaseModelSchema):
+    status_code: str = Field(title='номер статуса', alias='statusCode')
+    status: str = Field(title='текс статуса')
+    editable: bool = Field(title='возможность редактирования анкеты в текущем статусе')
+    error_details: List[str] = Field(title='сообщения об ошибках', alias='errorDetails')

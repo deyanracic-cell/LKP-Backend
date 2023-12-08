@@ -17,11 +17,10 @@ from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.mappers import organizations_types_to_result, organization_status_trademark_to_result, \
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result, contacts_to_result
-from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
-    FormSupplierStatuses
+from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
-    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData
+    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, FormStatusCorportal
 from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
@@ -94,12 +93,16 @@ class AbstractFormSupplier(abc.ABC):
         """Метод для сохранения анкеты"""
 
     @abc.abstractmethod
-    async def get_active_form(self, user_login: str, current_supplier: str) -> Optional[FormSupplier]:
+    async def get_active_form(self, user_login: str, status: str | None) -> Optional[FormSupplier]:
         """Метод для получения активной анкеты"""
 
     @abc.abstractmethod
     async def save_form_corportal(self, body: FormSupplierBody) -> FormSupplier:
         """Метод для отправления анкеты на корпортал"""
+
+    @abc.abstractmethod
+    async def check_status_form_corportal(self, email: str) -> Optional[FormStatusCorportal]:
+        """Метод для проверки статуса анкеты на корпортале"""
 
 
 class FormSupplierService(AbstractFormSupplier):
@@ -211,7 +214,7 @@ class FormSupplierService(AbstractFormSupplier):
             # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
             f = await run_in_threadpool(open, path.get('file_path'), 'wb')
             await run_in_threadpool(shutil.copyfileobj, file.file, f)
-            file_model = UploadFileFormSupplierHistory(code_file=body.code_file, file_user_name= filename_user,
+            file_model = UploadFileFormSupplierHistory(code_file=body.code_file, file_user_name=filename_user,
                                                        path_user=path_user.get('abs_url'),
                                                        path_abs=path.get('abs_url'), path_real=path.get('file_path'))
             if data.second_step.file_list:
@@ -267,12 +270,11 @@ class FormSupplierService(AbstractFormSupplier):
             raise FormSupplierException(f'Ошибка при сохранении анкеты {e}')
         return data
 
-    async def get_active_form(self, user_login, current_supplier):
-        data = await engine.find_one(FormSupplier,
-                                     FormSupplier.user_login == user_login,
-                                     FormSupplier.current_supplier == current_supplier,
-                                     FormSupplier.status == FormSupplierStatuses.ACTIVE
-                                     )
+    async def get_active_form(self, user_login, status):
+        params = {'user_login': user_login}
+        if status:
+            params['status'] = status
+        data = await engine.find_one(FormSupplier, params)
         return data
 
     async def save_form_corportal(self, body):
@@ -281,3 +283,12 @@ class FormSupplierService(AbstractFormSupplier):
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
         return True
+
+    async def check_status_form_corportal(self, email):
+        url = f'{LKP_CORPORTAL_URL}formSupplierStatus.php'
+        params = {'email': email}
+        # content = await self.__client_corportal.get(url, MethodResult.Data, params=params)
+        # self._validate(content)
+        # return content.get('data')
+        return {'statusCode': '1', 'status': 'При проверке документов обнаружены ошибки',
+                'errorDetails': ['Ошибка 1', 'Ошибка 2'], 'editable': True}

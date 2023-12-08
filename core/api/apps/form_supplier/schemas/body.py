@@ -4,7 +4,8 @@ from fastapi import File, UploadFile, Form
 from odmantic import ObjectId
 from pydantic import BaseModel, Field
 
-from core.api.apps.form_supplier.schemas.data import FileUploadData
+from core.api.apps.form_supplier.schemas.data import FileUploadData, FormStatusCorportal
+from core.base.schemas.core import BaseModelSchema
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -136,3 +137,9 @@ class FormSupplierBody(BaseModelSchemaODM):
     first_step: Optional[FormSupplierFirstStep] = Field(description="данные первого шага", alias='firstStep')
     second_step: Optional[FormSupplierSecondStep] = Field(default=None, description="данные второго шага",
                                                           alias='secondStep')
+
+
+class FormSupplierActiveData(BaseModelSchema):
+    corportal_data: Optional[FormStatusCorportal] = Field(title='данные по статусам с корпортала',
+                                                          alias='corportalData')
+    form_data: Optional[FormSupplierBody] = Field(title='сохраненная анкета', alias='formData')

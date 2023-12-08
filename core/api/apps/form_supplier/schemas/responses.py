@@ -1,7 +1,6 @@
 from typing import List, Optional
 
-from core.api.apps.form_supplier.models import FormSupplier
-from core.api.apps.form_supplier.schemas.body import FormSupplierBody
+from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierActiveData
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData
 from core.base.schemas.responses import SuccessResponseData
@@ -47,5 +46,9 @@ class FileUploadSuccessResponseData(SuccessResponseData):
     data: FileUploadData
 
 
-class FormSupplierActiveSuccessResponseData(SuccessResponseData):
+class FormSupplierSuccessResponseData(SuccessResponseData):
     data: Optional[FormSupplierBody]
+
+
+class FormSupplierActiveSuccessResponseData(SuccessResponseData):
+    data: FormSupplierActiveData
