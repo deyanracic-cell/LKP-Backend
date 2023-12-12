@@ -12,11 +12,12 @@ from odmantic import ObjectId
 from starlette.concurrency import run_in_threadpool
 
 from core.api.apps.form_supplier.entities import OrganizationsTypes, OrganizationsStatusTrademark, CommercialOfferTypes, \
-    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo, Contacts
+    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo, Contacts, \
+    TransferOfOwnership
 from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.mappers import organizations_types_to_result, organization_status_trademark_to_result, \
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
-    temp_modes_to_result, tax_systems_to_result, contacts_to_result
+    temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
@@ -55,6 +56,10 @@ class AbstractFormSupplier(abc.ABC):
     @abc.abstractmethod
     async def get_conditions_sending(self) -> List[ValueLabelData]:
         """Метод для получения Условия отправки грузов"""
+
+    @abc.abstractmethod
+    async def get_transfer_of_ownership(self) -> List[ValueLabelData]:
+        """Метод для получения Переход права собственности"""
 
     @abc.abstractmethod
     async def get_free_delivery(self) -> List[FreeDeliveryData]:
@@ -187,6 +192,12 @@ class FormSupplierService(AbstractFormSupplier):
         result = []
         for key in Contacts:
             result.append(contacts_to_result(key))
+        return result
+
+    async def get_transfer_of_ownership(self):
+        result = []
+        for key in TransferOfOwnership:
+            result.append(transfer_of_ownership_to_result(key))
         return result
 
     async def get_cities(self):

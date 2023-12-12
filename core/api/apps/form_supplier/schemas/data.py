@@ -61,6 +61,7 @@ class SupplierByNameData(BaseModelSchema):
 class ValueLabelData(BaseModelSchema):
     value: str = Field(title='Значение для отправки в битрикс')
     label: str = Field(title='Описание поля для выпадающего списка')
+    typical_condition: bool = Field(default=True, title='Типовое условие', alias='typicalCondition')
 
 
 class CityData(BaseModelSchema):

@@ -62,3 +62,8 @@ class Contacts(enum.Enum):
     commercialDirector = 'commercialDirector'
     recAccountant = 'recAccountant'
     accountDevManager = 'accountDevManager'
+
+
+class TransferOfOwnership(enum.Enum):
+    acceptanceWarehouse = 'С момента приемки на складе Покупателя'
+    shipmentToTC = 'С момента отгрузки на транспортную компанию, выбранную Покупателем'

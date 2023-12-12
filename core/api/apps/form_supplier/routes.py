@@ -118,6 +118,26 @@ async def api_get_method_sending(
     return ValueLabelSuccessResponseData(data=data)
 
 
+@v1_0.get("/transfer_of_ownership",
+          responses={
+              200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_transfer_of_ownership(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Переход права собственности
+    """
+    try:
+        data = await service.get_transfer_of_ownership()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ValueLabelSuccessResponseData(data=data)
+
+
 @v1_0.get("/conditions_sending",
           responses={
               200: {"model": ValueLabelSuccessResponseData, "description": "Success found"},
@@ -309,8 +329,8 @@ async def delete_file(form_id: str = Path(..., description="Идентифика
 })
 @inject
 async def save_form_first_step_supplier(body: FormSupplierBody = Body(...),
-                             service: FormSupplierService = Depends(
-                                 Provide[FormSupplierContainer.form_supplier_service])):
+                                        service: FormSupplierService = Depends(
+                                            Provide[FormSupplierContainer.form_supplier_service])):
     """
     Сохранение регистрационной анкеты
     """

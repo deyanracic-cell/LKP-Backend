@@ -1,5 +1,6 @@
 from core.api.apps.form_supplier.entities import OrganizationsTypes, OrganizationsStatusTrademark, CommercialOfferTypes, \
-    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo, Contacts
+    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo, Contacts, \
+    TransferOfOwnership
 from core.api.apps.form_supplier.schemas.data import OrganizationTypeData, ValueLabelData, FreeDeliveryData, \
     TempModeData, TaxSystemData, ContactData
 
@@ -35,53 +36,56 @@ def commercial_offer_types_to_result(key) -> ValueLabelData:
 def method_sending_to_result(key) -> ValueLabelData:
     match key:
         case MethodOfSendingGoods.PICKUP:
-            return ValueLabelData(value=key.value, label='Самовывозом Покупателя')
+            return ValueLabelData(value=key.value, label='Самовывозом Покупателя', typical_condition=False)
         case MethodOfSendingGoods.TRANSPORT_COMPANY:
-            return ValueLabelData(value=key.value, label='Через транспортную компанию')
+            return ValueLabelData(value=key.value, label='Через транспортную компанию', typical_condition=True)
         case MethodOfSendingGoods.TRANSPORT:
-            return ValueLabelData(value=key.value, label='Сам своим автотранспортом')
+            return ValueLabelData(value=key.value, label='Сам своим автотранспортом', typical_condition=True)
         case MethodOfSendingGoods.WAREHOUSE:
-            return ValueLabelData(value=key.value, label='Используя РЦ')
+            return ValueLabelData(value=key.value, label='Используя РЦ', typical_condition=True)
 
 
 def conditions_sending_to_result(key) -> ValueLabelData:
     match key:
         case ConditionsOfSendingGoods.SUPPLIER_BY_BILL:
-            return ValueLabelData(value=key.value, label='Силами и за счет Поставщика')
+            return ValueLabelData(value=key.value, label='Силами и за счет Поставщика', typical_condition=True)
         case ConditionsOfSendingGoods.SUPPLIER_BY:
-            return ValueLabelData(value=key.value, label='Силами Поставщика, но за счет Покупателя')
+            return ValueLabelData(value=key.value, label='Силами Поставщика, но за счет Покупателя',
+                                  typical_condition=False)
         case ConditionsOfSendingGoods.SUPPLIER_BILL:
-            return ValueLabelData(value=key.value, label='Силами Покупателя, но за счет Поставщика')
+            return ValueLabelData(value=key.value, label='Силами Покупателя, но за счет Поставщика',
+                                  typical_condition=False)
         case ConditionsOfSendingGoods.BUYER_BY_BILL:
-            return ValueLabelData(value=key.value, label='Силами и за счет Покупателя')
+            return ValueLabelData(value=key.value, label='Силами и за счет Покупателя', typical_condition=True)
 
 
 def free_delivery_to_result(key) -> FreeDeliveryData:
     match key:
         case FreeDeliverySupplier.TRANSPORT_COMPANY:
             return FreeDeliveryData(value=key.value, label='До транспортной компании, выбранной Покупателем',
-                                    needCity=True)
+                                    needCity=True, typical_condition=False)
         case FreeDeliverySupplier.DESTINATION:
             return FreeDeliveryData(value=key.value, label='До пункта назначения, выбранного Покупателем',
-                                    needCity=False)
+                                    needCity=False, typical_condition=True)
         case FreeDeliverySupplier.WAREHOUSE:
-            return FreeDeliveryData(value=key.value, label='До склада Покупателя', needCity=False)
+            return FreeDeliveryData(value=key.value, label='До склада Покупателя', needCity=False,
+                                    typical_condition=True)
         case FreeDeliverySupplier.PICKUP:
-            return FreeDeliveryData(value=key.value, label='Самовывоз', needCity=False)
+            return FreeDeliveryData(value=key.value, label='Самовывоз', needCity=False, typical_condition=False)
 
 
 def temp_modes_to_result(key) -> TempModeData:
     match key:
         case TempModesCargo.NONE:
-            return TempModeData(value=key.value, label='Товар нережимный', needDetail=False)
+            return TempModeData(value=key.value, label='Товар нережимный', needDetail=False, typical_condition=True)
         case TempModesCargo.MINUS_18:
-            return TempModeData(value=key.value, label='-18C', needDetail=False)
+            return TempModeData(value=key.value, label='-18C', needDetail=False, typical_condition=True)
         case TempModesCargo.PLUS_2:
-            return TempModeData(value=key.value, label='+2C - +5C', needDetail=False)
+            return TempModeData(value=key.value, label='+2C - +5C', needDetail=False, typical_condition=True)
         case TempModesCargo.PLUS_12:
-            return TempModeData(value=key.value, label='+12C - +18C', needDetail=False)
+            return TempModeData(value=key.value, label='+12C - +18C', needDetail=False, typical_condition=True)
         case TempModesCargo.ANOTHER:
-            return TempModeData(value=key.value, label='Другой режим..', needDetail=True)
+            return TempModeData(value=key.value, label='Другой режим..', needDetail=True, typical_condition=False)
 
 
 def tax_systems_to_result(key) -> TaxSystemData:
@@ -114,3 +118,14 @@ def contacts_to_result(key) -> ContactData:
             return ContactData(id=key.value, value='Бухгалтер по сверкам', required=False)
         case Contacts.accountDevManager:
             return ContactData(id=key.value, value='Менеджер по развитию ключевых клиентов', required=False)
+
+
+def transfer_of_ownership_to_result(key) -> ValueLabelData:
+    match key:
+        case TransferOfOwnership.acceptanceWarehouse:
+            return ValueLabelData(value=key.value, label='С момента приемки на складе Покупателя',
+                                  typical_condition=True)
+        case TransferOfOwnership.shipmentToTC:
+            return ValueLabelData(value=key.value,
+                                  label='С момента отгрузки на транспортную компанию, выбранную Покупателем',
+                                  typical_condition=False)
