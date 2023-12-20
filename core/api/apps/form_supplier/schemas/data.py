@@ -113,3 +113,18 @@ class FormStatusCorportal(BaseModelSchema):
     status: str = Field(title='текс статуса')
     editable: bool = Field(title='возможность редактирования анкеты в текущем статусе')
     error_details: List[str] = Field(title='сообщения об ошибках', alias='errorDetails')
+
+
+class CommercialTermsRuleData(BaseModelSchema):
+    name: str = Field(description="Название поля на фронте")
+    title: str = Field(description="Описание поля")
+    min: Optional[int] = Field(description="Минимальное значение")
+    max: Optional[int] = Field(description="Максимальное значение")
+    initial_value: Optional[float] = Field(description="Значение по умолчанию", alias='initialValue')
+    typical_condition_min: Optional[float] = Field(description="Типовое условие min", alias='typicalConditionMin')
+    typical_condition_max: Optional[float] = Field(description="Типовое условие max", alias='typicalConditionMax')
+
+
+class ProviderEDOData(BaseModelSchema):
+    name: str = Field(description="Название")
+    code: str = Field(description="Код для корпортала")

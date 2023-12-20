@@ -47,6 +47,9 @@ class WaresGroup(EmbeddedModel):
     segment_type: str = Field(description="Сегменты")
     brands: Optional[str] = Field(description="Торговые марки")
     status: str = Field(description="Статус в отношении категории или ТМ")
+    priority: bool = Field(description="Приоритетный сегмент в КП")
+    segments: Optional[List[str]] = Field(description="номера сегментов из 1с")
+
 
 
 class SchemeTable(EmbeddedModel):
@@ -117,26 +120,71 @@ class FormSupplierFirstStep(EmbeddedModel):
     alco_date_range: List[str] = Field(description="Период действия алкогольной лицензии")
     alco_table: Optional[List[AlcoTable]] = Field(description="подразделения, указанные в лицензии")
     wares_groups: Optional[List[WaresGroup]] = Field(description="Группы товаров")
-    contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
-        description="Контактные данные для размещения заказов")
-    scheme_table: Optional[List[SchemeTable]] = Field(
-        description="транспортная схема поставок в города присутствия магазинов")
+    # contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
+    #     description="Контактные данные для размещения заказов")
+    # scheme_table: Optional[List[SchemeTable]] = Field(
+    #     description="транспортная схема поставок в города присутствия магазинов")
     commercial_offer: str = Field(description="Вид коммерческого предложения * (Статус договора)")
     barcode_possibility: bool = Field(
         description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов")
     mercury_guid: Optional[str] = Field(description="GUID оставщика в базе Меркурий")
     stm: bool = Field(description="Возможность производства товаров под Собственной торговой маркой")
     edi: bool = Field(description="Возможность электронного обмена документами в системе EDI")
+    # free_delivery: str = Field(description="Бесплатная доставка поставщика до")
+    # delivery_city: str = Field(description="Указать в каком городе")
+    # pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой")
+    # pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
+    # temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
+    # temperature_detail: Optional[str] = Field(description="Пояснение температурный режим для грузов")
+    personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных")
+    format: List[str] = Field(
+        description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», дискаунтеры «Близкий», минимаркеты «Раз-Два».)")
+    edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
+    provider_edo: Optional[str] = Field(description="Провайдер EDI/ЭДО")
+    id_edo: Optional[str] = Field(description="ID в системе ЭДО")
+
+
+class FormSupplierSecondStep(Model):
+    contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
+        description="Контактные данные для размещения заказов")
+    scheme_table: Optional[List[SchemeTable]] = Field(
+        description="транспортная схема поставок в города присутствия магазинов")
     free_delivery: str = Field(description="Бесплатная доставка поставщика до")
     delivery_city: str = Field(description="Указать в каком городе")
     pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой")
     pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
     temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
     temperature_detail: Optional[str] = Field(description="Пояснение температурный режим для грузов")
-    personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных")
 
 
-class FormSupplierSecondStep(EmbeddedModel):
+class FormSupplierThirdStep(Model):
+    deferment_of_payment: float = Field(description="Планируемая стартовая отсрочка платежа")
+    transfer_of_ownership: str = Field(description="Переход права собственности")
+    under_supply_goods: float = Field(description="Штраф за недопоставку, % от суммы недопоставленного товара")
+    under_supply_promo: float = Field(description="Штраф за недопоставку на промо")
+    service_for_orders: float = Field(description="Согласованный уровень сервиса по заказам")
+    penalty_payment_premiums: float = Field(
+        description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг")
+    penalty_payment_goods: float = Field(description="Штраф за нарушение Покупателем сроков оплаты за товар")
+    penalty_shipment_alco: float = Field(
+        description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции")
+    penalty_alco_warehouse: float = Field(
+        description="Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции")
+    penalty_loaded_pallet: float = Field(
+        description="Штраф в случае нарушения условий поставлять товары, загруженными на поддон")
+    penalty_wrong_data_supplier: float = Field(description="Штраф за недостоверные данные в карточке Поставщика")
+    penalty_wrong_data_goods: float = Field(description="Штраф за недостоверные данные в карточке товара")
+    penalty_forgery_goods: float = Field(description="Штраф за подлог товара")
+    price_fixing_period: float = Field(description="Сроки по договору поставки. Период фиксирования цен")
+    period_changes_goods: float = Field(
+        description="Период уведомления об изменении ассортимента поставляемой продукции")
+    period_termination_contract: float = Field(description="Период уведомления о расторжении договора Поставщиком")
+
+    signing_standard_form: bool = Field(
+        description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя")
+
+
+class FormSupplierFourthStep(Model):
     file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(description="Список файлов прикрепленных к анкете")
     # ogrn: str = Field(description="ОГРН")
 
@@ -147,4 +195,21 @@ class FormSupplier(Model):
     status: str = Field(description="Статус анкеты FormSupplierStatuses")
     date: Optional[datetime]
     first_step: FormSupplierFirstStep = Field(description="данные первого шага")
-    second_step: FormSupplierSecondStep
+    second_step: Optional[FormSupplierSecondStep] = None
+    third_step: Optional[FormSupplierThirdStep] = None
+    fourth_step: Optional[FormSupplierFourthStep] = None
+
+
+class CommercialTermsRule(Model):
+    name: str = Field(description="Название поля на фронте")
+    title: str = Field(description="Описание поля")
+    min: Optional[int] = Field(description="Минимальное значение")
+    max: Optional[int] = Field(description="Максимальное значение")
+    initial_value: Optional[float] = Field(description="Значение по умолчанию")
+    typical_condition_min: Optional[float] = Field(description="Типовое условие min")
+    typical_condition_max: Optional[float] = Field(description="Типовое условие max")
+
+
+class ProviderEDO(Model):
+    name: str = Field(description="Название")
+    code: str = Field(description="Код для корпортала")

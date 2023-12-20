@@ -11,7 +11,8 @@ from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessR
     OrganizationTypesSuccessResponseData, ValueLabelSuccessResponseData, FreeDeliverySuccessResponseData, \
     TempModesSuccessResponseData, TaxSystemsSuccessResponseData, FileListSuccessResponseData, \
     FileUploadSuccessResponseData, CitiesSuccessResponseData, ContactsSuccessResponseData, \
-    FormSupplierSuccessResponseData, FormSupplierActiveSuccessResponseData
+    FormSupplierSuccessResponseData, FormSupplierActiveSuccessResponseData, CommercialTermsRuleSuccessResponseData, \
+    ProvidersEDOSuccessResponseData, FormatsSuccessResponseData
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 
@@ -258,6 +259,66 @@ async def api_get_cities(
     return CitiesSuccessResponseData(data=data)
 
 
+@v1_0.get("/formats",
+          responses={
+              200: {"model": FormatsSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_formats(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список Форматов торговой сети
+    """
+    try:
+        data = await service.get_formats()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return FormatsSuccessResponseData(data=data)
+
+
+@v1_0.get("/commercial_terms_rule",
+          responses={
+              200: {"model": CommercialTermsRuleSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_commercial_terms_rule(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список правил Коммерческие условия
+    """
+    try:
+        data = await service.get_commercial_terms_rule()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return CommercialTermsRuleSuccessResponseData(data=data)
+
+
+@v1_0.get("/providers_edo",
+          responses={
+              200: {"model": ProvidersEDOSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_providers_edo(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает список провайдеров ЭДО
+    """
+    try:
+        data = await service.get_providers_edo()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ProvidersEDOSuccessResponseData(data=data)
+
+
 @v1_0.get("/files",
           responses={
               200: {"model": FileListSuccessResponseData, "description": "Success found"},
@@ -323,20 +384,19 @@ async def delete_file(form_id: str = Path(..., description="Идентифика
     return SuccessResponseData()
 
 
-@v1_0.post("/first_step", responses={
+@v1_0.post("/steps", responses={
     200: {"model": FormSupplierSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
 })
 @inject
-async def save_form_first_step_supplier(body: FormSupplierBody = Body(...),
+async def save_form_steps_supplier(body: FormSupplierBody = Body(...),
                                         service: FormSupplierService = Depends(
                                             Provide[FormSupplierContainer.form_supplier_service])):
     """
     Сохранение регистрационной анкеты
     """
     try:
-        # print('')
-        data = await service.registration_partner_first_step(body)
+        data = await service.registration_partner_steps(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -355,7 +415,7 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
     Сохранение регистрационной анкеты и отправление на корпортал
     """
     try:
-        data = await service.registration_partner_first_step(body)
+        data = await service.registration_partner_steps(body)
         await service.save_form_corportal(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)

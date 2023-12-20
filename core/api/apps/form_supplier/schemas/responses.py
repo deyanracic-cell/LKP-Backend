@@ -2,7 +2,9 @@ from typing import List, Optional
 
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierActiveData
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
-    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData
+    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, \
+    CommercialTermsRuleData, ProviderEDOData
+from core.base.data import ObjectData
 from core.base.schemas.responses import SuccessResponseData
 
 
@@ -52,3 +54,16 @@ class FormSupplierSuccessResponseData(SuccessResponseData):
 
 class FormSupplierActiveSuccessResponseData(SuccessResponseData):
     data: FormSupplierActiveData
+
+
+class CommercialTermsRuleSuccessResponseData(SuccessResponseData):
+    data: List[CommercialTermsRuleData]
+
+
+class ProvidersEDOSuccessResponseData(SuccessResponseData):
+    data: List[ProviderEDOData]
+
+
+class FormatsSuccessResponseData(SuccessResponseData):
+    data: List[ObjectData]
+

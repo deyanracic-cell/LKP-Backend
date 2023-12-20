@@ -29,6 +29,9 @@ class WaresGroup(BaseModelSchemaODM):
     segment_type: str = Field(description="Сегменты", alias='segmentType')
     brands: Optional[str] = Field(description="Торговые марки")
     status: str = Field(description="Статус в отношении категории или ТМ")
+    priority: bool = Field(description="Приоритетный сегмент в КП")
+    segments: Optional[List[str]] = Field(description="номера сегментов из 1с")
+
 
 
 class SchemeTable(BaseModelSchemaODM):
@@ -101,10 +104,10 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     alco_date_range: List[str] = Field(description="Период действия алкогольной лицензии", alias='alcoDateRange')
     alco_table: Optional[List[AlcoTable]] = Field(description="подразделения, указанные в лицензии", alias='alcoTable')
     wares_groups: Optional[List[WaresGroup]] = Field(description="Группы товаров", alias='waresGroups')
-    contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
-        description="Контактные данные для размещения заказов", alias='contactOfProviderTable')
-    scheme_table: Optional[List[SchemeTable]] = Field(
-        description="транспортная схема поставок в города присутствия магазинов", alias='schemeTable')
+    # contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
+    #     description="Контактные данные для размещения заказов", alias='contactOfProviderTable')
+    # scheme_table: Optional[List[SchemeTable]] = Field(
+    #     description="транспортная схема поставок в города присутствия магазинов", alias='schemeTable')
     commercial_offer: str = Field(description="Вид коммерческого предложения * (Статус договора)",
                                   alias='commercialOffer')
     barcode_possibility: bool = Field(
@@ -113,6 +116,26 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     mercury_guid: Optional[str] = Field(description="GUID оставщика в базе Меркурий", alias='mercuryGuid')
     stm: bool = Field(description="Возможность производства товаров под Собственной торговой маркой")
     edi: bool = Field(description="Возможность электронного обмена документами в системе EDI")
+    # free_delivery: str = Field(description="Бесплатная доставка поставщика до", alias='freeDelivery')
+    # delivery_city: str = Field(description="Указать в каком городе", alias='deliveryCity')
+    # pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой", alias='palletsReturn')
+    # pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
+    # temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
+    # temperature_detail: Optional[str] = Field(description="Укажите режим хранения и для каких видов товаров",
+    #                                           alias='temperatureDetail')
+    personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных", alias='personalAgree')
+    format: List[str] = Field(
+        description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», дискаунтеры «Близкий», минимаркеты «Раз-Два».)")
+    edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
+    provider_edo: Optional[str] = Field(description="Провайдер EDI/ЭДО", alias='providerEdo')
+    id_edo: Optional[str] = Field(description="ID в системе ЭДО", alias='idEdo')
+
+
+class FormSupplierSecondStep(BaseModelSchemaODM):
+    scheme_table: Optional[List[SchemeTable]] = Field(
+        description="транспортная схема поставок в города присутствия магазинов", alias='schemeTable')
+    contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
+        description="Контактные данные для размещения заказов", alias='contactOfProviderTable')
     free_delivery: str = Field(description="Бесплатная доставка поставщика до", alias='freeDelivery')
     delivery_city: str = Field(description="Указать в каком городе", alias='deliveryCity')
     pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой", alias='palletsReturn')
@@ -120,10 +143,46 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
     temperature_detail: Optional[str] = Field(description="Укажите режим хранения и для каких видов товаров",
                                               alias='temperatureDetail')
-    personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных", alias='personalAgree')
 
 
-class FormSupplierSecondStep(BaseModelSchemaODM):
+class FormSupplierThirdStep(BaseModelSchemaODM):
+    deferment_of_payment: float = Field(description="Планируемая стартовая отсрочка платежа",
+                                        alias='defermentOfPayment')
+    transfer_of_ownership: str = Field(description="Переход права собственности", alias='transferOfOwnership')
+    under_supply_goods: float = Field(description="Штраф за недопоставку, % от суммы недопоставленного товара",
+                                      alias='underSupplyGoods')
+    under_supply_promo: float = Field(description="Штраф за недопоставку на промо", alias='underSupplyPromo')
+    service_for_orders: float = Field(description="Согласованный уровень сервиса по заказам", alias='serviceForOrders')
+    penalty_payment_premiums: float = Field(
+        description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг",
+        alias='penaltyPaymentPremiums')
+    penalty_payment_goods: float = Field(description="Штраф за нарушение Покупателем сроков оплаты за товар",
+                                         alias='penaltyPaymentGoods')
+    penalty_shipment_alco: float = Field(
+        description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции", alias='penaltyShipmentAlco')
+    penalty_alco_warehouse: float = Field(
+        description="Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции",
+        alias='penaltyAlcoWarehouse')
+    penalty_loaded_pallet: float = Field(
+        description="Штраф в случае нарушения условий поставлять товары, загруженными на поддон",
+        alias='penaltyLoadedPallet')
+    penalty_wrong_data_supplier: float = Field(description="Штраф за недостоверные данные в карточке Поставщика",
+                                               alias='penaltyWrongDataSupplier')
+    penalty_wrong_data_goods: float = Field(description="Штраф за недостоверные данные в карточке товара",
+                                            alias='penaltyWrongDataGoods')
+    penalty_forgery_goods: float = Field(description="Штраф за подлог товара", alias='penaltyForgeryGoods')
+    price_fixing_period: float = Field(description="Сроки по договору поставки. Период фиксирования цен",
+                                       alias='priceFixingPeriod')
+    period_changes_goods: float = Field(
+        description="Период уведомления об изменении ассортимента поставляемой продукции", alias='periodChangesGoods')
+    period_termination_contract: float = Field(description="Период уведомления о расторжении договора Поставщиком",
+                                               alias='periodTerminationContract')
+    signing_standard_form: bool = Field(
+        description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя",
+        alias='signingStandardForm')
+
+
+class FormSupplierFourthStep(BaseModelSchemaODM):
     file_list: Optional[List[FileUploadData]] = Field(description="Список файлов прикрепленных к анкете",
                                                       alias='fileList')
 
@@ -135,8 +194,14 @@ class FormSupplierBody(BaseModelSchemaODM):
     current_supplier: Optional[str] = Field(description="Поставщик", alias='currentSupplier')
     status: str = Field(description="Статус анкеты")
     first_step: Optional[FormSupplierFirstStep] = Field(description="данные первого шага", alias='firstStep')
-    second_step: Optional[FormSupplierSecondStep] = Field(default=None, description="данные второго шага",
+    second_step: Optional[FormSupplierSecondStep] = Field(default=None,
+                                                          description="данные второго шага. Технические условия сотрудничества",
                                                           alias='secondStep')
+    third_step: Optional[FormSupplierThirdStep] = Field(default=None, description="данные 3 шага. Коммерческие условия",
+                                                        alias='thirdStep')
+    fourth_step: Optional[FormSupplierFourthStep] = Field(default=None,
+                                                          description="данные 4 шага. Дополнительные документы",
+                                                          alias='fourthStep')
 
 
 class FormSupplierActiveData(BaseModelSchema):
