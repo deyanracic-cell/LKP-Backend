@@ -16,6 +16,15 @@ class CommercialOfferFile(Model):
     required: Optional[bool] = False
 
 
+class StandardFormContract(Model):
+    """
+    Модель списка типовых форм договора
+    """
+    title: str
+    segments: Optional[List[str]]
+    link: str
+
+
 class UploadFileFormSupplierHistory(Model):
     """
     Модель списка файлов сохраненных пользователем в анкете

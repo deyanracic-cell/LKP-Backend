@@ -7,7 +7,8 @@ class CommContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения Comm"""
 
     wiring_config = containers.WiringConfiguration(modules=[
-        ".routes"
+        ".routes",
+        "core.admin_panel.registration",
     ])
 
     _client1c_container = providers.Container(

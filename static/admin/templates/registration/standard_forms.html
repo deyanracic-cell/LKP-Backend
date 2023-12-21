@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    {% set active_nav = 'registration_standard_forms' %}
+    {% set username = user_auth.name %}
+    {% include "includes/navbar.html" %}
+    {% include "registration/registration_navbar.html" %}
+
+    {#    <script src="{{ url_for('static', path='admin/js/users.js') }}"></script>#}
+    <div class="container-fluid panel_right">
+        <div class="mb-2">
+            <a href="/admin/registration/standard_forms/new" class="btn btn-primary btn-sm" title="Add File">
+                <i class="icofont-plus">Add</i>
+            </a>
+        </div>
+
+        <table class="table table-striped table-hover">
+            <tr class="table-success">
+                <th>Title</th>
+                <th>Segments</th>
+                <th>Link</th>
+                <th width="100">Actions</th>
+            </tr>
+            {% for form in forms %}
+                <tr>
+                    <td>{{ form.title }}</td>
+                    <td>{{ form.segments }}</td>
+                    <td>{{ form.link}}</td>
+
+                    <td><a href="/admin/registration/standard_forms/{{ form.id }}" class="btn btn-primary btn-sm"><i
+                            class="icofont-edit-alt"></i></a>
+                        <a href="standard-form-delete/{{ form.id }}"
+                           onclick="return confirm('Вы уверены, что хотите удалить документ?')"
+                           class="btn btn-danger btn-sm"><i class="icofont-ui-delete"></i></a></td>
+                </tr>
+            {% endfor %}
+        </table>
+    </div>
+{% endblock %}
