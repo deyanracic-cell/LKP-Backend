@@ -12,7 +12,7 @@ from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessR
     TempModesSuccessResponseData, TaxSystemsSuccessResponseData, FileListSuccessResponseData, \
     FileUploadSuccessResponseData, CitiesSuccessResponseData, ContactsSuccessResponseData, \
     FormSupplierSuccessResponseData, FormSupplierActiveSuccessResponseData, CommercialTermsRuleSuccessResponseData, \
-    ProvidersEDOSuccessResponseData, FormatsSuccessResponseData
+    ProvidersEDOSuccessResponseData, FormatsSuccessResponseData, StandardFormContractSuccessResponseData
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 
@@ -390,8 +390,8 @@ async def delete_file(form_id: str = Path(..., description="Идентифика
 })
 @inject
 async def save_form_steps_supplier(body: FormSupplierBody = Body(...),
-                                        service: FormSupplierService = Depends(
-                                            Provide[FormSupplierContainer.form_supplier_service])):
+                                   service: FormSupplierService = Depends(
+                                       Provide[FormSupplierContainer.form_supplier_service])):
     """
     Сохранение регистрационной анкеты
     """
@@ -443,3 +443,23 @@ async def api_get_active_form(user_login: str = Path(..., description="Поль�
         return ErrorResponseData(messages=e.args)
 
     return FormSupplierActiveSuccessResponseData(data={'formData': data, 'corportalData': corportal_data})
+
+
+@v1_0.get("/standard_forms",
+          responses={
+              200: {"model": StandardFormContractSuccessResponseData, "description": "Success found user"},
+              400: {"model": ErrorResponseData, "description": "Found user error"}
+          })
+@inject
+async def api_get_standard_forms(
+        service: FormSupplierService = Depends(
+            Provide[FormSupplierContainer.form_supplier_service])):
+    """
+    Получает типовые формы договора
+    """
+    try:
+        data = await service.get_standard_forms()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return StandardFormContractSuccessResponseData(data=data)

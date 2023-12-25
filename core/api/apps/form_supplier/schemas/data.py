@@ -128,3 +128,9 @@ class CommercialTermsRuleData(BaseModelSchema):
 class ProviderEDOData(BaseModelSchema):
     name: str = Field(description="Название")
     code: str = Field(description="Код для корпортала")
+
+
+class StandardFormContractData(BaseModelSchema):
+    title: str = Field(description="Название")
+    link: str = Field(description="Ссылка на файл")
+    segments: Optional[List[str]] = Field(description="Коды сегментов")

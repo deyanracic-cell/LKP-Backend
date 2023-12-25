@@ -19,11 +19,11 @@ from core.api.apps.form_supplier.mappers import organizations_types_to_result, o
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
-    CommercialTermsRule, ProviderEDO
+    CommercialTermsRule, ProviderEDO, StandardFormContract
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, FormStatusCorportal, \
-    CommercialTermsRuleData, ProviderEDOData
+    CommercialTermsRuleData, ProviderEDOData, StandardFormContractData
 from core.base.data import ObjectData
 from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
@@ -84,7 +84,6 @@ class AbstractFormSupplier(abc.ABC):
     async def get_cities(self) -> List[CityData]:
         """Метод для получения Городов"""
 
-
     @abc.abstractmethod
     async def get_formats(self) -> List[ObjectData]:
         """Метод для получения Форматов торговой сети"""
@@ -124,6 +123,10 @@ class AbstractFormSupplier(abc.ABC):
     @abc.abstractmethod
     async def get_providers_edo(self) -> List[ProviderEDOData]:
         """Метод для получения провайдеров ЭДО"""
+
+    @abc.abstractmethod
+    async def get_standard_forms(self) -> List[StandardFormContractData]:
+        """Метод для получения типовых форм договора"""
 
 
 class FormSupplierService(AbstractFormSupplier):
@@ -227,11 +230,11 @@ class FormSupplierService(AbstractFormSupplier):
         # content = await self.__client1C.get(url, MethodResult.Data)
         # self._validate(content)
         # return content.get('data')
-        return[{'id':'Суперсторы ', 'value': 'Суперсторы '},
-               {'id':'супермаркеты ', 'value': 'супермаркеты '},
-               {'id':'дискаунтеры ', 'value': 'дискаунтеры '},
-               {'id':'минимаркеты ', 'value': 'минимаркеты '},
-               ]
+        return [{'id': 'Суперсторы ', 'value': 'Суперсторы '},
+                {'id': 'супермаркеты ', 'value': 'супермаркеты '},
+                {'id': 'дискаунтеры ', 'value': 'дискаунтеры '},
+                {'id': 'минимаркеты ', 'value': 'минимаркеты '},
+                ]
 
     async def get_files(self):
         data = await engine.find(CommercialOfferFile)
@@ -345,8 +348,7 @@ class FormSupplierService(AbstractFormSupplier):
             if len(data) == 0:
                 data = [
                     CommercialTermsRule(name='defermentOfPayment', title='Планируемая стартовая отсрочка платежа, дней',
-                                        min=0, max=0,
-                                        typical_condition_min=0, typical_condition_max=0),
+                                        min=0, max=1000),
                     CommercialTermsRule(name='underSupplyGoods',
                                         title='Штраф за недопоставку, % от суммы недопоставленного товара',
                                         min=0, max=30,
@@ -398,9 +400,14 @@ class FormSupplierService(AbstractFormSupplier):
                                         title='Сроки по договору поставки. Период фиксирования цен, календ.дней',
                                         min=0, max=90,
                                         typical_condition_min=30, typical_condition_max=90),
-                    # CommercialTermsRule(name='periodChangesGoods', title='Период уведомления об изменении ассортимента поставляемой продукции, календ.дней',
-                    #                     min=0, max=0,
-                    #                     typical_condition=Condition(min=0, max=0)),
+                    CommercialTermsRule(name='periodChangesGoodsFood',
+                                        title='Период уведомления об изменении ассортимента поставляемой продукции FOOD, календ.дней',
+                                        min=0, max=90,
+                                        typical_condition_min=30, typical_condition_max=90),
+                    CommercialTermsRule(name='periodChangesGoodsNonFood',
+                                        title='Период уведомления об изменении ассортимента поставляемой продукции NONFOOD, календ.дней',
+                                        min=0, max=90,
+                                        typical_condition_min=60, typical_condition_max=90),
                     CommercialTermsRule(name='periodTerminationContract',
                                         title='Период уведомления о расторжении договора Поставщиком, календ.дней',
                                         min=0, max=90,
@@ -422,14 +429,17 @@ class FormSupplierService(AbstractFormSupplier):
                     ProviderEDO(name='Калуга-Астрал (Астрал Отчет)', code='Калуга-Астрал (Астрал Отчет)'),
                     ProviderEDO(name='Контур.Диадок', code='Контур.Диадок'),
                     ProviderEDO(name='КРИПТЭКС (Signatura)', code='КРИПТЭКС (Signatura)'),
-                    ProviderEDO(name='Национальный удостоверяющий центр (СТЭК)', code='Национальный удостоверяющий центр (СТЭК)'),
+                    ProviderEDO(name='Национальный удостоверяющий центр (СТЭК)',
+                                code='Национальный удостоверяющий центр (СТЭК)'),
                     ProviderEDO(name='НИИАС(НИИАС)', code='НИИАС(НИИАС)'),
                     ProviderEDO(name='НТЦ СТЭК (СТЭК)', code='НТЦ СТЭК (СТЭК)'),
                     ProviderEDO(name='Оператор-ЦРПТ (ЭДО Лайт)', code='Оператор-ЦРПТ (ЭДО Лайт)'),
-                    ProviderEDO(name='Петер-Сервис Спецтехнологии (ЭДО.ПОТОК)', code='Петер-Сервис Спецтехнологии (ЭДО.ПОТОК)'),
+                    ProviderEDO(name='Петер-Сервис Спецтехнологии (ЭДО.ПОТОК)',
+                                code='Петер-Сервис Спецтехнологии (ЭДО.ПОТОК)'),
                     ProviderEDO(name='Платформа ЭДО (Эвотор ОФД)', code='Платформа ЭДО (Эвотор ОФД)'),
                     ProviderEDO(name='Русь-Телеком (Фельдъегерь: ЭДО)', code='Русь-Телеком (Фельдъегерь: ЭДО)'),
-                    ProviderEDO(name='СберКорус (Сферакурьер (ранее КОРУС Консалтинг)', code='СберКорус (Сферакурьер (ранее КОРУС Консалтинг)'),
+                    ProviderEDO(name='СберКорус (Сферакурьер (ранее КОРУС Консалтинг)',
+                                code='СберКорус (Сферакурьер (ранее КОРУС Консалтинг)'),
                     ProviderEDO(name='Сервионика (i-Конто)', code='Сервионика (i-Конто)'),
                     ProviderEDO(name='СИСЛИНК (DOCLINK)', code='СИСЛИНК (DOCLINK)'),
                     ProviderEDO(name='Такском (Файлер)', code='Такском (Файлер)'),
@@ -441,10 +451,15 @@ class FormSupplierService(AbstractFormSupplier):
                     ProviderEDO(name='ФораПром (LeraData)', code='ФораПром (LeraData)'),
                     ProviderEDO(name='Эдисофт (Edisoft)', code='Эдисофт (Edisoft)'),
                     ProviderEDO(name='Э-Ком (Docrobot)', code='Э-Ком (Docrobot)'),
-                    ProviderEDO(name='Электронный Экспресс (Гарант) (ЭДО ЭП)', code='Электронный Экспресс (Гарант) (ЭДО ЭП)'),
+                    ProviderEDO(name='Электронный Экспресс (Гарант) (ЭДО ЭП)',
+                                code='Электронный Экспресс (Гарант) (ЭДО ЭП)'),
                     ProviderEDO(name='ЭТП ГПБ (Система ЭДО ЭТП ГПБ)', code='ЭТП ГПБ (Система ЭДО ЭТП ГПБ)'),
                 ]
                 await engine.save_all(data)
         except Exception as e:
             raise FormSupplierException(f'Ошибка при получении провайдеров ЭДО {e}')
         return data
+
+    async def get_standard_forms(self):
+        data = await engine.find(StandardFormContract)
+        return data if data else []

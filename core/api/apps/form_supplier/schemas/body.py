@@ -143,6 +143,9 @@ class FormSupplierSecondStep(BaseModelSchemaODM):
     temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
     temperature_detail: Optional[str] = Field(description="Укажите режим хранения и для каких видов товаров",
                                               alias='temperatureDetail')
+    signing_standard_form: bool = Field(
+        description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя",
+        alias='signingStandardForm')
 
 
 class FormSupplierThirdStep(BaseModelSchemaODM):
@@ -177,9 +180,6 @@ class FormSupplierThirdStep(BaseModelSchemaODM):
         description="Период уведомления об изменении ассортимента поставляемой продукции", alias='periodChangesGoods')
     period_termination_contract: float = Field(description="Период уведомления о расторжении договора Поставщиком",
                                                alias='periodTerminationContract')
-    signing_standard_form: bool = Field(
-        description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя",
-        alias='signingStandardForm')
 
 
 class FormSupplierFourthStep(BaseModelSchemaODM):

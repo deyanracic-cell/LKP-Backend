@@ -165,6 +165,9 @@ class FormSupplierSecondStep(Model):
     temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
     temperature_detail: Optional[str] = Field(description="Пояснение температурный режим для грузов")
 
+    signing_standard_form: bool = Field(
+        description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя")
+
 
 class FormSupplierThirdStep(Model):
     deferment_of_payment: float = Field(description="Планируемая стартовая отсрочка платежа")
@@ -188,9 +191,6 @@ class FormSupplierThirdStep(Model):
     period_changes_goods: float = Field(
         description="Период уведомления об изменении ассортимента поставляемой продукции")
     period_termination_contract: float = Field(description="Период уведомления о расторжении договора Поставщиком")
-
-    signing_standard_form: bool = Field(
-        description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя")
 
 
 class FormSupplierFourthStep(Model):
