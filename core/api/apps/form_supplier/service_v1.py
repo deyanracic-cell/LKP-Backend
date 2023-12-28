@@ -19,7 +19,7 @@ from core.api.apps.form_supplier.mappers import organizations_types_to_result, o
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
-    CommercialTermsRule, ProviderEDO, StandardFormContract
+    CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, FormStatusCorportal, \
@@ -258,10 +258,10 @@ class FormSupplierService(AbstractFormSupplier):
             file_model = UploadFileFormSupplierHistory(code_file=body.code_file, file_user_name=filename_user,
                                                        path_user=path_user.get('abs_url'),
                                                        path_abs=path.get('abs_url'), path_real=path.get('file_path'))
-            if data.fourth_step.file_list:
-                data.fourth_step.file_list.append(file_model)
+            if data.fourth_step is None:
+                data.fourth_step = FormSupplierFourthStep(file_list=[file_model])
             else:
-                data.fourth_step.file_list = [file_model]
+                data.fourth_step.file_list.append(file_model)
 
             await engine.save(data)
         except Exception:
