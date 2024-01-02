@@ -9,6 +9,10 @@ from starlette.exceptions import HTTPException
 
 from core.api.apps.auth.models import User
 from core.api.apps.auth.schemas.data import TokenData
+from core.api.apps.promo.containers import PromoContainer
+from core.api.apps.promo.exceptions import PromoException
+from core.api.apps.promo.schemas.responses import CitiesSuccessResponseData
+from core.api.apps.promo.service_v1 import PromoService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.auth.containers import AuthContainer
 from core.api.apps.auth.exceptions import AuthException
@@ -38,18 +42,24 @@ v1_0 = APIRouter()
           })
 @inject
 async def api_test(response: Response, request: Request,
-                   service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+                   service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+                   service_city: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
     Тестовый роут
     """
     # container = OrderHistoryTransferAppContainer()
     # order_history_transfer = container.transfer_service()
     # await order_history_transfer.import_order_history_in_db()
-    from core.api.apps.user_managers.user_managers import User1CApiManager
+    # from core.api.apps.user_managers.user_managers import User1CApiManager
+    #
+    # create_service = User1CApiManager()
+    # await create_service.update_access_group_user_in_1c()
+    try:
+        data = await service_city.get_cities()
+    except PromoException as e:
+        return ErrorResponseData(messages=e.args)
 
-    create_service = User1CApiManager()
-    await create_service.update_access_group_user_in_1c()
-
+    return CitiesSuccessResponseData(data=data)
 
 @v1_0.post("/login",
            responses={
