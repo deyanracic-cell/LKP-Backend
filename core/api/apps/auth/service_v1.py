@@ -146,24 +146,24 @@ class AuthService(AbstractAuth):
         return f'{LKP_1C_URL}core/user/suppliers/{user.UUID}'
 
     async def _login(self, user: User) -> SecurityTokenData:
-        if not user.UUID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Неверные настройки пользователя. Обратитесь, "
-                                                                "пожалуйста, в техподдержку Самбери "
-            )
         services = await self.user_get_services(user)
         user_service_manager = UserServiceManager(user=user, new_services=services)
         await user_service_manager.get_started_with_services()
-        content = await self._client1C.get(self._supplier_url(user), MethodResult.Data)
-        self._validate(content)
-        suppliers = content
-        if suppliers.get('error') == 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=suppliers.get('messages')
-            )
+        if user.UUID:
+            content = await self._client1C.get(self._supplier_url(user), MethodResult.Data)
+            self._validate(content)
+            suppliers = content
+            if suppliers.get('error') == 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST, detail=suppliers.get('messages')
+                )
 
-        user.suppliers = suppliers.get('data').get('suppliers')
-        user.current_supplier = suppliers.get('data').get('currentSupplier')
+            user.suppliers = suppliers.get('data').get('suppliers')
+            user.current_supplier = suppliers.get('data').get('currentSupplier')
+            # raise HTTPException(
+            #     status_code=status.HTTP_400_BAD_REQUEST, detail="Неверные настройки пользователя. Обратитесь, "
+            #                                                     "пожалуйста, в техподдержку Самбери "
+            # )
         token_data = self._user_security_service.create_token_data_by_user(user=user)
         # user.access_token = token_data.access_token
         # user.refresh_token = token_data.refresh_token

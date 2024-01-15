@@ -1,7 +1,6 @@
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Depends, Path, Body
 
-from core.api.apps.comm.containers import CommContainer
 from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.registration.containers import RegistrationContainer
 from core.api.apps.registration.exceptions import RegistrationException
@@ -9,8 +8,11 @@ from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.responses import PartnerTypeSuccessResponseData, \
     PartnerByInnSuccessResponseData, WaresGroupSuccessResponseData, ServicesSuccessResponseData
 from core.api.apps.registration.service_v1 import RegistrationService
+from core.api.apps.user_managers.containers import UserManagersContainer
+from core.api.apps.user_managers.schemas.responses import NewUserScheme
+from core.api.apps.user_managers.service_v1 import UserManagersService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
-from core.srv.security.security import get_password_hash, get_password_salt_hash
+from core.srv.security.security import get_password_salt_hash, get_password_hash
 
 v1_0 = APIRouter()
 
@@ -98,7 +100,9 @@ async def api_get_partner_info_by_inn(inn: str = Path(..., description="ИНН")
 @inject
 async def api_documents_check(body: RegistrationPartnerBody = Body(...),
                               service: RegistrationService = Depends(
-                                  Provide[RegistrationContainer.registration_service])):
+                                  Provide[RegistrationContainer.registration_service]),
+                              service_user: UserManagersService = Depends(
+                                  Provide[UserManagersContainer.user_managers_service])):
     """
     Регистрация партнера
     """
@@ -106,6 +110,9 @@ async def api_documents_check(body: RegistrationPartnerBody = Body(...),
         if body.password is not None and body.password != '':
             body.hashed_password = get_password_salt_hash(body.password)
         await service.registration_partner(body)
+        users_data = NewUserScheme(supplier_codes=[], email=body.email, password=get_password_hash(body.password),
+                                   full_name=body.name)
+        await service_user.create_users_handler([users_data])
     except RegistrationException as e:
         return ErrorResponseData(messages=e.args)
 
