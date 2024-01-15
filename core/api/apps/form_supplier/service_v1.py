@@ -230,7 +230,7 @@ class FormSupplierService(AbstractFormSupplier):
         # content = await self.__client1C.get(url, MethodResult.Data)
         # self._validate(content)
         # return content.get('data')
-        return [{'id': 'Суперсторы ', 'value': 'Суперсторы '},
+        return [{'id': '1 ', 'value': 'Суперсторы '},
                 {'id': 'супермаркеты ', 'value': 'супермаркеты '},
                 {'id': 'дискаунтеры ', 'value': 'дискаунтеры '},
                 {'id': 'минимаркеты ', 'value': 'минимаркеты '},
@@ -334,13 +334,12 @@ class FormSupplierService(AbstractFormSupplier):
         return True
 
     async def check_status_form_corportal(self, email):
-        url = f'{LKP_CORPORTAL_URL}formSupplierStatus.php'
+        url = f'{LKP_CORPORTAL_URL}checkForm.php'
         params = {'email': email}
-        # content = await self.__client_corportal.get(url, MethodResult.Data, params=params)
-        # self._validate(content)
-        # return content.get('data')
-        return {'statusCode': '1', 'status': 'При проверке документов обнаружены ошибки',
-                'errorDetails': ['Ошибка 1', 'Ошибка 2'], 'editable': True}
+        content = await self.__client_corportal.get(url, MethodResult.Data, params=params)
+        content = json.loads(content)
+        self._validate(content)
+        return content.get('data')
 
     async def get_commercial_terms_rule(self):
         try:

@@ -1,3 +1,5 @@
+from typing import Optional
+
 from core.base.schemas.core import BaseModelSchema
 
 
@@ -16,5 +18,5 @@ class ServiceData(BaseModelSchema):
 
 class PartnerByInnData(BaseModelSchema):
     """No description"""
-    short_name: str
-    address: str
+    short_name: Optional[str]
+    address: Optional[str]

@@ -112,7 +112,7 @@ class FormStatusCorportal(BaseModelSchema):
     status_code: str = Field(title='номер статуса', alias='statusCode')
     status: str = Field(title='текс статуса')
     editable: bool = Field(title='возможность редактирования анкеты в текущем статусе')
-    error_details: List[str] = Field(title='сообщения об ошибках', alias='errorDetails')
+    error_details: dict = Field(title='сообщения об ошибках', alias='errorDetails')
 
 
 class CommercialTermsRuleData(BaseModelSchema):
