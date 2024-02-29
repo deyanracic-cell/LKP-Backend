@@ -159,14 +159,10 @@ class AuthService(AbstractAuth):
                 )
 
             user.suppliers = suppliers.get('data').get('suppliers')
-            user.current_supplier = suppliers.get('data').get('currentSupplier')
-            # raise HTTPException(
-            #     status_code=status.HTTP_400_BAD_REQUEST, detail="Неверные настройки пользователя. Обратитесь, "
-            #                                                     "пожалуйста, в техподдержку Самбери "
-            # )
+            if not (user.current_supplier and user.current_supplier in user.suppliers):
+                user.current_supplier = suppliers.get('data').get('currentSupplier')
+
         token_data = self._user_security_service.create_token_data_by_user(user=user)
-        # user.access_token = token_data.access_token
-        # user.refresh_token = token_data.refresh_token
 
         await self._user_repository.save_user(user=user)
 
@@ -233,9 +229,6 @@ class AuthService(AbstractAuth):
 
     async def logout(self, user=None):
         self._validate_user(user)
-        # db_user.access_token = None
-        # db_user.refresh_token = None
-        # await self._user_repository.save_user(user)
 
         return True
 
@@ -260,5 +253,3 @@ class AuthService(AbstractAuth):
         await engine.save(db_user)
 
         return True
-
-

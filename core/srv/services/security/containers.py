@@ -31,7 +31,7 @@ class SecurityAppContainer(containers.DeclarativeContainer):
     user_security_service = providers.Factory(
         UserSecurityService,
         app_logger=_core.app_logger,
-        _user_repository=providers.Factory(UserMongoRepository),
+        _user_repository=providers.Singleton(UserMongoRepository),
         _security_service=security_service,
         _user_permissions_service=SecurityContainer.service
     )

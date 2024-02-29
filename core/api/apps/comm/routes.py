@@ -1,6 +1,8 @@
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Request, Depends, Body
 from fastapi import Path
-from core.base.schemas.responses import ErrorResponseData
+
+from core.api.apps.comm.schemas.data import CommSerCurrentSupplierBody
+from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.api.apps.comm.containers import CommContainer
 from core.api.apps.comm.exceptions import CommException
 from core.api.apps.comm.schemas.responses import SuppliersSuccessResponseData, \
@@ -184,3 +186,25 @@ async def api_available_temp_modes(supplier_id: str = Path(..., description="К�
         return ErrorResponseData(messages=e.args)
 
     return AvailableTempModeSuccessResponseData(data=data)
+
+
+@v1_0.post("/user/set_current_supplier", responses={
+    200: {"model": SuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_set_current_supplier(request: Request,
+                                   user_service: UserService = Depends(
+                                       Provide[UsersAppContainer.user_service]),
+                                   body: CommSerCurrentSupplierBody = Body(...),
+                                   service: CommService = Depends(Provide[CommContainer.comm_service])):
+    """
+    Устанавливает текущего поставщика
+    """
+    try:
+        user = await user_service.get_user_by_request(request)
+        await service.set_current_supplier(user.login, body)
+    except CommException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SuccessResponseData()

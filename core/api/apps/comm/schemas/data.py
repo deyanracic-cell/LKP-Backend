@@ -1,6 +1,5 @@
-import datetime
 from typing import List, Optional
-from pydantic import Field
+from pydantic import Field, BaseModel
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -24,3 +23,8 @@ class WaresGroupCommData(BaseModelSchemaODM):
     group_type_name: str = Field(alias="groupTypeName")
     mercury: bool = Field()
     segments: List[str] = Field()
+
+
+class CommSerCurrentSupplierBody(BaseModel):
+    id: str = Field(description="Идентификатор")
+    value: Optional[str] = Field(description="Имя")

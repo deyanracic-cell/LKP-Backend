@@ -61,6 +61,7 @@ async def api_test(response: Response, request: Request,
 
     return CitiesSuccessResponseData(data=data)
 
+
 @v1_0.post("/login",
            responses={
                200: {"model": AuthLoginSuccessResponseData, "description": "Success authorization"},

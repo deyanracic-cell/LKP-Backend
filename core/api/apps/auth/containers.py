@@ -39,7 +39,7 @@ class AuthContainer(containers.DeclarativeContainer):
 
     auth_service = providers.Factory(
         AuthService,
-        _user_repository=providers.Factory(UserMongoRepository),
+        _user_repository=providers.Singleton(UserMongoRepository),
         _user_security_service=SecurityAppContainer.user_security_service,
         _client1C=_client1C
     )
