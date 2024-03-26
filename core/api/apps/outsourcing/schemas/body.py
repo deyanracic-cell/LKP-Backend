@@ -6,6 +6,13 @@ from pydantic import BaseModel, Field
 
 class OutsourcingAddEmployeeBody(BaseModel):
     name: str = Field(description="ФИО сотрудника")
+    lastname: str = Field(description='Имя')
+    surname: str = Field(description='Фамилия')
+    patronymic: str = Field(description='Отчество')
+    birthday: str = Field(description="Дата")
+    address: str = Field(description='Адрес')
+    passport_series: str = Field(description='Серия паспорта')
+    passport_number: str = Field(description='Номер паспорта')
     city: str = Field(description="GUID города")
     date: Optional[str] = Field(description="Дата")
 
