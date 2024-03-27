@@ -15,8 +15,9 @@ class UploadUserTo1CTask(Model, AbstractTask):
     priority: int
     data: Optional[UploadUserTo1CTaskData]
 
-    class Config:
-        collection = "task"
+    model_config = {
+        "collection": "city"
+    }
 
 
 class UpdateAccessGroupIn1CTaskData(AbstractTaskData):
@@ -29,8 +30,9 @@ class UpdateAccessGroupIn1CTask(Model, AbstractTask):
     priority: int
     data: Optional[UpdateAccessGroupIn1CTaskData]
 
-    class Config:
-        collection = "task"
+    model_config = {
+        "collection": "city"
+    }
 
 
 

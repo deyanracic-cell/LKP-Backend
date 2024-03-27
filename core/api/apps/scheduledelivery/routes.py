@@ -541,7 +541,7 @@ async def api_schedule_delivery_temporary_period(service: CommonService = Depend
 async def api_schedule_delivery_prohibition_period(service: CommonService = Depends(
     Provide[ScheduleDeliveryContainer.common_service])):
     """
-    Получает  период запрета для применения регулярных графиков
+    Получает период запрета для применения регулярных графиков
     """
     try:
         data = await service.get_prohibition_period()

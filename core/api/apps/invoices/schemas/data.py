@@ -21,7 +21,7 @@ class InvoiceItem(BaseModelSchemaODM):
     amount: Optional[float] = Field(description="Количество товара")
     sum: Optional[float] = Field(description="Сумма")
     unit: Optional[str] = Field(description="Наименование единицы")
-    price: Optional[str] = Field(description="Цена товара")
+    price: Optional[float] = Field(description="Цена товара")
 
 
 class InvoiceHeader(BaseModelSchemaODM):
@@ -36,18 +36,18 @@ class InvoiceHeader(BaseModelSchemaODM):
     supplier_invoice_sum: Optional[float] = Field(description="Сумма ТТН поставщика", alias="supplierInvoiceSum")
     supplier_invoice_vat_amount: Optional[float] = Field(description="Сумма НДС поставщика",
                                                          alias="supplierInvoiceVatAmount")
-    firm: Optional[str] = Field(description="Организация")
-    city: Optional[str] = Field(description="Город")
-    store: Optional[str] = Field(description="Магазин")
-    store_format: Optional[str] = Field(description="Направление торговой сети", alias="storeFormat")
-    storage: Optional[str] = Field(description="Склад")
-    errors: Optional[str] = Field(description="Категории ошибок")
-    payment_suspended: Optional[bool] = Field(description="Платеж по документу приостановлен", alias="paymentSuspended")
-    status: Optional[str] = Field(description="Статус")
-    payment_orders: Optional[str] = Field(description="Номера платежных поручений", alias="paymentOrders")
-    payer: Optional[str] = Field(description="Плательщик")
-    order_number: Optional[str] = Field(description="Номер заказа", alias="orderNumber")
-    order_date: Optional[datetime.datetime] = Field(description="Дата заказа", alias="orderDate")
+    firm: Optional[str] = Field(None, description="Организация")
+    city: Optional[str] = Field(None, description="Город")
+    store: Optional[str] = Field(None, description="Магазин")
+    store_format: Optional[str] = Field(None, description="Направление торговой сети", alias="storeFormat")
+    storage: Optional[str] = Field(None, description="Склад")
+    errors: Optional[str] = Field(None, description="Категории ошибок")
+    payment_suspended: Optional[bool] = Field(None, description="Платеж по документу приостановлен", alias="paymentSuspended")
+    status: Optional[str] = Field(None, description="Статус")
+    payment_orders: Optional[str] = Field(None, description="Номера платежных поручений", alias="paymentOrders")
+    payer: Optional[str] = Field(None, description="Плательщик")
+    order_number: Optional[str] = Field(None, description="Номер заказа", alias="orderNumber")
+    order_date: Optional[datetime.datetime] = Field(None, description="Дата заказа", alias="orderDate")
 
 
 class InvoiceItems(BaseModelSchemaODM):

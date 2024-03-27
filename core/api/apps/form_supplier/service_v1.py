@@ -230,7 +230,7 @@ class FormSupplierService(AbstractFormSupplier):
         # content = await self.__client1C.get(url, MethodResult.Data)
         # self._validate(content)
         # return content.get('data')
-        return [{'id': '1 ', 'value': 'Суперсторы '},
+        return [{'id': 'суперсторы ', 'value': 'суперсторы '},
                 {'id': 'супермаркеты ', 'value': 'супермаркеты '},
                 {'id': 'дискаунтеры ', 'value': 'дискаунтеры '},
                 {'id': 'минимаркеты ', 'value': 'минимаркеты '},
@@ -238,7 +238,7 @@ class FormSupplierService(AbstractFormSupplier):
 
     async def get_files(self):
         data = await engine.find(CommercialOfferFile)
-        return data if data else []
+        return FileData.many_from_odm(data) if data else []
 
     async def post_file(self, body):
         file = body.file
@@ -415,7 +415,8 @@ class FormSupplierService(AbstractFormSupplier):
                 await engine.save_all(data)
         except Exception as e:
             raise FormSupplierException(f'Ошибка при получении правил коммерческих условий {e}')
-        return data
+
+        return CommercialTermsRuleData.many_from_odm(data)
 
     async def get_providers_edo(self):
         try:
@@ -457,8 +458,10 @@ class FormSupplierService(AbstractFormSupplier):
                 await engine.save_all(data)
         except Exception as e:
             raise FormSupplierException(f'Ошибка при получении провайдеров ЭДО {e}')
-        return data
+
+        return ProviderEDOData.many_from_odm(data)
 
     async def get_standard_forms(self):
         data = await engine.find(StandardFormContract)
-        return data if data else []
+
+        return StandardFormContractData.many_from_odm(data) if data else []

@@ -203,7 +203,7 @@ async def api_set_current_supplier(request: Request,
     """
     try:
         user = await user_service.get_user_by_request(request)
-        await service.set_current_supplier(user.login, body)
+        await service.set_current_supplier(user.login, body.model_dump())
     except CommException as e:
         return ErrorResponseData(messages=e.args)
 

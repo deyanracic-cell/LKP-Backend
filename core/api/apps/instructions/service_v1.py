@@ -16,4 +16,5 @@ class InstructionsService(AbstractInstructions):
 
     async def get_instructions(self):
         instructions = await engine.find(Instructions, Instructions.enabled == True)
-        return instructions if instructions else []
+
+        return InstructionData.many_from_odm(instructions) if instructions else []

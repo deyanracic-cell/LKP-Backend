@@ -9,7 +9,7 @@ class BaseConfigSchema:
     """Базовый конфиг схемы"""
     json_encoders = BSON_TYPES_ENCODERS
     alias_generator = stringcase.camelcase
-    allow_population_by_field_name = True
+    populate_by_name = True
 
 
 class BaseModelSchema(BaseModel, metaclass=abc.ABCMeta):
@@ -27,3 +27,14 @@ class BaseModelSchema(BaseModel, metaclass=abc.ABCMeta):
 
     class Config(BaseConfigSchema):
         pass
+
+    @classmethod
+    def many_from_odm(cls, orm_items):
+        return [
+            cls.from_odm(item)
+            for item in orm_items
+        ]
+
+    @classmethod
+    def from_odm(cls, orm_item):
+        return cls.from_orm(orm_item)

@@ -60,7 +60,6 @@ class WaresGroup(EmbeddedModel):
     segments: Optional[List[str]] = Field(description="номера сегментов из 1с")
 
 
-
 class SchemeTable(EmbeddedModel):
     where: str = Field(description="Куда")
     way: str = Field(description="Способ отправки грузов")

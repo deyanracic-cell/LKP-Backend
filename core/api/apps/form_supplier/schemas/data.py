@@ -59,7 +59,7 @@ class SupplierByNameData(BaseModelSchema):
 
 
 class ValueLabelData(BaseModelSchema):
-    value: str = Field(title='Значение для отправки в битрикс')
+    value: str | int = Field(title='Значение для отправки в битрикс')
     label: str = Field(title='Описание поля для выпадающего списка')
     typical_condition: bool = Field(default=True, title='Типовое условие', alias='typicalCondition')
 
@@ -98,6 +98,9 @@ class FileData(BaseModelSchema):
     link_template: Optional[str] = Field(title='ссылка шаблона для скачивания', alias='linkTemplate')
     required: Optional[bool] = Field(title='обязательно ли для заполнения')
 
+    class Config:
+        from_attributes = True
+
 
 class FileUploadData(BaseModelSchema):
     id: ObjectId = Field(title='Идентификатор коллекции UploadFileFormSupplierHistory')
@@ -124,13 +127,22 @@ class CommercialTermsRuleData(BaseModelSchema):
     typical_condition_min: Optional[float] = Field(description="Типовое условие min", alias='typicalConditionMin')
     typical_condition_max: Optional[float] = Field(description="Типовое условие max", alias='typicalConditionMax')
 
+    class Config:
+        from_attributes = True
+
 
 class ProviderEDOData(BaseModelSchema):
     name: str = Field(description="Название")
     code: str = Field(description="Код для корпортала")
+
+    class Config:
+        from_attributes = True
 
 
 class StandardFormContractData(BaseModelSchema):
     title: str = Field(description="Название")
     link: str = Field(description="Ссылка на файл")
     segments: Optional[List[str]] = Field(description="Коды сегментов")
+
+    class Config:
+        from_attributes = True
