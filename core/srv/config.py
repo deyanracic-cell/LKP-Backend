@@ -28,6 +28,9 @@ SECRET_KEY = Secret(os.getenv('SECRET_KEY', 'secret key for project'))
 LKP_CORPORTAL_URL = os.getenv('LKP_CORPORTAL_URL')
 LKP_CORPORTAL_AUTHORIZATION = os.getenv("LKP_CORPORTAL_AUTHORIZATION")
 
+UNRELIABLE_URL = os.getenv('UNRELIABLE_URL')
+UNRELIABLE_AUTHORIZATION = os.getenv('UNRELIABLE_AUTHORIZATION')
+
 SMS_LOGIN = 'Samberi'
 SMS_PASSWORD = 'Samberi1199'
 SMS_URL = 'https://integrationapi.net/rest/v2'

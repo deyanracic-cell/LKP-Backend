@@ -5,6 +5,7 @@ from fastapi import status
 from starlette.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from core.srv.func.http_client import AbstractAsyncHTTP
+from core.srv.func.url import url_concat
 from core.srv.messages_log import AbstractLogger
 import json
 
@@ -37,42 +38,57 @@ class AbstractClient1c(abc.ABC):
 
 
 class Client1cService(AbstractClient1c):
-    def __init__(self, authorization: str, api_client: AbstractAsyncHTTP, logger: AbstractLogger):
+    def __init__(self, authorization: str, api_client: AbstractAsyncHTTP, logger: AbstractLogger, base_url: str = ''):
         self.__api_client = api_client
         self.__logger = logger
         self.__headers = {'Authorization': authorization}
+        self.__base_url = base_url
 
     @staticmethod
     def __handle_errors(code):
-        if code == status.HTTP_401_UNAUTHORIZED:
-            raise HTTPException(status_code=400, detail="server authorisation error")
-        elif code == status.HTTP_404_NOT_FOUND:
-            raise HTTPException(status_code=404, detail="not found")
-        elif code == status.HTTP_500_INTERNAL_SERVER_ERROR:
-            raise HTTPException(status_code=400, detail='unexpected error')
+        match code:
+            case status.HTTP_401_UNAUTHORIZED:
+                raise HTTPException(status_code=400, detail="server authorisation error")
+            case status.HTTP_404_NOT_FOUND:
+                raise HTTPException(status_code=404, detail="not found")
+            case status.HTTP_500_INTERNAL_SERVER_ERROR:
+                raise HTTPException(status_code=400, detail='unexpected error')
+
+    def __get_url(self, url: str):
+        return url_concat(self.__base_url, url) if self.__base_url else url
 
     async def get(self, url: str, method_result=MethodResult.JSONResponse, params: dict = None):
         res = None
         try:
-            res = await self.__api_client.get(url=url, headers=self.__headers, params=params)
+            res = await self.__api_client.get(url=self.__get_url(url),
+                                              headers=self.__headers, params=params)
             status_code = res.get("status_code")
             self.__handle_errors(status_code)
             content = res.get("body")
             if status_code is None:
-                err_mess = res.get("error").message if not res.get("error") is None else ''
+                res_error = res.get("error") or res.get("ошибка")
+                if res_error is not None and hasattr(res_error, 'message'):
+                    err_mess = res_error.message
+                elif res_error is not None:
+                    err_mess = str(res_error)
+                else:
+                    err_mess = ''
+
                 self.__logger.error(message=f'Error message: {err_mess}; url: {url}',
                                     definition='request_to_1c')
 
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='недоступен сервер 1с')
 
         except HTTPException as e:
+            res_body = res.get("body")
             return JSONResponse(status_code=e.status_code,
                                 content={'resultCode': 1,
-                                         'messages': [e.detail] if res is None else [e.detail, res.get("body")],
+                                         'messages': [e.detail] if res is None else
+                                         [e.detail, res_body] if res_body else [e.detail],
                                          'data': []})
-        except Exception:
+        except Exception as e:
             return JSONResponse(status_code=400, content={'resultCode': 1,
-                                                          'messages': ['недоступен сервер 1с'],
+                                                          'messages': ['недоступен сервер 1с', e.args[0]],
                                                           'data': []})
 
         if method_result == MethodResult.JSONResponse:
@@ -87,11 +103,14 @@ class Client1cService(AbstractClient1c):
         _json = None if isinstance(data, str) else data
 
         try:
-            res = await self.__api_client.post(url=url, headers=self.__headers, data=_data, json=_json, params=params)
+            res = await self.__api_client.post(url=self.__get_url(url),
+                                               headers=self.__headers, data=_data, json=_json, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
-            if body.get("error"):
-                raise HTTPException(status_code=400, detail=body.get("messages")[0] or res.get("error"))
+            if body.get("error") or body.get("Ошибка"):
+                raise HTTPException(status_code=400, detail=body.get("messages")[0]
+                                                            or res.get("error")
+                                                            or res.get("Ошибка"))
             return body
         except HTTPException as e:
             raise HTTPException(status_code=e.status_code, detail=e.detail)
@@ -103,11 +122,14 @@ class Client1cService(AbstractClient1c):
         _json = None if isinstance(data, str) else data
 
         try:
-            res = await self.__api_client.put(url=url, headers=self.__headers, data=_data, json=_json, params=params)
+            res = await self.__api_client.put(url=self.__get_url(url),
+                                              headers=self.__headers, data=_data, json=_json, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
-            if body and body.get("error"):
-                raise HTTPException(status_code=400, detail=body.get("messages")[0] or res.get("error"))
+            if body.get("error") or body.get("Ошибка"):
+                raise HTTPException(status_code=400, detail=body.get("messages")[0]
+                                                            or res.get("error")
+                                                            or res.get("Ошибка"))
             return body
         except HTTPException as e:
             raise HTTPException(status_code=e.status_code, detail=e.detail)
@@ -116,11 +138,13 @@ class Client1cService(AbstractClient1c):
 
     async def delete(self, url, params: dict = None):
         try:
-            res = await self.__api_client.delete(url=url, headers=self.__headers, params=params)
+            res = await self.__api_client.delete(url=self.__get_url(url), headers=self.__headers, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
-            if body and body.get("error"):
-                raise HTTPException(status_code=400, detail=body.get("messages")[0] or res.get("error"))
+            if body.get("error") or body.get("Ошибка"):
+                raise HTTPException(status_code=400, detail=body.get("messages")[0]
+                                                            or res.get("error")
+                                                            or res.get("Ошибка"))
             return body
         except HTTPException as e:
             raise HTTPException(status_code=e.status_code, detail=e.detail)

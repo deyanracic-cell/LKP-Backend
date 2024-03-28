@@ -1,7 +1,11 @@
 from dependency_injector import containers, providers
 from core.api.apps.outsourcing.service_vTEST import OutsourcingServiceTEST
 from core.api.apps.outsourcing.service_v1 import OutsourcingService
+from core.srv.config import UNRELIABLE_AUTHORIZATION, UNRELIABLE_URL
+from core.srv.func.http_client import AsyncBaseApi
+from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
+from core.srv.services.client_1c.services.client_1c import Client1cService
 
 
 class OutsourcingContainer(containers.DeclarativeContainer):
@@ -9,16 +13,22 @@ class OutsourcingContainer(containers.DeclarativeContainer):
 
     wiring_config = containers.WiringConfiguration(modules=[".routes"])
 
-    _client1c_container = providers.Container(
-        Client1cContainer
+    client_unreliable = providers.Singleton(
+        Client1cService,
+        authorization=UNRELIABLE_AUTHORIZATION,
+        base_url=UNRELIABLE_URL,
+        api_client=AsyncBaseApi(),
+        logger=MessagesLog()
     )
 
-    outsourcing_service = providers.Factory(
+    outsourcing_service = providers.Singleton(
         OutsourcingService,
-        client1c_container=_client1c_container
+        _client1C=Client1cContainer.service,
+        _client_unreliable=client_unreliable
     )
 
-    outsourcing_service_test = providers.Factory(
+    outsourcing_service_test = providers.Singleton(
         OutsourcingServiceTEST,
-        client1c_container=_client1c_container
+        _client1C=Client1cContainer.service,
+        _client_unreliable=client_unreliable
     )

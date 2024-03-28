@@ -5,12 +5,12 @@ from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.service_v1 import AbstractOutsourcing
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
 class OutsourcingServiceTEST(AbstractOutsourcing):
-
-    def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+    _client1C: AbstractClient1c
+    _client_unreliable: AbstractClient1c
 
     @staticmethod
     def _validate(content):
@@ -24,7 +24,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
             raise OutsourcingException(*content.get('messages'))
 
     async def get_applications(self, supplier_id=None, date_from=None, date_to=None, stores=None, type_work=None,
-                               direction=None):
+                               direction=None, guid_string_task=None):
         if type_work:
             return [
                 {
@@ -40,7 +40,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                             "comment": "1 мужчина",
                             "countFact": 1,
                             "countPlan": 2,
-                    "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                            "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                         },
                         {
                             "date": "2023-11-14",
@@ -49,7 +49,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                             "comment": "1 мужчина",
                             "countFact": 1,
                             "countPlan": 2,
-                    "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                            "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                         }
                     ]
 
@@ -68,7 +68,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                         "comment": "1 мужчина",
                         "countFact": 0,
                         "countPlan": 2,
-                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                        "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
                 ]
 
@@ -86,7 +86,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                         "comment": "1 мужчина",
                         "countFact": 0,
                         "countPlan": 2,
-                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                        "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
                 ]
 
@@ -104,7 +104,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                         "comment": "1 мужчина",
                         "countFact": 0,
                         "countPlan": 2,
-                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                        "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
                 ]
 
@@ -122,7 +122,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                         "comment": "1 мужчина",
                         "countFact": 0,
                         "countPlan": 2,
-                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                        "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
                 ]
 
@@ -140,7 +140,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                         "comment": "1 мужчина",
                         "countFact": 0,
                         "countPlan": 2,
-                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                        "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
                 ]
 
@@ -158,7 +158,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                         "comment": "1 мужчина",
                         "countFact": 0,
                         "countPlan": 2,
-                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                        "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
                 ]
 
@@ -172,7 +172,7 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
                     {
                         "date": "2023-11-17",
                         "timeStart": "09:00:00",
-                "guidTask": "12ferf-e34erferf-56erferf-err84erf",
+                        "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                         "timeEnd": "19:00:00",
                         "comment": "1 мужчина",
                         "countFact": 0,

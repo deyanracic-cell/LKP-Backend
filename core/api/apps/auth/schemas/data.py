@@ -55,8 +55,11 @@ class AuthBySmsData(BaseModelSchema):
     """No description"""
     code: Optional[str]
 
+    class Config:
+        from_attributes = True
+
 
 class AuthUserData(BaseModelSchema):
     @classmethod
     def create_from_user(cls, user: User):
-        return user
+        return AuthBySmsData.from_odm(user)

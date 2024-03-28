@@ -83,3 +83,8 @@ class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
     time_end: Optional[datetime.time] = Field(description="Время окончания работы", alias="timeEnd")
     employee: ObjectData = Field(description="Сотрудник")
 
+
+class OutsourcingStatusEmployeeData(BaseModelSchemaODM):
+    status: str = Field(description="Статус сотрудника")
+    rejection_reason: str = Field(description="Причина отказа", alias="rejectionReason")
+

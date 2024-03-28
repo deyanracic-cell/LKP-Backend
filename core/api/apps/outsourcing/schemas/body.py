@@ -73,3 +73,15 @@ class OutsourcingApplicationAddDayBody(BaseModel):
     date: Optional[str] = Field(description="Дата", alias="date")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     employees: List[OutsourcingApplicationAddDay] = Field(description="Список сотрудников")
+
+
+class OutsourcingUnreliableEmployeeBody(BaseModel):
+    firstname: str
+    surname: str
+    patronymic: str
+    birthdate: str
+    passport_series: str = Field(alias="passportSeries")
+    passport_number: str = Field(alias="passportNumber")
+    address: Optional[str] = Field('')
+    email: str
+    fileData: Optional[str] = Field('')
