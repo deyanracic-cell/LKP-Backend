@@ -10,7 +10,7 @@ from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
-    OutsourcingApplicationAddDayBody
+    OutsourcingApplicationAddDayBody, OutsourcingUnreliableEmployeeBody
 from core.api.apps.outsourcing.schemas.responses import ApplicationsSuccessResponseData, EmployeesSuccessResponseData, \
     PretensionsSuccessResponseData, EmployeesWorkTimeSuccessResponseData, IdSuccessResponseData, \
     ApplicationAttachmentsSuccessResponseData, OutsourcingPretensionInfoSuccessResponseData, \
@@ -51,6 +51,7 @@ async def api_applications(supplier_id: str = Path(..., description="Код по
                            date_from: Optional[str] = Path(..., description="Период с..."),
                            date_to: Optional[str] = Path(..., description="Период по..."),
                            stores: Optional[str] = Path(..., description="Список магазинов"),
+
                            service: OutsourcingService = Depends(
                                Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -75,6 +76,7 @@ async def api_application_day_employees(supplier_id: str = Path(..., description
                                         direction: Optional[str] = Path(..., description="Направление"),
                                         type_work: Optional[str] = Path(..., description="Вид работы"),
                                         guid_task: Optional[str] = Path(..., description="Идентификатор заявки"),
+
                                         service: OutsourcingService = Depends(
                                             Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -99,6 +101,7 @@ async def api_add_application_row(supplier_id: str = Path(..., description="Ко
                                   date_to: Optional[str] = Path(..., description="Период по..."),
                                   body: OutsourcingApplicationAddRowBody = Body(...),
                                   user: User = Depends(get_user),
+
                                   service: OutsourcingService = Depends(
                                       Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -124,6 +127,7 @@ async def api_add_application_day(supplier_id: str = Path(..., description="Ко
                                   date_to: Optional[str] = Path(..., description="Период по..."),
                                   body: OutsourcingApplicationAddDayBody = Body(...),
                                   user: User = Depends(get_user),
+
                                   service: OutsourcingService = Depends(
                                       Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -168,6 +172,27 @@ async def get_status_unreliable_employee(firstname: str = Query(..., description
     return StatusEmployeeSuccessResponseData(data=data)
 
 
+@v1_0.post("/employees/unreliable/check", responses={
+    200: {"model": StatusEmployeeSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def run_check_unreliable(user: User = Depends(get_user),
+                               body: OutsourcingUnreliableEmployeeBody = Body(...),
+
+                               service: OutsourcingService = Depends(
+                                   Provide[OutsourcingContainer.outsourcing_service])):
+    """
+    Запускает проверку сотрудника в базе неблагонадежных сотрудников
+    """
+    try:
+        data = await service.run_check_unreliable(user, body)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return StatusEmployeeSuccessResponseData(data=data)
+
+
 @v1_0.get("/employees/{supplier_id}/{stores}", responses={
     200: {"model": EmployeesSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
@@ -175,6 +200,7 @@ async def get_status_unreliable_employee(firstname: str = Query(..., description
 @inject
 async def api_employees(supplier_id: str = Path(..., description="Код поставщика"),
                         stores: Optional[str] = Path(..., description="Список магазинов"),
+
                         service: OutsourcingService = Depends(
                             Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -198,6 +224,7 @@ async def api_employees(supplier_id: str = Path(..., description="Код пос�
 async def api_add_employee(supplier_id: str = Path(..., description="Код поставщика"),
                            user: User = Depends(get_user),
                            body: OutsourcingAddEmployeeBody = Body(...),
+
                            service: OutsourcingService = Depends(
                                Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -220,6 +247,7 @@ async def api_add_employee(supplier_id: str = Path(..., description="Код по
 async def api_add_excel_employee(supplier_id: str = Path(..., description="Код поставщика"),
                                  body: OutsourcingAddExcelEmployeeBody = Body(...),
                                  user: User = Depends(get_user),
+
                                  service: OutsourcingService = Depends(
                                      Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -243,6 +271,7 @@ async def api_add_excel_employee(supplier_id: str = Path(..., description="Ко�
 async def api_delete_employee(supplier_id: str = Path(..., description="Код поставщика"),
                               employee_guid: str = Path(..., description="ГУИД сотрудника"),
                               user: User = Depends(get_user),
+
                               service: OutsourcingService = Depends(
                                   Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -264,10 +293,11 @@ async def api_pretensions(supplier_id: str = Path(..., description="Код по�
                           date_from: Optional[str] = Path(..., description="Период с..."),
                           date_to: Optional[str] = Path(..., description="Период по..."),
                           stores: Optional[str] = Path(..., description="Список магазинов"),
+
                           service: OutsourcingService = Depends(
                               Provide[OutsourcingContainer.outsourcing_service])):
     """
-    Получает сотрудников аутсорсеров
+    Получает претензии
     """
     try:
         data = await service.get_pretensions(supplier_id=supplier_id, stores=stores, date_from=date_from,
@@ -286,10 +316,11 @@ async def api_pretensions(supplier_id: str = Path(..., description="Код по�
 async def post_pretensions(supplier_id: str = Path(..., description="Код поставщика"),
                            body: OutsourcingAddPretensionBody = Body(...),
                            user: User = Depends(get_user),
+
                            service: OutsourcingService = Depends(
                                Provide[OutsourcingContainer.outsourcing_service])):
     """
-    СОхраняет претензию
+    Сохраняет претензию
     """
     try:
         pretension = await service.add_pretension(supplier_id, body, user)
@@ -311,6 +342,7 @@ async def api_employees_work_time(supplier_id: str = Path(..., description="Ко
                                   date_from: Optional[str] = Path(..., description="Период с..."),
                                   date_to: Optional[str] = Path(..., description="Период по..."),
                                   store: Optional[str] = Path(..., description="Магазин"),
+
                                   service: OutsourcingService = Depends(
                                       Provide[OutsourcingContainer.outsourcing_service])):
     """
@@ -330,9 +362,9 @@ async def api_employees_work_time(supplier_id: str = Path(..., description="Ко
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def api_pretension_ifo(pretension_id: str = Path(..., description="Идентификатор заявки"),
-                             service: OutsourcingService = Depends(
-                                 Provide[OutsourcingContainer.outsourcing_service])):
+async def api_pretension_info(pretension_id: str = Path(..., description="Идентификатор заявки"),
+                              service: OutsourcingService = Depends(
+                                  Provide[OutsourcingContainer.outsourcing_service])):
     """
     Получает полную информацию по претензии
     """

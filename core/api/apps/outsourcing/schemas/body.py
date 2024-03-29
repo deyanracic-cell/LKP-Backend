@@ -6,13 +6,14 @@ from pydantic import BaseModel, Field
 
 class OutsourcingAddEmployeeBody(BaseModel):
     name: str = Field(description="ФИО сотрудника")
-    lastname: str = Field(description='Имя')
+    firstname: str = Field(description='Имя')
     surname: str = Field(description='Фамилия')
     patronymic: str = Field(description='Отчество')
-    birthday: str = Field(description="Дата")
+    birthdate: datetime.datetime = Field(description="Дата")
     address: str = Field(description='Адрес')
-    passport_series: str = Field(description='Серия паспорта')
-    passport_number: str = Field(description='Номер паспорта')
+    passport_series: str = Field(description='Серия паспорта', alias="passportSeries")
+    passport_number: str = Field(description='Номер паспорта', alias="passportNumber")
+    file_data: Optional[str] = Field('', alias='fileData')
     city: str = Field(description="GUID города")
     date: Optional[str] = Field(description="Дата")
 
@@ -79,9 +80,8 @@ class OutsourcingUnreliableEmployeeBody(BaseModel):
     firstname: str
     surname: str
     patronymic: str
-    birthdate: str
+    birthdate: datetime.datetime
     passport_series: str = Field(alias="passportSeries")
     passport_number: str = Field(alias="passportNumber")
     address: Optional[str] = Field('')
-    email: str
-    fileData: Optional[str] = Field('')
+    file_data: Optional[str] = Field('', alias='fileData')

@@ -8,11 +8,11 @@ from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
-    OutsourcingApplicationAddDayBody
+    OutsourcingApplicationAddDayBody, OutsourcingUnreliableEmployeeBody
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
     OutsourcingEmployeesWorkTimeData, ApplicationAttachmentsListData, OutsourcingPretensionData, \
     OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
-    OutsourcingStatusEmployeeData
+    OutsourcingStatusEmployeeData, OutsourcingEmployeeStatus
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -106,6 +106,10 @@ class AbstractOutsourcing(abc.ABC):
                                          birthdate: datetime.datetime,
                                          series: str, number: str) -> OutsourcingStatusEmployeeData:
         """Метод для получения статуса сотрудника в базе неблагонадежных сотрудников"""
+
+    async def run_check_unreliable(self, user: User, data: OutsourcingUnreliableEmployeeBody) \
+            -> OutsourcingStatusEmployeeData:
+        """Метод для запуска проверки сотрудника в базе неблагонадежных сотрудников"""
 
 
 @dataclasses.dataclass
@@ -282,9 +286,9 @@ class OutsourcingService(AbstractOutsourcing):
         self._validate(content)
         return content.get('data')
 
-    async def status_unreliable_employee(self, firstname, surname, patronymic,
-                                         birthdate,
-                                         series, number):
+    async def _status_unreliable_employee(self, firstname: str, surname: str, patronymic: str,
+                                          birthdate: datetime.datetime,
+                                          series: str, number: str):
         body = {
             'fistname': firstname,
             'surname': surname,
@@ -300,7 +304,68 @@ class OutsourcingService(AbstractOutsourcing):
         content = await self._client_unreliable.post('stafinfo', body)
         self._validate(content)
 
+        return content
+
+    async def status_unreliable_employee(self, firstname, surname, patronymic,
+                                         birthdate,
+                                         series, number):
+        content = await self._status_unreliable_employee(firstname, surname, patronymic, birthdate, series, number)
+
+        status = self._get_employee_status(content)
+        rejection_reason = content.get('ПричинаОтказа')
+
         return OutsourcingStatusEmployeeData(
-            status=content.get('Статус'),
-            rejection_reason=content.get('ПричинаОтказа')
+            status=status,
+            rejection_reason=rejection_reason
         )
+
+    async def run_check_unreliable(self, user, data):
+        body = {
+            'fistname': data.firstname,
+            'surname': data.surname,
+            'patronymic': data.patronymic,
+            'birthdate': datetime.datetime.isoformat(data.birthdate),
+            'series': data.passport_series,
+            'number': data.passport_number,
+            'email': user.email,
+            'regAddress': data.address,
+            'fileData': data.file_data
+        }
+
+        content = await self._client_unreliable.post('addinfo', body)
+        if isinstance(content, dict) and not content:
+            content = await self._status_unreliable_employee(
+                data.firstname,
+                data.surname,
+                data.patronymic,
+                data.birthdate,
+                data.passport_series,
+                data.passport_number
+            )
+        self._validate(content)
+
+        status = self._get_employee_status(content)
+        rejection_reason = content.get('ПричинаОтказа')
+
+        return OutsourcingStatusEmployeeData(
+            status=status,
+            rejection_reason=rejection_reason
+        )
+
+    @staticmethod
+    def _get_employee_status(unreliable_res):
+        status = unreliable_res.get('Статус')
+        error = unreliable_res.get('Ошибка')
+
+        if status:
+            match status:
+                case 'Отказ':
+                    return OutsourcingEmployeeStatus.REJECTION
+                case 'Одобрен':
+                    return OutsourcingEmployeeStatus.VERIFICATION_PASSED
+                case 'Ожидает проверки':
+                    return OutsourcingEmployeeStatus.WAITING_CHECKING
+                case _:
+                    return OutsourcingEmployeeStatus.UNKNOWN
+        elif error:
+            return OutsourcingEmployeeStatus.UNKNOWN

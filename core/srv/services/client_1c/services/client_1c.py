@@ -54,19 +54,19 @@ class Client1cService(AbstractClient1c):
             case status.HTTP_500_INTERNAL_SERVER_ERROR:
                 raise HTTPException(status_code=400, detail='unexpected error')
 
-    def __get_url(self, url: str):
+    def _get_url(self, url: str):
         return url_concat(self.__base_url, url) if self.__base_url else url
 
     async def get(self, url: str, method_result=MethodResult.JSONResponse, params: dict = None):
         res = None
         try:
-            res = await self.__api_client.get(url=self.__get_url(url),
+            res = await self.__api_client.get(url=self._get_url(url),
                                               headers=self.__headers, params=params)
             status_code = res.get("status_code")
             self.__handle_errors(status_code)
             content = res.get("body")
             if status_code is None:
-                res_error = res.get("error") or res.get("ошибка")
+                res_error = res.get("error")
                 if res_error is not None and hasattr(res_error, 'message'):
                     err_mess = res_error.message
                 elif res_error is not None:
@@ -103,14 +103,13 @@ class Client1cService(AbstractClient1c):
         _json = None if isinstance(data, str) else data
 
         try:
-            res = await self.__api_client.post(url=self.__get_url(url),
+            res = await self.__api_client.post(url=self._get_url(url),
                                                headers=self.__headers, data=_data, json=_json, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
-            if body.get("error") or body.get("Ошибка"):
-                raise HTTPException(status_code=400, detail=body.get("messages")[0]
-                                                            or res.get("error")
-                                                            or res.get("Ошибка"))
+            if body.get("error"):
+                raise HTTPException(status_code=400,
+                                    detail=(body.get("error") and body.get("messages")[0]) or str(res.get("error")))
             return body
         except HTTPException as e:
             raise HTTPException(status_code=e.status_code, detail=e.detail)
@@ -122,14 +121,13 @@ class Client1cService(AbstractClient1c):
         _json = None if isinstance(data, str) else data
 
         try:
-            res = await self.__api_client.put(url=self.__get_url(url),
+            res = await self.__api_client.put(url=self._get_url(url),
                                               headers=self.__headers, data=_data, json=_json, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
-            if body.get("error") or body.get("Ошибка"):
-                raise HTTPException(status_code=400, detail=body.get("messages")[0]
-                                                            or res.get("error")
-                                                            or res.get("Ошибка"))
+            if body.get("error"):
+                raise HTTPException(status_code=400,
+                                    detail=(body.get("error") and body.get("messages")[0]) or str(res.get("error")))
             return body
         except HTTPException as e:
             raise HTTPException(status_code=e.status_code, detail=e.detail)
@@ -138,13 +136,12 @@ class Client1cService(AbstractClient1c):
 
     async def delete(self, url, params: dict = None):
         try:
-            res = await self.__api_client.delete(url=self.__get_url(url), headers=self.__headers, params=params)
+            res = await self.__api_client.delete(url=self._get_url(url), headers=self.__headers, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
-            if body.get("error") or body.get("Ошибка"):
-                raise HTTPException(status_code=400, detail=body.get("messages")[0]
-                                                            or res.get("error")
-                                                            or res.get("Ошибка"))
+            if body.get("error"):
+                raise HTTPException(status_code=400,
+                                    detail=(body.get("error") and body.get("messages")[0]) or str(res.get("error")))
             return body
         except HTTPException as e:
             raise HTTPException(status_code=e.status_code, detail=e.detail)

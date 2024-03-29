@@ -1,8 +1,10 @@
 import datetime
+import enum
 from typing import List, Optional
 
 from pydantic import Field
 
+from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
@@ -27,8 +29,16 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
 
 
 class OutsourcingEmployeeData(BaseModelSchemaODM):
-    employee: str = Field(description="СОтрудник")
+    employee: str = Field(description="Сотрудник")
     employee_guid: str = Field(description="ГУИД сотрудника", alias="employeeGuid")
+    firstname: str
+    surname: str
+    patronymic: str
+    birthdate: datetime.datetime
+    passport_series: str = Field(alias="passportSeries")
+    passport_number: str = Field(alias="passportNumber")
+    address: Optional[str] = Field('')
+    file_data: Optional[str] = Field('', alias='fileData')
     city: str = Field(description="Город")
     city_guid: str = Field(description="ГУИД города", alias="cityGuid")
     date: Optional[datetime.date] = Field(description="Дата применения")
@@ -84,7 +94,14 @@ class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
     employee: ObjectData = Field(description="Сотрудник")
 
 
+class OutsourcingEmployeeStatus(enum.Enum):
+    WAITING_CHECKING = Value(id='WAITING_CHECKING', value='Ожидание проверки СБ')
+    REJECTION = Value(id='REJECTION', value='Отказ')
+    VERIFICATION_PASSED = Value(id='VERIFICATION_PASSED', value='Проверка в СБ пройдена')
+    UNKNOWN = Value(id='UNKNOWN', value='Проверка в СБ не проводилась')
+
+
 class OutsourcingStatusEmployeeData(BaseModelSchemaODM):
-    status: str = Field(description="Статус сотрудника")
-    rejection_reason: str = Field(description="Причина отказа", alias="rejectionReason")
+    status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")
+    rejection_reason: str | None = Field(description="Причина отказа", alias="rejectionReason")
 
