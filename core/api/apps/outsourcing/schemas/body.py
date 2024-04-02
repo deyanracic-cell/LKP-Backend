@@ -15,7 +15,7 @@ class OutsourcingAddEmployeeBody(BaseModel):
     passport_number: str = Field(description='Номер паспорта', alias="passportNumber")
     file_data: Optional[str] = Field('', alias='fileData')
     city: str = Field(description="GUID города")
-    date: Optional[str] = Field(datetime.datetime.now(), description="Дата")
+    date: Optional[str] = Field(datetime.datetime.isoformat(datetime.datetime.now()), description="Дата")
 
 
 class OutsourcingAddExcelEmployeeBody(BaseModel):
