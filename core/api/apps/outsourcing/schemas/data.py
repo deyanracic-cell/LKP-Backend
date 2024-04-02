@@ -34,7 +34,7 @@ class OutsourcingEmployeeData(BaseModelSchemaODM):
     firstname: str
     surname: str
     patronymic: str
-    birthdate: datetime.datetime
+    birthdate: datetime.date
     passport_series: str = Field(alias="passportSeries")
     passport_number: str = Field(alias="passportNumber")
     address: Optional[str] = Field('')

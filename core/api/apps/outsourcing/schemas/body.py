@@ -9,7 +9,7 @@ class OutsourcingAddEmployeeBody(BaseModel):
     firstname: str = Field(description='Имя')
     surname: str = Field(description='Фамилия')
     patronymic: str = Field(description='Отчество')
-    birthdate: datetime.datetime = Field(description="Дата")
+    birthdate: str = Field(description="Дата")
     address: str = Field(description='Адрес')
     passport_series: str = Field(description='Серия паспорта', alias="passportSeries")
     passport_number: str = Field(description='Номер паспорта', alias="passportNumber")
