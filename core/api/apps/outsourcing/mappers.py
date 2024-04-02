@@ -7,8 +7,8 @@ def add_employee_to_unreliable_employee(data: OutsourcingAddEmployeeBody):
         surname=data.surname,
         patronymic=data.patronymic,
         birthdate=data.birthdate,
-        passport_series=data.passport_series,
-        passport_number=data.passport_number,
+        passportSeries=data.passport_series,
+        passportNumber=data.passport_number,
         address=data.address,
-        file_data=data.file_data
+        fileData=data.file_data
     )
