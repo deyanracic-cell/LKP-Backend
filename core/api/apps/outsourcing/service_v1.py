@@ -6,6 +6,7 @@ from typing import List
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException
+from core.api.apps.outsourcing.mappers import add_employee_to_unreliable_employee
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
     OutsourcingApplicationAddDayBody, OutsourcingUnreliableEmployeeBody
@@ -196,6 +197,11 @@ class OutsourcingService(AbstractOutsourcing):
         url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/'
         content = await self._client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
         self._validate(content)
+
+        await self.run_check_unreliable(
+            user,
+            add_employee_to_unreliable_employee(body))
+
         return content.get('data')
 
     async def add_employee_excel(self, supplier_id, body: OutsourcingAddExcelEmployeeBody, user: User):
