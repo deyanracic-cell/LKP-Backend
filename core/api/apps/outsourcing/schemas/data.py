@@ -102,6 +102,7 @@ class OutsourcingEmployeeStatus(enum.Enum):
 
 
 class OutsourcingStatusEmployeeData(BaseModelSchemaODM):
+    employee: str = Field(description='Сотрудник')
     status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")
     rejection_reason: str | None = Field(description="Причина отказа", alias="rejectionReason")
 

@@ -1,11 +1,12 @@
 import abc
+import asyncio
 import dataclasses
 import datetime
 import json
 from typing import List
 
 from core.api.apps.auth.models import User
-from core.api.apps.outsourcing.exceptions import OutsourcingException
+from core.api.apps.outsourcing.exceptions import OutsourcingException, OutsourcingBadStatusException
 from core.api.apps.outsourcing.mappers import add_employee_to_unreliable_employee
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
@@ -179,19 +180,37 @@ class OutsourcingService(AbstractOutsourcing):
         return True
 
     async def add_application_day(self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User):
+        employee_guids = [employee.employee for employee in body.employees]
+        employees_data = await self._get_employees(
+            supplier_id=supplier_id,
+            employee_guid=','.join(employee_guids))
+
+        tasks = []
+        errors = []
+        for employee_data in employees_data:
+            employee = OutsourcingEmployeeData.parse_obj(employee_data)
+            tasks.append(self.status_unreliable_employee(employee.firstname, employee.surname, employee.patronymic,
+                                                         datetime.datetime(employee.birthdate.year,
+                                                                           employee.birthdate.month,
+                                                                           employee.birthdate.day),
+                                                         employee.passport_series, employee.passport_number))
+        results: tuple[OutsourcingStatusEmployeeData] = await asyncio.gather(*tasks)
+
+        for result in results:
+            if result.status != OutsourcingEmployeeStatus.VERIFICATION_PASSED:
+                errors.append(f'{result.employee}: {result.status.value.value}')
+
+        if errors:
+            raise OutsourcingBadStatusException('.  \n'.join(errors))
+
         url = f'{LKP_1C_URL}outsourcing/applications/day/{supplier_id}/'
         content = await self._client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
         self._validate(content)
+
         return True
 
     async def get_employees(self, supplier_id, stores=None, employee_guid=None):
-        params = {}
-        params = self._add_parameter('stores', stores, params)
-        params = self._add_parameter('employeesGuid', employee_guid, params)
-        url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/'
-        content = await self._client1C.get(url, MethodResult.Data, params=params)
-        self._validate(content)
-        return content.get('data')
+        return await self._get_employees(supplier_id, stores, employee_guid)
 
     async def add_employee(self, supplier_id, body: OutsourcingAddEmployeeBody, user: User):
         url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/'
@@ -312,15 +331,19 @@ class OutsourcingService(AbstractOutsourcing):
 
         return content
 
-    async def status_unreliable_employee(self, firstname, surname, patronymic,
-                                         birthdate,
-                                         series, number):
-        content = await self._status_unreliable_employee(firstname, surname, patronymic, birthdate, series, number)
+    async def status_unreliable_employee(self, firstname, surname, patronymic, birthdate, series, number):
 
-        status = self._get_employee_status(content)
-        rejection_reason = content.get('ПричинаОтказа')
+        if series and number:
+            content = await self._status_unreliable_employee(firstname, surname, patronymic, birthdate, series, number)
+
+            status = self._get_employee_status(content)
+            rejection_reason = content.get('ПричинаОтказа')
+        else:
+            status = self._get_employee_status()
+            rejection_reason = ''
 
         return OutsourcingStatusEmployeeData(
+            employee=f'{surname} {firstname} {patronymic}',
             status=status,
             rejection_reason=rejection_reason
         )
@@ -354,12 +377,16 @@ class OutsourcingService(AbstractOutsourcing):
         rejection_reason = content.get('ПричинаОтказа')
 
         return OutsourcingStatusEmployeeData(
+            employee=f'{data.surname} {data.firstname} {data.patronymic}',
             status=status,
             rejection_reason=rejection_reason
         )
 
     @staticmethod
-    def _get_employee_status(unreliable_res):
+    def _get_employee_status(unreliable_res=None):
+        if not unreliable_res:
+            return OutsourcingEmployeeStatus.UNKNOWN
+
         status = unreliable_res.get('Статус')
         error = unreliable_res.get('Ошибка')
 
@@ -375,3 +402,12 @@ class OutsourcingService(AbstractOutsourcing):
                     return OutsourcingEmployeeStatus.UNKNOWN
         elif error:
             return OutsourcingEmployeeStatus.UNKNOWN
+
+    async def _get_employees(self, supplier_id, stores=None, employee_guid=None):
+        params = {}
+        params = self._add_parameter('stores', stores, params)
+        params = self._add_parameter('employeesGuid', employee_guid, params)
+        url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/'
+        content = await self._client1C.get(url, MethodResult.Data, params=params)
+        self._validate(content)
+        return content.get('data')

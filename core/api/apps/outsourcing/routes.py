@@ -160,12 +160,8 @@ async def get_status_unreliable_employee(firstname: str = Query(..., description
     Получает статус сотрудника в базе неблагонадежных сотрудников
     """
     try:
-        data = await service.status_unreliable_employee(firstname=firstname,
-                                                        surname=surname,
-                                                        patronymic=patronymic,
-                                                        birthdate=birthdate,
-                                                        series=series,
-                                                        number=number)
+        data = await service.status_unreliable_employee(firstname=firstname, surname=surname, patronymic=patronymic,
+                                                        birthdate=birthdate, series=series, number=number)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
