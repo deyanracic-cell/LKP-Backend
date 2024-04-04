@@ -315,7 +315,7 @@ class OutsourcingService(AbstractOutsourcing):
                                           birthdate: datetime.datetime,
                                           series: str, number: str):
         body = {
-            'fistname': firstname,
+            'firstname': firstname,
             'surname': surname,
             'patronymic': patronymic,
             'birthdate': datetime.datetime.isoformat(birthdate),
@@ -350,7 +350,7 @@ class OutsourcingService(AbstractOutsourcing):
 
     async def run_check_unreliable(self, user, data):
         body = {
-            'fistname': data.firstname,
+            'firstname': data.firstname,
             'surname': data.surname,
             'patronymic': data.patronymic,
             'birthdate': datetime.datetime.isoformat(data.birthdate),
