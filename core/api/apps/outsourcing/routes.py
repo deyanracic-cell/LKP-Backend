@@ -431,3 +431,15 @@ async def del_application_attachment(application_id: str = Path(..., description
         return ErrorResponseData(messages=e.args)
 
     return IdSuccessResponseData(data={"id": attachment_id})
+
+
+@v1_0.post("/employee/upload", responses={
+    200: {"model": SuccessResponseData,
+          "description": "Ok"}
+})
+@inject
+async def api_upload_photo():
+    """
+    Загрузка фото сотрудника
+    """
+    return SuccessResponseData(data={'OK'})
