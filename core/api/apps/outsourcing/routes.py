@@ -23,6 +23,18 @@ from core.srv.dependencies import get_user
 v1_0 = APIRouter()
 
 
+@v1_0.post("/employee/upload", responses={
+    200: {"model": SuccessResponseData,
+          "description": "Ok"}
+})
+@inject
+async def api_upload_photo():
+    """
+    Загрузка фото сотрудника
+    """
+    return SuccessResponseData(data={'OK'})
+
+
 @v1_0.get("/statistic/{supplier_id}", responses={
     200: {"model": GetOutsourcingStatisticSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api invoices applications error"},
@@ -432,14 +444,3 @@ async def del_application_attachment(application_id: str = Path(..., description
 
     return IdSuccessResponseData(data={"id": attachment_id})
 
-
-@v1_0.post("/employee/upload", responses={
-    200: {"model": SuccessResponseData,
-          "description": "Ok"}
-})
-@inject
-async def api_upload_photo():
-    """
-    Загрузка фото сотрудника
-    """
-    return SuccessResponseData(data={'OK'})
