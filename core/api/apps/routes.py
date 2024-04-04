@@ -17,6 +17,7 @@ from core.api.apps.price_change.routes import v1_0 as price_change_v_1_0
 from core.api.apps.form_supplier.routes import v1_0 as form_supplier_v_1_0
 from core.api.apps.wares.routes import v1_0 as wares_v_1_0
 from core.api.apps.outsourcing.routes import v1_0 as outsourcing_v_1_0
+from core.api.apps.outsourcing.routes import v1_0_no_protection as outsourcing_v_1_0_no_protection
 from core.srv.config import API_VERSION
 from core.srv.security.security import api_key_header
 
@@ -39,6 +40,7 @@ public_router.include_router(banners_v_1_0, prefix=f'{API_VERSION}/banners', tag
 public_router.include_router(start_router, prefix=f'{PREFIX_ADMIN}')
 public_router.include_router(documents_v_1_0, prefix=f'{API_VERSION}/documents', tags=['documents'])
 public_router.include_router(instructions_v_1_0, prefix=f'{API_VERSION}/instructions', tags=['instructions'])
+public_router.include_router(outsourcing_v_1_0_no_protection, prefix=f'{API_VERSION}/outsourcing', tags=['outsourcing'])
 
 protected_router.include_router(comm_v_1_0, prefix=f'{API_VERSION}/comm', tags=["comm"],
                                 dependencies=[Depends(RequestVerificationService.verify_token_header)])

@@ -21,9 +21,10 @@ from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.dependencies import get_user
 
 v1_0 = APIRouter()
+v1_0_no_protection = APIRouter()
 
 
-@v1_0.post("/employee/upload", responses={
+@v1_0_no_protection.post("/employee/upload", responses={
     200: {"model": SuccessResponseData,
           "description": "Ok"}
 })
