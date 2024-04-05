@@ -41,6 +41,8 @@ class OutsourcingEmployeeData(BaseModelSchemaODM):
     file_data: Optional[str] = Field('', alias='fileData')
     city: str = Field(description="Город")
     city_guid: str = Field(description="ГУИД города", alias="cityGuid")
+    guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
+    status: Optional[str] = Field('', description="Статус проверки СБ")
     date: Optional[datetime.date] = Field(description="Дата применения")
 
 
@@ -101,8 +103,8 @@ class OutsourcingEmployeeStatus(enum.Enum):
     UNKNOWN = Value(id='UNKNOWN', value='Проверка в СБ не проводилась')
 
 
-class OutsourcingStatusEmployeeData(BaseModelSchemaODM):
+class OutsourcingEmployeeStatusData(BaseModelSchemaODM):
+    guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС")
     employee: str = Field(description='Сотрудник')
     status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")
     rejection_reason: str | None = Field(description="Причина отказа", alias="rejectionReason")
-

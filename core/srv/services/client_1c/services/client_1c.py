@@ -107,7 +107,7 @@ class Client1cService(AbstractClient1c):
                                                headers=self.__headers, data=_data, json=_json, params=params)
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
-            if body.get("error"):
+            if isinstance(body, Dict) and body.get("error"):
                 raise HTTPException(status_code=400,
                                     detail=(body.get("error") and body.get("messages")[0]) or str(res.get("error")))
             return body

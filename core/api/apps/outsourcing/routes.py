@@ -155,26 +155,21 @@ async def api_add_application_day(supplier_id: str = Path(..., description="Ко
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.get("/employees/unreliable/status", responses={
+@v1_0.get("/applications/{supplier_id}/employees/{guid}/unreliable/status", responses={
     200: {"model": StatusEmployeeSuccessResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
-async def get_status_unreliable_employee(firstname: str = Query(..., description="Имя"),
-                                         surname: str = Query(..., description="Фамилия"),
-                                         patronymic: str = Query(..., description="Отчество"),
-                                         birthdate: datetime.datetime = Query(..., description="Дата рождения"),
-                                         series: str = Query(..., description="Серия паспорта"),
-                                         number: str = Query(..., description="Номер паспорта"),
+async def get_status_unreliable_employee(supplier_id: str = Path(..., description="Код поставщика"),
+                                         guid: str = Path(..., description="GUID сотрудника"),
 
                                          service: OutsourcingService = Depends(
                                              Provide[OutsourcingContainer.outsourcing_service])):
     """
-    Получает статус сотрудника в базе неблагонадежных сотрудников
+    Получает статус сотрудника в базе неблагонадежных сотрудников по GUID в 1С
     """
     try:
-        data = await service.status_unreliable_employee(firstname=firstname, surname=surname, patronymic=patronymic,
-                                                        birthdate=birthdate, series=series, number=number)
+        data = await service.employee_unreliable_status(supplier_id=supplier_id, employee_guid=guid)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 

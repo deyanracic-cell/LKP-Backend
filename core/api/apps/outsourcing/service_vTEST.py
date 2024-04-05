@@ -1,9 +1,11 @@
 import json
+from typing import Iterable, List
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
+from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatusData
 from core.api.apps.outsourcing.service_v1 import AbstractOutsourcing
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
@@ -11,6 +13,13 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 class OutsourcingServiceTEST(AbstractOutsourcing):
     _client1C: AbstractClient1c
     _client_unreliable: AbstractClient1c
+
+    async def employee_unreliable_statuses(self, supplier_id: str, employee_guids: Iterable[str]) \
+            -> List[OutsourcingEmployeeStatusData]:
+        pass
+
+    async def employee_unreliable_status(self, supplier_id: str, employee_guid: str) -> OutsourcingEmployeeStatusData:
+        pass
 
     @staticmethod
     def _validate(content):

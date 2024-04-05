@@ -1,5 +1,5 @@
 import datetime
-from typing import Any, Union
+from typing import Any, Union, Dict, List
 
 from dependency_injector.wiring import Provide
 from fastapi import FastAPI
@@ -124,7 +124,7 @@ async def get_item_user(request):
     return user
 
 
-def keys_to_camelcase(data: Union[list, dict, Model]) -> Any:
+def keys_to_camelcase(data: Union[list, dict, Model]) -> str | Dict | List:
     """
     Функция для преобразования snake_case в camelCase
     """
