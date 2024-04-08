@@ -335,7 +335,7 @@ class OutsourcingService(AbstractOutsourcing):
         if content:
             self._validate(content)
 
-        return content  # Временно пока 1С-ник не поправит ошибку
+        # return content  # Временно пока 1С-ник не поправит ошибку
         return content.get('data')
 
     async def _unreliable_employee_status(self, employee: OutsourcingEmployeeData) -> OutsourcingEmployeeStatusData:
