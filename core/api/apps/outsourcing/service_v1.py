@@ -332,8 +332,8 @@ class OutsourcingService(AbstractOutsourcing):
             } for guid in guids]
         }
         content = await self._client_unreliable.post('stafinfolist', body)
-        if content:
-            self._validate(content)
+        # if content:
+        self._validate(content)
 
         # return content  # Временно пока 1С-ник не поправит ошибку
         return content.get('data')

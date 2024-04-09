@@ -17,6 +17,7 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     count_fact: int = Field(description="Потребность факт", alias="countFact")
     count_plan: int = Field(description="Потребность план", alias="countPlan")
     guid_task: str = Field(description="идентификатор заявки", alias="guidTask")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
 
 
 class OutsourcingApplicationsData(BaseModelSchemaODM):
@@ -94,6 +95,7 @@ class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
     time_start: Optional[datetime.time] = Field(description="Время начала работы", alias="timeStart")
     time_end: Optional[datetime.time] = Field(description="Время окончания работы", alias="timeEnd")
     employee: ObjectData = Field(description="Сотрудник")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
 
 
 class OutsourcingEmployeeStatus(enum.Enum):
