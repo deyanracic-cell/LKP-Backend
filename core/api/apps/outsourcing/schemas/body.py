@@ -65,6 +65,7 @@ class OutsourcingApplicationAddDay(BaseModel):
     employee: str = Field(description="Сотрудник GUID", alias='employeeGuid')
     time_start: Optional[str] = Field(description="Дата", alias="timeStart")
     time_end: Optional[str] = Field(description="Дата", alias="timeEnd")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
 
 
 class OutsourcingApplicationAddDayBody(BaseModel):
