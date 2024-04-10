@@ -161,7 +161,7 @@ class OutsourcingService(AbstractOutsourcing):
         params = self._add_parameter('stores', stores, params)
         params = self._add_parameter('typeWork', type_work, params)
         params = self._add_parameter('direction', direction, params)
-        params = self._add_parameter('guidStringTask', guid_string_task, params)
+        # params = self._add_parameter('guidStringTask', guid_string_task, params)
         url = f'{LKP_1C_URL}outsourcing/applications/{supplier_id}/'
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
