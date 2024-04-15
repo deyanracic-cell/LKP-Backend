@@ -228,7 +228,11 @@ class OutsourcingService(AbstractOutsourcing):
         content = await self._client1C.post(url, data)
         self._validate(content)
 
-        return content.get('data')
+        data = content.get('data')
+        for employee in data:
+            employee['guidUnreliable'] = check_result.guid_unreliable
+
+        return data
 
     async def add_employee_excel(self, supplier_id, body: OutsourcingAddExcelEmployeeBody, user: User):
         url = f'{LKP_1C_URL}outsourcing/employees/excel/{supplier_id}/'
