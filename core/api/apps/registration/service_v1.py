@@ -67,6 +67,13 @@ class RegistrationService(AbstractRegistration):
 
     async def get_services(self):
         data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())
+        services = [
+            ServiceData(
+                code=service.code,
+                title=service.title,
+                description=service.description
+            ) for service in data
+        ]
         return data
 
     async def get_data_by_inn(self, inn):
