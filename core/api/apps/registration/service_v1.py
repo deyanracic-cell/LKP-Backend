@@ -63,18 +63,24 @@ class RegistrationService(AbstractRegistration):
                     PartnerType(code='tc', name='Транспортная компания'),
                     PartnerType(code='customer', name='Заказчик транспортных услуг')]
             engine.save_all(data)
-        return data
+
+        return [
+            PartnerTypeData(
+                code=p_type.code,
+                name=p_type.name
+            ) for p_type in data
+        ]
 
     async def get_services(self):
         data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())
-        services = [
+
+        return [
             ServiceData(
                 code=service.code,
                 title=service.title,
                 description=service.description
             ) for service in data
         ]
-        return services
 
     async def get_data_by_inn(self, inn):
         url = INFO_INN_URL + f'?{inn}'
