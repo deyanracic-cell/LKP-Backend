@@ -74,7 +74,7 @@ class RegistrationService(AbstractRegistration):
                 description=service.description
             ) for service in data
         ]
-        return data
+        return services
 
     async def get_data_by_inn(self, inn):
         url = INFO_INN_URL + f'?{inn}'
