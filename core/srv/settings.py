@@ -33,8 +33,9 @@ def set_settings():
         os.environ['LKP_CORPORTAL_URL'] = 'https://cp-w01-sand.samberi.com/api/lkp/'
         # os.environ['LKP_CORPORTAL_URL'] = 'https://corportal.samberi.com/api/lkp/'
         os.environ['LKP_CORPORTAL_AUTHORIZATION'] = 'bGtwOmttc2NRTHo/Vm4='
-        os.environ['UNRELIABLE_URL'] = 'http://opt-buh-dev.sweetland.local/copy_unreliable_bogomiakov/hs/outstaffers'
-        os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic 0JHQvtCz0L7QvNGP0LrQvtCy0JU6MTQxODYzMA=='
+        os.environ['UNRELIABLE_URL'] = 'http://opt-buh-dev.sweetland.local/copy_unreliable_mitskevich/hs/outstaffers'
+        # os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic 0JHQvtCz0L7QvNGP0LrQvtCy0JU6MTQxODYzMA=='
+        os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic T3V0c3RhZmY6MTIzMzIx'
 
     os.environ['SMS_SECRET_KEY'] = 'LKPTokenProtected'
 
