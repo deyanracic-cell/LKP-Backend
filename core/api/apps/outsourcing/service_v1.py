@@ -207,12 +207,14 @@ class OutsourcingService(AbstractOutsourcing):
 
     async def get_employees(self, supplier_id, stores=None, employee_guid=None):
         employees = await self._get_employees(supplier_id, stores, employee_guid)
-        statuses = await self.employee_unreliable_statuses_by_employees(employees)
-
-        for employee in employees:
-            status_data = statuses[employee.employee_guid]
-            employee.status = status_data.status.value.value \
-                if status_data else OutsourcingEmployeeStatus.UNKNOWN.value.value
+        try:
+            statuses = await self.employee_unreliable_statuses_by_employees(employees)
+            for employee in employees:
+                status_data = statuses[employee.employee_guid]
+                employee.status = status_data.status.value.value \
+                    if status_data else OutsourcingEmployeeStatus.UNKNOWN.value.value
+        except Exception as e:
+            print(e.args)
 
         return employees
 
@@ -336,10 +338,8 @@ class OutsourcingService(AbstractOutsourcing):
             } for guid in guids]
         }
         content = await self._client_unreliable.post('stafinfolist', body)
-        # if content:
         self._validate(content)
 
-        # return content  # Временно пока 1С-ник не поправит ошибку
         return content.get('data')
 
     async def _unreliable_employee_status(self, employee: OutsourcingEmployeeData) -> OutsourcingEmployeeStatusData:
