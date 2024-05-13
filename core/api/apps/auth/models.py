@@ -3,7 +3,6 @@ from odmantic import Field, Model, ObjectId
 from starlette.background import BackgroundTasks
 from random import randint
 from core.srv.api.sms import send_sms
-from core.api.apps.user_managers.models import AccessGroup, AccessGroupOperation
 from core.srv.db.mongodb import engine
 import phonenumbers
 from starlette.exceptions import HTTPException

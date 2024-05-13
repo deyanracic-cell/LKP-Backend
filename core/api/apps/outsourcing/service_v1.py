@@ -335,7 +335,7 @@ class OutsourcingService(AbstractOutsourcing):
         body = {
             'data': [{
                 'uuid': guid
-            } for guid in guids]
+            } for guid in guids if guid]
         }
         content = await self._client_unreliable.post('stafinfolist', body)
         self._validate(content)
@@ -431,6 +431,8 @@ class OutsourcingService(AbstractOutsourcing):
                 case 'Отказ':
                     return OutsourcingEmployeeStatus.REJECTION
                 case 'Одобрен':
+                    return OutsourcingEmployeeStatus.VERIFICATION_PASSED
+                case 'Критический':
                     return OutsourcingEmployeeStatus.VERIFICATION_PASSED
                 case 'Ожидает проверки':
                     return OutsourcingEmployeeStatus.WAITING_CHECKING
