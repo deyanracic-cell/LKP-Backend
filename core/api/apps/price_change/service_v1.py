@@ -7,7 +7,7 @@ from core.api.apps.price_change.exceptions import PriceChangeException
 from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd, \
     PriceChangeApplicationData, PriceChangeApplicationReApproveData, IDBody, PriceChangeApplicationSendToApproveData
 from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
-    IdData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData, WaresRulesData
+    IdData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData, WaresRulesData, ApplicationsStatisticsData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -94,6 +94,10 @@ class AbstractPriceChange(abc.ABC):
     @abc.abstractmethod
     async def get_wares_rules(self) -> WaresRulesData:
         """Метод для получения списка правид для изменения цен"""
+
+    @abc.abstractmethod
+    async def get_applications_statistics(self, supplier_id: str = None, ) -> List[ApplicationsStatisticsData]:
+        """Метод для получения информацию по заявкам для виджета"""
 
 
 class PriceChangeService(AbstractPriceChange):
@@ -250,3 +254,10 @@ class PriceChangeService(AbstractPriceChange):
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get('data')
+
+    async def get_applications_statistics(self, supplier_id=None):
+        url = f"{LKP_1C_URL}price/applicationsStatistics/{supplier_id}"
+        content = await self.__client1C.get(url, MethodResult.Data)
+        self._validate(content)
+        return content.get('data')
+

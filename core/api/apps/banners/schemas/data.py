@@ -11,3 +11,6 @@ class BannerData(BaseModelSchema):
     enabled: Optional[bool] = Field(description="активность")
     priority: Optional[int] = Field(description="приоритет")
     innerHTML: Optional[str] = Field(description="содержимое")
+
+    class Config:
+        from_attributes = True

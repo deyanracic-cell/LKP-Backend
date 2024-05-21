@@ -8,8 +8,6 @@ from core.srv.services.client_1c.containers import Client1cContainer
 from core.srv.services.client_1c.services.client_1c import Client1cService
 from core.srv.services.core.containers.core import ServiceCoreContainer
 from core.srv.services.security.containers import SecurityAppContainer
-from core.srv.services.security.services.security import SecurityService
-
 
 class AuthContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения Auth"""
@@ -39,7 +37,7 @@ class AuthContainer(containers.DeclarativeContainer):
 
     auth_service = providers.Factory(
         AuthService,
-        _user_repository=providers.Factory(UserMongoRepository),
+        _user_repository=providers.Singleton(UserMongoRepository),
         _user_security_service=SecurityAppContainer.user_security_service,
         _client1C=_client1C
     )

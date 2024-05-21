@@ -3,11 +3,14 @@ from typing import Dict
 from dependency_injector import containers
 
 from core.api.apps.auth.containers import AuthContainer
+from core.api.apps.form_supplier.containers import FormSupplierContainer
+from core.api.apps.registration.containers import RegistrationContainer
 from core.api.apps.banners.containers import BannersContainer
 from core.api.apps.comm.containers import CommContainer
 from core.api.apps.documents.containers import DocumentsContainer
 from core.api.apps.instructions.containers import InstructionsContainer
 from core.api.apps.invoices.containers import InvoiceContainer
+from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.promo.containers import PromoContainer
 from core.api.apps.scheduledelivery.containers import ScheduleDeliveryContainer
@@ -59,6 +62,8 @@ class DIUtils:
             schedule_delivery=ScheduleDeliveryContainer(),
             promo=PromoContainer(),
             price_change=PriceChangeContainer(),
+            form_supplier=FormSupplierContainer(),
+            outsourcing=OutsourcingContainer(),
             wares=WaresContainer()
         )
 
@@ -71,6 +76,7 @@ class DIUtils:
             security=SecurityAppContainer(),
             users=UsersAppContainer(),
             auth=AuthContainer(),
+            registration=RegistrationContainer(),
             upload_user_to_1c_tasks=UploadUserTo1CTasksContainer(),
         )
 

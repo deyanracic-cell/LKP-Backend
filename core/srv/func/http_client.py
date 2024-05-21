@@ -2,6 +2,7 @@ import abc
 import asyncio
 import os
 import time
+import json as JSON
 from socket import AF_INET
 from typing import Dict, Optional, Union
 
@@ -66,7 +67,7 @@ class AsyncBaseApi(AbstractAsyncHTTP):
         return {
             "Accept": "application/json",
             "Content-Type": "application/json",
-            "User-Agent": "loyality",
+            "User-Agent": "LKP",
         }
 
     @classmethod
@@ -149,16 +150,26 @@ class AsyncBaseApi(AbstractAsyncHTTP):
 
         begin = time.time()
         try:
+            # async with client.request(
+            #         method=method, url=url, headers=headers, params=params, data=body, json=json
+            # ) as http_response:
             async with client.request(
                     method=method, url=url, headers=headers, params=params, data=body, json=json
             ) as http_response:
-
                 duration = round(time.time() - begin, 3)
 
                 if "json" in http_response.content_type:
                     body = await http_response.json()
                 elif "octet-stream" in http_response.content_type:
-                    body = await http_response.read()
+                    body_ = await http_response.read()
+                    decode_body = body_.decode()
+                    try:
+                        body = JSON.loads(decode_body) if body_ else {}
+                    except:
+                        body = {
+                            'error': True,
+                            'messages': [decode_body]
+                        }
                 else:
                     body = await http_response.text()
 

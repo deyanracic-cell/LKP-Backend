@@ -21,7 +21,7 @@ class LoggerConfigItem(BaseModel):
 class LoggingConfigs(BaseModel):
     """Конфигурационные настройки для логгера"""
 
-    DEFAULT_LOGGER_NAME = "default"
+    DEFAULT_LOGGER_NAME: str = "default"
 
     loggers: Dict[str, LoggerConfigItem]
 

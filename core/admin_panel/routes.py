@@ -6,6 +6,7 @@ from core.admin_panel.documents import router as documents_router
 from core.admin_panel.legitimacy import router as legitimacy_router
 from core.admin_panel.users_roles import router as users_roles_router
 from core.admin_panel.instructions import router as instructions_router
+from core.admin_panel.registration import router as registration_router
 from core.admin_panel.upload_files import router as upload_files_routers
 
 admin_panel_router = APIRouter(include_in_schema=False)
@@ -17,6 +18,9 @@ admin_panel_router.include_router(legitimacy_router, prefix=f'{PREFIX_ADMIN}/leg
                                                                                                 AUTHORIZED_ZONE])
 admin_panel_router.include_router(instructions_router, prefix=f'{PREFIX_ADMIN}/instructions',
                                   tags=["admin/instructions",
+                                        AUTHORIZED_ZONE])
+admin_panel_router.include_router(registration_router, prefix=f'{PREFIX_ADMIN}/registration',
+                                  tags=["admin/registration",
                                         AUTHORIZED_ZONE])
 admin_panel_router.include_router(documents_router, prefix=f'{PREFIX_ADMIN}/documents', tags=["admin/documents",
                                                                                               AUTHORIZED_ZONE])

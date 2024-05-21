@@ -18,6 +18,10 @@ def set_settings():
         os.environ['MONGODB_IP'] = '10.21.11.197'
         os.environ['LKP_1C_URL'] = 'http://rn-lkp.samberi.com/lkp/hs/api/'
         os.environ['LOGS_DIR'] = '/var/share/logs'
+        os.environ['LKP_CORPORTAL_URL'] = 'https://corportal.samberi.com/api/lkp/'
+        os.environ['LKP_CORPORTAL_AUTHORIZATION'] = 'bGtwOmttc2NRTHo/Vm4='
+        os.environ['UNRELIABLE_URL'] = ''
+        os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic '
     else:
         os.environ['SERVER_URL'] = 'https://rn-lkp-fe01-test.samberi.com'
         os.environ['LKP_AUTHORIZATION'] = 'SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM='
@@ -26,6 +30,12 @@ def set_settings():
         os.environ['MONGODB_IP'] = '10.21.11.198'
         os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/test_LKP_zavarin/hs/api/'
         # os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/LKP_Bogomyakov/hs/api/'
+        os.environ['LKP_CORPORTAL_URL'] = 'https://cp-w01-sand.samberi.com/api/lkp/'
+        # os.environ['LKP_CORPORTAL_URL'] = 'https://corportal.samberi.com/api/lkp/'
+        os.environ['LKP_CORPORTAL_AUTHORIZATION'] = 'bGtwOmttc2NRTHo/Vm4='
+        os.environ['UNRELIABLE_URL'] = 'http://opt-buh-dev.sweetland.local/copy_unreliable_mitskevich/hs/outstaffers'
+        # os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic 0JHQvtCz0L7QvNGP0LrQvtCy0JU6MTQxODYzMA=='
+        os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic T3V0c3RhZmY6MTIzMzIx'
 
     os.environ['SMS_SECRET_KEY'] = 'LKPTokenProtected'
 

@@ -1,0 +1,88 @@
+import datetime
+from typing import Optional, List
+
+from pydantic import BaseModel, Field
+
+
+class OutsourcingAddEmployeeBody(BaseModel):
+    name: str = Field(description="ФИО сотрудника")
+    firstname: str = Field(description='Имя')
+    surname: str = Field(description='Фамилия')
+    patronymic: str = Field(description='Отчество')
+    birthdate: str = Field(description="Дата")
+    address: str = Field(description='Адрес')
+    passport_series: str = Field(description='Серия паспорта', alias="passportSeries")
+    passport_number: str = Field(description='Номер паспорта', alias="passportNumber")
+    file_data: Optional[str] = Field('', alias='fileData')
+    city: str = Field(description="GUID города")
+    date: Optional[str] = Field(datetime.datetime.isoformat(datetime.datetime.now()), description="Дата")
+
+
+class OutsourcingAddExcelEmployeeBody(BaseModel):
+    data: str = Field(description="Данные", alias="data")
+
+
+class OutsourcingAddPretensionEmployee(BaseModel):
+    employee: str = Field(description="Сотрудник GUID")
+    direction: str = Field(description="Направление GUID")
+    type_work: str = Field(description="Вид работы GUID", alias="typeWork")
+    hours: int = Field(description="Часы")
+    date: str = Field(description="Дата работы")
+
+
+class OutsourcingAddPretensionBody(BaseModel):
+    store: str = Field(description="Магазин")
+    date_from: Optional[str] = Field(description="Дата", alias="dateFrom")
+    date_to: Optional[str] = Field(description="Дата", alias="dateTo")
+    comment: Optional[str] = Field(description="Комментарий")
+    pretension_id: Optional[str] = Field(description="Комментарий", alias='pretensionId')
+    need_send_to_approve: bool = Field(description="Комментарий", alias='needSendToApprove')
+    employees: List[OutsourcingAddPretensionEmployee] = Field(description="Список сотрудников, по которым претензия")
+
+
+class OutsourcingAttachmentsAdd(BaseModel):
+    extension: str = Field(description="Расширение", alias="extension")
+    name: str = Field(description="Название документа", alias="name")
+    data: str = Field(description="Документ", alias="data")
+    user_uuid: str = Field(description="Идентификатор пользователя", alias="userUuid")
+
+
+class OutsourcingApplicationAddRow(BaseModel):
+    employee: str = Field(description="Сотрудник GUID")
+    date_from: Optional[str] = Field(description="Дата", alias="dateFrom")
+    date_to: Optional[str] = Field(description="Дата", alias="dateTo")
+
+
+class OutsourcingApplicationAddRowBody(BaseModel):
+    type_work: str = Field(description="Вид работ", alias="typeWork")
+    direction: str = Field(description="Направление")
+    store: str = Field(description="Магазин")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+    employees: List[OutsourcingApplicationAddRow] = Field(description="Список сотрудников")
+
+
+class OutsourcingApplicationAddDay(BaseModel):
+    employee: str = Field(description="Сотрудник GUID", alias='employeeGuid')
+    time_start: Optional[str] = Field(description="Дата", alias="timeStart")
+    time_end: Optional[str] = Field(description="Дата", alias="timeEnd")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+
+
+class OutsourcingApplicationAddDayBody(BaseModel):
+    type_work: str = Field(description="Вид работ", alias="typeWork")
+    direction: str = Field(description="Направление")
+    store: str = Field(description="Магазин")
+    date: Optional[str] = Field(description="Дата", alias="date")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+    employees: List[OutsourcingApplicationAddDay] = Field(description="Список сотрудников")
+
+
+class OutsourcingUnreliableEmployeeBody(BaseModel):
+    firstname: str
+    surname: str
+    patronymic: str
+    birthdate: datetime.datetime
+    passport_series: str = Field(alias="passportSeries")
+    passport_number: str = Field(alias="passportNumber")
+    address: Optional[str] = Field('')
+    file_data: Optional[str] = Field('', alias='fileData')

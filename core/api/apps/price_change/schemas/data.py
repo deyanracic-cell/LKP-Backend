@@ -28,28 +28,28 @@ class ApplicationsData(BaseModelSchemaODM):
 class PriceWaresData(BaseModelSchemaODM):
     last_price: Optional[float] = Field(description="Цена текущая", alias="lastPrice")
     last_date: Optional[str] = Field(description="Дата последнего изменений", alias="lastDate")
-    new_price: Optional[float] = Field(description="Новая цена", alias="newPrice")
-    comment: Optional[str] = Field(description="Комментарий")
+    new_price: Optional[float] = Field(None, description="Новая цена", alias="newPrice")
+    comment: Optional[str] = Field('', description="Комментарий")
     year_price: Optional[float] = Field(description="Цена на начало года", alias="yearPrice")
 
 
 class ApprovalData(BaseModelSchemaODM):
     position: str = Field(description="Должность", alias="position")
     comment: str = Field(description="Комментарий", alias="comment")
-    approval: bool = Field(description="Согласование", alias="approval")
+    approval: bool = Field(False, description="Согласование", alias="approval")
 
 
 class RegionPriceWaresData(PriceWaresData):
     id: str = Field(description="Регион id. если общие - пустой", alias="id")
     value: str = Field(description="Регион", alias="value")
-    approval: Optional[List[ApprovalData]] = Field(description="Согласователи. если есть", alias="approval")
+    approval: Optional[List[ApprovalData]] = Field(False, description="Согласователи. если есть", alias="approval")
 
 
 class WaresGroupListWaresData(BaseModelSchemaODM):
     id: str = Field(description="УИД")
     activity: bool = Field(description="Активность")
     name: str = Field(description="Название")
-    code: str = Field(description="Код товара")
+    code: int = Field(description="Код товара")
     producer: str = Field(description="Производитель")
     # common_price: PriceWaresData = Field(description="Общая цена", alias="commonPrice")
     regions_price: List[RegionPriceWaresData] = Field(description="Цены", alias="regionsPrice")
@@ -62,7 +62,7 @@ class IdData(BaseModelSchemaODM):
 class ApplicationWaresListData(WaresGroupListWaresData):
     changed: bool = Field(description="Было ли изменение цены в текущей заявке", alias="changed")
     warning: bool = Field(default=False, description="Нарушение условий по изменению цены")
-    warning_description: Optional[str] = Field(description="Группа прайса", alias="warningDescription")
+    warning_description: Optional[str] = Field('', description="Текст предупреждения", alias="warningDescription")
 
 
 class ApplicationGetData(BaseModelSchemaODM):
@@ -75,7 +75,7 @@ class ApplicationGetData(BaseModelSchemaODM):
     price_list: Value = Field(description="Прайс", alias="priceList")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
-    base: Optional[Value] = Field(description="Документ основание", alias="base")
+    base: Optional[Value] = Field(None, description="Документ основание", alias="base")
 
 
 class WaresHistoryData(BaseModelSchemaODM):
@@ -98,3 +98,13 @@ class ApplicationAttachmentsListData(BaseModelSchemaODM):
 class WaresRulesData(BaseModelSchemaODM):
     inflation: float = Field(description="Инфляция")
     day: int = Field(description="Кол-во дней с последнего изменения цен")
+
+
+class ApplicationsStatisticsData(BaseModelSchemaODM):
+    creating: Optional[int] = Field(description="Кол-во созданных заявок")
+    to_be_agreed: Optional[int] = Field(description="Кол-во заявок, требующих согласование", alias="toBeAgreed")
+    to_be_agreed_supplier: Optional[int] = Field(description="Кол-во заявок, требующих согласование поставщика",
+                                                 alias="toBeAgreedSupplier")
+    to_be_agreed_manager: Optional[int] = Field(description="Кол-во заявок, требующих согласование менеджера",
+                                                alias="toBeAgreedManager")
+    overdue: Optional[int] = Field(description="Кол-во просроченных заявок")

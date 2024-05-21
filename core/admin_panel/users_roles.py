@@ -381,6 +381,10 @@ async def services_post(request: Request, service_name):
         if not role_list:
             raise HTTPException(400, detail=f'Roles not changed')
         service.roles = role_list
+        service.title = form.get('title').strip()
+        service.description = form.get('description').strip()
+        service.code = form.get('code').strip()
+        service.partner_view = form.get('partner_view')
         await engine.save(service)
 
         return SuccessResponseData()

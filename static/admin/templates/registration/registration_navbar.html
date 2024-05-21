@@ -1,0 +1,11 @@
+
+<ul class="nav nav-tabs m-3">
+  <li class="nav-item">
+    <a class="{% if active_nav == 'registration_file_list' %} active nav-link {% else %} nav-link {% endif %}"
+       href="{{SRV_PREFIX}}/admin/registration/file_list">Управление списком прикрепленных файлов</a>
+  </li>
+  <li class="nav-item">
+    <a class="{% if active_nav == 'registration_standard_forms' %} active nav-link {% else %} nav-link {% endif %}"
+       href="{{SRV_PREFIX}}/admin/registration/standard_forms">Типовые формы договора поставки</a>
+  </li>
+</ul>

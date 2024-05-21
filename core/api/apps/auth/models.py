@@ -3,7 +3,6 @@ from odmantic import Field, Model, ObjectId
 from starlette.background import BackgroundTasks
 from random import randint
 from core.srv.api.sms import send_sms
-from core.api.apps.user_managers.models import AccessGroup, AccessGroupOperation
 from core.srv.db.mongodb import engine
 import phonenumbers
 from starlette.exceptions import HTTPException
@@ -26,6 +25,10 @@ class Role(Model):
 class Service(Model):
     name: str = Field(primary_field=True)
     roles: Optional[List[ObjectId]] = []
+    title: Optional[str] = ''
+    code: Optional[str] = ''
+    description: Optional[str] = ''
+    partner_view: Optional[bool] = False
 
 
 class User(Model):

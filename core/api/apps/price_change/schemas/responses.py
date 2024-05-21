@@ -3,7 +3,7 @@ from typing import List
 
 from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
     IdData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData, ApplicationAttachmentsListData, \
-    WaresRulesData
+    WaresRulesData, ApplicationsStatisticsData
 
 
 class WaresGroupsSuccessResponseData(SuccessResponseData):
@@ -49,3 +49,6 @@ class ApplicationAttachmentsSuccessResponseData(SuccessResponseData):
 class WaresRulesSuccessResponseData(SuccessResponseData):
     data: WaresRulesData
 
+
+class PriceApplicationsStatisticsSuccessResponseData(SuccessResponseData):
+    data: ApplicationsStatisticsData

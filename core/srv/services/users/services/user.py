@@ -85,3 +85,4 @@ class UserService(BaseService):
         """
         user = await self._user_repository.get_user_by_id(user_id)
         return user
+

@@ -4,5 +4,5 @@ from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
 class ObjectData(BaseModelSchemaODM):
-    id: Optional[str] = Field(description="Идентификатор")
-    value: Optional[str] = Field(description="Наименование")
+    id: Optional[str | int] = Field('', description="Идентификатор")
+    value: Optional[str] = Field('', description="Наименование")

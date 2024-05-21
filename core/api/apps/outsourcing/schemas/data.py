@@ -1,0 +1,112 @@
+import datetime
+import enum
+from typing import List, Optional
+
+from pydantic import Field
+
+from core.api.apps.comm.schemas.data import Value
+from core.base.data import ObjectData
+from core.base.schemas.odm.core import BaseModelSchemaODM
+
+
+class OutsourcingApplicationData(BaseModelSchemaODM):
+    date: Optional[datetime.date] = Field(description="Дата")
+    time_start: Optional[datetime.time] = Field(description="Время начала", alias="timeStart")
+    time_end: Optional[datetime.time] = Field(description="Время окончания", alias="timeEnd")
+    comment: str = Field(description="Комментарий")
+    count_fact: int = Field(description="Потребность факт", alias="countFact")
+    count_plan: int = Field(description="Потребность план", alias="countPlan")
+    guid_task: str = Field(description="идентификатор заявки", alias="guidTask")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+
+
+class OutsourcingApplicationsData(BaseModelSchemaODM):
+    shop: ObjectData = Field(description="Магазин")
+    direction: ObjectData = Field(description="Направление")
+    type_work: ObjectData = Field(description="Тип работы", alias="typeWork")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+    outsourcing_application: List[OutsourcingApplicationData] = Field(description="Список дат в периоде",
+                                                                      alias="outsourcingApplication")
+
+
+class OutsourcingEmployeeData(BaseModelSchemaODM):
+    employee: str = Field(description="Сотрудник")
+    employee_guid: str = Field(description="ГУИД сотрудника", alias="employeeGuid")
+    firstname: str
+    surname: str
+    patronymic: str
+    birthdate: datetime.date
+    passport_series: str = Field(alias="passportSeries")
+    passport_number: str = Field(alias="passportNumber")
+    address: Optional[str] = Field('')
+    file_data: Optional[str] = Field('', alias='fileData')
+    city: str = Field(description="Город")
+    city_guid: str = Field(description="ГУИД города", alias="cityGuid")
+    guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
+    status: Optional[str] = Field('', description="Статус проверки СБ")
+    date: Optional[datetime.date] = Field(description="Дата применения")
+
+
+class OutsourcingPretensionData(BaseModelSchemaODM):
+    shop: ObjectData = Field(description="Магазин")
+    date: Optional[datetime.date] = Field(description="Дата")
+    guid: str = Field(description="GUID")
+    name: str = Field(description="Документ")
+    number: str = Field(description="Номер Документа")
+    status: str = Field(description="Статус")
+    responsible: str = Field(description="Ответственный")
+
+
+class OutsourcingEmployeesWorkTimeData(BaseModelSchemaODM):
+    date: Optional[datetime.date] = Field(description="Дата")
+    employee: ObjectData = Field(description="Сотрудник")
+    direction: ObjectData = Field(description="Направление")
+    type_work: ObjectData = Field(description="Вид работ", alias="typeWork")
+    count_fact: int = Field(description="Кол-во часов, факт", alias="countFact")
+    count_pretension: Optional[int] = Field(description="Кол-во часов, в претензии", alias="countPretension")
+
+
+class ApplicationAttachmentsListData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор", alias="id")
+    name: str = Field(description="Наименование", alias="name")
+    date: str = Field(description="Дата", alias="date")
+    author: str = Field(description="Автор", alias="author")
+
+
+class IdData(BaseModelSchemaODM):
+    id: str = Field(description="Идентификатор заявки", alias="id")
+
+
+class OutsourcingPretensionInfoData(OutsourcingPretensionData):
+    employees: List[OutsourcingEmployeesWorkTimeData] = Field(description="Данные по сотрудникам")
+    date_from: Optional[datetime.date] = Field(description="Дата", alias="dateFrom")
+    date_to: Optional[datetime.date] = Field(description="Дата", alias="dateTo")
+    comment: str = Field(description="Комментарий")
+    can_edit: bool = Field(description="Можно редактировать претензию", alias="canEdit")
+    can_send_to_approve: bool = Field(description="Можно отправить на согласование претензию", alias="canSendToApprove")
+
+
+class OutsourcingStatisticData(BaseModelSchemaODM):
+    creating: Optional[int] = Field(description="Кол-во созданных заявок")
+    to_be_agreed: Optional[int] = Field(description="Кол-во заявок, требующих согласование", alias="toBeAgreed")
+
+
+class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
+    time_start: Optional[datetime.time] = Field(description="Время начала работы", alias="timeStart")
+    time_end: Optional[datetime.time] = Field(description="Время окончания работы", alias="timeEnd")
+    employee: ObjectData = Field(description="Сотрудник")
+    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+
+
+class OutsourcingEmployeeStatus(enum.Enum):
+    WAITING_CHECKING = Value(id='WAITING_CHECKING', value='Ожидание проверки СБ')
+    REJECTION = Value(id='REJECTION', value='Отказ')
+    VERIFICATION_PASSED = Value(id='VERIFICATION_PASSED', value='Проверка в СБ пройдена')
+    UNKNOWN = Value(id='UNKNOWN', value='Проверка в СБ не проводилась')
+
+
+class OutsourcingEmployeeStatusData(BaseModelSchemaODM):
+    guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС")
+    employee: str = Field(description='Сотрудник')
+    status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")
+    rejection_reason: str | None = Field(description="Причина отказа", alias="rejectionReason")

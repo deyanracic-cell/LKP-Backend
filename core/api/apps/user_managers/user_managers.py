@@ -114,7 +114,7 @@ class UserDBManagerForApi:
                 User(
                     login=login,
                     name=user_data.full_name,
-                    suppliers=[Supplier(supplier_code=user_data.supplier_codes)],
+                    suppliers=[Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else [],
                     hashed_password=user_data.password,
                     email=user_data.email
                 )
@@ -123,7 +123,8 @@ class UserDBManagerForApi:
         result = await engine.save_all(users_list)
         if result:
             for user in users_list:
-                await self._upload_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
+                if len(user.suppliers):
+                    await self._upload_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
 
         return result
 

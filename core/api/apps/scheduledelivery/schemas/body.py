@@ -35,7 +35,7 @@ class ScheduleDeliveryApplicationBody(BaseModel):
     sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
     user_uuid: str = Field(description="UUID создателязаявки", alias="userUuid")
     # is_common: bool = Field(description="Общий график / индивидуальный", alias="isCommon")
-    is_temporary_schedule: Optional[bool] = Field(description="Признак, заявка на временный графика",
+    is_temporary_schedule: Optional[bool] = Field(False, description="Признак, заявка на временный графика",
                                                   alias="isTemporarySchedule")
     need_send: Optional[bool] = Field(description="Отправить заявку на согласование",
                                                   alias="needSend")
@@ -69,6 +69,6 @@ class ScheduleDeliveryConditionsDeleteBody(BaseModel):
     producers: str = Field(description="Список id производителей", alias="producers")
     temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
     comment: str = Field(description="Комментарий", alias="comment")
-    is_temporary_schedule: Optional[bool] = Field(default=False, description="Признак, заявка на временный графика",
+    is_temporary_schedule: Optional[bool] = Field(False, description="Признак, заявка на временный графика",
                                                   alias="isTemporarySchedule")
 
