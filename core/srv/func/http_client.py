@@ -162,13 +162,14 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                     body = await http_response.json()
                 elif "octet-stream" in http_response.content_type:
                     body_ = await http_response.read()
-                    decode_body = body_.decode()
                     try:
-                        body = JSON.loads(decode_body) if body_ else {}
+                        body = JSON.loads(body_.decode()) if body_ else {}
+                    except UnicodeDecodeError:
+                        body = await http_response.read()
                     except:
                         body = {
                             'error': True,
-                            'messages': [decode_body]
+                            'messages': [body_.decode()]
                         }
                 else:
                     body = await http_response.text()
