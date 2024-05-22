@@ -15,7 +15,7 @@ class UndersupplyTableItemData(BaseModelSchemaODM):
     supplier_order: Optional[Value] = Field(description="Заказ поставщику", alias="supplierOrder")
     nomenclature: Optional[Value] = Field(description="Номенклатура")
     producer: Optional[Value] = Field(description="Производитель")
-    quantity: Optional[int] = Field(description="Количество")
+    quantity: Optional[float] = Field(description="Количество")
     sum: Optional[float] = Field(description="Сумма")
     reason: Optional[Value] = Field(description="Причина недопоставки")
     manager_comment: Optional[str] = Field(description="Комментарий менеджера", alias="managerComment")
