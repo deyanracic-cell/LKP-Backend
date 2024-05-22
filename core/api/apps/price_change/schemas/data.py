@@ -26,7 +26,7 @@ class ApplicationsData(BaseModelSchemaODM):
 
 
 class PriceWaresData(BaseModelSchemaODM):
-    last_price: Optional[float]= Field(description="Цена текущая", alias="lastPrice")
+    last_price: Optional[float] = Field(description="Цена текущая", alias="lastPrice")
     last_date: Optional[str] = Field(description="Дата последнего изменений", alias="lastDate")
     new_price: Optional[float] = Field(None, description="Новая цена", alias="newPrice")
     year_price: Optional[float] = Field(None, description="Цена на начало года", alias="yearPrice")
