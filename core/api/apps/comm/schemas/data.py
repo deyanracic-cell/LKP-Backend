@@ -4,7 +4,7 @@ from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
 class Value(BaseModelSchemaODM):
-    id: str
+    id: str | int
     value: str
 
 

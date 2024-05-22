@@ -1,6 +1,6 @@
 import datetime
 from typing import List, Optional
-from pydantic import Field
+from pydantic import Field, field_validator
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -76,8 +76,8 @@ class UndersupplyTableData(BaseModelSchemaODM):
 
 class PenaltyInfo(BaseModelSchemaODM):
     reporting_date: Optional[str] = Field(description="дата", alias="reportingDate")
-    undersupply_amount: Optional[str] = Field(description="Недопоставка товара на сумму", alias="undersupplyAmount")
-    fine_amount: Optional[str] = Field(description="Штраф за недопоставку товара", alias="fineAmount")
+    undersupply_amount: Optional[float] = Field(description="Недопоставка товара на сумму", alias="undersupplyAmount")
+    fine_amount: Optional[float] = Field(description="Штраф за недопоставку товара", alias="fineAmount")
     pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый", alias="pureServiceLevel")
 
 
@@ -86,16 +86,20 @@ class PenaltyRegistry(BaseModelSchemaODM):
     date: Optional[str] = Field(description="Дата заказа")
     segment: Optional[Value] = Field(description="Сегмент")
     manager_solution: Optional[Value] = Field(description="Статус", alias="managerSolution")
-    amount_to_pay: Optional[int] = Field(description="К оплате", alias="amountToPay")
+    amount_to_pay: Optional[float] = Field(description="К оплате", alias="amountToPay")
     comment: Optional[str] = Field(description="Комментарий")
     supplier_solution: Optional[Value] = Field(description="Решение поставщика", alias="supplierSolution")
-    undersupply_quantity: Optional[int] = Field(description="Недопоставка кол-во", alias="undersupplyQuantity")
-    undersupply_sum: Optional[int] = Field(description="Недопоставка сумма", alias="undersupplySum")
-    penalty_amount: Optional[int] = Field(description="Штраф", alias="penaltyAmount")
-    penalty_percentage: Optional[int] = Field(description="Штраф , %", alias="penaltyPercentage")
+    undersupply_quantity: Optional[float] = Field(description="Недопоставка кол-во", alias="undersupplyQuantity")
+    undersupply_sum: Optional[float] = Field(description="Недопоставка сумма", alias="undersupplySum")
+    penalty_amount: Optional[float] = Field(description="Штраф", alias="penaltyAmount")
+    penalty_percentage: Optional[float] = Field(description="Штраф , %", alias="penaltyPercentage")
     pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый", alias="pureServiceLevel")
     is_available: Optional[bool] = Field(description="Доступен для решения", alias="isAvailable")
     attachments: Optional[bool] = Field(description="Есть документы-основания для скачивания", alias="attachments")
+
+    @field_validator("pure_service_level", mode='before')
+    def parse_date_from(cls, value):
+        return str(value)
 
 
 class UndersupplyParams(BaseModelSchemaODM):
