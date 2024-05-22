@@ -100,8 +100,8 @@ class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
 
 class OutsourcingEmployeeStatus(enum.Enum):
     WAITING_CHECKING = Value(id='WAITING_CHECKING', value='Ожидание проверки СБ')
-    REJECTION = Value(id='REJECTION', value='Отказ')
-    VERIFICATION_PASSED = Value(id='VERIFICATION_PASSED', value='Проверка в СБ пройдена')
+    REJECTION = Value(id='REJECTION', value='Неблагонадежный')
+    VERIFICATION_PASSED = Value(id='VERIFICATION_PASSED', value='Благонадежный')
     UNKNOWN = Value(id='UNKNOWN', value='Проверка в СБ не проводилась')
 
 
