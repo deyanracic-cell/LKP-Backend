@@ -3,9 +3,10 @@ import asyncio
 from celery import Celery
 from celery.schedules import crontab
 
-from core.srv.jobs import run_delete_user_sended_sms_result, run_exchange_lkp_1c
+from core.srv.jobs import run_delete_user_sended_sms_result
 from core.api.apps.user_managers.user_managers import User1CApiManager
 from core.srv.config import MONGODB_URL
+from core.srv.jobs.exchange_lkp_1c import run_exchange_lkp_1c
 from core.srv.jobs.load_order_history_from_kafka import load_order_history_from_kafka
 
 BROKER_URL = f'{MONGODB_URL}/celery'
