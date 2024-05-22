@@ -76,8 +76,8 @@ class UndersupplyTableData(BaseModelSchemaODM):
 
 class PenaltyInfo(BaseModelSchemaODM):
     reporting_date: Optional[str] = Field(description="дата", alias="reportingDate")
-    undersupply_amount: Optional[float] = Field(description="Недопоставка товара на сумму", alias="undersupplyAmount")
-    fine_amount: Optional[float] = Field(description="Штраф за недопоставку товара", alias="fineAmount")
+    undersupply_amount: Optional[str] = Field(description="Недопоставка товара на сумму", alias="undersupplyAmount")
+    fine_amount: Optional[str] = Field(description="Штраф за недопоставку товара", alias="fineAmount")
     pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый", alias="pureServiceLevel")
 
 
