@@ -6,7 +6,7 @@ class UndersupplySetStatus(BaseModel):
     order_number: str = Field(description="Номер заказа", alias="orderNumber")
     order_date: str = Field(description="Дата заказа", alias="orderDate")
     store_code: str = Field(description="Код магазина", alias="storeCode")
-    product_code: int = Field(description="Код товара", alias="productCode")
+    product_code: str = Field(description="Код товара", alias="productCode")
     order_status: str = Field(description="Статус заказа", alias="orderStatus")
     current_order_status: str = Field(description="Статус заказа", alias="currentOrderStatus")
     reason_code: int = Field(description="Причина", alias="reasonCode")
