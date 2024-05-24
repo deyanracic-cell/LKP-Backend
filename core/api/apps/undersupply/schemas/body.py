@@ -34,6 +34,6 @@ class PenaltyRegistryConfirm(BaseModel):
 class PenaltyRegistrySave(BaseModel):
     supplier: str = Field(description="Код поставщика", alias="supplier")
     date: str = Field(description="Дата", alias="date")
-    segment: Optional[str] = Field(None, description="Код сегмента", alias="segment")
+    segment: int = Field(description="Код сегмента", alias="segment")
     supplier_solution: str = Field(description="Решение поставщика", alias="supplierSolution")
     user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
