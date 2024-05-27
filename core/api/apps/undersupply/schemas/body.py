@@ -1,5 +1,3 @@
-from typing import Optional
-
 from pydantic import BaseModel, Field
 
 
@@ -27,7 +25,7 @@ class UndersupplyUploadFromExcel(BaseModel):
 class PenaltyRegistryConfirm(BaseModel):
     supplier_code: str = Field(description="Код поставщика", alias="supplierCode")
     date: str = Field(description="Дата", alias="date")
-    segment_code: str = Field(description="Код сегмента", alias="segmentCode")
+    segment_code: int = Field(description="Код сегмента", alias="segmentCode")
     user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
 
 
