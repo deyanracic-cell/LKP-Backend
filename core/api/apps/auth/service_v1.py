@@ -223,9 +223,9 @@ class AuthService(AbstractAuth):
             # if not info_sms.sended:
             #     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=info_sms.text)
             # else:
-            return info_sms
+            return SmsResultData(phone=phone, sended=info_sms.sended, text=info_sms.text)
         else:
-            return SmsResultData()
+            return SmsResultData(phone=phone, sended=False, text='Не удалось отправить сообщение')
 
     async def logout(self, user=None):
         self._validate_user(user)

@@ -1,6 +1,7 @@
 """
 Методы взаимодействия с сервисом отправки смс
 """
+import json
 from datetime import datetime
 
 import requests
@@ -21,6 +22,14 @@ def just_send_sms(phone, message):
     return requests.post(url)
 
 
+def sms_message(text: str) -> str:
+    try:
+        r = json.loads(text)
+        return r['Desc']
+    except:
+        return text
+
+
 async def send_sms(phone, message, code):
     url = SMS_URL + f'/Sms/Send?Login={SMS_LOGIN}' \
                     f'&Password={SMS_PASSWORD}' \
@@ -28,9 +37,9 @@ async def send_sms(phone, message, code):
                     f'&SourceAddress' \
                     f'=Clubberi&Data={message} '
     r = requests.post(url)
-    user_sms = UserSendedSmsResult(phone=phone, code=code, date=datetime.now())
+    user_sms = UserSendedSmsResult(phone=phone, code=str(code), date=datetime.now())
     if r.status_code != status.HTTP_200_OK:
-        user_sms.text = r.text
+        user_sms.text = sms_message(r.text)
         user_sms.sended = False
     else:
         user_sms.sended = True
