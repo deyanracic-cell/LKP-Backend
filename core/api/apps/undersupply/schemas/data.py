@@ -28,11 +28,11 @@ class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
     store: Optional[str] = Field(description="Магазин")
     item: Optional[str] = Field(description="Номенклатура")
     manager_comment: Optional[str] = Field(description="Комменатрий менеджера", alias="managerComment")
-    quantity_ordered: Optional[int] = Field(description="Количество заказано", alias="quantityOrdered")
+    quantity_ordered: Optional[float] = Field(description="Количество заказано", alias="quantityOrdered")
     sum_ordered: Optional[float] = Field(description="Сумма заказано", alias="sumOrdered")
-    quantity_brought: Optional[int] = Field(description="Количество привезено", alias="quantityBrought")
+    quantity_brought: Optional[float] = Field(description="Количество привезено", alias="quantityBrought")
     sum_brought: Optional[float] = Field(description="Сумма заказано", alias="sumBrought")
-    quantity_underdelivery: Optional[int] = Field(description="Количество недопоставлено",
+    quantity_underdelivery: Optional[float] = Field(description="Количество недопоставлено",
                                                   alias="quantityUnderdelivery")
     sum_underdelivery: Optional[float] = Field(description="Сумма недопоставлено", alias="sumUnderdelivery")
     segment: Optional[str] = Field(description="Сегмент")
