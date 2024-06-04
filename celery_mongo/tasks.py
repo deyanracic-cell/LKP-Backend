@@ -3,6 +3,7 @@ import asyncio
 from celery import Celery
 from celery.schedules import crontab
 
+from core.srv.di.utils import DIUtils
 from core.srv.jobs import run_delete_user_sended_sms_result
 from core.api.apps.user_managers.user_managers import User1CApiManager
 from core.srv.config import MONGODB_URL
@@ -14,6 +15,8 @@ BROKER_URL = f'{MONGODB_URL}/celery'
 celery = Celery(broker="redis://localhost:6379/0")
 
 celery.config_from_object('celery_mongo.celeryconfig')
+
+containers = DIUtils.initialize_containers()
 
 
 async def test():

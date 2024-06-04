@@ -8,7 +8,7 @@ async def load_order_history_from_kafka(
         order_history_transfer: AbstractOrderHistoryTransfer = Provide[OrderHistoryTransferAppContainer.transfer_service]
 ) -> None:
     """
-    Загрузка истории заказов из Кафка
+    Загрузка истории заказов из Кафки
     """
 
     # загрузка товаров из процессинга

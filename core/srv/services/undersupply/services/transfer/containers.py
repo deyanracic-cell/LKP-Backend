@@ -9,10 +9,9 @@ from core.srv.services.undersupply.services.transfer.services import OrderHistor
 
 class OrderHistoryTransferAppContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения"""
-    wiring_config = containers.WiringConfiguration(modules=[
-        ".routes",
-        "core.srv.jobs.load_order_history_from_kafka"
-    ])
+    wiring_config = containers.WiringConfiguration(modules=(
+        "core.srv.jobs.load_order_history_from_kafka",
+    ))
 
     _core = providers.Container(
         ServiceCoreContainer,

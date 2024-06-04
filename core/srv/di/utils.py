@@ -19,6 +19,7 @@ from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.wares.containers import WaresContainer
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer
+from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
 from core.srv.services.users.containers import UsersAppContainer
 
 
@@ -77,7 +78,6 @@ class DIUtils:
             users=UsersAppContainer(),
             auth=AuthContainer(),
             registration=RegistrationContainer(),
-            upload_user_to_1c_tasks=UploadUserTo1CTasksContainer(),
         )
 
     @classmethod
@@ -86,5 +86,6 @@ class DIUtils:
         Инициализация контейнеров интеграции
         """
         return dict(
-
+            upload_user_to_1c_tasks=UploadUserTo1CTasksContainer(),
+            upload_order_history=OrderHistoryTransferAppContainer(),
         )
