@@ -25,4 +25,4 @@ class AccessGroup(Model):
 
 class AccessGroupOperation(Model):
     type: str
-    access_group: str
+    access_group: str | int

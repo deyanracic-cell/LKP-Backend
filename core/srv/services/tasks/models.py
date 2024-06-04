@@ -1,8 +1,8 @@
 from typing import Optional, List
 
-from odmantic import Model, EmbeddedModel, ObjectId
+from odmantic import Model
 
-from core.api.apps.user_managers.models import AccessGroup, AccessGroupOperation
+from core.api.apps.user_managers.models import AccessGroupOperation
 from core.base.models import AbstractTask, AbstractTaskData
 
 
@@ -31,7 +31,7 @@ class UpdateAccessGroupIn1CTask(Model, AbstractTask):
     data: Optional[UpdateAccessGroupIn1CTaskData]
 
     model_config = {
-        "collection": "city"
+        "collection": "task"
     }
 
 
