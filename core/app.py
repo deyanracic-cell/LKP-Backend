@@ -4,7 +4,7 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from core import exception_handlers, middlewares
+from core import exception_handlers, middlewares, patches
 from core.admin_panel.routes import admin_panel_router
 from core.events import startup_event, shutdown_event
 from core.srv.app_log import AppLog
@@ -13,6 +13,8 @@ from core.srv.config import PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MED
 from core.srv.di.utils import DIUtils
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect
+
+patches.patch_fast_api_setup()
 
 # базовые настройки приложения FastAPI
 BASE_FAST_API_SETTINGS = dict(title=PROJECT_NAME, debug=False, redoc_url=None)

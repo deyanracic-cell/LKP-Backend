@@ -16,7 +16,7 @@ class UploadUserTo1CTask(Model, AbstractTask):
     data: Optional[UploadUserTo1CTaskData]
 
     model_config = {
-        "collection": "city"
+        "collection": "task"
     }
 
 
