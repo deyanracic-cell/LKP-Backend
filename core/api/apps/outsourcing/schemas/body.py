@@ -13,6 +13,7 @@ class OutsourcingAddEmployeeBody(BaseModel):
     address: str = Field(description='Адрес')
     passport_series: str = Field(description='Серия паспорта', alias="passportSeries")
     passport_number: str = Field(description='Номер паспорта', alias="passportNumber")
+    phone: str = Field(description='Номер телефона')
     file_data: Optional[str] = Field('', alias='fileData')
     city: str = Field(description="GUID города")
     date: Optional[str] = Field(datetime.datetime.isoformat(datetime.datetime.now()), description="Дата")
@@ -85,4 +86,5 @@ class OutsourcingUnreliableEmployeeBody(BaseModel):
     passport_series: str = Field(alias="passportSeries")
     passport_number: str = Field(alias="passportNumber")
     address: Optional[str] = Field('')
+    phone: str
     file_data: Optional[str] = Field('', alias='fileData')

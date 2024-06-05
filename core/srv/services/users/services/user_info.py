@@ -33,16 +33,8 @@ class UserInfoService(BaseService):
         return sms_info
 
     async def _get_user_info(self, user: User) -> UserInfoData:
-        user_info: UserInfoData = UserInfoData.parse_obj(user)
+        user_info: UserInfoData = UserInfoData.model_validate(user)
         user_info.date_creation = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
-
-        try:
-            person_info = await ProcessingApps.get_user_app().person_service.get_person_info(user=user)
-            user_info.date_registration = person_info.registrationDate.astimezone(get_localzone()).replace(tzinfo=None)
-            user_info.balance = f'{person_info.balance.amount} {person_info.balance.currency}'
-        except Exception:
-            user_info.date_registration = None
-            user_info.balance = '0 бнс.'
 
         user_info.sms_info = await self._sms_info(user)
 

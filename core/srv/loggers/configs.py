@@ -40,7 +40,7 @@ class LoggingConfigs(BaseModel):
         with open(path, "r") as f:
             data = yaml.load(f, Loader=SafeLoader)
 
-        return cls.parse_obj(data)
+        return cls.model_validate(data)
 
     def get_logger(self, name: str) -> LoggerConfigItem:
         """Получить конфиг данные по имени логгера"""

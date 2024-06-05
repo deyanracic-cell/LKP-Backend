@@ -402,6 +402,7 @@ class OutsourcingService(AbstractOutsourcing):
             'number': data.passport_number,
             'email': user.email,
             'regAddress': data.address,
+            'phone_number': data.phone,
             'fileData': data.file_data
         }
 
@@ -423,7 +424,7 @@ class OutsourcingService(AbstractOutsourcing):
         if not unreliable_res:
             return OutsourcingEmployeeStatus.UNKNOWN
 
-        status = unreliable_res.get('Статус')
+        status = unreliable_res.get('Статус') or unreliable_res.get('status')
         # error = unreliable_res.get('Ошибка')
 
         if status:
@@ -448,4 +449,4 @@ class OutsourcingService(AbstractOutsourcing):
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
 
-        return [OutsourcingEmployeeData.parse_obj(data) for data in content.get('data')]
+        return [OutsourcingEmployeeData.model_validate(data) for data in content.get('data')]

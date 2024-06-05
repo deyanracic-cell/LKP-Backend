@@ -39,6 +39,7 @@ class OutsourcingEmployeeData(BaseModelSchemaODM):
     passport_series: str = Field(alias="passportSeries")
     passport_number: str = Field(alias="passportNumber")
     address: Optional[str] = Field('')
+    phone: Optional[str] = Field('')
     file_data: Optional[str] = Field('', alias='fileData')
     city: str = Field(description="Город")
     city_guid: str = Field(description="ГУИД города", alias="cityGuid")
