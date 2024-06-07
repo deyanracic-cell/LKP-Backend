@@ -17,6 +17,7 @@ from core.api.apps.scheduledelivery.containers import ScheduleDeliveryContainer
 from core.api.apps.undersupply.containers import UndersupplyContainer
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.wares.containers import WaresContainer
+from core.srv.services.excel.containers import ExcelAppContainer
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer
 from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
@@ -78,6 +79,7 @@ class DIUtils:
             users=UsersAppContainer(),
             auth=AuthContainer(),
             registration=RegistrationContainer(),
+            excel_app=ExcelAppContainer(),
         )
 
     @classmethod

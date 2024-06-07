@@ -7,9 +7,9 @@ from fastapi.params import Body, Path
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.outsourcing.exceptions import OutsourcingException
-from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
+from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
-    OutsourcingApplicationAddDayBody, OutsourcingUnreliableEmployeeBody
+    OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.schemas.responses import ApplicationsSuccessResponseData, EmployeesSuccessResponseData, \
     PretensionsSuccessResponseData, EmployeesWorkTimeSuccessResponseData, IdSuccessResponseData, \
     ApplicationAttachmentsSuccessResponseData, OutsourcingPretensionInfoSuccessResponseData, \
@@ -18,6 +18,7 @@ from core.api.apps.outsourcing.schemas.responses import ApplicationsSuccessRespo
 from core.api.apps.outsourcing.service_v1 import OutsourcingService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.dependencies import get_user
+from core.srv.services.excel.exceptions import UploadExcelException
 
 v1_0 = APIRouter()
 v1_0_no_protection = APIRouter()
@@ -181,7 +182,7 @@ async def get_status_unreliable_employee(supplier_id: str = Path(..., descriptio
 })
 @inject
 async def run_check_unreliable(user: User = Depends(get_user),
-                               body: OutsourcingUnreliableEmployeeBody = Body(...),
+                               body: OutsourcingEmployee = Body(...),
 
                                service: OutsourcingService = Depends(
                                    Provide[OutsourcingContainer.outsourcing_service])):
@@ -226,7 +227,7 @@ async def api_employees(supplier_id: str = Path(..., description="Код пос�
 @inject
 async def api_add_employee(supplier_id: str = Path(..., description="Код поставщика"),
                            user: User = Depends(get_user),
-                           body: OutsourcingAddEmployeeBody = Body(...),
+                           body: OutsourcingEmployee = Body(...),
 
                            service: OutsourcingService = Depends(
                                Provide[OutsourcingContainer.outsourcing_service])):
@@ -240,7 +241,7 @@ async def api_add_employee(supplier_id: str = Path(..., description="Код по
     return EmployeesSuccessResponseData(data=data)
 
 
-@v1_0.post("/employees/excel/{supplier_id}",
+@v1_0.post("/employees/excel/upload/{supplier_id}",
            responses={
                200: {"model": EmployeesSuccessResponseData,
                      "description": "Ok"},
@@ -257,8 +258,9 @@ async def api_add_excel_employee(supplier_id: str = Path(..., description="Ко�
     Прикрепляет файл к заявке
     """
     try:
-        file = await service.add_employee_excel(supplier_id, body, user)
-        data = await service.get_employees(supplier_id=supplier_id, employee_guid=(','.join(file)))
+        data = await service.add_employees_excel(supplier_id, body.data, user)
+    except UploadExcelException as e:
+        return ErrorResponseData(messages='Неверный формат файла')
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
     return EmployeesSuccessResponseData(data=data)

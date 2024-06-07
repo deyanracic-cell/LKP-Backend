@@ -8,9 +8,9 @@ from typing import List, Dict, Iterable
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException, OutsourcingBadStatusException
 from core.api.apps.outsourcing.mappers import add_employee_to_unreliable_employee
-from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
+from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
-    OutsourcingApplicationAddDayBody, OutsourcingUnreliableEmployeeBody
+    OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
     OutsourcingEmployeesWorkTimeData, ApplicationAttachmentsListData, OutsourcingPretensionData, \
     OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
@@ -18,6 +18,7 @@ from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, 
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.excel.services import ExcelReaderService
 
 
 class AbstractOutsourcing(abc.ABC):
@@ -49,13 +50,17 @@ class AbstractOutsourcing(abc.ABC):
         """Метод для получения сотрудников аутсорс"""
 
     @abc.abstractmethod
-    async def add_employee(self, supplier_id: str, body: OutsourcingAddEmployeeBody, user: User) -> \
+    async def add_employee(self, supplier_id: str, employee: OutsourcingEmployee, user: User) -> \
             List[OutsourcingEmployeeData]:
         """Метод для добавления сотрудников аутсорс"""
 
     @abc.abstractmethod
-    async def add_employee_excel(self, supplier_id: str, body: OutsourcingAddExcelEmployeeBody, user: User) -> \
-            List[str]:
+    async def load_employees_template(self) -> str:
+        """Метод для скачивания шаблона для загрузки сотрудников в формате excel"""
+
+    @abc.abstractmethod
+    async def add_employees_excel(self, supplier_id: str, data: str, user: User) -> \
+            List[OutsourcingEmployeeData]:
         """Метод для добавления сотрудников аутсорс из файла excel"""
 
     @abc.abstractmethod
@@ -117,7 +122,7 @@ class AbstractOutsourcing(abc.ABC):
             -> Dict[str, OutsourcingEmployeeStatusData]:
         """Метод для получения статусов сотрудников в базе неблагонадежных сотрудников по списку сотрудников"""
 
-    async def run_check_unreliable(self, user: User, data: OutsourcingUnreliableEmployeeBody) \
+    async def run_check_unreliable(self, user: User, employee: OutsourcingEmployee) \
             -> OutsourcingEmployeeStatusData:
         """Метод для запуска проверки сотрудника в базе неблагонадежных сотрудников"""
 
@@ -126,6 +131,7 @@ class AbstractOutsourcing(abc.ABC):
 class OutsourcingService(AbstractOutsourcing):
     _client1C: AbstractClient1c
     _client_unreliable: AbstractClient1c
+    _client_excel: ExcelReaderService
 
     @staticmethod
     def _add_parameter(name: str, value, params):
@@ -135,10 +141,10 @@ class OutsourcingService(AbstractOutsourcing):
 
     @staticmethod
     def _add_user_body(body, user: User) -> Dict:
-        return {**body.dict(), **{
-            "user_uuid": user.UUID,
-            "user_login": user.login
-        }}
+        return {**body.dict(),
+                "user_uuid": user.UUID,
+                "user_login": user.login
+                }
 
     @staticmethod
     def _validate(content):
@@ -218,35 +224,42 @@ class OutsourcingService(AbstractOutsourcing):
 
         return employees
 
-    async def add_employee(self, supplier_id, body: OutsourcingAddEmployeeBody, user: User):
-        check_result = await self.run_check_unreliable(
-            user,
-            add_employee_to_unreliable_employee(body))
+    async def add_employee(self, supplier_id, employee: OutsourcingEmployee, user: User):
+        check_result = await self.run_check_unreliable(user, employee)
 
-        data: Dict = keys_to_camelcase(self._add_user_body(body, user))
+        data: Dict = keys_to_camelcase(self._add_user_body(employee, user))
         data["guidUnreliable"] = check_result.guid_unreliable
 
-        url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/'
-        content = await self._client1C.post(url, data)
-        self._validate(content)
-
-        data = content.get('data')
-        for employee in data:
+        employees_1c = await self._add_employee_to_1c(supplier_id, data)
+        for employee in employees_1c:
             employee['guidUnreliable'] = check_result.guid_unreliable
 
-        return data
+        return employees_1c
 
-    async def add_employee_excel(self, supplier_id, body: OutsourcingAddExcelEmployeeBody, user: User):
-        url = f'{LKP_1C_URL}outsourcing/employees/excel/{supplier_id}/'
-        content = await self._client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
-        self._validate(content)
-        return content.get('data')
+    async def load_employees_template(self) -> str:
+        return ''
+
+    async def add_employees_excel(self, supplier_id, data, user: User):
+
+        employees: List[OutsourcingEmployee] = []
+        employees_data = await self._client_excel.read_base64(data, 'employees', True)
+        tasks = [self.run_check_unreliable(user, employee) for employee in employees]
+        results = await asyncio.gather(*tasks)
+
+
+        # url = f'{LKP_1C_URL}outsourcing/employees/upload/{supplier_id}/'
+        # content = await self._client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
+        # self._validate(content)
+        # return content.get('data')
+        #
+        # data = await service.get_employees(supplier_id=supplier_id, employee_guid=(','.join(file)))
+
 
     async def delete_employee(self, supplier_id: str, employee_guid: str, user: User):
         params = {}
         params = self._add_parameter('userUuid', user.UUID, params)
         params = self._add_parameter('userLogin', user.login, params)
-        url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/{employee_guid}'
+        url = f'{LKP_1C_URL}outsourcing/employees/{employee_guid}'
         content = await self._client1C.delete(url, params=params)
         self._validate(content)
         return True
@@ -324,9 +337,15 @@ class OutsourcingService(AbstractOutsourcing):
         self._validate(content)
         return content.get('data')
 
+    async def _add_employee_to_1c(self, supplier_id: str, employees_data):
+        url = f'{LKP_1C_URL}outsourcing/employees/{supplier_id}/'
+        content = await self._client1C.post(url, employees_data)
+        self._validate(content)
+
+        return content.get('data')
+
     async def _unreliable_employee_status_data(self, guid: str):
-        body = { 'uuid': guid }
-        content = await self._client_unreliable.post('stafinfo', { 'uuid': guid })
+        content = await self._client_unreliable.post('stafinfo', {'uuid': guid})
         self._validate(content)
 
         return content
@@ -354,7 +373,7 @@ class OutsourcingService(AbstractOutsourcing):
             rejection_reason=rejection_reason
         )
 
-    async def _unreliable_employee_statuses(self, employees: Iterable[OutsourcingEmployeeData])\
+    async def _unreliable_employee_statuses(self, employees: Iterable[OutsourcingEmployeeData]) \
             -> Dict[str, OutsourcingEmployeeStatusData]:
         guids = [employee.guid_unreliable for employee in employees]
         statuses_data = await self._unreliable_employee_statuses_data(guids)
@@ -366,11 +385,11 @@ class OutsourcingService(AbstractOutsourcing):
             rejection_reason = status_data[0].get('ПричинаОтказа') if status_data else ''
 
             statuses[employee.employee_guid] = OutsourcingEmployeeStatusData(
-                    guid_unreliable=employee.guid_unreliable,
-                    employee=employee.employee,
-                    status=status,
-                    rejection_reason=rejection_reason
-                )
+                guid_unreliable=employee.guid_unreliable,
+                employee=employee.employee,
+                status=status,
+                rejection_reason=rejection_reason
+            )
         return statuses
 
     async def employee_unreliable_status(self, supplier_id, employee_guid):
@@ -392,21 +411,21 @@ class OutsourcingService(AbstractOutsourcing):
             -> Dict[str, OutsourcingEmployeeStatusData]:
         return await self._unreliable_employee_statuses(employees)
 
-    async def run_check_unreliable(self, user, data) -> OutsourcingEmployeeStatusData:
-        body = {
-            'firstname': data.firstname,
-            'surname': data.surname,
-            'patronymic': data.patronymic,
-            'birthdate': datetime.datetime.isoformat(data.birthdate),
-            'series': data.passport_series,
-            'number': data.passport_number,
-            'email': user.email,
-            'regAddress': data.address,
-            'phone_number': data.phone,
-            'fileData': data.file_data
-        }
-
-        content = await self._client_unreliable.post('addinfo', body)
+    async def run_check_unreliable(self, user, employee) -> OutsourcingEmployeeStatusData:
+        # body = {
+        #     'firstname': employee.firstname,
+        #     'surname': employee.surname,
+        #     'patronymic': employee.patronymic,
+        #     'birthdate': datetime.datetime.isoformat(employee.birthdate),
+        #     'series': employee.passport_series,
+        #     'number': employee.passport_number,
+        #     'email': user.email,
+        #     'regAddress': employee.address,
+        #     'phone_number': employee.phone,
+        #     'fileData': employee.file_data
+        # }
+        data = add_employee_to_unreliable_employee(employee, user.email)
+        content = await self._client_unreliable.post('addinfo', data.model_dump())
         self._validate(content)
 
         status = self._get_employee_status(content)
@@ -414,7 +433,7 @@ class OutsourcingService(AbstractOutsourcing):
 
         return OutsourcingEmployeeStatusData(
             guid_unreliable=content.get('uuid'),
-            employee=f'{data.firstname} {data.surname} {data.patronymic}',
+            employee=f'{employee.firstname} {employee.surname} {employee.patronymic}',
             status=status,
             rejection_reason=rejection_reason
         )

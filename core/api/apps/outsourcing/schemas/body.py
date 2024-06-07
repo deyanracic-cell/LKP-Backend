@@ -4,12 +4,12 @@ from typing import Optional, List
 from pydantic import BaseModel, Field
 
 
-class OutsourcingAddEmployeeBody(BaseModel):
+class OutsourcingEmployee(BaseModel):
     name: str = Field(description="ФИО сотрудника")
     firstname: str = Field(description='Имя')
     surname: str = Field(description='Фамилия')
     patronymic: str = Field(description='Отчество')
-    birthdate: str = Field(description="Дата")
+    birthdate: str = Field(description="Дата рождения")
     address: str = Field(description='Адрес')
     passport_series: str = Field(description='Серия паспорта', alias="passportSeries")
     passport_number: str = Field(description='Номер паспорта', alias="passportNumber")
@@ -76,15 +76,3 @@ class OutsourcingApplicationAddDayBody(BaseModel):
     date: Optional[str] = Field(description="Дата", alias="date")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     employees: List[OutsourcingApplicationAddDay] = Field(description="Список сотрудников")
-
-
-class OutsourcingUnreliableEmployeeBody(BaseModel):
-    firstname: str
-    surname: str
-    patronymic: str
-    birthdate: datetime.datetime
-    passport_series: str = Field(alias="passportSeries")
-    passport_number: str = Field(alias="passportNumber")
-    address: Optional[str] = Field('')
-    phone: str
-    file_data: Optional[str] = Field('', alias='fileData')

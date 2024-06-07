@@ -2,7 +2,7 @@ import datetime
 import enum
 from typing import List, Optional
 
-from pydantic import Field
+from pydantic import Field, BaseModel
 
 from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
@@ -111,3 +111,16 @@ class OutsourcingEmployeeStatusData(BaseModelSchemaODM):
     employee: str = Field(description='Сотрудник')
     status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")
     rejection_reason: str | None = Field(description="Причина отказа", alias="rejectionReason")
+
+
+class OutsourcingUnreliableEmployee(BaseModel):
+    email: str
+    firstname: str
+    surname: str
+    patronymic: str
+    birthdate: str
+    series: str
+    number: str
+    regAddress: Optional[str] = ''
+    phone_number: str = ''
+    fileData: Optional[str] = ''

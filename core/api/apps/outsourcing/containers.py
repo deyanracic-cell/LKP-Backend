@@ -6,6 +6,7 @@ from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.srv.services.client_1c.services.client_1c import Client1cService
+from core.srv.services.excel.containers import ExcelAppContainer
 
 
 class OutsourcingContainer(containers.DeclarativeContainer):
@@ -24,11 +25,13 @@ class OutsourcingContainer(containers.DeclarativeContainer):
     outsourcing_service = providers.Singleton(
         OutsourcingService,
         _client1C=Client1cContainer.service,
-        _client_unreliable=client_unreliable
+        _client_unreliable=client_unreliable,
+        _client_excel=ExcelAppContainer.service
     )
 
     outsourcing_service_test = providers.Singleton(
         OutsourcingServiceTEST,
         _client1C=Client1cContainer.service,
-        _client_unreliable=client_unreliable
+        _client_unreliable=client_unreliable,
+        _client_excel=ExcelAppContainer.service
     )

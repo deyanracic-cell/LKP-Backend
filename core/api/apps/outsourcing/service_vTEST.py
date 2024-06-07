@@ -3,16 +3,18 @@ from typing import Iterable, List
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException
-from core.api.apps.outsourcing.schemas.body import OutsourcingAddEmployeeBody, OutsourcingAddExcelEmployeeBody, \
+from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatusData
 from core.api.apps.outsourcing.service_v1 import AbstractOutsourcing
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
+from core.srv.services.excel.services import ExcelReaderService
 
 
 class OutsourcingServiceTEST(AbstractOutsourcing):
     _client1C: AbstractClient1c
     _client_unreliable: AbstractClient1c
+    _client_excel: ExcelReaderService
 
     async def employee_unreliable_statuses(self, supplier_id: str, employee_guids: Iterable[str]) \
             -> List[OutsourcingEmployeeStatusData]:
@@ -208,13 +210,13 @@ class OutsourcingServiceTEST(AbstractOutsourcing):
     async def add_application_day(self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User):
         return True
 
-    async def add_employee(self, supplier_id, body: OutsourcingAddEmployeeBody, user: User):
+    async def add_employee(self, supplier_id, employee: OutsourcingEmployee, user: User):
 
         return [{
-            "employee": body.name,
-            "employeeGuid": body.name,
-            "city": body.city,
-            "cityGuid": body.city,
+            "employee": employee.name,
+            "employeeGuid": employee.name,
+            "city": employee.city,
+            "cityGuid": employee.city,
             "date": '2023-01-01',
         }]
 
