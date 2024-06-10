@@ -18,6 +18,10 @@ class OutsourcingEmployee(BaseModel):
     city: str = Field(description="GUID города")
     date: Optional[str] = Field(datetime.datetime.isoformat(datetime.datetime.now()), description="Дата")
 
+    @staticmethod
+    def get_id(*keys: str):
+        return ':'.join(keys)
+
 
 class OutsourcingAddExcelEmployeeBody(BaseModel):
     data: str = Field(description="Данные", alias="data")

@@ -2,7 +2,7 @@ import datetime
 import enum
 from typing import List, Optional
 
-from pydantic import Field, BaseModel
+from pydantic import Field, BaseModel, field_validator
 
 from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
@@ -46,6 +46,23 @@ class OutsourcingEmployeeData(BaseModelSchemaODM):
     guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
     status: Optional[str] = Field('', description="Статус проверки СБ")
     date: Optional[datetime.date] = Field(description="Дата применения")
+
+
+class OutsourcingEmployeeExcelData(BaseModel):
+    surname: str
+    firstname: str
+    patronymic: str
+    birthdate: datetime.date
+    passport_series: str
+    passport_number: str
+    phone: str
+    address: str
+    city: str
+    file_data: Optional[str] = None
+
+    @field_validator("passport_series", "passport_number", "phone", mode='before')
+    def validate_str(cls, value):
+        return str(value)
 
 
 class OutsourcingPretensionData(BaseModelSchemaODM):
@@ -107,6 +124,7 @@ class OutsourcingEmployeeStatus(enum.Enum):
 
 
 class OutsourcingEmployeeStatusData(BaseModelSchemaODM):
+    id: str
     guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС")
     employee: str = Field(description='Сотрудник')
     status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")

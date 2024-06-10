@@ -1,4 +1,6 @@
 from dependency_injector import containers, providers
+
+from core.api.apps.comm.containers import CommContainer
 from core.api.apps.outsourcing.service_vTEST import OutsourcingServiceTEST
 from core.api.apps.outsourcing.service_v1 import OutsourcingService
 from core.srv.config import UNRELIABLE_AUTHORIZATION, UNRELIABLE_URL
@@ -26,12 +28,16 @@ class OutsourcingContainer(containers.DeclarativeContainer):
         OutsourcingService,
         _client1C=Client1cContainer.service,
         _client_unreliable=client_unreliable,
-        _client_excel=ExcelAppContainer.service
+        _client_excel=ExcelAppContainer.service,
+        _comm_service=CommContainer.comm_service,
+        _cities=None
     )
 
     outsourcing_service_test = providers.Singleton(
         OutsourcingServiceTEST,
         _client1C=Client1cContainer.service,
         _client_unreliable=client_unreliable,
-        _client_excel=ExcelAppContainer.service
+        _client_excel=ExcelAppContainer.service,
+        _comm_service=CommContainer.comm_service,
+        _cities=None
     )

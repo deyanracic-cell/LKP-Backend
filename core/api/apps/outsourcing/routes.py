@@ -6,7 +6,8 @@ from fastapi.params import Body, Path
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
-from core.api.apps.outsourcing.exceptions import OutsourcingException
+from core.api.apps.outsourcing.exceptions import OutsourcingException, OutsourcingManyPassportException, \
+    OutsourcingErrorCheckBNSException
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
     OutsourcingApplicationAddDayBody
@@ -260,9 +261,14 @@ async def api_add_excel_employee(supplier_id: str = Path(..., description="Ко�
     try:
         data = await service.add_employees_excel(supplier_id, body.data, user)
     except UploadExcelException as e:
-        return ErrorResponseData(messages='Неверный формат файла')
+        return ErrorResponseData(messages=['Неверный формат файла'])
+    except OutsourcingManyPassportException as e:
+        return ErrorResponseData(messages=[f'В файле несколько строк с одним паспортом: {e.args[0]}'])
+    except OutsourcingErrorCheckBNSException as e:
+        return ErrorResponseData(messages=[e.args[0]])
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
+
     return EmployeesSuccessResponseData(data=data)
 
 

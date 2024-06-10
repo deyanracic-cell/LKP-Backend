@@ -1,20 +1,21 @@
 import abc
 import asyncio
 import dataclasses
-import datetime
 import json
-from typing import List, Dict, Iterable
+from typing import List, Dict, Iterable, Optional
 
 from core.api.apps.auth.models import User
-from core.api.apps.outsourcing.exceptions import OutsourcingException, OutsourcingBadStatusException
-from core.api.apps.outsourcing.mappers import add_employee_to_unreliable_employee
-from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, OutsourcingAddExcelEmployeeBody, \
+from core.api.apps.comm.service_v1 import CommService
+from core.api.apps.outsourcing.exceptions import OutsourcingException, OutsourcingBadStatusException, \
+    OutsourcingManyPassportException, OutsourcingErrorCheckBNSException
+from core.api.apps.outsourcing.mappers import add_employee_to_unreliable_employee, upload_data_to_employee
+from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, \
     OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
     OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
     OutsourcingEmployeesWorkTimeData, ApplicationAttachmentsListData, OutsourcingPretensionData, \
     OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
-    OutsourcingEmployeeStatusData, OutsourcingEmployeeStatus
+    OutsourcingEmployeeStatusData, OutsourcingEmployeeStatus, OutsourcingEmployeeExcelData
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -132,6 +133,8 @@ class OutsourcingService(AbstractOutsourcing):
     _client1C: AbstractClient1c
     _client_unreliable: AbstractClient1c
     _client_excel: ExcelReaderService
+    _comm_service: CommService
+    _cities: Optional[Dict[str, str]]
 
     @staticmethod
     def _add_parameter(name: str, value, params):
@@ -240,20 +243,22 @@ class OutsourcingService(AbstractOutsourcing):
         return ''
 
     async def add_employees_excel(self, supplier_id, data, user: User):
+        employees_data = \
+            await self._client_excel.read_base64(data, OutsourcingEmployeeExcelData, 'employees', True)
+        cities = await self._get_cities(user.current_supplier['id'])
 
-        employees: List[OutsourcingEmployee] = []
-        employees_data = await self._client_excel.read_base64(data, 'employees', True)
+        employees: List[OutsourcingEmployee] = [upload_data_to_employee(d, cities.get(d.city)) for d in employees_data]
+
         tasks = [self.run_check_unreliable(user, employee) for employee in employees]
         results = await asyncio.gather(*tasks)
 
+        data: List[Dict] = [keys_to_camelcase(self._add_user_body(employee, user)) for employee in employees]
 
-        # url = f'{LKP_1C_URL}outsourcing/employees/upload/{supplier_id}/'
-        # content = await self._client1C.post(url, keys_to_camelcase(self._add_user_body(body, user)))
-        # self._validate(content)
-        # return content.get('data')
-        #
-        # data = await service.get_employees(supplier_id=supplier_id, employee_guid=(','.join(file)))
+        for employee in data:
+            check_result = self._validate_check_result(results, employee)
+            employee["guidUnreliable"] = check_result.guid_unreliable
 
+        print(results)
 
     async def delete_employee(self, supplier_id: str, employee_guid: str, user: User):
         params = {}
@@ -411,19 +416,7 @@ class OutsourcingService(AbstractOutsourcing):
             -> Dict[str, OutsourcingEmployeeStatusData]:
         return await self._unreliable_employee_statuses(employees)
 
-    async def run_check_unreliable(self, user, employee) -> OutsourcingEmployeeStatusData:
-        # body = {
-        #     'firstname': employee.firstname,
-        #     'surname': employee.surname,
-        #     'patronymic': employee.patronymic,
-        #     'birthdate': datetime.datetime.isoformat(employee.birthdate),
-        #     'series': employee.passport_series,
-        #     'number': employee.passport_number,
-        #     'email': user.email,
-        #     'regAddress': employee.address,
-        #     'phone_number': employee.phone,
-        #     'fileData': employee.file_data
-        # }
+    async def run_check_unreliable(self, user: User, employee: OutsourcingEmployee) -> OutsourcingEmployeeStatusData:
         data = add_employee_to_unreliable_employee(employee, user.email)
         content = await self._client_unreliable.post('addinfo', data.model_dump())
         self._validate(content)
@@ -432,6 +425,7 @@ class OutsourcingService(AbstractOutsourcing):
         rejection_reason = content.get('ПричинаОтказа')
 
         return OutsourcingEmployeeStatusData(
+            id=OutsourcingEmployee.get_id(employee.passport_series, employee.passport_number),
             guid_unreliable=content.get('uuid'),
             employee=f'{employee.firstname} {employee.surname} {employee.patronymic}',
             status=status,
@@ -469,3 +463,25 @@ class OutsourcingService(AbstractOutsourcing):
         self._validate(content)
 
         return [OutsourcingEmployeeData.model_validate(data) for data in content.get('data')]
+
+    async def _get_cities(self, code: str) -> Dict[str, str]:
+        if self._cities:
+            return self._cities
+
+        stores = await self._comm_service.get_available_stores(code)
+        self._cities = dict([(store.get('city').get('value'), store.get('city').get('id')) for store in stores])
+
+        return self._cities
+
+    @staticmethod
+    def _validate_check_result(results, employee):
+        check_result = list(filter(
+            lambda d:
+            d.id == OutsourcingEmployee.get_id(employee['passportSeries'], employee['passportNumber']),
+            results))
+        if not results:
+            raise OutsourcingErrorCheckBNSException(f'Не удалось отправить на проверку {employee["name"]}')
+        if len(results) > 1:
+            raise OutsourcingManyPassportException(f'{employee["passportSeries"]}  {employee["passportNumber"]}')
+
+        return check_result[0]

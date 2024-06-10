@@ -1,5 +1,5 @@
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee
-from core.api.apps.outsourcing.schemas.data import OutsourcingUnreliableEmployee
+from core.api.apps.outsourcing.schemas.data import OutsourcingUnreliableEmployee, OutsourcingEmployeeExcelData
 
 
 def add_employee_to_unreliable_employee(employee: OutsourcingEmployee, email: str):
@@ -14,4 +14,20 @@ def add_employee_to_unreliable_employee(employee: OutsourcingEmployee, email: st
         regAddress=employee.address,
         phone_number=employee.phone,
         fileData=employee.file_data
+    )
+
+
+def upload_data_to_employee(employee: OutsourcingEmployeeExcelData, city_id: str):
+    return OutsourcingEmployee(
+        name=f'{employee.surname} {employee.firstname} {employee.patronymic}',
+        firstname=employee.firstname,
+        surname=employee.surname,
+        patronymic=employee.patronymic,
+        birthdate=str(employee.birthdate),
+        address=employee.address,
+        passportSeries=employee.passport_series,
+        passportNumber=employee.passport_number,
+        phone=employee.phone,
+        fileData=employee.file_data,
+        city=city_id
     )
