@@ -101,7 +101,7 @@ class CommService(AbstractComm):
         self._validate(content)
         return content.get('data')
 
-    async def get_available_stores(self, supplier_id=None):
+    async def get_available_stores(self, supplier_id=None) -> List[StoresData]:
         url = f'{LKP_1C_URL}core/supplier/availableStores/{supplier_id}'
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)

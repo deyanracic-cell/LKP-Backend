@@ -29,13 +29,13 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
                                                                       alias="outsourcingApplication")
 
 
-class OutsourcingEmployeeData(BaseModelSchemaODM):
+class OutsourcingEmployeeData(BaseModel):
     employee: str = Field(description="Сотрудник")
     employee_guid: str = Field(description="ГУИД сотрудника", alias="employeeGuid")
     firstname: str
     surname: str
     patronymic: str
-    birthdate: datetime.date
+    birthdate: Optional[datetime.date] = None
     passport_series: str = Field(alias="passportSeries")
     passport_number: str = Field(alias="passportNumber")
     address: Optional[str] = Field('')

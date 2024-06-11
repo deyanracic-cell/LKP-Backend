@@ -42,9 +42,11 @@ class SchedulePropsData(BaseModelSchemaODM):
 
 class ScheduleData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата доставки")
-    schedule_data: Optional[List[SchedulePropsData]] = Field(description="Список свойств доставки", alias="scheduleData")
-    temporary_schedule_data: Optional[List[SchedulePropsData]] = Field(description="Список свойств доставки (временной)",
-                                                                 alias="temporaryScheduleData")
+    schedule_data: Optional[List[SchedulePropsData]] = Field(description="Список свойств доставки",
+                                                             alias="scheduleData")
+    temporary_schedule_data: Optional[List[SchedulePropsData]] = Field(
+        description="Список свойств доставки (временной)",
+        alias="temporaryScheduleData")
 
 
 class ScheduleDeliveryData(BaseModelSchemaODM):

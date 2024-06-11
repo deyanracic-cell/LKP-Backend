@@ -1,0 +1,168 @@
+import asyncio
+import dataclasses
+from typing import Dict, List, Optional
+
+import core.api.apps.outsourcing.utils as utils
+from core.api.apps.auth.models import User
+from core.api.apps.comm.service_v1 import CommService
+from core.api.apps.outsourcing.exceptions import OutsourcingErrorCheckBNSException, \
+    OutsourcingManyPassportException
+from core.api.apps.outsourcing.mappers import upload_data_to_employee
+from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee
+from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus, OutsourcingEmployeeData, \
+    OutsourcingEmployeeStatusData, OutsourcingEmployeeExcelData
+from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService
+from core.api.apps.outsourcing.services.v1.unreliable import OutsourcingUnreliableService
+from core.api.apps.outsourcing.utils import add_parameter
+from core.srv.config import LKP_1C_URL
+from core.srv.func.func import keys_to_camelcase
+from core.srv.services.client_1c.services.client_1c import MethodResult, AbstractClient1c
+from core.srv.services.excel.services import ExcelReaderService
+
+
+@dataclasses.dataclass
+class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
+    _client1C: AbstractClient1c
+    _unreliable_service: OutsourcingUnreliableService
+    _client_excel: ExcelReaderService
+    _comm_service: CommService
+    _cities: Optional[Dict[str, str]]
+
+    async def get_employees(self, supplier_id, stores=None, employee_guid=None) -> List[OutsourcingEmployeeData]:
+        employees = await self._get_employees(supplier_id, stores, employee_guid)
+        try:
+            statuses = await self.employee_unreliable_statuses_by_employees(employees)
+            for employee in employees:
+                status_data = statuses[employee.employee_guid]
+                employee.status = status_data.status.value.value \
+                    if status_data else OutsourcingEmployeeStatus.UNKNOWN.value.value
+        except Exception as e:
+            print(e.args)
+
+        return employees
+
+    async def add_employee(self, supplier_id, employee: OutsourcingEmployee, user: User):
+        check_result = await self._unreliable_service.run_check_unreliable(user, employee)
+
+        data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
+        data["guidUnreliable"] = check_result.guid_unreliable
+
+        employees_1c = await self._add_employee_to_1c(supplier_id, data)
+        for employee in employees_1c:
+            employee['status'] = check_result.status.value.value
+
+        return employees_1c
+
+    async def load_employees_template(self) -> str:
+        return ''
+
+    async def add_employees_excel(self, supplier_id, data, user: User):
+        employees_data = \
+            await self._client_excel.read_base64(data, OutsourcingEmployeeExcelData, 'employees', True)
+        cities = await self._get_cities(user.current_supplier['id'])
+
+        employees: List[OutsourcingEmployee] = [upload_data_to_employee(d, cities.get(d.city)) for d in employees_data]
+
+        tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
+        check_results = await asyncio.gather(*tasks)
+
+        data: List[Dict] = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
+
+        for employee in data:
+            check_result = self._validate_check_result(check_results, employee)
+            employee["guidUnreliable"] = check_result.guid_unreliable
+
+        employees_1c = await self._add_employees_to_1c(supplier_id, data)
+        for employee in employees_1c:
+            check_result = self._validate_check_result(check_results, employee)
+            employee['status'] = check_result.status.value.value
+
+        return employees_1c
+
+    async def delete_employee(self, supplier_id: str, employee_guid: str, user: User):
+        params = add_parameter('userUuid', user.UUID, {})
+        params = add_parameter('userLogin', user.login, params)
+        url = f'{LKP_1C_URL}outsourcing/employees/{employee_guid}'
+        content = await self._client1C.delete(url, params=params)
+        utils.validate(content)
+        return True
+
+    async def get_employees_work_time(self, supplier_id: str, date_from=None, date_to=None, store: str = None,
+                                      pretension_guid: str = None):
+        params = {}
+        params = add_parameter('dateFrom', date_from, params)
+        params = add_parameter('dateTo', date_to, params)
+        params = add_parameter('store', store, params)
+        params = add_parameter('pretensionGuid', pretension_guid, params)
+        url = f'{LKP_1C_URL}outsourcing/employees/workTime/{supplier_id}/'
+        content = await self._client1C.get(url, MethodResult.Data, params=params)
+        utils.validate(content)
+        return content.get('data')
+
+    async def _add_employee_to_1c(self, supplier_id: str, employees_data):
+        params = add_parameter('supplier_id', supplier_id, {})
+        url = f'{LKP_1C_URL}outsourcing/employees/'
+        content = await self._client1C.post(url, employees_data, params)
+        utils.validate(content)
+
+        return content.get('data')
+
+    async def _add_employees_to_1c(self, supplier_id: str, employees_data):
+        params = add_parameter('supplier_id', supplier_id, {})
+        url = f'{LKP_1C_URL}outsourcing/employees/add_list/{supplier_id}'
+        content = await self._client1C.post(url, employees_data, params)
+        utils.validate(content)
+
+        return content.get('data')
+
+    async def employee_unreliable_status(self, supplier_id, employee_guid):
+        employees_data = await self._get_employees(
+            supplier_id=supplier_id,
+            employee_guid=employee_guid)
+
+        return await self._unreliable_service.unreliable_employee_status(employees_data[0])
+
+    async def employee_unreliable_statuses_by_guids(self, supplier_id, employee_guids) \
+            -> Dict[str, OutsourcingEmployeeStatusData]:
+        employees = await self._get_employees(
+            supplier_id=supplier_id,
+            employee_guid=','.join(employee_guids))
+
+        return await self._unreliable_service.unreliable_employee_statuses(employees)
+
+    async def employee_unreliable_statuses_by_employees(self, employees) \
+            -> Dict[str, OutsourcingEmployeeStatusData]:
+        return await self._unreliable_service.unreliable_employee_statuses(employees)
+
+    async def _get_employees(self, supplier_id, stores=None, employee_guid=None) -> List[OutsourcingEmployeeData]:
+        params = add_parameter('supplier_id', supplier_id, {})
+        params = add_parameter('stores', stores, params)
+        params = add_parameter('employeesGuid', employee_guid, params)
+        url = f'{LKP_1C_URL}outsourcing/employees/'
+        content = await self._client1C.get(url, MethodResult.Data, params=params)
+        utils.validate(content)
+
+        return [OutsourcingEmployeeData.model_validate(data) for data in content.get('data')]
+
+    @staticmethod
+    def _validate_check_result(results, employee):
+        check_result = list(filter(
+            lambda d:
+            d.id == OutsourcingEmployee.get_id(employee['passportSeries'], employee['passportNumber']),
+            results))
+        if not check_result:
+            raise OutsourcingErrorCheckBNSException(f'Не удалось отправить на проверку'
+                                                    f' {employee.get("name") or employee.get("employee")}')
+        if len(check_result) > 1:
+            raise OutsourcingManyPassportException(f'{employee["passportSeries"]}  {employee["passportNumber"]}')
+
+        return check_result[0]
+
+    async def _get_cities(self, code: str) -> Dict[str, str]:
+        if self._cities:
+            return self._cities
+
+        stores = await self._comm_service.get_available_stores(code)
+        self._cities = dict([(store.get('city').get('value'), store.get('city').get('id')) for store in stores])
+
+        return self._cities

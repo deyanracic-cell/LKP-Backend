@@ -1,0 +1,130 @@
+import abc
+from typing import List, Dict, Iterable
+
+from core.api.apps.auth.models import User
+from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, \
+    OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
+    OutsourcingApplicationAddDayBody
+from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
+    ApplicationAttachmentsListData, OutsourcingPretensionData, \
+    OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
+    OutsourcingEmployeeStatusData
+
+
+class OutsourcingService(abc.ABC):
+    @abc.abstractmethod
+    async def get_applications(self, supplier_id: str,
+                               date_from: str = None, date_to: str = None, stores: str = None, type_work: str = None,
+                               direction: str = None, guid_string_task: str = None) -> \
+            List[OutsourcingApplicationsData]:
+        """Метод для получения заявки на аутсорс"""
+
+    @abc.abstractmethod
+    async def get_application_day_employees(self, supplier_id: str,
+                                            date: str, store: str, type_work: str,
+                                            direction: str, guid_task: str) -> \
+            List[OutsourcingApplicationDayEmployeeData]:
+        """Метод для получения сотрудников в заявке на день на аутсорс"""
+
+    @abc.abstractmethod
+    async def add_application_row(self, supplier_id: str, body: OutsourcingApplicationAddRowBody, user: User) -> bool:
+        """Метод для добавления сотрудников на строку"""
+
+    @abc.abstractmethod
+    async def add_application_day(self, supplier_id: str, body: OutsourcingApplicationAddDayBody, user: User) -> bool:
+        """Метод для добавления сотрудников на день"""
+
+    @abc.abstractmethod
+    async def get_outsourcing_statistic(self, supplier_id: str) -> OutsourcingStatisticData:
+        """Метод для получения статистики сервиса"""
+
+
+class OutsourcingPretensionService(abc.ABC):
+    @abc.abstractmethod
+    async def get_pretensions(self, supplier_id: str, date_from=None, date_to=None, stores: str = None,
+                              pretension_guid: str = None) -> List[OutsourcingPretensionData]:
+        """Метод для получения списка претензий"""
+
+    @abc.abstractmethod
+    async def get_pretension_info(self, pretension_id: str) -> OutsourcingPretensionInfoData:
+        """Метод для получения полной информации по претензии"""
+
+    @abc.abstractmethod
+    async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody, user: User) -> str:
+        """Метод для добавления претензии"""
+
+    @abc.abstractmethod
+    async def send_to_approve_pretension(self, pretension_id: str, user: User):
+        """Метод для отправления претензии на согласование"""
+
+    @abc.abstractmethod
+    async def get_pretension_attachments(self, application_id: str, file_id: str = None) \
+            -> List[ApplicationAttachmentsListData]:
+        """Метод для получения списка файлов"""
+
+    @abc.abstractmethod
+    async def post_pretension_attachment(self, application_id: str, body: OutsourcingAttachmentsAdd) -> str:
+        """Метод для прикрепления файла"""
+
+    @abc.abstractmethod
+    async def del_pretension_attachment(self, application_id: str, file_id: str, user: User):
+        """Метод для удаления файла"""
+
+
+class OutsourcingUnreliableService(abc.ABC):
+    @abc.abstractmethod
+    async def unreliable_employee_status(self, employee: OutsourcingEmployeeData) -> OutsourcingEmployeeStatusData:
+        """Возвращает статус БНС сотрудника"""
+
+    @abc.abstractmethod
+    async def unreliable_employee_statuses(self, employees: Iterable[OutsourcingEmployeeData]) \
+            -> Dict[str, OutsourcingEmployeeStatusData]:
+        """Возвращает статусы БНС сотрудников"""
+
+    @abc.abstractmethod
+    async def run_check_unreliable(self, user: User, employee: OutsourcingEmployee) -> OutsourcingEmployeeStatusData:
+        """Запускает проверку сотрудника в СБ через базу БНС"""
+
+
+class OutsourcingEmployeeService(abc.ABC):
+    @abc.abstractmethod
+    async def get_employees(self, supplier_id: str, stores: str = None, employee_guid: str = None) -> \
+            List[OutsourcingEmployeeData]:
+        """Метод для получения сотрудников аутсорс"""
+
+    @abc.abstractmethod
+    async def add_employee(self, supplier_id: str, employee: OutsourcingEmployee, user: User) -> \
+            List[OutsourcingEmployeeData]:
+        """Метод для добавления сотрудников аутсорс"""
+
+    @abc.abstractmethod
+    async def load_employees_template(self) -> str:
+        """Метод для скачивания шаблона для загрузки сотрудников в формате excel"""
+
+    @abc.abstractmethod
+    async def add_employees_excel(self, supplier_id: str, data: str, user: User) -> \
+            List[OutsourcingEmployeeData]:
+        """Метод для добавления сотрудников аутсорс из файла excel"""
+
+    @abc.abstractmethod
+    async def delete_employee(self, supplier_id: str, employee_guid: str, user: User) -> bool:
+        """Метод для деактивации сотрудника"""
+
+    @abc.abstractmethod
+    async def employee_unreliable_status(self, supplier_id: str, employee_guid: str) -> OutsourcingEmployeeStatusData:
+        """Метод для получения статуса сотрудника в базе неблагонадежных сотрудников"""
+
+    @abc.abstractmethod
+    async def employee_unreliable_statuses_by_guids(self, supplier_id: str, employee_guids: Iterable[str]) \
+            -> Dict[str, OutsourcingEmployeeStatusData]:
+        """Метод для получения статусов сотрудников в базе неблагонадежных сотрудников по гуидам"""
+
+    @abc.abstractmethod
+    async def employee_unreliable_statuses_by_employees(self, employees: Iterable[OutsourcingEmployeeData]) \
+            -> Dict[str, OutsourcingEmployeeStatusData]:
+        """Метод для получения статусов сотрудников в базе неблагонадежных сотрудников по списку сотрудников"""
+
+    @abc.abstractmethod
+    async def get_employees_work_time(self, supplier_id: str, date_from=None, date_to=None, store: str = None,
+                                      pretension_guid: str = None):
+        """Получает время работы сотрудника"""

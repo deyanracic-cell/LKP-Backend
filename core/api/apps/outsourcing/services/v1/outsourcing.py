@@ -1,0 +1,79 @@
+import dataclasses
+
+import core.api.apps.outsourcing.utils as utils
+from core.api.apps.auth.models import User
+from core.api.apps.outsourcing.exceptions import OutsourcingBadStatusException
+from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
+from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus
+from core.api.apps.outsourcing.services.v1.services import OutsourcingService, OutsourcingEmployeeService
+from core.api.apps.outsourcing.utils import add_parameter
+from core.srv.config import LKP_1C_URL
+from core.srv.func.func import keys_to_camelcase
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+
+
+@dataclasses.dataclass
+class OutsourcingServiceImpl(OutsourcingService):
+    _client1C: AbstractClient1c
+    _employee_service: OutsourcingEmployeeService
+
+    async def get_applications(self, supplier_id, date_from=None, date_to=None, stores=None, type_work=None,
+                               direction=None, guid_string_task=None):
+        params = {}
+        # raise OutsourcingException('tes/t')
+        # raise Exception(f'при получении данных произошла ошибка')
+        params = add_parameter('dateFrom', date_from, params)
+        params = add_parameter('dateTo', date_to, params)
+        params = add_parameter('stores', stores, params)
+        params = add_parameter('typeWork', type_work, params)
+        params = add_parameter('direction', direction, params)
+        # params = add_parameter('guidStringTask', guid_string_task, params)
+        url = f'{LKP_1C_URL}outsourcing/applications/{supplier_id}/'
+        content = await self._client1C.get(url, MethodResult.Data, params=params)
+        utils.validate(content)
+        return content.get('data')
+
+    async def get_application_day_employees(self, supplier_id: str,
+                                            date: str, store: str, type_work: str,
+                                            direction: str, guid_task: str):
+        params = {}
+        params = add_parameter('date', date, params)
+        params = add_parameter('store', store, params)
+        params = add_parameter('typeWork', type_work, params)
+        params = add_parameter('direction', direction, params)
+        params = add_parameter('guidTask', guid_task, params)
+        url = f'{LKP_1C_URL}outsourcing/application/employees/{supplier_id}/'
+        content = await self._client1C.get(url, MethodResult.Data, params=params)
+        utils.validate(content)
+        return content.get('data')
+
+    async def add_application_row(self, supplier_id, body: OutsourcingApplicationAddRowBody, user: User):
+        url = f'{LKP_1C_URL}outsourcing/applications/{supplier_id}/'
+        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
+        utils.validate(content)
+        return True
+
+    async def add_application_day(self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User):
+        employee_guids = [employee.employee for employee in body.employees]
+        statuses = await self._employee_service.employee_unreliable_statuses_by_guids(supplier_id, employee_guids)
+
+        errors = []
+        for result in statuses:
+            if statuses[result].status != OutsourcingEmployeeStatus.VERIFICATION_PASSED:
+                errors.append(f'{statuses[result].employee}: {statuses[result].status.value.value}')
+
+        if errors:
+            raise OutsourcingBadStatusException('.  \n'.join(errors))
+
+        url = f'{LKP_1C_URL}outsourcing/applications/day/{supplier_id}/'
+        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
+        utils.validate(content)
+
+        return True
+
+    async def get_outsourcing_statistic(self, supplier_id=None):
+        url = f"{LKP_1C_URL}outsourcing/statistic/{supplier_id}"
+        content = await self._client1C.get(url, MethodResult.Data)
+        utils.validate(content)
+        return content.get('data')
+    

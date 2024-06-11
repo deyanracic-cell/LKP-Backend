@@ -6,12 +6,12 @@ from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, OutsourcingAddExcelEmployeeBody, \
     OutsourcingAddPretensionBody, OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatusData
-from core.api.apps.outsourcing.service_v1 import AbstractOutsourcing
+from core.api.apps.outsourcing.services.v1.services import OutsourcingService
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 from core.srv.services.excel.services import ExcelReaderService
 
 
-class OutsourcingServiceTEST(AbstractOutsourcing):
+class OutsourcingServiceTEST(OutsourcingService):
     _client1C: AbstractClient1c
     _client_unreliable: AbstractClient1c
     _client_excel: ExcelReaderService
