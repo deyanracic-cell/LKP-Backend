@@ -76,7 +76,7 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
             match str(status).lower():
                 case 'отказ' | 'неблагонадежный':
                     return OutsourcingEmployeeStatus.REJECTION
-                case 'одобрен' | 'критический':
+                case 'одобрен' | 'критический' | 'благонадежный':
                     return OutsourcingEmployeeStatus.VERIFICATION_PASSED
                 case 'ожидает проверки':
                     return OutsourcingEmployeeStatus.WAITING_CHECKING
