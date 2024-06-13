@@ -73,14 +73,12 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
         # error = unreliable_res.get('Ошибка')
 
         if status:
-            match status:
-                case 'Отказ':
+            match str(status).lower():
+                case 'отказ' | 'неблагонадежный':
                     return OutsourcingEmployeeStatus.REJECTION
-                case 'Одобрен':
+                case 'одобрен' | 'критический':
                     return OutsourcingEmployeeStatus.VERIFICATION_PASSED
-                case 'Критический':
-                    return OutsourcingEmployeeStatus.VERIFICATION_PASSED
-                case 'Ожидает проверки':
+                case 'ожидает проверки':
                     return OutsourcingEmployeeStatus.WAITING_CHECKING
                 case _:
                     return OutsourcingEmployeeStatus.UNKNOWN
