@@ -2,11 +2,13 @@ import asyncio
 import dataclasses
 from typing import Dict, List, Optional
 
+from pydantic import ValidationError
+
 import core.api.apps.outsourcing.utils as utils
 from core.api.apps.auth.models import User
 from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.outsourcing.exceptions import OutsourcingErrorCheckBNSException, \
-    OutsourcingManyPassportException
+    OutsourcingManyPassportException, OutsourcingExcelValidateException
 from core.api.apps.outsourcing.mappers import upload_data_to_employee
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee
 from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus, OutsourcingEmployeeData, \
@@ -57,8 +59,12 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         return ''
 
     async def add_employees_excel(self, supplier_id, data, user: User):
-        employees_data = \
-            await self._client_excel.read_base64(data, OutsourcingEmployeeExcelData, 'employees', True)
+        try:
+            employees_data = \
+                await self._client_excel.read_base64(data, OutsourcingEmployeeExcelData, 'employees', True)
+        except ValidationError as e:
+            raise OutsourcingExcelValidateException
+
         cities = await self._get_cities(user.current_supplier['id'])
 
         employees: List[OutsourcingEmployee] = [upload_data_to_employee(d, cities.get(d.city)) for d in employees_data]
