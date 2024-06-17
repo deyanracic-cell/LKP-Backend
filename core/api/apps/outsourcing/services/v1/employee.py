@@ -60,10 +60,16 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
 
     async def add_employees_excel(self, supplier_id, data, user: User):
         try:
-            employees_data = \
-                await self._client_excel.read_base64(data, OutsourcingEmployeeExcelData, 'employees', True)
+            employees_data = await self._client_excel.read_base64(data,
+                                                                  OutsourcingEmployeeExcelData,
+                                                                  'employees',
+                                                                  True)
         except ValidationError as e:
             raise OutsourcingExcelValidateException
+
+        for employee in employees_data:
+            if not employee.file_data:
+                raise OutsourcingExcelValidateException
 
         cities = await self._get_cities(user.current_supplier['id'])
 
