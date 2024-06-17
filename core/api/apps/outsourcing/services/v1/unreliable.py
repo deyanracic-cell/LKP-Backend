@@ -1,9 +1,8 @@
 import dataclasses
-import json
 from typing import Dict, List, Iterable
 
 from core.api.apps.auth.models import User
-from core.api.apps.outsourcing.exceptions import OutsourcingException
+from core.api.apps.outsourcing import utils
 from core.api.apps.outsourcing.mappers import add_employee_to_unreliable_employee
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee
 from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeData, OutsourcingEmployeeStatusData, \
@@ -51,7 +50,7 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
     async def run_check_unreliable(self, user: User, employee: OutsourcingEmployee) -> OutsourcingEmployeeStatusData:
         data = add_employee_to_unreliable_employee(employee, user.email)
         content = await self._client_unreliable.post('addinfo', data.model_dump())
-        self._validate(content)
+        utils.validate(content)
 
         status = self._get_employee_status(content)
         rejection_reason = content.get('ПричинаОтказа')
@@ -85,20 +84,9 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
         else:
             return OutsourcingEmployeeStatus.UNKNOWN
 
-    @staticmethod
-    def _validate(content):
-        if not content:
-            raise Exception(f'при получении данных произошла ошибка')
-
-        if not isinstance(content, (Dict, List)) and content.status_code == 400:
-            raise OutsourcingException(*json.loads(content.body).get('messages'))
-
-        if isinstance(content, dict) and content.get('error'):
-            raise OutsourcingException(*content.get('messages'))
-
     async def _unreliable_employee_status_data(self, guid: str):
         content = await self._client_unreliable.post('stafinfo', {'uuid': guid})
-        self._validate(content)
+        utils.validate(content)
 
         return content
 
@@ -109,6 +97,6 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
             } for guid in guids if guid]
         }
         content = await self._client_unreliable.post('stafinfolist', body)
-        self._validate(content)
+        utils.validate(content)
 
         return content.get('data')
