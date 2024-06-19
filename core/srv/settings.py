@@ -20,7 +20,7 @@ def set_settings():
         os.environ['LOGS_DIR'] = '/var/share/logs'
         os.environ['LKP_CORPORTAL_URL'] = 'https://corportal.samberi.com/api/lkp/'
         os.environ['LKP_CORPORTAL_AUTHORIZATION'] = 'bGtwOmttc2NRTHo/Vm4='
-        os.environ['UNRELIABLE_URL'] = 'http://rn-app03.samberi.com/unreliable/hs/outstaffers'
+        os.environ['UNRELIABLE_URL'] = 'https://rn-app03.samberi.com/unreliable/hs/outstaffers'
         os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic b3V0c3RhZmZlcjptQTF3bzBkdQ=='
     else:
         os.environ['SERVER_URL'] = 'https://rn-lkp-fe01-test.samberi.com'
