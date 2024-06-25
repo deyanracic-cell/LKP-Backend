@@ -1,4 +1,5 @@
 import abc
+from datetime import datetime
 from typing import List, Dict, Iterable
 
 from core.api.apps.auth.models import User
@@ -8,7 +9,8 @@ from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, \
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
     ApplicationAttachmentsListData, OutsourcingPretensionData, \
     OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
-    OutsourcingEmployeeStatusData
+    OutsourcingEmployeeStatusData, OutsourcingStore, OutsourcingTypeWorks, OutsourcingEmployees, \
+    OutsourcingSheetCompletedReportData
 
 
 class OutsourcingService(abc.ABC):
@@ -88,7 +90,9 @@ class OutsourcingUnreliableService(abc.ABC):
 
 class OutsourcingEmployeeService(abc.ABC):
     @abc.abstractmethod
-    async def get_employees(self, supplier_id: str, stores: str = None, employee_guid: str = None) -> \
+    async def get_employees(self, supplier_id: str, stores: str = None,
+                            employee_guid: str = None,
+                            return_files: bool = True) -> \
             List[OutsourcingEmployeeData]:
         """Метод для получения сотрудников аутсорс"""
 
@@ -128,3 +132,17 @@ class OutsourcingEmployeeService(abc.ABC):
     async def get_employees_work_time(self, supplier_id: str, date_from=None, date_to=None, store: str = None,
                                       pretension_guid: str = None):
         """Получает время работы сотрудника"""
+
+
+class SheetCompletedReportService(abc.ABC):
+    @abc.abstractmethod
+    async def report(self, supplier_id: str,
+                     separate: int,
+                     date_from: datetime,
+                     date_to: datetime,
+                     stores: List[OutsourcingStore],
+                     type_works: List[OutsourcingTypeWorks],
+                     employees: List[OutsourcingEmployees]
+                     ) -> \
+            List[OutsourcingSheetCompletedReportData]:
+        """Метод, получающий данные отчёта 'Лист учета оказанных услуг'"""

@@ -6,7 +6,8 @@ from core.api.apps.outsourcing.exceptions import OutsourcingException
 
 
 def add_parameter(name: str, value, params):
-    if value and value != 'None' and value != 'undefined':
+    if ((isinstance(value, int) or value)
+            and value != 'None' and value != 'undefined'):
         params[name] = value
     return params
 
