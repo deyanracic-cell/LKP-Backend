@@ -162,7 +162,7 @@ class OutsourcingSheetCompletedReportHeader(BaseModel):
 
 
 class OutsourcingSheetCompletedReportDay(BaseModel):
-    day_num: int = Field(alias='dayNum'),
+    day_num: int = Field(alias='dayNum')
     day: int
     night: int
 

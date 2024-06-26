@@ -14,7 +14,8 @@ v1_0 = APIRouter()
 
 
 @v1_0.post("/report/sheet_completed", responses={
-    200: {"model": OutsourcingSheetCompletedReportSuccessResponseData, "description": "OK"},
+    200: {"model": OutsourcingSheetCompletedReportSuccessResponseData, "description":
+        "Получает данные отчета 'Лист учета оказанных услуг'"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
@@ -24,7 +25,7 @@ async def get_sheet_completed(body: OutsourcingSheetCompletedReportBody = Body(.
                               service: SheetCompletedReportService = Depends(
                                   Provide[OutsourcingContainer.report_service])):
     """
-    Сохраняет претензию
+    Получает данные отчёта 'Лист учета оказанных услуг'
     """
     try:
         data = await service.report(supplier_id=body.supplier_id,
