@@ -183,9 +183,15 @@ class OutsourcingSheetCompletedReportRow(BaseModel):
     days: List[OutsourcingSheetCompletedReportDay]
 
 
-class OutsourcingSheetCompletedReportData(BaseModel):
+class OutsourcingSheetCompletedReport(BaseModel):
     report_header: OutsourcingSheetCompletedReportHeader = Field(alias='reportHeader')
     rows: List[OutsourcingSheetCompletedReportRow]
+
+
+class OutsourcingSheetCompletedReportData(BaseModel):
+    date_from: datetime.datetime = Field(alias='dateFrom')
+    date_to: datetime.datetime = Field(alias='dateTo')
+    reports: List[OutsourcingSheetCompletedReport]
 
 
 class OutsourcingSheetCompletedReportParams(BaseModel):

@@ -148,5 +148,5 @@ class SheetCompletedReportService(abc.ABC):
                      type_works: List[OutsourcingTypeWorks],
                      employees: List[OutsourcingEmployees]
                      ) -> \
-            List[OutsourcingSheetCompletedReportData]:
+            OutsourcingSheetCompletedReportData:
         """Метод, получающий данные отчёта 'Лист учета оказанных услуг'"""

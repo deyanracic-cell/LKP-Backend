@@ -61,4 +61,4 @@ class StatusEmployeeSuccessResponseData(SuccessResponseData):
 
 
 class OutsourcingSheetCompletedReportSuccessResponseData(SuccessResponseData):
-    data: List[OutsourcingSheetCompletedReportData]
+    data: OutsourcingSheetCompletedReportData
