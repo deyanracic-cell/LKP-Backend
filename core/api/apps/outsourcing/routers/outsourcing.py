@@ -10,7 +10,8 @@ from core.api.apps.outsourcing.exceptions import OutsourcingException
 from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
 from core.api.apps.outsourcing.schemas.responses import ApplicationsSuccessResponseData, \
     EmployeesWorkTimeSuccessResponseData, GetOutsourcingStatisticSuccessResponseData, \
-    OutsourcingApplicationDayEmployeesResponseData, StatusEmployeeSuccessResponseData
+    OutsourcingApplicationDayEmployeesResponseData, StatusEmployeeSuccessResponseData, \
+    EmployeesWorkTypeSuccessResponseData
 from core.api.apps.outsourcing.services.v1.services import OutsourcingService, OutsourcingEmployeeService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
@@ -180,3 +181,22 @@ async def api_employees_work_time(supplier_id: str = Path(..., description="Ко
         return ErrorResponseData(messages=e.args)
 
     return EmployeesWorkTimeSuccessResponseData(data=data)
+
+
+@v1_0.get("/work_type", responses={
+    200: {"model": EmployeesWorkTypeSuccessResponseData, "description": "OK"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def api_employees_work_type(service: OutsourcingService = Depends(
+                                      Provide[OutsourcingContainer.outsourcing_service])):
+    """
+    Получает сотрудников и вид работ по направлению за указанный период на магазине
+    """
+    try:
+        data = await service.get_employees_work_type()
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return EmployeesWorkTypeSuccessResponseData(data=data)
+

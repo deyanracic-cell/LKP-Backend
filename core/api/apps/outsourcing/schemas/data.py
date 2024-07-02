@@ -75,6 +75,11 @@ class OutsourcingPretensionData(BaseModelSchemaODM):
     responsible: str = Field(description="Ответственный")
 
 
+class OutsourcingEmployeesWorkTypeData(BaseModelSchemaODM):
+    guid: str = Field(description="Гуид типа работ")
+    value: str
+
+
 class OutsourcingEmployeesWorkTimeData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
     employee: ObjectData = Field(description="Сотрудник")

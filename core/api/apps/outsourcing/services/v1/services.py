@@ -10,7 +10,7 @@ from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, 
     ApplicationAttachmentsListData, OutsourcingPretensionData, \
     OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
     OutsourcingEmployeeStatusData, OutsourcingStore, OutsourcingTypeWorks, OutsourcingEmployees, \
-    OutsourcingSheetCompletedReportData
+    OutsourcingSheetCompletedReportData, OutsourcingEmployeesWorkTypeData
 
 
 class OutsourcingService(abc.ABC):
@@ -39,6 +39,10 @@ class OutsourcingService(abc.ABC):
     @abc.abstractmethod
     async def get_outsourcing_statistic(self, supplier_id: str) -> OutsourcingStatisticData:
         """Метод для получения статистики сервиса"""
+
+    @abc.abstractmethod
+    async def get_employees_work_type(self) -> OutsourcingEmployeesWorkTypeData:
+        """Метода для получения списка работ сотрудников"""
 
 
 class OutsourcingPretensionService(abc.ABC):

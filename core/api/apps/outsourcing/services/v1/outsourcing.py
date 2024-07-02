@@ -4,7 +4,7 @@ import core.api.apps.outsourcing.utils as utils
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingBadStatusException
 from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
-from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus
+from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus, OutsourcingEmployeesWorkTypeData
 from core.api.apps.outsourcing.services.v1.services import OutsourcingService, OutsourcingEmployeeService
 from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.config import LKP_1C_URL
@@ -76,4 +76,10 @@ class OutsourcingServiceImpl(OutsourcingService):
         content = await self._client1C.get(url, MethodResult.Data)
         utils.validate(content)
         return content.get('data')
-    
+
+    async def get_employees_work_type(self):
+        url = f"{LKP_1C_URL}outsourcing/worktype"
+        content = await self._client1C.get(url, MethodResult.Data)
+        utils.validate(content)
+
+        return [OutsourcingEmployeesWorkTypeData.model_validate(item) for item in content.get('data')]
