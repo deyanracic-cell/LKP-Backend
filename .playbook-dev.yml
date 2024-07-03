@@ -17,10 +17,6 @@
       - "--exclude-from=.gitignore"
       #- "--chmod=F777,D777"
 
-  - pip:
-      requirements: /home/dev/www/lkp_fa/requirements.txt
-      virtualenv: /home/dev/www/lkp_fa/env
-
   - name: Delete old static file
     file:
       state: absent
@@ -31,12 +27,19 @@
     args:
       chdir: "/home/dev/www/lkp_fa"
 
-  - name: Restart service celery
-    systemd:
-      state: restarted
-      name: celery
+  - name: StartDockerBuild
+    become: True
+    shell:
+      cmd: "docker-compose -f /home/dev/www/lkp_fa/docker-compose.yml build"
 
-  - name: Restart service gunicorn
-    systemd:
-      state: restarted
-      name: gunicorn
+  - name: Down current docker image
+    become: True
+    shell:
+      cmd: "docker-compose -f /home/dev/www/lkp_fa/docker-compose.yml down"
+
+  - name: Up new image
+    become: True
+    shell:
+      cmd: 'docker-compose -f /home/dev/www/lkp_fa/docker-compose.yml up -d'
+
+
