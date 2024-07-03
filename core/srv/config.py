@@ -38,8 +38,8 @@ SMS_URL = 'https://integrationapi.net/rest/v2'
 PROJECT_NAME = os.getenv("LKP_API", "LKP-API")
 ALLOWED_HOSTS = CommaSeparatedStrings(os.getenv("ALLOWED_HOSTS", ""))
 
-MONGODB_IP = os.getenv('MONGODB_IP')
-MONGODB_PORT = 27017
+MONGODB_IP = os.getenv("MONGODB_IP")
+MONGODB_PORT = os.getenv("MONGODB_PORT")
 MONGODB_URL = f'mongodb://{MONGODB_IP}:{MONGODB_PORT}'
 
 ROOT_DIR = pathlib.Path(__file__).parent.absolute().parent.parent
@@ -69,8 +69,8 @@ AUTHORIZED_ZONE = "authorized_zone"
 AUTHORIZED_PATH = []
 
 # Cache
-REDIS_HOST = "localhost"
-REDIS_PORT = "6379"
+REDIS_HOST = os.getenv('REDIS_HOST')
+REDIS_PORT = os.getenv('REDIS_PORT')
 REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}"
 
 
@@ -98,7 +98,7 @@ FAILED_LOGINS_EXPIRES_IN = 1200
 SMS_SECRET_KEY = os.getenv('SMS_SECRET_KEY')
 
 LOCAL_SUBNETS = os.getenv('LOCAL_SUBNETS')
-WHITE_SUBNETS =  os.getenv('WHITE_SUBNETS')
+WHITE_SUBNETS = os.getenv('WHITE_SUBNETS')
 
 # Logging config
 _LOGGING_CONFIG_PATH = os.path.join(ROOT_DIR, "configs", "logging.yml")

@@ -14,6 +14,10 @@ EXPOSE 8080
 
 RUN mkdir -p /var/log/supervisor
 
+RUN mkdir -p /app/media
+RUN mkdir -p /app/logs
+RUN mkdir -p /app/docs
+
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 CMD ["/usr/bin/supervisord"]

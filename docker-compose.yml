@@ -1,23 +1,29 @@
 version: '3.9'
 
 services:
-  myapp:
+  lkp_fa_docker:
     build: .
     depends_on:
       - redis
+      - mongodb
     links:
       - redis
     environment:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - NODE_ENV=production
+      - MONGODB_IP=lkp_fa_mongo-database
+      - MONGODB_PORT=27017
+    hostname: lkp_fa-docker-backend
     ports:
       - "8080:8080"
+    networks:
+      - local-net
 
   redis:
       restart: unless-stopped
       hostname: redis
-      image: redis:7.0.5-alpine
+      image: redis:7.0.5
       expose:
           - 6379
       ports:
@@ -27,3 +33,38 @@ services:
         interval: 1s
         timeout: 2s
         retries: 10
+      networks:
+        - local-net
+
+  mongodb:
+    restart: always
+    volumes:
+      - ./data:/data/db
+    image: mongo:6.0.9
+    ports:
+      - "27017:27017"
+    expose:
+      - 27017
+    hostname: lkp_fa_mongo-database
+    networks:
+      - local-net
+
+  nginx:
+    restart: always
+    image: nginx:1.27.0
+    expose:
+      - 80
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./lkp.conf:/etc/nginx/nginx.conf
+      - /etc/nginx/ssl/public.crt:/ssl/public.crt
+      - /etc/nginx/ssl/private.key:/ssl/private.key
+    networks:
+      - local-net
+
+networks:
+  local-net:
+    name: local-net
+    driver: bridge
