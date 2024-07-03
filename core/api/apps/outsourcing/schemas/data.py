@@ -175,8 +175,10 @@ class OutsourcingSheetCompletedReportDay(BaseModel):
 class OutsourcingSheetCompletedReportRow(BaseModel):
     division: str
     direction: str
-    employees: str
+    employee: str
+    employee_name: str = Field(alias='employeeName')
     typeWork: str
+    typeWorkName: str
     unit: str
     total_day: int = Field(alias='totalDay')
     total_night: int = Field(alias='totalNight')
