@@ -20,16 +20,16 @@
   - name: StartDockerBuild
     become: True
     shell:
-      cmd: "docker-compose -f /home/dev/www/lkp_fa/docker-compose.yml build"
+      cmd: "docker compose -f /home/dev/www/lkp_fa/docker-compose.yml build"
 
   - name: Down current docker image
     become: True
     shell:
-      cmd: "docker-compose -f /home/dev/www/lkp_fa/docker-compose.yml down"
+      cmd: "docker compose -f /home/dev/www/lkp_fa/docker-compose.yml down"
 
   - name: Up new image
     become: True
     shell:
-      cmd: 'docker-compose -f /home/dev/www/lkp_fa/docker-compose.yml up -d'
+      cmd: 'docker compose -f /home/dev/www/lkp_fa/docker-compose.yml up -d'
 
 
