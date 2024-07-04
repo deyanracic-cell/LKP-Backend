@@ -17,16 +17,6 @@
       - "--exclude-from=.gitignore"
       #- "--chmod=F777,D777"
 
-  - name: Delete old static file
-    file:
-      state: absent
-      path: /var/www/lkp_fa/static
-
-  - name: Copy static file
-    command: cp -Rv static /var/www/lkp_fa/
-    args:
-      chdir: "/home/dev/www/lkp_fa"
-
   - name: StartDockerBuild
     become: True
     shell:

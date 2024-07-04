@@ -59,8 +59,8 @@ services:
       - "443:443"
     volumes:
       - ./lkp.conf:/etc/nginx/nginx.conf
-      - /etc/nginx/ssl/public.crt:/ssl/public.crt
-      - /etc/nginx/ssl/private.key:/ssl/private.key
+#      - /etc/nginx/ssl/public.crt:/ssl/public.crt
+#      - /etc/nginx/ssl/private.key:/ssl/private.key
     networks:
       - local-net
 
