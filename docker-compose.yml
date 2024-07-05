@@ -17,8 +17,11 @@ services:
     hostname: lkp_fa-docker-backend
     ports:
       - "8080:8080"
+      - "5555:5555"
     networks:
       - local-net
+    volumes:
+      - /var/share/lkp_fa/logs:/app/logs
 
   redis:
       restart: unless-stopped
@@ -59,6 +62,8 @@ services:
       - "443:443"
     volumes:
       - ./lkp.conf:/etc/nginx/nginx.conf
+      - /var/share/lkp_fa/docs:/docs
+      - /var/share/lkp_fa/admin_banners:admin_banners
 #      - /etc/nginx/ssl/public.crt:/ssl/public.crt
 #      - /etc/nginx/ssl/private.key:/ssl/private.key
     networks:
