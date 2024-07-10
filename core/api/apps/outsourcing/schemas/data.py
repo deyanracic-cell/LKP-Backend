@@ -161,6 +161,14 @@ class OutsourcingEmployees(BaseModel):
     employee: str
 
 
+class OutsourcingCity(BaseModel):
+    city: str
+
+
+class OutsourcingDirection(BaseModel):
+    direction: str
+
+
 class OutsourcingSheetCompletedReportHeader(BaseModel):
     hour_day: int = Field(alias='hourDay')
     hour_night: int = Field(alias='hourNight')
@@ -203,3 +211,39 @@ class OutsourcingSheetCompletedReportParams(BaseModel):
     stores: List[OutsourcingStore]
     type_works: List[OutsourcingTypeWorks] = Field(alias='typeWorks')
     employees: List[OutsourcingEmployees]
+
+
+class OutsourcingPlanFactDivergenceDayReportData(BaseModel):
+    date: datetime.datetime
+    hours_plan: int = Field(alias='hoursPlan')
+    hours_fact: int = Field(alias='hoursFact')
+    employee_plan: int = Field(alias='employeePlan')
+    employee_fact: int = Field(alias='employeeFact')
+
+
+class OutsourcingPlanFactDivergenceRowReportData(BaseModel):
+    store: str
+    store_hours_plan: int = Field(alias='storeHoursPlan')
+    store_hours_fact: int = Field(alias='storeHoursFact')
+    store_emp_plan: int = Field(alias='storeEmpPlan')
+    store_emp_fact: int = Field(alias='storeEmpFact')
+    days: List[OutsourcingPlanFactDivergenceDayReportData]
+
+
+class OutsourcingPlanFactDivergenceReportHeader(BaseModel):
+    total_hours_plan: int = Field(alias='hoursTotalPlan')
+    total_hours_fact: int = Field(alias='hoursTotalFact')
+
+
+class OutsourcingPlanFactDivergenceReport(BaseModel):
+    report_header: OutsourcingPlanFactDivergenceReportHeader = Field(alias='reportHeader')
+    rows: List[OutsourcingPlanFactDivergenceRowReportData]
+
+
+class OutsourcingPlanFactDivergenceReportParams(BaseModel):
+    date_from: datetime.datetime = Field(alias='dateFrom')
+    date_to: datetime.datetime = Field(alias='dateTo')
+    stores: List[OutsourcingStore]
+    type_works: List[OutsourcingTypeWorks] = Field(alias='typeWorks')
+    cities: List[OutsourcingCity]
+    directions: List[OutsourcingDirection]

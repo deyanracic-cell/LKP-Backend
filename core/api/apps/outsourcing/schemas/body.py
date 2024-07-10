@@ -5,7 +5,7 @@ from typing import Optional, List, TypedDict
 from pydantic import BaseModel, Field
 
 from core.api.apps.outsourcing.schemas.data import OutsourcingStore, OutsourcingEmployees, OutsourcingTypeWorks, \
-    OutsourcingSheetCompletedReportParams
+    OutsourcingSheetCompletedReportParams, OutsourcingPlanFactDivergenceReportParams
 
 
 class OutsourcingEmployee(BaseModel):
@@ -88,3 +88,8 @@ class OutsourcingApplicationAddDayBody(BaseModel):
 
 class OutsourcingSheetCompletedReportBody(OutsourcingSheetCompletedReportParams):
     supplier_id: str = Field(alias='supplierId')
+
+
+class OutsourcingPlanFactDivergenceReportBody(OutsourcingPlanFactDivergenceReportParams):
+    supplier_id: str = Field(alias='supplierId')
+

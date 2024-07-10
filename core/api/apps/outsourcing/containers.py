@@ -5,7 +5,8 @@ from core.api.apps.outsourcing.service_vTEST import OutsourcingServiceTEST
 from core.api.apps.outsourcing.services.v1.employee import OutsourcingEmployeeServiceImpl
 from core.api.apps.outsourcing.services.v1.outsourcing import OutsourcingServiceImpl
 from core.api.apps.outsourcing.services.v1.pretension import OutsourcingPretensionServiceImpl
-from core.api.apps.outsourcing.services.v1.reports.sheet_completed_service import SheetCompletedReportServiceImpl
+from core.api.apps.outsourcing.services.v1.reports.plan_fact_divergence import PlanFactDivergenceReportServiceImpl
+from core.api.apps.outsourcing.services.v1.reports.sheet_completed import SheetCompletedReportServiceImpl
 from core.api.apps.outsourcing.services.v1.unreliable import OutsourcingUnreliableServiceImpl
 from core.srv.config import UNRELIABLE_AUTHORIZATION, UNRELIABLE_URL
 from core.srv.func.http_client import AsyncBaseApi
@@ -61,7 +62,12 @@ class OutsourcingContainer(containers.DeclarativeContainer):
         _cities=None
     )
 
-    report_service = providers.Singleton(
+    sheet_completed_report = providers.Singleton(
         SheetCompletedReportServiceImpl,
+        _client1C=Client1cContainer.service,
+    )
+
+    plan_fact_divergence_report = providers.Singleton(
+        PlanFactDivergenceReportServiceImpl,
         _client1C=Client1cContainer.service,
     )

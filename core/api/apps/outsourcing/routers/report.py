@@ -4,9 +4,11 @@ from fastapi import APIRouter, Body, Depends, Path
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.outsourcing.exceptions import OutsourcingException
-from core.api.apps.outsourcing.schemas.body import OutsourcingSheetCompletedReportBody
-from core.api.apps.outsourcing.schemas.responses import OutsourcingSheetCompletedReportSuccessResponseData
-from core.api.apps.outsourcing.services.v1.services import SheetCompletedReportService
+from core.api.apps.outsourcing.schemas.body import OutsourcingSheetCompletedReportBody, \
+    OutsourcingPlanFactDivergenceReportBody
+from core.api.apps.outsourcing.schemas.responses import OutsourcingSheetCompletedReportSuccessResponseData, \
+    OutsourcingPlanFactReportSuccessResponseData
+from core.api.apps.outsourcing.services.v1.services import SheetCompletedReportService, PlanFactDivergenceReportService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
 
@@ -23,7 +25,7 @@ async def get_sheet_completed(body: OutsourcingSheetCompletedReportBody = Body(.
                               user: User = Depends(get_user),
 
                               service: SheetCompletedReportService = Depends(
-                                  Provide[OutsourcingContainer.report_service])):
+                                  Provide[OutsourcingContainer.sheet_completed_report])):
     """
     Получает данные отчёта 'Лист учета оказанных услуг'
     """
@@ -39,3 +41,31 @@ async def get_sheet_completed(body: OutsourcingSheetCompletedReportBody = Body(.
         return ErrorResponseData(messages=e.args)
 
     return OutsourcingSheetCompletedReportSuccessResponseData(data=data)
+
+
+@v1_0.post("/report/plan_fact_divergence", responses={
+    200: {"model": OutsourcingPlanFactReportSuccessResponseData, "description":
+        "Получает данные отчета 'Отчет расхождение план-факт'"},
+    400: {"model": ErrorResponseData, "description": "Api error"},
+})
+@inject
+async def get_sheet_completed(body: OutsourcingPlanFactDivergenceReportBody = Body(...),
+                              user: User = Depends(get_user),
+
+                              service: PlanFactDivergenceReportService = Depends(
+                                  Provide[OutsourcingContainer.plan_fact_divergence_report])):
+    """
+    Получает данные отчёта 'Отчет расхождение план-факт'
+    """
+    try:
+        data = await service.report(supplier_id=body.supplier_id,
+                                    date_from=body.date_from,
+                                    date_to=body.date_to,
+                                    stores=body.stores,
+                                    type_works=body.type_works,
+                                    cities=body.cities,
+                                    directions=body.directions)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return OutsourcingPlanFactReportSuccessResponseData(data=data)
