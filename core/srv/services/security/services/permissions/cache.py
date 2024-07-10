@@ -4,7 +4,7 @@ import json
 import aioredis
 
 from typing import Optional
-from pydantic import parse_obj_as
+from pydantic import parse_obj_as, TypeAdapter
 from pydantic.json import pydantic_encoder
 
 from core.srv.security.models import PermissionModel
@@ -51,21 +51,21 @@ class PermissionsRedisCache(AbstractPermissionsCache,
         except aioredis.exceptions.ConnectionError as e:
             print(f'Ошибка при подключении к Redis при получении доступов: {e}')
             # TODO Тут необходимо записать ошибку в лог
-            return
+            return None
         except Exception as e:
             print(f'Ошибка при получении доступов из Redis: {e}')
             # TODO Тут необходимо записать ошибку в лог
-            return
+            return None
 
         if permissions_raw is None:
-            return
+            return None
 
         permissions_data = json.loads(permissions_raw)
 
         if not permissions_data:
-            return
+            return None
 
-        return parse_obj_as(PermissionModel, permissions_data)
+        return TypeAdapter(PermissionModel).validate_python(permissions_data)
 
     async def set_permissions(self, permissions: PermissionModel):
         """Сохранить роли и их разрешения в кэш"""

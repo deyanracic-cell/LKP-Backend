@@ -79,7 +79,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
         check_results = await asyncio.gather(*tasks)
 
-        data: List[Dict] = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
+        data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
 
         for employee in data:
             check_result = self._validate_check_result(check_results, employee)

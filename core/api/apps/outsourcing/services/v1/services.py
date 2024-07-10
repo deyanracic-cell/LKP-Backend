@@ -16,8 +16,12 @@ from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, 
 class OutsourcingService(abc.ABC):
     @abc.abstractmethod
     async def get_applications(self, supplier_id: str,
-                               date_from: str = None, date_to: str = None, stores: str = None, type_work: str = None,
-                               direction: str = None, guid_string_task: str = None) -> \
+                               date_from: str | None = None,
+                               date_to: str | None = None,
+                               stores: str | None = None,
+                               type_work: str | None = None,
+                               direction: str | None = None,
+                               guid_string_task: str | None = None) -> \
             List[OutsourcingApplicationsData]:
         """Метод для получения заявки на аутсорс"""
 
@@ -47,8 +51,10 @@ class OutsourcingService(abc.ABC):
 
 class OutsourcingPretensionService(abc.ABC):
     @abc.abstractmethod
-    async def get_pretensions(self, supplier_id: str, date_from=None, date_to=None, stores: str = None,
-                              pretension_guid: str = None) -> List[OutsourcingPretensionData]:
+    async def get_pretensions(self, supplier_id: str,
+                              date_from=None, date_to=None,
+                              stores: str | None = None,
+                              pretension_guid: str | None = None) -> List[OutsourcingPretensionData]:
         """Метод для получения списка претензий"""
 
     @abc.abstractmethod
@@ -94,8 +100,9 @@ class OutsourcingUnreliableService(abc.ABC):
 
 class OutsourcingEmployeeService(abc.ABC):
     @abc.abstractmethod
-    async def get_employees(self, supplier_id: str, stores: str = None,
-                            employee_guid: str = None,
+    async def get_employees(self, supplier_id: str,
+                            stores: str | None = None,
+                            employee_guid: str | None = None,
                             return_files: bool = True) -> \
             List[OutsourcingEmployeeData]:
         """Метод для получения сотрудников аутсорс"""
@@ -133,7 +140,9 @@ class OutsourcingEmployeeService(abc.ABC):
         """Метод для получения статусов сотрудников в базе неблагонадежных сотрудников по списку сотрудников"""
 
     @abc.abstractmethod
-    async def get_employees_work_time(self, supplier_id: str, date_from=None, date_to=None, store: str = None,
+    async def get_employees_work_time(self, supplier_id: str,
+                                      date_from=None, date_to=None,
+                                      store: str | None = None,
                                       pretension_guid: str = None):
         """Получает время работы сотрудника"""
 

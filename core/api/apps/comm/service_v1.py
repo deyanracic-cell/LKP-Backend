@@ -13,7 +13,7 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c, Met
 
 class AbstractComm(abc.ABC):
     @abc.abstractmethod
-    async def get_user_segments(self, user_id: str = None) -> List[str]:
+    async def get_user_segments(self, user_id: str | None = None) -> List[str]:
         """Метод для получения сегментам из 1С """
 
     @abc.abstractmethod
@@ -33,19 +33,19 @@ class AbstractComm(abc.ABC):
         """Метод для получения групп товаров из 1С """
 
     @abc.abstractmethod
-    async def get_available_stores(self, supplier_id: str = None) -> List[StoresData]:
+    async def get_available_stores(self, supplier_id: str | None = None) -> List[StoresData]:
         """Метод для получения формат магазинов, список магазинов доступные поставщику"""
 
     @abc.abstractmethod
-    async def get_available_waresgroups(self, supplier_id: str = None) -> List[WaresGroupData]:
+    async def get_available_waresgroups(self, supplier_id: str | None = None) -> List[WaresGroupData]:
         """Метод для получения список товарных групп, доступных поставщику"""
 
     @abc.abstractmethod
-    async def get_available_producers(self, supplier_id: str = None) -> List[ObjectData]:
+    async def get_available_producers(self, supplier_id: str | None = None) -> List[ObjectData]:
         """Метод для получения список производителей, доступных поставщику"""
 
     @abc.abstractmethod
-    async def get_available_temp_modes(self, supplier_id: str = None) -> List[ObjectData]:
+    async def get_available_temp_modes(self, supplier_id: str | None = None) -> List[ObjectData]:
         """Метод для получения список температурных режимов, доступных поставщику"""
 
     @abc.abstractmethod

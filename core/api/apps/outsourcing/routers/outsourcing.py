@@ -119,8 +119,8 @@ async def api_add_application_row(supplier_id: str = Path(..., description="Ко
 })
 @inject
 async def api_add_application_day(supplier_id: str = Path(..., description="Код поставщика"),
-                                  date_from: Optional[str] = Path(..., description="Период с..."),
-                                  date_to: Optional[str] = Path(..., description="Период по..."),
+                                  date_from: str | None = Path(..., description="Период с..."),
+                                  date_to: str | None = Path(..., description="Период по..."),
                                   body: OutsourcingApplicationAddDayBody = Body(...),
                                   user: User = Depends(get_user),
 
