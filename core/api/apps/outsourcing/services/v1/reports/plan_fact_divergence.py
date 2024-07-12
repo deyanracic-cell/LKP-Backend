@@ -38,5 +38,8 @@ class PlanFactDivergenceReportServiceImpl(PlanFactDivergenceReportService):
 
         content = await self._client1C.post(url, body.model_dump(mode='json', by_alias=True), params=params)
         utils.validate(content)
+        data = OutsourcingPlanFactDivergenceReport.model_validate(content.get('data'))
+        data.report_header.date_from = date_from
+        data.report_header.date_to = date_to
 
-        return OutsourcingPlanFactDivergenceReport.model_validate(content.get('data'))
+        return data

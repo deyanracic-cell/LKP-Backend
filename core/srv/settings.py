@@ -23,10 +23,11 @@ def set_settings():
         os.environ['UNRELIABLE_URL'] = 'http://rn-app03/unreliable/hs/outstaffers/'
         os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic b3V0c3RhZmZlcjptQTF3bzBkdQ=='
     else:
-        os.environ['SERVER_URL'] = 'https://rn-lkp-fe01-test.samberi.com'
+        os.environ['SERVER_URL'] = 'http://rn-webdev01.samberi.com:8051'
         os.environ['LKP_AUTHORIZATION'] = 'SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM='
         os.environ['SERVER_DC'] = 'http://rn-datacenter01.samberi.com/'
         os.environ['DC_AUTHORIZATION'] = 'TG95YWxpdHk6ODcyNjQ4MTIz'
+        os.environ['MONGODB_IP'] = 'rn-webdev01.samberi.com'
         os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/test_LKP_zavarin/hs/api/'
         # os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/LKP_Bogomyakov/hs/api/'
         os.environ['LKP_CORPORTAL_URL'] = 'https://cp-w01-sand.samberi.com/api/lkp/'
