@@ -150,9 +150,6 @@ class AsyncBaseApi(AbstractAsyncHTTP):
 
         begin = time.time()
         try:
-            # async with client.request(
-            #         method=method, url=url, headers=headers, params=params, data=body, json=json
-            # ) as http_response:
             async with client.request(
                     method=method, url=url, headers=headers, params=params, data=body, json=json
             ) as http_response:

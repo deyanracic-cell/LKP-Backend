@@ -10,7 +10,8 @@ from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, 
     ApplicationAttachmentsListData, OutsourcingPretensionData, \
     OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
     OutsourcingEmployeeStatusData, OutsourcingStore, OutsourcingTypeWorks, OutsourcingEmployees, \
-    OutsourcingSheetCompletedReportData, OutsourcingEmployeesWorkTypeData
+    OutsourcingSheetCompletedReportData, OutsourcingEmployeesWorkTypeData, OutsourcingPlanFactDivergenceReport, \
+    OutsourcingCity, OutsourcingDirection
 
 
 class OutsourcingService(abc.ABC):
@@ -159,3 +160,17 @@ class SheetCompletedReportService(abc.ABC):
                      ) -> \
             OutsourcingSheetCompletedReportData:
         """Метод, получающий данные отчёта 'Лист учета оказанных услуг'"""
+
+
+class PlanFactDivergenceReportService(abc.ABC):
+    @abc.abstractmethod
+    async def report(self, supplier_id: str,
+                     date_from: datetime,
+                     date_to: datetime,
+                     stores: List[OutsourcingStore],
+                     type_works: List[OutsourcingTypeWorks],
+                     cities: List[OutsourcingCity],
+                     directions: List[OutsourcingDirection]
+                     ) -> \
+            OutsourcingPlanFactDivergenceReport:
+        """Метод, получающий данные отчёта 'Отчет расхождение план-факт'"""

@@ -1,4 +1,3 @@
-import abc
 import dataclasses
 from datetime import datetime
 from typing import List
@@ -8,7 +7,7 @@ from core.api.apps.outsourcing.schemas.data import OutsourcingStore, Outsourcing
     OutsourcingSheetCompletedReportData, OutsourcingSheetCompletedReportParams, OutsourcingSheetCompletedReport
 from core.api.apps.outsourcing.services.v1.services import SheetCompletedReportService
 from core.srv.config import LKP_1C_URL
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
 @dataclasses.dataclass
