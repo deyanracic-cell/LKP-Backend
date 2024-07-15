@@ -215,26 +215,28 @@ class OutsourcingSheetCompletedReportParams(BaseModel):
 
 class OutsourcingPlanFactDivergenceDayReportData(BaseModel):
     date: datetime.datetime
-    hours_plan: int = Field(alias='hoursPlan')
-    hours_fact: int = Field(alias='hoursFact')
     employee_plan: int = Field(alias='employeePlan')
     employee_fact: int = Field(alias='employeeFact')
+    hours_plan: int = Field(alias='hoursPlan')
+    hours_fact: int = Field(alias='hoursFact')
 
 
 class OutsourcingPlanFactDivergenceRowReportData(BaseModel):
     store: str
-    store_hours_plan: int = Field(alias='storeHoursPlan')
-    store_hours_fact: int = Field(alias='storeHoursFact')
     store_emp_plan: int = Field(alias='storeEmpPlan')
     store_emp_fact: int = Field(alias='storeEmpFact')
+    store_hours_plan: int = Field(alias='storeHoursPlan')
+    store_hours_fact: int = Field(alias='storeHoursFact')
     days: List[OutsourcingPlanFactDivergenceDayReportData]
 
 
 class OutsourcingPlanFactDivergenceReportHeader(BaseModel):
     date_from: datetime.datetime | None = Field(None, alias='dateFrom')
-    date_to: datetime.datetime | None= Field(None, alias='dateTo')
+    date_to: datetime.datetime | None = Field(None, alias='dateTo')
     total_hours_plan: int = Field(alias='hoursTotalPlan')
     total_hours_fact: int = Field(alias='hoursTotalFact')
+    total_days: List[OutsourcingPlanFactDivergenceDayReportData] = Field(default_factory=list,
+                                                                         alias='totalDays')
 
 
 class OutsourcingPlanFactDivergenceReport(BaseModel):
