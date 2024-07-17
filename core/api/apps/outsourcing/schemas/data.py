@@ -233,8 +233,8 @@ class OutsourcingPlanFactDivergenceRowReportData(BaseModel):
 class OutsourcingPlanFactDivergenceReportHeader(BaseModel):
     date_from: datetime.datetime | None = Field(None, alias='dateFrom')
     date_to: datetime.datetime | None = Field(None, alias='dateTo')
-    total_hours_plan: int = Field(alias='hoursTotalPlan')
-    total_hours_fact: int = Field(alias='hoursTotalFact')
+    total_hours_plan: float = Field(alias='hoursTotalPlan')
+    total_hours_fact: float = Field(alias='hoursTotalFact')
     total_days: List[OutsourcingPlanFactDivergenceDayReportData] = Field(default_factory=list,
                                                                          alias='totalDays')
 
