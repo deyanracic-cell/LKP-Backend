@@ -30,8 +30,9 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
     _comm_service: CommService
     _cities: Optional[Dict[str, str]]
 
-    async def get_employees(self, supplier_id, stores=None, employee_guid=None) -> List[OutsourcingEmployeeData]:
-        employees = await self._get_employees(supplier_id, stores, employee_guid)
+    async def get_employees(self, supplier_id, stores=None, employee_guid=None, return_files=True) \
+            -> List[OutsourcingEmployeeData]:
+        employees = await self._get_employees(supplier_id, stores, employee_guid, return_files)
         try:
             statuses = await self.employee_unreliable_statuses_by_employees(employees)
             for employee in employees:
@@ -78,7 +79,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
         check_results = await asyncio.gather(*tasks)
 
-        data: List[Dict] = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
+        data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
 
         for employee in data:
             check_result = self._validate_check_result(check_results, employee)
@@ -130,7 +131,9 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
     async def employee_unreliable_status(self, supplier_id, employee_guid):
         employees_data = await self._get_employees(
             supplier_id=supplier_id,
-            employee_guid=employee_guid)
+            employee_guid=employee_guid,
+            return_files=False
+        )
 
         return await self._unreliable_service.unreliable_employee_status(employees_data[0])
 
@@ -138,7 +141,9 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             -> Dict[str, OutsourcingEmployeeStatusData]:
         employees = await self._get_employees(
             supplier_id=supplier_id,
-            employee_guid=','.join(employee_guids))
+            employee_guid=','.join(employee_guids),
+            return_files=False
+        )
 
         return await self._unreliable_service.unreliable_employee_statuses(employees)
 
@@ -146,10 +151,12 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             -> Dict[str, OutsourcingEmployeeStatusData]:
         return await self._unreliable_service.unreliable_employee_statuses(employees)
 
-    async def _get_employees(self, supplier_id, stores=None, employee_guid=None) -> List[OutsourcingEmployeeData]:
+    async def _get_employees(self, supplier_id, stores=None, employee_guid=None, return_files: bool = False)\
+            -> List[OutsourcingEmployeeData]:
         params = add_parameter('supplier_id', supplier_id, {})
         params = add_parameter('stores', stores, params)
         params = add_parameter('employeesGuid', employee_guid, params)
+        params = add_parameter('returnFiles', int(return_files), params)
         url = f'{LKP_1C_URL}outsourcing/employees/'
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)

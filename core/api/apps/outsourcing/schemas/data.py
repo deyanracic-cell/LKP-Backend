@@ -75,6 +75,11 @@ class OutsourcingPretensionData(BaseModelSchemaODM):
     responsible: str = Field(description="Ответственный")
 
 
+class OutsourcingEmployeesWorkTypeData(BaseModelSchemaODM):
+    guid: str = Field(description="Гуид типа работ")
+    value: str
+
+
 class OutsourcingEmployeesWorkTimeData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
     employee: ObjectData = Field(description="Сотрудник")
@@ -142,3 +147,107 @@ class OutsourcingUnreliableEmployee(BaseModel):
     regAddress: Optional[str] = ''
     phone_number: str = ''
     fileData: Optional[str] = ''
+
+
+class OutsourcingStore(BaseModel):
+    store: str
+
+
+class OutsourcingTypeWorks(BaseModel):
+    type_work: str = Field(alias='typeWork')
+
+
+class OutsourcingEmployees(BaseModel):
+    employee: str
+
+
+class OutsourcingCity(BaseModel):
+    city: str
+
+
+class OutsourcingDirection(BaseModel):
+    direction: str
+
+
+class OutsourcingSheetCompletedReportHeader(BaseModel):
+    hour_day: int = Field(alias='hourDay')
+    hour_night: int = Field(alias='hourNight')
+
+
+class OutsourcingSheetCompletedReportDay(BaseModel):
+    day_num: int = Field(alias='dayNum')
+    day: int
+    night: int
+
+
+class OutsourcingSheetCompletedReportRow(BaseModel):
+    division: str
+    direction: str
+    employee: str
+    employee_name: str = Field(alias='employeeName')
+    typeWork: str
+    typeWorkName: str
+    unit: str
+    total_day: int = Field(alias='totalDay')
+    total_night: int = Field(alias='totalNight')
+    days: List[OutsourcingSheetCompletedReportDay]
+
+
+class OutsourcingSheetCompletedReport(BaseModel):
+    report_header: OutsourcingSheetCompletedReportHeader = Field(alias='reportHeader')
+    rows: List[OutsourcingSheetCompletedReportRow]
+
+
+class OutsourcingSheetCompletedReportData(BaseModel):
+    date_from: datetime.datetime = Field(alias='dateFrom')
+    date_to: datetime.datetime = Field(alias='dateTo')
+    reports: List[OutsourcingSheetCompletedReport]
+
+
+class OutsourcingSheetCompletedReportParams(BaseModel):
+    separate: int
+    date_from: datetime.datetime = Field(alias='dateFrom')
+    date_to: datetime.datetime = Field(alias='dateTo')
+    stores: List[OutsourcingStore]
+    type_works: List[OutsourcingTypeWorks] = Field(alias='typeWorks')
+    employees: List[OutsourcingEmployees]
+
+
+class OutsourcingPlanFactDivergenceDayReportData(BaseModel):
+    date: datetime.datetime
+    employee_plan: int = Field(alias='employeePlan')
+    employee_fact: int = Field(alias='employeeFact')
+    hours_plan: int = Field(alias='hoursPlan')
+    hours_fact: int = Field(alias='hoursFact')
+
+
+class OutsourcingPlanFactDivergenceRowReportData(BaseModel):
+    store: str
+    store_emp_plan: int = Field(alias='storeEmpPlan')
+    store_emp_fact: int = Field(alias='storeEmpFact')
+    store_hours_plan: int = Field(alias='storeHoursPlan')
+    store_hours_fact: int = Field(alias='storeHoursFact')
+    days: List[OutsourcingPlanFactDivergenceDayReportData]
+
+
+class OutsourcingPlanFactDivergenceReportHeader(BaseModel):
+    date_from: datetime.datetime | None = Field(None, alias='dateFrom')
+    date_to: datetime.datetime | None = Field(None, alias='dateTo')
+    total_hours_plan: int = Field(alias='hoursTotalPlan')
+    total_hours_fact: int = Field(alias='hoursTotalFact')
+    total_days: List[OutsourcingPlanFactDivergenceDayReportData] = Field(default_factory=list,
+                                                                         alias='totalDays')
+
+
+class OutsourcingPlanFactDivergenceReport(BaseModel):
+    report_header: OutsourcingPlanFactDivergenceReportHeader = Field(alias='reportHeader')
+    rows: List[OutsourcingPlanFactDivergenceRowReportData]
+
+
+class OutsourcingPlanFactDivergenceReportParams(BaseModel):
+    date_from: datetime.datetime = Field(alias='dateFrom')
+    date_to: datetime.datetime = Field(alias='dateTo')
+    stores: List[OutsourcingStore]
+    type_works: List[OutsourcingTypeWorks] = Field(alias='typeWorks')
+    cities: List[OutsourcingCity]
+    directions: List[OutsourcingDirection]

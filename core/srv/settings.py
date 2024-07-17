@@ -16,18 +16,22 @@ def set_settings():
         os.environ['SERVER_DC'] = 'http://rn-datacenter01.samberi.com/'
         os.environ['DC_AUTHORIZATION'] = 'TG95YWxpdHk6ODcyNjQ4MTIz'
         os.environ['MONGODB_IP'] = '10.21.11.197'
+        os.environ['MONGODB_PORT'] = '27017'
         os.environ['LKP_1C_URL'] = 'http://rn-lkp.samberi.com/lkp/hs/api/'
         os.environ['LOGS_DIR'] = '/var/share/logs'
         os.environ['LKP_CORPORTAL_URL'] = 'https://corportal.samberi.com/api/lkp/'
         os.environ['LKP_CORPORTAL_AUTHORIZATION'] = 'bGtwOmttc2NRTHo/Vm4='
         os.environ['UNRELIABLE_URL'] = 'http://rn-app03/unreliable/hs/outstaffers/'
         os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic b3V0c3RhZmZlcjptQTF3bzBkdQ=='
+        os.environ['REDIS_URL'] = 'redis://localhost:6379/0'
+        os.environ['REDIS_PORT'] = '6379'
+        os.environ['REDIS_HOST'] = 'localhost'
     else:
-        os.environ['SERVER_URL'] = 'https://rn-lkp-fe01-test.samberi.com'
+        os.environ['SERVER_URL'] = 'http://rn-webdev01.samberi.com:8051'
         os.environ['LKP_AUTHORIZATION'] = 'SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM='
         os.environ['SERVER_DC'] = 'http://rn-datacenter01.samberi.com/'
         os.environ['DC_AUTHORIZATION'] = 'TG95YWxpdHk6ODcyNjQ4MTIz'
-        os.environ['MONGODB_IP'] = '10.21.11.198'
+        os.environ['MONGODB_IP'] = 'rn-webdev01.samberi.com'
         os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/test_LKP_zavarin/hs/api/'
         # os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/LKP_Bogomyakov/hs/api/'
         os.environ['LKP_CORPORTAL_URL'] = 'https://cp-w01-sand.samberi.com/api/lkp/'
@@ -39,7 +43,7 @@ def set_settings():
 
     os.environ['SMS_SECRET_KEY'] = 'LKPTokenProtected'
 
-    os.environ['AUTH_SCHEMA']  = "JWT" # JWT это формат токена, а схема должна быть Bearer
+    os.environ['AUTH_SCHEMA'] = "JWT"  # JWT это формат токена, а схема должна быть Bearer
     os.environ['ACCESS_TOKEN_EXPIRES'] = '60'
     os.environ['REFRESH_TOKEN_EXPIRES'] = str(60 * 24 * 3)  # 3 days
 

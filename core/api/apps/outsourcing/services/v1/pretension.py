@@ -14,8 +14,10 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c, Met
 class OutsourcingPretensionServiceImpl(OutsourcingPretensionService):
     _client1C: AbstractClient1c
     
-    async def get_pretensions(self, supplier_id: str, date_from=None, date_to=None, stores: str = None,
-                              pretension_guid: str = None):
+    async def get_pretensions(self, supplier_id: str,
+                              date_from=None, date_to=None,
+                              stores = None,
+                              pretension_guid = None):
         params = {}
         params = add_parameter('dateFrom', date_from, params)
         params = add_parameter('dateTo', date_to, params)
@@ -24,18 +26,21 @@ class OutsourcingPretensionServiceImpl(OutsourcingPretensionService):
         url = f'{LKP_1C_URL}outsourcing/pretensions/{supplier_id}/'
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)
+
         return content.get('data')
 
     async def get_pretension_info(self, pretension_id: str):
         url = f'{LKP_1C_URL}outsourcing/pretensions/{pretension_id}/info'
         content = await self._client1C.get(url, MethodResult.Data)
         utils.validate(content)
+
         return content.get('data')
 
     async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody, user: User) -> str:
         url = f'{LKP_1C_URL}outsourcing/pretensions/{supplier_id}/'
         content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
         utils.validate(content)
+
         return content.get('data')
 
     async def send_to_approve_pretension(self, pretension_id: str, user: User):

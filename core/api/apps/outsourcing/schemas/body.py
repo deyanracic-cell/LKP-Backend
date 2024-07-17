@@ -1,7 +1,11 @@
+import dataclasses
 import datetime
-from typing import Optional, List
+from typing import Optional, List, TypedDict
 
 from pydantic import BaseModel, Field
+
+from core.api.apps.outsourcing.schemas.data import OutsourcingStore, OutsourcingEmployees, OutsourcingTypeWorks, \
+    OutsourcingSheetCompletedReportParams, OutsourcingPlanFactDivergenceReportParams
 
 
 class OutsourcingEmployee(BaseModel):
@@ -80,3 +84,12 @@ class OutsourcingApplicationAddDayBody(BaseModel):
     date: Optional[str] = Field(description="Дата", alias="date")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     employees: List[OutsourcingApplicationAddDay] = Field(description="Список сотрудников")
+
+
+class OutsourcingSheetCompletedReportBody(OutsourcingSheetCompletedReportParams):
+    supplier_id: str = Field(alias='supplierId')
+
+
+class OutsourcingPlanFactDivergenceReportBody(OutsourcingPlanFactDivergenceReportParams):
+    supplier_id: str = Field(alias='supplierId')
+

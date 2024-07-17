@@ -16,8 +16,8 @@ from core.api.apps.user_managers.routes import v1_0 as user_managers_v_1_0
 from core.api.apps.price_change.routes import v1_0 as price_change_v_1_0
 from core.api.apps.form_supplier.routes import v1_0 as form_supplier_v_1_0
 from core.api.apps.wares.routes import v1_0 as wares_v_1_0
-from core.api.apps.outsourcing.routes import v1_0 as outsourcing_v_1_0
-from core.api.apps.outsourcing.routes import v1_0_no_protection as outsourcing_v_1_0_no_protection
+from core.api.apps.outsourcing.routers import v1_0 as outsourcing_v_1_0
+from core.api.apps.outsourcing.routers import v1_0_no_protection as outsourcing_v_1_0_no_protection
 from core.srv.config import API_VERSION
 from core.srv.security.security import api_key_header
 
