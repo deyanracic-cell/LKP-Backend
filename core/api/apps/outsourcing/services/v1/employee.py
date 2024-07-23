@@ -74,7 +74,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
 
         cities = await self._get_cities(user.current_supplier['id'])
 
-        employees: List[OutsourcingEmployee] = [upload_data_to_employee(d, cities.get(d.city)) for d in employees_data]
+        employees: List[OutsourcingEmployee] = [self._get_upload_data_to_employee(d, cities) for d in employees_data]
 
         tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
         check_results = await asyncio.gather(*tasks)
@@ -111,6 +111,13 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)
         return content.get('data')
+
+    @staticmethod
+    def _get_upload_data_to_employee(employee_data, cities: dict[str, str]):
+        city = cities.get(employee_data.city)
+        if not city:
+            raise OutsourcingExcelValidateException(f'В файле указан несуществующий город: {employee_data.city}')
+        return upload_data_to_employee(employee_data, city)
 
     async def _add_employee_to_1c(self, supplier_id: str, employees_data):
         params = add_parameter('supplier_id', supplier_id, {})
