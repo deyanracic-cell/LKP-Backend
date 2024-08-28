@@ -18,6 +18,8 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     count_plan: int = Field(description="Потребность план", alias="countPlan")
     guid_task: str = Field(description="идентификатор заявки", alias="guidTask")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+    guid_employee: str = Field(description="идентификатор сотрудника", alias="guidEmployee")
+    employee: str = Field(description="ФИО сотрудника")
 
 
 class OutsourcingApplicationsData(BaseModelSchemaODM):
