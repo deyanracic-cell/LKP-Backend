@@ -8,6 +8,15 @@ from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
+class GenderType(enum.Enum):
+    ANY = 'ANY'
+    MALE = 'MALE'
+    FEMALE = 'FEMALE'
+
+class GenderTypeOut(enum.Enum):
+    ANY = 'Любой'
+    MALE = 'Мужской'
+    FEMALE = 'Женский'
 
 class OutsourcingApplicationData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
@@ -18,10 +27,16 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     count_plan: int = Field(description="Потребность план", alias="countPlan")
     guid_task: str = Field(description="идентификатор заявки", alias="guidTask")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
-    gender: str = Field(description="Рекомендуемый пол сотрудника")
+    gender: GenderTypeOut | None = Field(GenderTypeOut.ANY, description="Рекомендуемый пол сотрудника")
     guid_employee: str = Field(description="идентификатор сотрудника", alias="guidEmployee")
     employee: str = Field(description="ФИО сотрудника")
 
+    @field_validator("gender", mode='before')
+    def check_gender(cls, value):
+        if not value:
+            return GenderTypeOut.ANY
+        # gender = {GenderType.ANY.value: 'Любой', GenderType.MALE.value: 'Мужской', GenderType.FEMALE.value: 'Женский'}
+        return GenderTypeOut[value]
 
 class OutsourcingApplicationsData(BaseModelSchemaODM):
     shop: ObjectData = Field(description="Магазин")
