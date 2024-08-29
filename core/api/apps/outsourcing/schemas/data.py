@@ -45,7 +45,14 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     outsourcing_application: List[OutsourcingApplicationData] = Field(description="Список дат в периоде",
                                                                       alias="outsourcingApplication")
+    comment: str | None = Field('', description="Комментарий")
+    gender: str | None = Field('', description="Список рекомендуемых полов сотрудников")
 
+    @field_validator("gender", mode='before')
+    def check_gender(cls, value, values):
+        if not value:
+            return GenderTypeOut.ANY
+        return GenderTypeOut[value]
 
 class OutsourcingEmployeeData(BaseModel):
     employee: str = Field(description="Сотрудник")
