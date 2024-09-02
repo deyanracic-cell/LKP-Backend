@@ -15,8 +15,8 @@ class GenderType(enum.Enum):
 
 class GenderTypeOut(enum.Enum):
     ANY = 'Любой'
-    MALE = 'Мужской'
-    FEMALE = 'Женский'
+    MALE = 'М'
+    FEMALE = 'Ж'
 
 class OutsourcingApplicationData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
