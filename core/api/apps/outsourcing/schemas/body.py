@@ -9,6 +9,7 @@ from core.api.apps.outsourcing.schemas.data import OutsourcingStore, Outsourcing
 
 
 class OutsourcingEmployee(BaseModel):
+    inn: str = Field(description="ИНН сотрудника")
     name: str = Field(description="ФИО сотрудника")
     firstname: str = Field(description='Имя')
     surname: str = Field(description='Фамилия')

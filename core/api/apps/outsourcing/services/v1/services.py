@@ -131,7 +131,7 @@ class OutsourcingEmployeeService(abc.ABC):
         """Метод для получения статуса сотрудника в базе неблагонадежных сотрудников"""
 
     @abc.abstractmethod
-    async def employee_unreliable_statuses_by_guids(self, supplier_id: str, employee_guids: Iterable[str]) \
+    async def employee_unreliable_statuses_by_guids(self, supplier_id: str, employee_guids: List[str]) \
             -> Dict[str, OutsourcingEmployeeStatusData]:
         """Метод для получения статусов сотрудников в базе неблагонадежных сотрудников по гуидам"""
 

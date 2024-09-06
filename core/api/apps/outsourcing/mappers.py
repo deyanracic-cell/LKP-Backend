@@ -4,6 +4,7 @@ from core.api.apps.outsourcing.schemas.data import OutsourcingUnreliableEmployee
 
 def add_employee_to_unreliable_employee(employee: OutsourcingEmployee, email: str):
     return OutsourcingUnreliableEmployee(
+        inn=employee.inn,
         email=email,
         firstname=employee.firstname,
         surname=employee.surname,
@@ -19,6 +20,7 @@ def add_employee_to_unreliable_employee(employee: OutsourcingEmployee, email: st
 
 def upload_data_to_employee(employee: OutsourcingEmployeeExcelData, city_id: str):
     return OutsourcingEmployee(
+        inn=employee.inn,
         name=f'{employee.surname} {employee.firstname} {employee.patronymic}',
         firstname=employee.firstname,
         surname=employee.surname,

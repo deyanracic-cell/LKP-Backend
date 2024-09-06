@@ -35,10 +35,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         employees = await self._get_employees(supplier_id, stores, employee_guid, return_files)
         try:
             statuses = await self.employee_unreliable_statuses_by_employees(employees)
-            for employee in employees:
-                status_data = statuses[employee.employee_guid]
-                employee.status = status_data.status.value.value \
-                    if status_data else OutsourcingEmployeeStatus.UNKNOWN.value.value
+            self._fill_status_in_employees(employees, statuses)
         except Exception as e:
             print(e.args)
 
@@ -111,6 +108,16 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)
         return content.get('data')
+
+    @staticmethod
+    def _fill_status_in_employees(employees: list[OutsourcingEmployeeData],
+                                  statuses:  dict[str, OutsourcingEmployeeStatusData]):
+        for employee in employees:
+            status_data = statuses[employee.employee_guid]
+            employee.status = status_data.status.value.value \
+                if status_data else OutsourcingEmployeeStatus.UNKNOWN.value.value
+            employee.status_name = status_data.status.name
+            employee.reason_for_revision = status_data.reason_for_revision
 
     @staticmethod
     def _get_upload_data_to_employee(employee_data, cities: dict[str, str]):

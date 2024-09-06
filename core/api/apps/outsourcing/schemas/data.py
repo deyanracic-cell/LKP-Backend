@@ -57,6 +57,7 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
 class OutsourcingEmployeeData(BaseModel):
     employee: str = Field(description="Сотрудник")
     employee_guid: str = Field(description="ГУИД сотрудника", alias="employeeGuid")
+    inn: Optional[str] = None
     firstname: str
     surname: str
     patronymic: str
@@ -70,10 +71,14 @@ class OutsourcingEmployeeData(BaseModel):
     city_guid: str = Field(description="ГУИД города", alias="cityGuid")
     guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
     status: Optional[str] = Field('', description="Статус проверки СБ")
+    status_name: Optional[str] = Field('', description="Имя статуса проверки СБ", alias='statusName')
+    reason_for_revision: Optional[str] = Field('', description="Причина отправки на доработку",
+                                               alias='reasonForRevision')
     date: Optional[datetime.date] = Field(description="Дата применения")
 
 
 class OutsourcingEmployeeExcelData(BaseModel):
+    inn: str
     surname: str
     firstname: str
     patronymic: str
@@ -150,6 +155,7 @@ class OutsourcingEmployeeStatus(enum.Enum):
     WAITING_CHECKING = Value(id='WAITING_CHECKING', value='Ожидание проверки СБ')
     REJECTION = Value(id='REJECTION', value='Неблагонадежный')
     VERIFICATION_PASSED = Value(id='VERIFICATION_PASSED', value='Благонадежный')
+    REVISION = Value(id='REVISION', value='Отправлено на доработку')
     UNKNOWN = Value(id='UNKNOWN', value='Проверка в СБ не проводилась')
 
 
@@ -159,9 +165,11 @@ class OutsourcingEmployeeStatusData(BaseModelSchemaODM):
     employee: str = Field(description='Сотрудник')
     status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")
     rejection_reason: str | None = Field(description="Причина отказа", alias="rejectionReason")
+    reason_for_revision: str | None = Field(description="Причина отправки на доработку", alias="reasonForRevision")
 
 
 class OutsourcingUnreliableEmployee(BaseModel):
+    inn: str
     email: str
     firstname: str
     surname: str
