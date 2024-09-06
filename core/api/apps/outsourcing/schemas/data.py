@@ -78,13 +78,13 @@ class OutsourcingEmployeeData(BaseModel):
 
 
 class OutsourcingEmployeeExcelData(BaseModel):
-    inn: str
     surname: str
     firstname: str
     patronymic: str
     birthdate: datetime.date
     passport_series: str
     passport_number: str
+    inn: str
     phone: str
     address: str
     city: str
