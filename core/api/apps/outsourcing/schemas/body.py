@@ -61,6 +61,7 @@ class OutsourcingApplicationAddRow(BaseModel):
     employee: str = Field(description="Сотрудник GUID")
     date_from: Optional[str] = Field(description="Дата", alias="dateFrom")
     date_to: Optional[str] = Field(description="Дата", alias="dateTo")
+    guid_string_task: Optional[str] = Field(description="идентификатор строки заявки", alias="guidStringTask")
 
 
 class OutsourcingApplicationAddRowBody(BaseModel):
