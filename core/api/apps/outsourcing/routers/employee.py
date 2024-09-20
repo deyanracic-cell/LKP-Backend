@@ -152,3 +152,27 @@ async def api_delete_employee(supplier_id: str = Param(..., description="Код 
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
     return SuccessResponseData()
+
+
+@v1_0.patch("/employees/{employee_guid}",
+            responses={
+                200: {"model": EmployeesSuccessResponseData,
+                      "description": "Ok"},
+                400: {"model": ErrorResponseData, "description": "Api error"}
+            })
+@inject
+async def api_update_employee(employee_guid: str = Path(..., description="ГУИД сотрудника"),
+                              user: User = Depends(get_user),
+                              body: OutsourcingEmployee = Body(...),
+
+                              service: OutsourcingEmployeeService = Depends(
+                                  Provide[OutsourcingContainer.employee_service])):
+    """
+    Обновляет настройки пользователя
+    """
+    try:
+        data = await service.update_employee(employee_guid, body, user)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return EmployeesSuccessResponseData(data=data)
