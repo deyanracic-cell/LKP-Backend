@@ -147,6 +147,11 @@ class OutsourcingEmployeeService(abc.ABC):
                                       pretension_guid: str = None):
         """Получает время работы сотрудника"""
 
+    @abc.abstractmethod
+    async def update_employee(self, employee_guid: str, employee: OutsourcingEmployee, user: User) \
+            -> List[OutsourcingEmployeeData]:
+        """Метод для обновления сотрудников аутсорс"""
+
 
 class SheetCompletedReportService(abc.ABC):
     @abc.abstractmethod

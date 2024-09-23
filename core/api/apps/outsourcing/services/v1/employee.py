@@ -109,6 +109,19 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         utils.validate(content)
         return content.get('data')
 
+    async def update_employee(self, employee_guid: str, employee: OutsourcingEmployee, user: User):
+        check_result = await self._unreliable_service.run_check_unreliable(user, employee)
+
+        data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
+        data["guidUnreliable"] = check_result.guid_unreliable
+
+        employees_1c = await self._update_employee_in_1c(employee_guid, data)
+
+        for employee in employees_1c:
+            employee['status'] = check_result.status.value.value
+
+        return employees_1c
+
     @staticmethod
     def _fill_status_in_employees(employees: list[OutsourcingEmployeeData],
                                   statuses:  dict[str, OutsourcingEmployeeStatusData]):
@@ -138,6 +151,14 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         params = add_parameter('supplier_id', supplier_id, {})
         url = f'{LKP_1C_URL}outsourcing/employees/add_list/{supplier_id}'
         content = await self._client1C.post(url, employees_data, params)
+        utils.validate(content)
+
+        return content.get('data')
+
+    async def _update_employee_in_1c(self, employee_guid: str, employees_data):
+        params = add_parameter('employee_guid', employee_guid, {})
+        url = f'{LKP_1C_URL}outsourcing/employees/{employee_guid}'
+        content = await self._client1C.patch(url, employees_data, params)
         utils.validate(content)
 
         return content.get('data')
