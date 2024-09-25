@@ -75,15 +75,19 @@ class OutsourcingEmployeeData(BaseModel):
     reason_for_revision: Optional[str] = Field('', description="Причина отправки на доработку",
                                                alias='reasonForRevision')
     date: Optional[datetime.date] = Field(description="Дата применения")
+    old_surname: str = Field('', alias='oldSurname')
+    passport_issue_date: str = Field(alias='passportIssueDate')
 
 
 class OutsourcingEmployeeExcelData(BaseModel):
     surname: str
     firstname: str
+    old_surname: str = ''
     patronymic: str
     birthdate: datetime.date
     passport_series: str
     passport_number: str
+    passport_issue_date: datetime.date
     inn: str
     phone: str
     address: str
@@ -180,6 +184,8 @@ class OutsourcingUnreliableEmployee(BaseModel):
     regAddress: Optional[str] = ''
     phone_number: str = ''
     fileData: Optional[str] = ''
+    old_surname: str = ''
+    passport_issue_date: str
 
 
 class OutsourcingStore(BaseModel):

@@ -22,6 +22,8 @@ class OutsourcingEmployee(BaseModel):
     file_data: Optional[str] = Field('', alias='fileData')
     city: str = Field(description="GUID города")
     date: Optional[str] = Field(datetime.datetime.isoformat(datetime.datetime.now()), description="Дата")
+    old_surname: str = Field('', description='Предыдущая фамилия', alias="oldSurname")
+    passport_issue_date: str = Field(description='Дата выдачи паспорта', alias="passportIssueDate")
 
     @staticmethod
     def get_id(*keys: str):
