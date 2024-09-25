@@ -90,7 +90,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
     city: str
     file_data: Optional[str] = None
 
-    @field_validator("passport_series", "passport_number", "phone", mode='before')
+    @field_validator("passport_series", "passport_number", "phone", "inn", mode='before')
     def validate_str(cls, value):
         return str(value)
 
@@ -180,6 +180,7 @@ class OutsourcingUnreliableEmployee(BaseModel):
     regAddress: Optional[str] = ''
     phone_number: str = ''
     fileData: Optional[str] = ''
+    checkID: str = ''
 
 
 class OutsourcingStore(BaseModel):

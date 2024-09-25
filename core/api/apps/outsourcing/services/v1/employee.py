@@ -42,12 +42,11 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         return employees
 
     async def add_employee(self, supplier_id, employee: OutsourcingEmployee, user: User):
-        check_result = await self._unreliable_service.run_check_unreliable(user, employee)
-
         data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
-        data["guidUnreliable"] = check_result.guid_unreliable
 
         employees_1c = await self._add_employee_to_1c(supplier_id, data)
+        check_result = await self._unreliable_service.run_check_unreliable(user, employee)
+
         for employee in employees_1c:
             employee['status'] = check_result.status.value.value
 
@@ -72,17 +71,14 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         cities = await self._get_cities(user.current_supplier['id'])
 
         employees: List[OutsourcingEmployee] = [self._get_upload_data_to_employee(d, cities) for d in employees_data]
-
-        tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
-        check_results = await asyncio.gather(*tasks)
-
         data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
 
-        for employee in data:
-            check_result = self._validate_check_result(check_results, employee)
-            employee["guidUnreliable"] = check_result.guid_unreliable
-
         employees_1c = await self._add_employees_to_1c(supplier_id, data)
+        employees_to_check: List[OutsourcingEmployee] = [self._upload_data_to_employee(item) for item in employees_1c]
+
+        tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees_to_check]
+        check_results = await asyncio.gather(*tasks)
+
         for employee in employees_1c:
             check_result = self._validate_check_result(check_results, employee)
             employee['status'] = check_result.status.value.value
@@ -110,13 +106,10 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         return content.get('data')
 
     async def update_employee(self, employee_guid: str, employee: OutsourcingEmployee, user: User):
-        check_result = await self._unreliable_service.run_check_unreliable(user, employee)
-
         data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
-        data["guidUnreliable"] = check_result.guid_unreliable
-
         employees_1c = await self._update_employee_in_1c(employee_guid, data)
 
+        check_result = await self._unreliable_service.run_check_unreliable(user, employee)
         for employee in employees_1c:
             employee['status'] = check_result.status.value.value
 
@@ -138,6 +131,11 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         if not city:
             raise OutsourcingExcelValidateException(f'В файле указан несуществующий город: {employee_data.city}')
         return upload_data_to_employee(employee_data, city)
+
+    @staticmethod
+    def _upload_data_to_employee(employee_data) -> OutsourcingEmployee:
+        employee_data['name'] = f'{employee_data["surname"]} {employee_data["firstname"]} {employee_data["patronymic"]}'
+        return OutsourcingEmployee.model_validate(employee_data)
 
     async def _add_employee_to_1c(self, supplier_id: str, employees_data):
         params = add_parameter('supplier_id', supplier_id, {})
