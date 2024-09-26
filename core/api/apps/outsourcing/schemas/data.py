@@ -81,8 +81,8 @@ class OutsourcingEmployeeData(BaseModel):
 
 class OutsourcingEmployeeExcelData(BaseModel):
     surname: str
-    firstname: str
     old_surname: str = ''
+    firstname: str
     patronymic: str
     birthdate: datetime.date
     passport_series: str
