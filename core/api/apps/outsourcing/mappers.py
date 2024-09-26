@@ -17,7 +17,7 @@ def add_employee_to_unreliable_employee(employee: OutsourcingEmployee, email: st
         fileData=employee.file_data,
         checkID=employee.guid_unreliable,
         old_surname=employee.old_surname,
-        passport_issue_date=employee.passport_issue_date
+        document_date=employee.passport_issue_date
     )
 
 

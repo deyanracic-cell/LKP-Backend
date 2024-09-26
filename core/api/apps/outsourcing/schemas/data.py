@@ -186,7 +186,8 @@ class OutsourcingUnreliableEmployee(BaseModel):
     fileData: Optional[str] = ''
     checkID: str = ''
     old_surname: str = ''
-    passport_issue_date: str
+    document_date: str
+    old_surname_date: str = str(datetime.datetime.now().isoformat())
 
 
 class OutsourcingStore(BaseModel):
