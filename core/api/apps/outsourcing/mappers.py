@@ -37,5 +37,5 @@ def upload_data_to_employee(employee: OutsourcingEmployeeExcelData, city_id: str
         city=city_id,
         guidUnreliable='',
         oldSurname=employee.old_surname,
-        passportIssueDate=employee.passport_issue_date
+        passportIssueDate=str(employee.passport_issue_date)
     )
