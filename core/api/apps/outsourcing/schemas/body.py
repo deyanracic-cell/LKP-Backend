@@ -25,6 +25,7 @@ class OutsourcingEmployee(BaseModel):
     guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
     old_surname: str = Field('', description='Предыдущая фамилия', alias="oldSurname")
     passport_issue_date: str = Field(description='Дата выдачи паспорта', alias="passportIssueDate")
+    check_id: str = Field(description="Идентификатор проверки в базе НБС", alias="checkID")
 
     @staticmethod
     def get_id(*keys: str):

@@ -31,8 +31,12 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
 
     async def unreliable_employee_statuses(self, employees: Iterable[OutsourcingEmployeeData]) \
             -> Dict[str, OutsourcingEmployeeStatusData]:
-        guids = [employee.guid_unreliable for employee in employees]
-        statuses_data = await self._unreliable_employee_statuses_data(guids)
+        data = [{
+            'guid': employee.guid_unreliable,
+            'checkID': employee.check_id,
+        } for employee in employees]
+        statuses_data = await self._unreliable_employee_statuses_data_by_checkid(data)
+
         statuses = {}
 
         for employee in employees:
@@ -103,6 +107,18 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
             'data': [{
                 'uuid': guid
             } for guid in guids if guid]
+        }
+        content = await self._client_unreliable.post('stafinfolist', body)
+        utils.validate(content)
+
+        return content.get('data')
+
+    async def _unreliable_employee_statuses_data_by_checkid(self, data: List[Dict]) -> List[Dict]:
+        body = {
+            'data': [{
+                'uuid': item.get('guid'),
+                'CheckID': item.get('checkID')
+            } for item in data if item.get('guid')]
         }
         content = await self._client_unreliable.post('stafinfolist', body)
         utils.validate(content)
