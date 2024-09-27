@@ -70,6 +70,7 @@ class OutsourcingEmployeeData(BaseModel):
     city: str = Field(description="Город")
     city_guid: str = Field(description="ГУИД города", alias="cityGuid")
     guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
+    check_id: str = Field(description="Идентификатор проверки в базе НБС", alias="checkID")
     status: Optional[str] = Field('', description="Статус проверки СБ")
     status_name: Optional[str] = Field('', description="Имя статуса проверки СБ", alias='statusName')
     reason_for_revision: Optional[str] = Field('', description="Причина отправки на доработку",
@@ -184,6 +185,7 @@ class OutsourcingUnreliableEmployee(BaseModel):
     regAddress: Optional[str] = ''
     phone_number: str = ''
     fileData: Optional[str] = ''
+    guid_unreliable: str = ''
     checkID: str = ''
     old_surname: str = ''
     document_date: str
