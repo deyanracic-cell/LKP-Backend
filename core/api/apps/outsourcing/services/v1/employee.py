@@ -43,12 +43,15 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         return employees
 
     async def add_employee(self, supplier_id, employee: OutsourcingEmployee, user: User):
+        data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
+        employees_1c = await self._add_employee_to_1c(supplier_id, data)
+
         employee.check_id = str(uuid.uuid4())
         check_result = await self._unreliable_service.run_check_unreliable(user, employee)
         employee.guid_unreliable = check_result.guid_unreliable
 
         data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
-        employees_1c = await self._add_employee_to_1c(supplier_id, data)
+        employees_1c = await self._update_employee_in_1c(employees_1c[0]['employeeGuid'], data)
 
         for employee in employees_1c:
             employee['status'] = check_result.status.value.value
@@ -74,20 +77,27 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         cities = await self._get_cities(user.current_supplier['id'])
 
         employees: List[OutsourcingEmployee] = [self._get_upload_data_to_employee(d, cities) for d in employees_data]
+        data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
+
+        employees_1c = await self._add_employees_to_1c(supplier_id, data)
+        for employee in employees_1c:
+            t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee['inn'], employees))
+            t[0].guid_unreliable = employee['guidUnreliable']
+            t[0].check_id = employee['checkID'] if employee['checkID'] else str(uuid.uuid4())
 
         tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
         check_results = await asyncio.gather(*tasks)
 
-        data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
-
-        for employee in data:
-            check_result = self._validate_check_result(check_results, employee)
-            employee["guidUnreliable"] = check_result.guid_unreliable
-
-        employees_1c = await self._add_employees_to_1c(supplier_id, data)
         for employee in employees_1c:
             check_result = self._validate_check_result(check_results, employee)
+            employee["guidUnreliable"] = check_result.guid_unreliable
             employee['status'] = check_result.status.value.value
+
+        data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
+
+        tasks = [self._update_employee_in_1c(self._get_employee_guid_by_inn(employee_1c, employees_1c), employee_1c) \
+                 for employee_1c in data]
+        await asyncio.gather(*tasks)
 
         return employees_1c
 
@@ -201,7 +211,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
     def _validate_check_result(results, employee):
         check_result = list(filter(
             lambda d:
-            d.id == OutsourcingEmployee.get_id(employee['passportSeries'], employee['passportNumber']),
+            d.guid_unreliable == employee['guidUnreliable'],
             results))
         if not check_result:
             raise OutsourcingErrorCheckBNSException(f'Не удалось отправить на проверку'
@@ -219,3 +229,8 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         self._cities = dict([(store.get('city').get('value'), store.get('city').get('id')) for store in stores])
 
         return self._cities
+
+    @staticmethod
+    def _get_employee_guid_by_inn(employee: Dict, data: List[Dict]) -> str:
+        result: List[Dict] = list(filter(lambda item: item['inn'] == employee['inn'], data))
+        return result[0]['employeeGuid']
