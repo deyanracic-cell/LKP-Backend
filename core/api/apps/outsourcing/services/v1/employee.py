@@ -211,7 +211,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
     def _validate_check_result(results, employee):
         check_result = list(filter(
             lambda d:
-            d.guid_unreliable == employee['guidUnreliable'],
+            d.id == OutsourcingEmployee.get_id(employee['passportSeries'], employee['passportNumber']),
             results))
         if not check_result:
             raise OutsourcingErrorCheckBNSException(f'Не удалось отправить на проверку'
