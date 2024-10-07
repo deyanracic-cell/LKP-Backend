@@ -30,6 +30,7 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     gender: GenderTypeOut | None = Field(GenderTypeOut.ANY, description="Рекомендуемый пол сотрудника")
     guid_employee: str = Field(description="идентификатор сотрудника", alias="guidEmployee")
     employee: str = Field(description="ФИО сотрудника")
+    change_plan: bool = Field(alias="changePlan")
 
     @field_validator("gender", mode='before')
     def check_gender(cls, value):
