@@ -65,7 +65,8 @@ class OutsourcingServiceImpl(OutsourcingService):
         return True
 
     async def add_application_day(self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User):
-        employee_guids = [employee.employee for employee in body.employees]
+        employee_guids = [employee.employee for employee in body.employees
+                          if employee.employee != '00000000-0000-0000-0000-000000000000']
         statuses = await self._employee_service.employee_unreliable_statuses_by_guids(supplier_id, employee_guids)
 
         errors = []
