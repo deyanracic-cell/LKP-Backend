@@ -28,7 +28,8 @@ class OutsourcingService(abc.ABC):
 
     @abc.abstractmethod
     async def get_application_day_employees(self, supplier_id: str,
-                                            date: str, store: str, type_work: str,
+                                            date_start: str, date_end: str, gender: str,
+                                            store: str, type_work: str,
                                             direction: str, guid_task: str) -> \
             List[OutsourcingApplicationDayEmployeeData]:
         """Метод для получения сотрудников в заявке на день на аутсорс"""

@@ -61,17 +61,19 @@ async def api_applications(supplier_id: str = Path(..., description="Код по
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.get("/application/employees/{supplier_id}/{date}/{store}/{direction}/{type_work}/{guid_task}", responses={
+@v1_0.get("/application/employees/{supplier_id}/{date_start}/{date_end}/{store}/{direction}/{type_work}/{guid_task}/{gender}", responses={
     200: {"model": OutsourcingApplicationDayEmployeesResponseData, "description": "OK"},
     400: {"model": ErrorResponseData, "description": "Api error"},
 })
 @inject
 async def api_application_day_employees(supplier_id: str = Path(..., description="Код поставщика"),
-                                        date: Optional[str] = Path(..., description="Дата"),
+                                        date_start: Optional[str] = Path(..., description="Дата начала работ"),
+                                        date_end: Optional[str] = Path(..., description="Дата окончания работ"),
                                         store: Optional[str] = Path(..., description="Магазин"),
                                         direction: Optional[str] = Path(..., description="Направление"),
                                         type_work: Optional[str] = Path(..., description="Вид работы"),
                                         guid_task: Optional[str] = Path(..., description="Идентификатор заявки"),
+                                        gender: Optional[str] = Path(..., description="Пол сотрудника"),
 
                                         service: OutsourcingService = Depends(
                                             Provide[OutsourcingContainer.outsourcing_service])):
@@ -79,7 +81,8 @@ async def api_application_day_employees(supplier_id: str = Path(..., description
     Получает сотрудников заявки Планирование дня на аутсорс
     """
     try:
-        data = await service.get_application_day_employees(supplier_id, date, store, type_work, direction, guid_task)
+        data = await service.get_application_day_employees(supplier_id, date_start, date_end, gender, store, type_work,
+                                                           direction, guid_task)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
