@@ -295,3 +295,10 @@ class OutsourcingPlanFactDivergenceReportParams(BaseModel):
     type_works: List[OutsourcingTypeWorks] = Field(alias='typeWorks')
     cities: List[OutsourcingCity]
     directions: List[OutsourcingDirection]
+
+class OutsourcingEmployeeUnreliableData(BaseModel):
+    inn: str
+    passport_series: str = Field(alias='passportSeries')
+    passport_number: str = Field(alias='passportNumber')
+    guid_unreliable: str = Field('', alias='guidUnreliable')
+    check_id: str = Field('', alias='checkID')
