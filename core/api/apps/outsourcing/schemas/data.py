@@ -154,6 +154,7 @@ class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
     time_start: Optional[datetime.time] = Field(description="Время начала работы", alias="timeStart")
     time_end: Optional[datetime.time] = Field(description="Время окончания работы", alias="timeEnd")
     employee: ObjectData = Field(description="Сотрудник")
+    comment: str = Field(description="Комментарий")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
 
 

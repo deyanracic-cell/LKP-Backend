@@ -45,10 +45,13 @@ class OutsourcingServiceImpl(OutsourcingService):
         return res
 
     async def get_application_day_employees(self, supplier_id: str,
-                                            date: str, store: str, type_work: str,
+                                            date_start: str, date_end: str, gender: str,
+                                            store: str, type_work: str,
                                             direction: str, guid_task: str):
         params = {}
-        params = add_parameter('date', date, params)
+        params = add_parameter('dateFrom', date_start, params)
+        params = add_parameter('dateTo', date_end, params)
+        params = add_parameter('gender', gender, params)
         params = add_parameter('store', store, params)
         params = add_parameter('typeWork', type_work, params)
         params = add_parameter('direction', direction, params)
