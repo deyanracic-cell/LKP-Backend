@@ -36,6 +36,10 @@ class AbstractClient1c(abc.ABC):
     async def delete(self, url: str, params: dict = None):
         """Метод для выполнения delete-запроса к сервисам 1С"""
 
+    @abc.abstractmethod
+    async def patch(self, url: str, data: Union[Dict, list, str] = None, params: dict = None):
+        """Метод для выполнения patch-запроса к сервисам 1С"""
+
 
 class Client1cService(AbstractClient1c):
     def __init__(self, authorization: str, api_client: AbstractAsyncHTTP, logger: AbstractLogger, base_url: str = ''):
@@ -147,3 +151,21 @@ class Client1cService(AbstractClient1c):
             raise HTTPException(status_code=e.status_code, detail=e.detail)
         except Exception as e:
             raise HTTPException(status_code=400, detail='недоступен сервер 1с')
+
+    async def patch(self, url: str, data=None, params: dict = None):
+        _data = data if isinstance(data, str) else None
+        _json = None if isinstance(data, str) else data
+
+        try:
+            res = await self.__api_client.patch(url=self._get_url(url),
+                                               headers=self.__headers, data=_data, json=_json, params=params)
+            self.__handle_errors(res.get("status_code"))
+            body = res.get("body")
+            if isinstance(body, Dict) and body.get("error"):
+                raise HTTPException(status_code=400,
+                                    detail=(body.get("error") and body.get("messages")[0]) or str(res.get("error")))
+            return body
+        except HTTPException as e:
+            raise HTTPException(status_code=e.status_code, detail=e.detail)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail="недоступен сервер 1с")

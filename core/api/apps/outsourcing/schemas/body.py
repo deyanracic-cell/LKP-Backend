@@ -9,6 +9,7 @@ from core.api.apps.outsourcing.schemas.data import OutsourcingStore, Outsourcing
 
 
 class OutsourcingEmployee(BaseModel):
+    inn: str = Field(description="ИНН сотрудника")
     name: str = Field(description="ФИО сотрудника")
     firstname: str = Field(description='Имя')
     surname: str = Field(description='Фамилия')
@@ -21,6 +22,10 @@ class OutsourcingEmployee(BaseModel):
     file_data: Optional[str] = Field('', alias='fileData')
     city: str = Field(description="GUID города")
     date: Optional[str] = Field(datetime.datetime.isoformat(datetime.datetime.now()), description="Дата")
+    guid_unreliable: str = Field('', description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
+    old_surname: str = Field('', description='Предыдущая фамилия', alias="oldSurname")
+    passport_issue_date: str = Field(description='Дата выдачи паспорта', alias="passportIssueDate")
+    check_id: str = Field('', description="Идентификатор проверки в базе НБС", alias="checkID")
 
     @staticmethod
     def get_id(*keys: str):
@@ -60,6 +65,7 @@ class OutsourcingApplicationAddRow(BaseModel):
     employee: str = Field(description="Сотрудник GUID")
     date_from: Optional[str] = Field(description="Дата", alias="dateFrom")
     date_to: Optional[str] = Field(description="Дата", alias="dateTo")
+    guid_string_task: Optional[str] = Field(description="идентификатор строки заявки", alias="guidStringTask")
 
 
 class OutsourcingApplicationAddRowBody(BaseModel):

@@ -19,31 +19,39 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
         status_data = await self._unreliable_employee_status_data(employee.guid_unreliable)
         status = self._get_employee_status(status_data)
         rejection_reason = status_data.get('ПричинаОтказа') if status_data else ''
+        reason_for_revision = status_data[0].get('reason_for_revision') if status_data else ''
 
         return OutsourcingEmployeeStatusData(
             guid_unreliable=employee.guid_unreliable,
             employee=employee.employee,
             status=status,
-            rejection_reason=rejection_reason
+            rejection_reason=rejection_reason,
+            reason_for_revision=reason_for_revision
         )
 
     async def unreliable_employee_statuses(self, employees: Iterable[OutsourcingEmployeeData]) \
             -> Dict[str, OutsourcingEmployeeStatusData]:
-        guids = [employee.guid_unreliable for employee in employees]
-        statuses_data = await self._unreliable_employee_statuses_data(guids)
+        data = [{
+            'guid': employee.guid_unreliable,
+            'checkID': employee.check_id,
+        } for employee in employees]
+        statuses_data = await self._unreliable_employee_statuses_data_by_checkid(data)
+
         statuses = {}
 
         for employee in employees:
             status_data = list(filter(lambda x: x.get('uuid') == employee.guid_unreliable, statuses_data))
             status = self._get_employee_status(status_data[0] if status_data else None)
             rejection_reason = status_data[0].get('ПричинаОтказа') if status_data else ''
+            reason_for_revision = status_data[0].get('reason_for_revision') if status_data else ''
 
             statuses[employee.employee_guid] = OutsourcingEmployeeStatusData(
                 id=OutsourcingEmployee.get_id(employee.passport_series, employee.passport_number),
                 guid_unreliable=employee.guid_unreliable,
                 employee=employee.employee,
                 status=status,
-                rejection_reason=rejection_reason
+                rejection_reason=rejection_reason,
+                reason_for_revision=reason_for_revision,
             )
         return statuses
 
@@ -54,13 +62,15 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
 
         status = self._get_employee_status(content)
         rejection_reason = content.get('ПричинаОтказа')
+        reason_for_revision = content.get('reason_for_revision')
 
         return OutsourcingEmployeeStatusData(
             id=OutsourcingEmployee.get_id(employee.passport_series, employee.passport_number),
             guid_unreliable=content.get('uuid'),
             employee=f'{employee.firstname} {employee.surname} {employee.patronymic}',
             status=status,
-            rejection_reason=rejection_reason
+            rejection_reason=rejection_reason,
+            reason_for_revision=reason_for_revision
         )
 
     @staticmethod
@@ -79,6 +89,8 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
                     return OutsourcingEmployeeStatus.VERIFICATION_PASSED
                 case 'ожидает проверки':
                     return OutsourcingEmployeeStatus.WAITING_CHECKING
+                case 'отправлено на доработку':
+                    return OutsourcingEmployeeStatus.REVISION
                 case _:
                     return OutsourcingEmployeeStatus.UNKNOWN
         else:
@@ -95,6 +107,18 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
             'data': [{
                 'uuid': guid
             } for guid in guids if guid]
+        }
+        content = await self._client_unreliable.post('stafinfolist', body)
+        utils.validate(content)
+
+        return content.get('data')
+
+    async def _unreliable_employee_statuses_data_by_checkid(self, data: List[Dict]) -> List[Dict]:
+        body = {
+            'data': [{
+                'uuid': item.get('guid'),
+                'CheckID': item.get('checkID')
+            } for item in data if item.get('guid')]
         }
         content = await self._client_unreliable.post('stafinfolist', body)
         utils.validate(content)

@@ -92,4 +92,4 @@ class ExcelReaderServiceImpl(
 
     @staticmethod
     def _dict_values(values, columns):
-        return dict([(columns[ind], values[ind]) for ind in range(len(columns))])
+        return dict([(columns[ind], values[ind] if values[ind] is not None else '') for ind in range(len(columns))])
