@@ -45,6 +45,13 @@ class AbstractAsyncHTTP(abc.ABC):
     async def delete(self, url: str = None, headers: dict = None, params: Dict = None) -> Dict[str, any]:
         pass
 
+    @abc.abstractmethod
+    async def patch(
+            self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
+            json: Union[Dict, list] = None
+    ) -> Dict[str, any]:
+        pass
+
 
 @dataclass
 class AsyncBaseApi(AbstractAsyncHTTP):
@@ -125,6 +132,19 @@ class AsyncBaseApi(AbstractAsyncHTTP):
             url=url,
             params=params,
             headers=headers,
+        )
+
+    async def patch(
+            self, url: str = None, headers: dict = None, params: Dict = None, data: str = None,
+            json: Union[Dict, list] = None
+    ) -> Dict[str, any]:
+        return await self._execute_request(
+            method="PATCH",
+            url=url,
+            params=params,
+            body=data,
+            headers=headers,
+            json=json
         )
 
     @classmethod

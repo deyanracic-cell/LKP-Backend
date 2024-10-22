@@ -28,7 +28,8 @@ class OutsourcingService(abc.ABC):
 
     @abc.abstractmethod
     async def get_application_day_employees(self, supplier_id: str,
-                                            date: str, store: str, type_work: str,
+                                            date_start: str, date_end: str, gender: str,
+                                            store: str, type_work: str,
                                             direction: str, guid_task: str) -> \
             List[OutsourcingApplicationDayEmployeeData]:
         """Метод для получения сотрудников в заявке на день на аутсорс"""
@@ -131,7 +132,7 @@ class OutsourcingEmployeeService(abc.ABC):
         """Метод для получения статуса сотрудника в базе неблагонадежных сотрудников"""
 
     @abc.abstractmethod
-    async def employee_unreliable_statuses_by_guids(self, supplier_id: str, employee_guids: Iterable[str]) \
+    async def employee_unreliable_statuses_by_guids(self, supplier_id: str, employee_guids: List[str]) \
             -> Dict[str, OutsourcingEmployeeStatusData]:
         """Метод для получения статусов сотрудников в базе неблагонадежных сотрудников по гуидам"""
 
@@ -146,6 +147,11 @@ class OutsourcingEmployeeService(abc.ABC):
                                       store: str | None = None,
                                       pretension_guid: str = None):
         """Получает время работы сотрудника"""
+
+    @abc.abstractmethod
+    async def update_employee(self, employee_guid: str, employee: OutsourcingEmployee, user: User) \
+            -> List[OutsourcingEmployeeData]:
+        """Метод для обновления сотрудников аутсорс"""
 
 
 class SheetCompletedReportService(abc.ABC):

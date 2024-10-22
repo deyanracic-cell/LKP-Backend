@@ -8,6 +8,15 @@ from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
+class GenderType(enum.Enum):
+    ANY = 'ANY'
+    MALE = 'MALE'
+    FEMALE = 'FEMALE'
+
+class GenderTypeOut(enum.Enum):
+    ANY = 'Любой'
+    MALE = 'М'
+    FEMALE = 'Ж'
 
 class OutsourcingApplicationData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
@@ -18,7 +27,17 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     count_plan: int = Field(description="Потребность план", alias="countPlan")
     guid_task: str = Field(description="идентификатор заявки", alias="guidTask")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+    gender: GenderTypeOut | None = Field(GenderTypeOut.ANY, description="Рекомендуемый пол сотрудника")
+    guid_employee: str = Field(description="идентификатор сотрудника", alias="guidEmployee")
+    employee: str = Field(description="ФИО сотрудника")
+    change_plan: bool = Field(alias="changePlan")
 
+    @field_validator("gender", mode='before')
+    def check_gender(cls, value):
+        if not value:
+            return GenderTypeOut.ANY
+        # gender = {GenderType.ANY.value: 'Любой', GenderType.MALE.value: 'Мужской', GenderType.FEMALE.value: 'Женский'}
+        return GenderTypeOut[value]
 
 class OutsourcingApplicationsData(BaseModelSchemaODM):
     shop: ObjectData = Field(description="Магазин")
@@ -27,11 +46,19 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     outsourcing_application: List[OutsourcingApplicationData] = Field(description="Список дат в периоде",
                                                                       alias="outsourcingApplication")
+    comment: str | None = Field('', description="Комментарий")
+    gender: str | None = Field('', description="Список рекомендуемых полов сотрудников")
 
+    @field_validator("gender", mode='before')
+    def check_gender(cls, value, values):
+        if not value:
+            return GenderTypeOut.ANY
+        return GenderTypeOut[value]
 
 class OutsourcingEmployeeData(BaseModel):
     employee: str = Field(description="Сотрудник")
     employee_guid: str = Field(description="ГУИД сотрудника", alias="employeeGuid")
+    inn: Optional[str] = None
     firstname: str
     surname: str
     patronymic: str
@@ -44,23 +71,32 @@ class OutsourcingEmployeeData(BaseModel):
     city: str = Field(description="Город")
     city_guid: str = Field(description="ГУИД города", alias="cityGuid")
     guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
+    check_id: str = Field(description="Идентификатор проверки в базе НБС", alias="checkID")
     status: Optional[str] = Field('', description="Статус проверки СБ")
+    status_name: Optional[str] = Field('', description="Имя статуса проверки СБ", alias='statusName')
+    reason_for_revision: Optional[str] = Field('', description="Причина отправки на доработку",
+                                               alias='reasonForRevision')
     date: Optional[datetime.date] = Field(description="Дата применения")
+    old_surname: str = Field('', alias='oldSurname')
+    passport_issue_date: str = Field(alias='passportIssueDate')
 
 
 class OutsourcingEmployeeExcelData(BaseModel):
     surname: str
+    old_surname: str = ''
     firstname: str
     patronymic: str
     birthdate: datetime.date
     passport_series: str
     passport_number: str
+    passport_issue_date: datetime.date
+    inn: str
     phone: str
     address: str
     city: str
     file_data: Optional[str] = None
 
-    @field_validator("passport_series", "passport_number", "phone", mode='before')
+    @field_validator("passport_series", "passport_number", "phone", "inn", mode='before')
     def validate_str(cls, value):
         return str(value)
 
@@ -118,6 +154,7 @@ class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
     time_start: Optional[datetime.time] = Field(description="Время начала работы", alias="timeStart")
     time_end: Optional[datetime.time] = Field(description="Время окончания работы", alias="timeEnd")
     employee: ObjectData = Field(description="Сотрудник")
+    comment: str = Field(description="Комментарий")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
 
 
@@ -125,6 +162,7 @@ class OutsourcingEmployeeStatus(enum.Enum):
     WAITING_CHECKING = Value(id='WAITING_CHECKING', value='Ожидание проверки СБ')
     REJECTION = Value(id='REJECTION', value='Неблагонадежный')
     VERIFICATION_PASSED = Value(id='VERIFICATION_PASSED', value='Благонадежный')
+    REVISION = Value(id='REVISION', value='Отправлено на доработку')
     UNKNOWN = Value(id='UNKNOWN', value='Проверка в СБ не проводилась')
 
 
@@ -134,9 +172,11 @@ class OutsourcingEmployeeStatusData(BaseModelSchemaODM):
     employee: str = Field(description='Сотрудник')
     status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")
     rejection_reason: str | None = Field(description="Причина отказа", alias="rejectionReason")
+    reason_for_revision: str | None = Field(description="Причина отправки на доработку", alias="reasonForRevision")
 
 
 class OutsourcingUnreliableEmployee(BaseModel):
+    inn: str
     email: str
     firstname: str
     surname: str
@@ -147,6 +187,11 @@ class OutsourcingUnreliableEmployee(BaseModel):
     regAddress: Optional[str] = ''
     phone_number: str = ''
     fileData: Optional[str] = ''
+    guid_unreliable: str = ''
+    checkID: str = ''
+    old_surname: str = ''
+    document_date: str
+    old_surname_date: str = str(datetime.datetime.now().isoformat())
 
 
 class OutsourcingStore(BaseModel):
@@ -251,3 +296,10 @@ class OutsourcingPlanFactDivergenceReportParams(BaseModel):
     type_works: List[OutsourcingTypeWorks] = Field(alias='typeWorks')
     cities: List[OutsourcingCity]
     directions: List[OutsourcingDirection]
+
+class OutsourcingEmployeeUnreliableData(BaseModel):
+    inn: str
+    passport_series: str = Field(alias='passportSeries')
+    passport_number: str = Field(alias='passportNumber')
+    guid_unreliable: str = Field('', alias='guidUnreliable')
+    check_id: str = Field('', alias='checkID')

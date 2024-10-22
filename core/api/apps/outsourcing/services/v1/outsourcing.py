@@ -4,7 +4,8 @@ import core.api.apps.outsourcing.utils as utils
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingBadStatusException
 from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
-from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus, OutsourcingEmployeesWorkTypeData
+from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus, OutsourcingEmployeesWorkTypeData, \
+    OutsourcingApplicationsData
 from core.api.apps.outsourcing.services.v1.services import OutsourcingService, OutsourcingEmployeeService
 from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.config import LKP_1C_URL
@@ -31,13 +32,26 @@ class OutsourcingServiceImpl(OutsourcingService):
         url = f'{LKP_1C_URL}outsourcing/applications/{supplier_id}/'
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)
-        return content.get('data')
+        data_1c = content.get('data')
+        res = []
+        for item in data_1c:
+            data  = OutsourcingApplicationsData.model_validate(item)
+            gender = set(str(d.gender.value) for d in data.outsourcing_application)
+            comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
+            data.gender = '; '.join(list(gender))
+            data.comment = '; '.join(list(comment))
+            res.append(data)
+
+        return res
 
     async def get_application_day_employees(self, supplier_id: str,
-                                            date: str, store: str, type_work: str,
+                                            date_start: str, date_end: str, gender: str,
+                                            store: str, type_work: str,
                                             direction: str, guid_task: str):
         params = {}
-        params = add_parameter('date', date, params)
+        params = add_parameter('dateFrom', date_start, params)
+        params = add_parameter('dateTo', date_end, params)
+        params = add_parameter('gender', gender, params)
         params = add_parameter('store', store, params)
         params = add_parameter('typeWork', type_work, params)
         params = add_parameter('direction', direction, params)
@@ -54,7 +68,8 @@ class OutsourcingServiceImpl(OutsourcingService):
         return True
 
     async def add_application_day(self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User):
-        employee_guids = [employee.employee for employee in body.employees]
+        employee_guids = [employee.employee for employee in body.employees
+                          if employee.employee != '00000000-0000-0000-0000-000000000000']
         statuses = await self._employee_service.employee_unreliable_statuses_by_guids(supplier_id, employee_guids)
 
         errors = []
