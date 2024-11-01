@@ -98,7 +98,7 @@ class PenaltyRegistry(BaseModelSchemaODM):
     attachments: Optional[bool] = Field(description="Есть документы-основания для скачивания", alias="attachments")
     is_promo: Optional[bool] = Field(description="Признак промо", alias="isPromo")
     producer: Optional[Value]= Field(description="Производитель", alias="producer")
-    format: Optional[Value] = Field(description="Формат", alias="format")
+    store_format: Optional[Value] = Field(description="Формат", alias="storeFormat")
 
     @field_validator("pure_service_level", mode='before')
     def parse_date_from(cls, value):

@@ -2,6 +2,7 @@ import abc
 import json
 
 from typing import Optional, List
+from core.api.apps.outsourcing.utils import add_parameter
 from core.api.apps.undersupply.exceptions import UndersupplyException
 from core.api.apps.undersupply.schemas.body import UndersupplySetStatus, UndersupplyUploadFromExcel, \
     PenaltyRegistryConfirm, PenaltyRegistrySave
@@ -225,9 +226,16 @@ class AbstractPenalty(abc.ABC):
         """Метод для получения уведомление о штрафах поставщику"""
 
     @abc.abstractmethod
-    async def get_registry(self, supplier_id: str = None,
+    async def get_registry(self,
+                           supplier_id: str = None,
                            date_from: Optional[str] = None,
-                           date_to: Optional[str] = None) -> List[PenaltyRegistry]:
+                           date_to: Optional[str] = None,
+                           segments: Optional[str] = None,
+                           producers: Optional[str] = None,
+                           store_formats: Optional[str] = None,
+                           is_promo: Optional[bool] = None,
+                           manager_solutions: Optional[str] = None
+                           ) -> List[PenaltyRegistry]:
         """Метод для получения состав реестра штрафов поставщика"""
 
     @abc.abstractmethod
@@ -274,9 +282,30 @@ class PenaltyService(AbstractPenalty):
         self._validate(content)
         return content.get('data')
 
-    async def get_registry(self, supplier_id=None, date_from=None, date_to=None):
+    async def get_registry(self,
+                           supplier_id=None,
+                           date_from=None,
+                           date_to=None,
+                           segments=None,
+                           producers=None,
+                           store_formats=None,
+                           is_promo=None,
+                           manager_solutions=None
+                           ):
         url = LKP_1C_URL + f'/undersupply/penalty/registry/supplier/{supplier_id}/{date_from}/{date_to}'
-        content = await self.__client1C.get(url, MethodResult.Data)
+
+        params = {}
+        if segments:
+            params = add_parameter('segments', segments.split(','), params)
+        if producers:
+            params = add_parameter('producers', producers.split(','), params)
+        if store_formats:
+            params = add_parameter('storeFormats', store_formats.split(','), params)
+        params = add_parameter('isPromo', is_promo, params)
+        if manager_solutions:
+            params = add_parameter('managerSolutions', manager_solutions.split(','), params)
+
+        content = await self.__client1C.get(url, MethodResult.Data, params=params)
         self._validate(content)
         return content.get('data')
 
