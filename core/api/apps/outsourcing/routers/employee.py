@@ -66,7 +66,7 @@ async def api_employees(supplier_id: str = Param(..., alias='supplierId', descri
     Получает сотрудников аутсорсеров
     """
     try:
-        data = await service.get_employees(supplier_id=supplier_id, stores=stores, return_files=False)
+        data = await service.get_employees(supplier_id=supplier_id, stores=stores, return_files=True)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
