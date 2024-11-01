@@ -1,4 +1,5 @@
 import dataclasses
+from typing import List
 
 import core.api.apps.outsourcing.utils as utils
 from core.api.apps.auth.models import User
@@ -62,6 +63,9 @@ class OutsourcingServiceImpl(OutsourcingService):
         return content.get('data')
 
     async def add_application_row(self, supplier_id, body: OutsourcingApplicationAddRowBody, user: User):
+        employee_guids = [employee.employee for employee in body.employees]
+        await self._check_employees_status(supplier_id, employee_guids)
+
         url = f'{LKP_1C_URL}outsourcing/applications/{supplier_id}/'
         content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
         utils.validate(content)
@@ -70,15 +74,7 @@ class OutsourcingServiceImpl(OutsourcingService):
     async def add_application_day(self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User):
         employee_guids = [employee.employee for employee in body.employees
                           if employee.employee != '00000000-0000-0000-0000-000000000000']
-        statuses = await self._employee_service.employee_unreliable_statuses_by_guids(supplier_id, employee_guids)
-
-        errors = []
-        for result in statuses:
-            if statuses[result].status != OutsourcingEmployeeStatus.VERIFICATION_PASSED:
-                errors.append(f'{statuses[result].employee}: {statuses[result].status.value.value}')
-
-        if errors:
-            raise OutsourcingBadStatusException('.  \n'.join(errors))
+        await self._check_employees_status(supplier_id, employee_guids)
 
         url = f'{LKP_1C_URL}outsourcing/applications/day/{supplier_id}/'
         content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
@@ -98,3 +94,14 @@ class OutsourcingServiceImpl(OutsourcingService):
         utils.validate(content)
 
         return [OutsourcingEmployeesWorkTypeData.model_validate(item) for item in content.get('data')]
+
+    async def _check_employees_status(self, supplier_id: str, employee_guids: List[str]) -> None:
+        statuses = await self._employee_service.employee_unreliable_statuses_by_guids(supplier_id, employee_guids)
+
+        errors = []
+        for result in statuses:
+            if statuses[result].status != OutsourcingEmployeeStatus.VERIFICATION_PASSED:
+                errors.append(f'{statuses[result].employee}: {statuses[result].status.value.value}')
+
+        if errors:
+            raise OutsourcingBadStatusException('.  \n'.join(errors))
