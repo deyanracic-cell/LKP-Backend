@@ -96,6 +96,9 @@ class PenaltyRegistry(BaseModelSchemaODM):
     pure_service_level: Optional[str] = Field(description="Уровень сервиса чистый", alias="pureServiceLevel")
     is_available: Optional[bool] = Field(description="Доступен для решения", alias="isAvailable")
     attachments: Optional[bool] = Field(description="Есть документы-основания для скачивания", alias="attachments")
+    is_promo: Optional[bool] = Field(description="Признак промо", alias="isPromo")
+    producer: Optional[Value]= Field(description="Производитель", alias="producer")
+    store_format: Optional[Value] = Field(description="Формат", alias="storeFormat")
 
     @field_validator("pure_service_level", mode='before')
     def parse_date_from(cls, value):
