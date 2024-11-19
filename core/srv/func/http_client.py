@@ -177,6 +177,9 @@ class AsyncBaseApi(AbstractAsyncHTTP):
 
                 if "json" in http_response.content_type:
                     body = await http_response.json()
+                    if isinstance(body, dict) and 'error' in body:
+                        if body['error'] == "false":
+                            body['error'] = False
                 elif "octet-stream" in http_response.content_type:
                     body_ = await http_response.read()
                     try:
