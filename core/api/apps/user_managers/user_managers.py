@@ -68,19 +68,22 @@ class UserDBManagerForApi:
         return user
 
     @staticmethod
-    def check_for_user(user):
+    async def check_for_user(user):
         """
         Проверка наличия пользователя
         """
-        if user:
+
+        db_user = await engine.find_one(User, User.email == user.email)
+        if db_user:
             raise ValueError("Пользователь с таким email уже существует")
 
     @staticmethod
-    def check_missing_user(user):
+    async def check_missing_user(user):
         """
         Проверка отсутствия пользователя
         """
-        if not user:
+        db_user = await engine.find_one(User, User.email == user.email)
+        if not db_user:
             raise ValueError("Пользователя с таким email не существует")
 
     async def update_user(self):
@@ -88,7 +91,7 @@ class UserDBManagerForApi:
         Метод для изменения пользователя
         """
         user = await self.find_user_by_email()
-        self.check_missing_user(user)
+        await self.check_missing_user(user)
         user.hashed_password = self._user_data.password
         user.name = self._user_data.full_name
         user = self.add_suppliers(user)
@@ -107,7 +110,9 @@ class UserDBManagerForApi:
         for user_data in self._users_data:
             self._user_data = user_data
             user = await self.find_user_by_email()
-            self.check_for_user(user)
+            if user:
+                # уже существует
+                continue
 
             login = user_data.email.lower()
             users_list.append(
@@ -116,7 +121,7 @@ class UserDBManagerForApi:
                     name=user_data.full_name,
                     suppliers=[Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else [],
                     hashed_password=user_data.password,
-                    email=user_data.email
+                    email=user_data.email.lower()
                 )
             )
 
