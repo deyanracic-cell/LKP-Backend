@@ -25,12 +25,12 @@ class AlcoTable(BaseModelSchemaODM):
 
 class WaresGroup(BaseModelSchemaODM):
     wares_food: str = Field(description="Направление", alias='waresFood')
-    group_type: str = Field(description="Группа", alias='groupType')
+    group_type: int = Field(description="Группа", alias='groupType')
     segment_type: str = Field(description="Сегменты", alias='segmentType')
     brands: Optional[str] = Field(description="Торговые марки")
     status: str = Field(description="Статус в отношении категории или ТМ")
     priority: bool = Field(description="Приоритетный сегмент в КП")
-    segments: Optional[List[str]] = Field(description="номера сегментов из 1с")
+    segments: Optional[List[str]] = Field(None, description="номера сегментов из 1с")
 
 
 
@@ -69,13 +69,13 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     full_name: str = Field(description="Полное наименование", alias='fullName')
     short_name: str = Field(description="Сокращенное наименование", alias='shortName')
     type: str = Field(description="Вид поставщика")
-    holding_name: str = Field(description="Наименование холдинга (если поставщик входит в холдинг)",
+    holding_name: Optional[str] = Field(None, description="Наименование холдинга (если поставщик входит в холдинг)",
                               alias='holdingName')
-    previous_name: str = Field(description="Предыдущее название поставщика", alias='previousName')
+    previous_name: Optional[str] = Field(None, description="Предыдущее название поставщика", alias='previousName')
     okpo: str = Field(description="ОКПО")
     nds: bool = Field(description="Плательщик НДС")
     tax_way: Optional[str] = Field(description="Система налогообложения", alias='taxWay')
-    company_created_date: Optional[str] = Field(description="Дата создания компании", alias='companyCreatedDate')
+    company_created_date: Optional[str] = Field(None, description="Дата создания компании", alias='companyCreatedDate')
     jur_addr: str = Field(description="Юр. адрес (адрес регистрации)", alias='jurAddr')
     office_addr: str = Field(description="Фактическое местонахождение офиса", alias='officeAddr')
     post_addr: str = Field(description="Почтовый адрес", alias='postAddr')
@@ -84,24 +84,24 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     correspondent_account: str = Field(description="Корреспондентский счет", alias='correspondentAccount')
     bank: str = Field(description="Банк")
     bik: str = Field(description="БИК")
-    additional_current_account: str = Field(description="Дополнительный расчетный счет",
+    additional_current_account: Optional[str] = Field(None, description="Дополнительный расчетный счет",
                                             alias='additionalCurrentAccount')
-    additional_bank: str = Field(description="Дополнительый Банк", alias='additionalBank')
-    additional_bik: str = Field(description="Дополнительный БИК", alias='additionalBik')
+    additional_bank: Optional[str] = Field(None, description="Дополнительый Банк", alias='additionalBank')
+    additional_bik: Optional[str] = Field(None, description="Дополнительный БИК", alias='additionalBik')
     position_manager: str = Field(description="Должность РУководителя", alias='positionManager')
     fio_manager: str = Field(description="ФИО РУководителя", alias='fioManager')
     document_manager: str = Field(description="Действует на основании", alias='documentManager')
     fio_chief_accountant: str = Field(description="ФИО Главного бухгалтера", alias='fioChiefAccountant')
-    position_vice_manager: Optional[str] = Field(description="Должность заместителя", alias='positionViceManager')
-    fio_vice_manager: Optional[str] = Field(description="ФИО заместителя", alias='fioViceManager')
-    document_vice_manager: Optional[str] = Field(description="Действует на основании", alias='documentViceManager')
-    date_begin_dover: Optional[str] = Field(description="дата доверенности", alias='dateBeginDover')
+    position_vice_manager: Optional[str] = Field(None, description="Должность заместителя", alias='positionViceManager')
+    fio_vice_manager: Optional[str] = Field(None, description="ФИО заместителя", alias='fioViceManager')
+    document_vice_manager: Optional[str] = Field(None, description="Действует на основании", alias='documentViceManager')
+    date_begin_dover: Optional[str] = Field(None, description="дата доверенности", alias='dateBeginDover')
     employees: Optional[List[Employee]] = Field(description="Данные сотрудников")
     alco_is: bool = Field(description="Наличие алкогольной лицензии", alias='alcoIs')
-    alco_licensing_series: str = Field(description="Серия алкогольной лицензии", alias='alcoLicensingSeries')
-    alco_licensing_number: str = Field(description="Номер алкогольной лицензии", alias='alcoLicensingNumber')
-    alco_licensing_auth: str = Field(description="Лицензионный орган", alias='alcoLicensingAuth')
-    alco_date_range: List[str] = Field(description="Период действия алкогольной лицензии", alias='alcoDateRange')
+    alco_licensing_series: Optional[str] = Field(None, description="Серия алкогольной лицензии", alias='alcoLicensingSeries')
+    alco_licensing_number: Optional[str] = Field(None, description="Номер алкогольной лицензии", alias='alcoLicensingNumber')
+    alco_licensing_auth: Optional[str] = Field(None, description="Лицензионный орган", alias='alcoLicensingAuth')
+    alco_date_range: Optional[List[str]] = Field(None, description="Период действия алкогольной лицензии", alias='alcoDateRange')
     alco_table: Optional[List[AlcoTable]] = Field(description="подразделения, указанные в лицензии", alias='alcoTable')
     wares_groups: Optional[List[WaresGroup]] = Field(description="Группы товаров", alias='waresGroups')
     # contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
@@ -127,7 +127,7 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     format: List[str] = Field(
         description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», дискаунтеры «Близкий», минимаркеты «Раз-Два».)")
     edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
-    provider_edo: Optional[str] = Field(description="Провайдер EDI/ЭДО", alias='providerEdo')
+    provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО", alias='providerEdo')
     id_edo: Optional[str] = Field(description="ID в системе ЭДО", alias='idEdo')
 
 
@@ -189,7 +189,7 @@ class FormSupplierFourthStep(BaseModelSchemaODM):
 
 class FormSupplierBody(BaseModelSchemaODM):
     # пробовала наследовать от FormSupplier, но ошибка при преобразовании
-    id: Optional[Union[str, ObjectId]] = Field(description="Идентификатор анкеты", alias='formId')
+    id: Optional[Union[str, ObjectId]] = Field(None, description="Идентификатор анкеты", alias='formId')
     user_login: str = Field(description="Идентификатор/логин пользователя", alias='userLogin')
     current_supplier: Optional[str] = Field(description="Поставщик", alias='currentSupplier')
     status: str = Field(description="Статус анкеты")
