@@ -128,7 +128,7 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
         description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», дискаунтеры «Близкий», минимаркеты «Раз-Два».)")
     edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
     provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО", alias='providerEdo')
-    id_edo: Optional[str] = Field(description="ID в системе ЭДО", alias='idEdo')
+    id_edo: Optional[str] = Field(None, description="ID в системе ЭДО", alias='idEdo')
 
 
 class FormSupplierSecondStep(BaseModelSchemaODM):
