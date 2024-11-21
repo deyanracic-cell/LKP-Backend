@@ -361,7 +361,7 @@ async def post_file(file: UploadFile,
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FileUploadSuccessResponseData(data=data)
+    return FileUploadSuccessResponseData(data=data.model_dump())
 
 
 @v1_0.delete("/files/{form_id}/{id}", responses={
@@ -442,7 +442,7 @@ async def api_get_active_form(user_login: str = Path(..., description="Поль�
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormSupplierActiveSuccessResponseData(data={'formData': data, 'corportalData': corportal_data})
+    return FormSupplierActiveSuccessResponseData(data={'formData': data.model_dump(), 'corportalData': corportal_data})
 
 
 @v1_0.get("/standard_forms",

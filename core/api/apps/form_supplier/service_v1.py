@@ -253,8 +253,8 @@ class FormSupplierService(AbstractFormSupplier):
             path = self._path(filename)
 
             # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
-            f = await run_in_threadpool(open, path.get('file_path'), 'wb')
-            await run_in_threadpool(shutil.copyfileobj, file.file, f)
+            fd = open(path.get('file_path'), 'wb')
+            await run_in_threadpool(shutil.copyfileobj, file.file, fd)
             file_model = UploadFileFormSupplierHistory(code_file=body.code_file, file_user_name=filename_user,
                                                        path_user=path_user.get('abs_url'),
                                                        path_abs=path.get('abs_url'), path_real=path.get('file_path'))
