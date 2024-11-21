@@ -361,7 +361,7 @@ async def post_file(file: UploadFile,
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FileUploadSuccessResponseData(data=data)
+    return FileUploadSuccessResponseData(data=data.model_dump())
 
 
 @v1_0.delete("/files/{form_id}/{id}", responses={
