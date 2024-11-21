@@ -442,7 +442,7 @@ async def api_get_active_form(user_login: str = Path(..., description="Поль�
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormSupplierActiveSuccessResponseData(data={'formData': data, 'corportalData': corportal_data})
+    return FormSupplierActiveSuccessResponseData(data={'formData': data.model_dump(), 'corportalData': corportal_data})
 
 
 @v1_0.get("/standard_forms",
