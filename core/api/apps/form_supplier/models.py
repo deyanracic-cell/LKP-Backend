@@ -2,6 +2,7 @@ import enum
 from datetime import datetime
 from typing import Optional, List
 
+from pydantic import BaseModel
 from odmantic import Field, Model, EmbeddedModel
 
 
@@ -152,7 +153,7 @@ class FormSupplierFirstStep(EmbeddedModel):
     id_edo: Optional[str] = Field(description="ID в системе ЭДО")
 
 
-class FormSupplierSecondStep(Model):
+class FormSupplierSecondStep(BaseModel):
     contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
         description="Контактные данные для размещения заказов")
     scheme_table: Optional[List[SchemeTable]] = Field(
@@ -168,7 +169,7 @@ class FormSupplierSecondStep(Model):
         description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя")
 
 
-class FormSupplierThirdStep(Model):
+class FormSupplierThirdStep(BaseModel):
     deferment_of_payment: float = Field(description="Планируемая стартовая отсрочка платежа")
     transfer_of_ownership: str = Field(description="Переход права собственности")
     under_supply_goods: float = Field(description="Штраф за недопоставку, % от суммы недопоставленного товара")
@@ -192,7 +193,7 @@ class FormSupplierThirdStep(Model):
     period_termination_contract: float = Field(description="Период уведомления о расторжении договора Поставщиком")
 
 
-class FormSupplierFourthStep(Model):
+class FormSupplierFourthStep(BaseModel):
     file_list: Optional[List[UploadFileFormSupplierHistory]] = Field(description="Список файлов прикрепленных к анкете")
     # ogrn: str = Field(description="ОГРН")
 
