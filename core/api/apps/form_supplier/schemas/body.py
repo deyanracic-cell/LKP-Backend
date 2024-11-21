@@ -38,8 +38,8 @@ class SchemeTable(BaseModelSchemaODM):
     where: str = Field(description="Куда")
     way: str = Field(description="Способ отправки грузов")
     cond: str = Field(description="Условия отправки грузов")
-    min: Optional[str] = Field(description="Мин. партия отгрузки: в руб./или в транс.ед.")
-    percent: Optional[str] = Field(description="% трансп. затрат от суммы отгрузки")
+    min: Optional[str] = Field(None, description="Мин. партия отгрузки: в руб./или в транс.ед.")
+    percent: Optional[str] = Field(None, description="% трансп. затрат от суммы отгрузки")
     days: str = Field(description="Срок транспортировки груза, дней")
 
 
@@ -50,7 +50,7 @@ class ContactOfProviderTable(BaseModelSchemaODM):
     fio: str = Field(description="ФИО, должность")
     email: str = Field(description="Эл.адрес")
     phone: str = Field(description="Телефон")
-    time_range: Optional[List[str]] = Field(description="", alias='timeRange')
+    time_range: Optional[List[str]] = Field(None, description="", alias='timeRange')
 
 
 class Employee(BaseModelSchemaODM):
@@ -136,12 +136,12 @@ class FormSupplierSecondStep(BaseModelSchemaODM):
         description="транспортная схема поставок в города присутствия магазинов", alias='schemeTable')
     contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
         description="Контактные данные для размещения заказов", alias='contactOfProviderTable')
-    free_delivery: str = Field(description="Бесплатная доставка поставщика до", alias='freeDelivery')
-    delivery_city: str = Field(description="Указать в каком городе", alias='deliveryCity')
+    free_delivery: int = Field(description="Бесплатная доставка поставщика до", alias='freeDelivery')
+    delivery_city: Optional[str] = Field(None, description="Указать в каком городе", alias='deliveryCity')
     pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой", alias='palletsReturn')
     pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
-    temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
-    temperature_detail: Optional[str] = Field(description="Укажите режим хранения и для каких видов товаров",
+    temperature: int = Field(description="Рекомендуемый температурный режим для грузов")
+    temperature_detail: Optional[str] = Field(None, description="Укажите режим хранения и для каких видов товаров",
                                               alias='temperatureDetail')
     signing_standard_form: bool = Field(
         description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя",

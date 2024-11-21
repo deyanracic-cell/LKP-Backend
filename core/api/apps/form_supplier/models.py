@@ -64,8 +64,8 @@ class SchemeTable(EmbeddedModel):
     where: str = Field(description="Куда")
     way: str = Field(description="Способ отправки грузов")
     cond: str = Field(description="Условия отправки грузов")
-    min: Optional[str] = Field(description="Мин. партия отгрузки: в руб./или в транс.ед.")
-    percent: Optional[str] = Field(description="% трансп. затрат от суммы отгрузки")
+    min: Optional[str] = Field(None, description="Мин. партия отгрузки: в руб./или в транс.ед.")
+    percent: Optional[str] = Field(None, description="% трансп. затрат от суммы отгрузки")
     days: str = Field(description="Срок транспортировки груза, дней")
 
 
@@ -76,7 +76,7 @@ class ContactOfProviderTable(EmbeddedModel):
     fio: str = Field(description="ФИО, должность")
     email: str = Field(description="Эл.адрес")
     phone: str = Field(description="Телефон")
-    time_range: Optional[List[str]] = Field(description="")
+    time_range: Optional[List[str]] = Field(None, description="")
 
 
 class Employee(EmbeddedModel):
@@ -157,12 +157,12 @@ class FormSupplierSecondStep(Model):
         description="Контактные данные для размещения заказов")
     scheme_table: Optional[List[SchemeTable]] = Field(
         description="транспортная схема поставок в города присутствия магазинов")
-    free_delivery: str = Field(description="Бесплатная доставка поставщика до")
-    delivery_city: str = Field(description="Указать в каком городе")
+    free_delivery: int = Field(description="Бесплатная доставка поставщика до")
+    delivery_city: Optional[str] = Field(None, description="Указать в каком городе")
     pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой")
     pallet: bool = Field(description="Осуществляется ли поставщиком доставка товара на поддонах? ")
-    temperature: str = Field(description="Рекомендуемый температурный режим для грузов")
-    temperature_detail: Optional[str] = Field(description="Пояснение температурный режим для грузов")
+    temperature: int = Field(description="Рекомендуемый температурный режим для грузов")
+    temperature_detail: Optional[str] = Field(None, description="Пояснение температурный режим для грузов")
 
     signing_standard_form: bool = Field(
         description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя")
