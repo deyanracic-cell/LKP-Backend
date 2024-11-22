@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from loguru import logger
 
 from core.srv.config import COUNT_HTTP_REQUEST_RETRIES, LOGS_DIR
+from core.srv.settings import is_production
 
 http_client_logger = logger.add(os.path.join(LOGS_DIR, 'http_client.tsv'),
                                 format='{time}\t{level}\t{extra[method]}\t{extra[status]}\t{extra[host]}\t'
@@ -170,8 +171,11 @@ class AsyncBaseApi(AbstractAsyncHTTP):
 
         begin = time.time()
         try:
+            kwargs = {}
+            if not is_production():
+                kwargs['verify_ssl'] = False
             async with client.request(
-                    method=method, url=url, headers=headers, params=params, data=body, json=json
+                    method=method, url=url, headers=headers, params=params, data=body, json=json, **kwargs
             ) as http_response:
                 duration = round(time.time() - begin, 3)
 
