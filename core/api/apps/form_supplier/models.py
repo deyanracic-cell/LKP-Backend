@@ -136,7 +136,7 @@ class FormSupplierFirstStep(EmbeddedModel):
     commercial_offer: str = Field(description="Вид коммерческого предложения * (Статус договора)")
     barcode_possibility: bool = Field(
         description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов")
-    mercury_guid: Optional[str] = Field(description="GUID оставщика в базе Меркурий")
+    mercury_guid: Optional[str] = Field(None, description="GUID оставщика в базе Меркурий")
     stm: bool = Field(description="Возможность производства товаров под Собственной торговой маркой")
     edi: bool = Field(description="Возможность электронного обмена документами в системе EDI")
     # free_delivery: str = Field(description="Бесплатная доставка поставщика до")

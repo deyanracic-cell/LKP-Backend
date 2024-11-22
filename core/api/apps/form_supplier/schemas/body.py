@@ -113,7 +113,7 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     barcode_possibility: bool = Field(
         description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов",
         alias='barcodePossibility')
-    mercury_guid: Optional[str] = Field(description="GUID оставщика в базе Меркурий", alias='mercuryGuid')
+    mercury_guid: Optional[str] = Field(None, description="GUID оставщика в базе Меркурий", alias='mercuryGuid')
     stm: bool = Field(description="Возможность производства товаров под Собственной торговой маркой")
     edi: bool = Field(description="Возможность электронного обмена документами в системе EDI")
     # free_delivery: str = Field(description="Бесплатная доставка поставщика до", alias='freeDelivery')
