@@ -83,12 +83,41 @@ class RegistrationService(AbstractRegistration):
         ]
 
     async def get_data_by_inn(self, inn):
-        url = INFO_INN_URL + f'?{inn}'
+        url = INFO_INN_URL.format(inn=inn)
         try:
             data = requests.get(url).json()
+            name_short = data['СвЮЛ']['СвНаимЮЛ']['СвНаимЮЛСокр']['@attributes']['НаимСокр']
+            address_lines = []
+            for k, v in data['СвЮЛ']['СвАдресЮЛ']['СвАдрЮЛФИАС'].items():
+
+                if isinstance(v, str):
+                    if k == 'НаимРегион':
+                        address_lines.append(v)
+                if not isinstance(v, dict):
+                    continue
+
+                index = v.get('Индекс')
+                if index:
+                    address_lines.append(index)
+
+                if '@attributes' not in v:
+                    continue
+
+                attributes = v['@attributes']
+                words = []
+                for attr in ('Вид', 'Тип', 'Наим', 'Номер'):
+                    if attr in attributes:
+                        words.append(attributes[attr])
+                if words:
+                    address_lines.append(' '.join(words))
+
+            return {
+                'short_name': name_short,
+                'address': ', '.join(address_lines),
+            }
         except:
-            data = None
-        return data
+            return None
+
 
     async def registration_partner(self, body):
         url = f'{LKP_CORPORTAL_URL}registrationSupplier.php'
