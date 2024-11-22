@@ -327,7 +327,7 @@ class FormSupplierService(AbstractFormSupplier):
         return data
 
     async def save_form_corportal(self, body):
-        url = f'{LKP_CORPORTAL_URL}formSupplier.php'
+        url = f'{LKP_CORPORTAL_URL}registrationSupplier.php'
         data = keys_to_camelcase(body.dict())
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
