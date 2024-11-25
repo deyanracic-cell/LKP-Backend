@@ -55,7 +55,7 @@ class WaresGroup(EmbeddedModel):
     wares_food: str = Field(description="Направление")
     group_type: int = Field(description="Группа")
     segment_type: str = Field(description="Сегменты")
-    brands: Optional[str] = Field(description="Торговые марки")
+    brands: Optional[str] = Field(None, description="Торговые марки")
     status: str = Field(description="Статус в отношении категории или ТМ")
     priority: bool = Field(description="Приоритетный сегмент в КП")
     segments: Optional[List[str]] = Field(description="номера сегментов из 1с")

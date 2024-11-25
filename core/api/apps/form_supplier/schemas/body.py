@@ -27,7 +27,7 @@ class WaresGroup(BaseModelSchemaODM):
     wares_food: str = Field(description="Направление", alias='waresFood')
     group_type: int = Field(description="Группа", alias='groupType')
     segment_type: str = Field(description="Сегменты", alias='segmentType')
-    brands: Optional[str] = Field(description="Торговые марки")
+    brands: Optional[str] = Field(None, description="Торговые марки")
     status: str = Field(description="Статус в отношении категории или ТМ")
     priority: bool = Field(description="Приоритетный сегмент в КП")
     segments: Optional[List[str]] = Field(None, description="номера сегментов из 1с")
