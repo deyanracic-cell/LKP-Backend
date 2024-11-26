@@ -121,7 +121,8 @@ class UserDBManagerForApi:
                     name=user_data.full_name,
                     suppliers=[Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else [],
                     hashed_password=user_data.password,
-                    email=user_data.email.lower()
+                    email=user_data.email.lower(),
+                    phone=user_data.phone,
                 )
             )
 

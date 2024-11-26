@@ -11,6 +11,7 @@ class NewUserScheme(BaseModelSchemaODM):
     supplier_codes: Union[int, List[Union[int, str]]] = Field(description="Код/коды поставщика")
     email: str = Field(description="Электронная почта")
     password: Optional[str] = Field(None, description="Пароль")
+    phone: Optional[str] = Field(None, description="Номер телефона")
     full_name: Optional[str] = Field(None, description="Полное имя")
 
 

@@ -314,6 +314,7 @@ class FormSupplierService(AbstractFormSupplier):
             else:
                 model_form = FormSupplier(**data)
             await engine.save(model_form)
+            data = model_form.model_dump()
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))
         except Exception as e:
             raise FormSupplierException(f'Ошибка при сохранении анкеты {e}')
@@ -327,7 +328,7 @@ class FormSupplierService(AbstractFormSupplier):
         return data
 
     async def save_form_corportal(self, body):
-        url = f'{LKP_CORPORTAL_URL}registrationSupplier.php'
+        url = f'{LKP_CORPORTAL_URL}registrationForm.php'
         data = keys_to_camelcase(body.dict())
         content = await self.__client_corportal.post(url, data)
         self._validate(content)

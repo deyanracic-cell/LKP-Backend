@@ -18,6 +18,7 @@ from core.api.apps.auth.models import User, Phone
 from core.api.apps.auth.schemas.body import AuthLoginBody, ConfirmSmsBody, AuthBySmsBody, LegitimacyBody
 from core.api.apps.auth.schemas.data import TokenData, ProfileData, AuthBySmsData, AuthUserData, SmsResultData
 from core.api.apps.user_managers.user_services_managers import UserServiceManager
+from core.api.apps.form_supplier.models import FormSupplierStatuses, FormSupplier
 from core.srv.config import LKP_1C_URL, FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
@@ -46,6 +47,10 @@ class AbstractAuth(abc.ABC):
     @abc.abstractmethod
     async def login(self, body: AuthLoginBody, client_host: str = None) -> TokenData:
         """Метод для авторизации"""
+
+    @abc.abstractmethod
+    async def login_virtual(self, login: str) -> TokenData:
+        """Автоматическая авторизация без ввода пароля"""
 
     @abc.abstractmethod
     async def confirm_sms(self, body: ConfirmSmsBody) -> TokenData:
@@ -176,6 +181,12 @@ class AuthService(AbstractAuth):
 
         return data
 
+    async def login_virtual(self, login: str):
+        db_user = await get_user_from_login(login)
+
+        user_data = await self._login(db_user)
+        return TokenData.from_security_service_token_data(token_data=user_data)
+
     async def confirm_sms(self, body: ConfirmSmsBody):
         db_user = await self._user_repository.get_user_by_login(login=body.login)
         self._validate_user(db_user)
@@ -238,6 +249,13 @@ class AuthService(AbstractAuth):
         await self._user_repository.save_user(user)
 
         data = ProfileData.create_from_user(user=user, token=token)
+
+        form = await engine.find_one(
+            FormSupplier,
+            {'user_login': user.login, 'status': FormSupplierStatuses.ACTIVE.value}
+        )
+        if form is not None:
+            data.has_active_form = True
 
         return data
 
