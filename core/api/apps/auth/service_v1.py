@@ -48,6 +48,10 @@ class AbstractAuth(abc.ABC):
         """Метод для авторизации"""
 
     @abc.abstractmethod
+    async def login_virtual(self, login: str) -> TokenData:
+        """Автоматическая авторизация без ввода пароля"""
+
+    @abc.abstractmethod
     async def confirm_sms(self, body: ConfirmSmsBody) -> TokenData:
         """Метод для авторизации по коду с телефона"""
 
@@ -175,6 +179,12 @@ class AuthService(AbstractAuth):
         data = TokenData.from_security_service_token_data(token_data=user_data)
 
         return data
+
+    async def login_virtual(self, login: str):
+        db_user = await get_user_from_login(login)
+
+        user_data = await self._login(db_user)
+        return TokenData.from_security_service_token_data(token_data=user_data)
 
     async def confirm_sms(self, body: ConfirmSmsBody):
         db_user = await self._user_repository.get_user_by_login(login=body.login)

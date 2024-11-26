@@ -6,13 +6,16 @@ from core.api.apps.registration.containers import RegistrationContainer
 from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.responses import PartnerTypeSuccessResponseData, \
-    PartnerByInnSuccessResponseData, WaresGroupSuccessResponseData, ServicesSuccessResponseData
+    PartnerByInnSuccessResponseData, WaresGroupSuccessResponseData, ServicesSuccessResponseData, \
+    RegistrationResponseData
 from core.api.apps.registration.service_v1 import RegistrationService
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.user_managers.schemas.responses import NewUserScheme
 from core.api.apps.user_managers.service_v1 import UserManagersService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.security.security import get_password_salt_hash, get_password_hash
+from core.api.apps.auth.service_v1 import AuthService
+from core.api.apps.auth.containers import AuthContainer
 
 v1_0 = APIRouter()
 
@@ -99,13 +102,16 @@ async def api_get_partner_info_by_inn(inn: str = Path(..., description="ИНН")
 })
 @inject
 async def api_documents_check(body: RegistrationPartnerBody = Body(...),
-                              service: RegistrationService = Depends(
+                              service: RegistrationResponseData = Depends(
                                   Provide[RegistrationContainer.registration_service]),
                               service_user: UserManagersService = Depends(
-                                  Provide[UserManagersContainer.user_managers_service])):
+                                  Provide[UserManagersContainer.user_managers_service]),
+                              service_auth: AuthService = Depends(
+                                  Provide[AuthContainer.auth_service])):
     """
     Регистрация партнера
     """
+
     try:
         if body.password is not None and body.password != '':
             body.hashed_password = get_password_salt_hash(body.password)
@@ -115,9 +121,10 @@ async def api_documents_check(body: RegistrationPartnerBody = Body(...),
                                    password=get_password_hash(body.password),
                                    phone=body.phone,
                                    full_name=body.name)
-        await service_user.create_users_handler([users_data])
+        users = await service_user.create_users_handler([users_data])
+        tokens = await service_auth.login_virtual(users[0].login)
 
     except RegistrationException as e:
         return ErrorResponseData(messages=e.args)
 
-    return SuccessResponseData(data=response)
+    return RegistrationResponseData(data=response, tokens=tokens)
