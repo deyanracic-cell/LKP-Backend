@@ -109,11 +109,14 @@ async def api_documents_check(body: RegistrationPartnerBody = Body(...),
     try:
         if body.password is not None and body.password != '':
             body.hashed_password = get_password_salt_hash(body.password)
-        await service.registration_partner(body)
-        users_data = NewUserScheme(supplier_codes=[], email=body.email, password=get_password_hash(body.password),
+        response = await service.registration_partner(body)
+        NewUserScheme(supplier_codes=[],
+                                   email=body.email,
+                                   password=get_password_hash(body.password),
+                                   phone=body.phone,
                                    full_name=body.name)
-        await service_user.create_users_handler([users_data])
+
     except RegistrationException as e:
         return ErrorResponseData(messages=e.args)
 
-    return SuccessResponseData()
+    return SuccessResponseData(data=response)
