@@ -74,6 +74,7 @@ class _ProfileData(BaseModel):
     not_use_phone: Optional[bool]
     obj_legitimacy: Optional[list]
     need_chk_legitimacy: Optional[bool]
+    has_active_form: Optional[bool] = False
 
 
 class _TokenData(BaseModel):
