@@ -123,6 +123,7 @@ class UserDBManagerForApi:
                     hashed_password=user_data.password,
                     email=user_data.email.lower(),
                     phone=user_data.phone,
+                    questionnaire_required=user_data.questionnaire_required
                 )
             )
 

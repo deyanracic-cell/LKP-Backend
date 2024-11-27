@@ -13,6 +13,7 @@ class NewUserScheme(BaseModelSchemaODM):
     password: Optional[str] = Field(None, description="Пароль")
     phone: Optional[str] = Field(None, description="Номер телефона")
     full_name: Optional[str] = Field(None, description="Полное имя")
+    questionnaire_required: Optional[bool] = Field(False, description="Необходимо заполнить анкету")
 
 
 class NewUserFor1CScheme(BaseModelSchemaODM):

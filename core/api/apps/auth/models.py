@@ -56,6 +56,7 @@ class User(Model):
     need_chk_legitimacy: Optional[bool] = False
     # upload_to_1c: Optional[bool] = False
     # update_in_1c: Optional[bool] = False
+    questionnaire_required: Optional[bool] = False  # Необходимо заполнить анкету
 
     async def check_authorization_code(self, code: str):
         if self.code != code:

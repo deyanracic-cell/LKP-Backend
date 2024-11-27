@@ -41,6 +41,7 @@ class UploadFileFormSupplierHistory(Model):
 
 
 class FormSupplierStatuses(enum.Enum):
+    DELETED = '0'
     ACTIVE = '1'
     SENT = '2'
 
