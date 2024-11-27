@@ -252,10 +252,10 @@ class AuthService(AbstractAuth):
 
         form = await engine.find_one(
             FormSupplier,
-            {'user_login': user.login, 'status': FormSupplierStatuses.ACTIVE.value}
+            {'user_login': user.login, 'status': FormSupplierStatuses.SENT.value}
         )
         if form is not None:
-            data.has_active_form = True
+            data.questionnaire_sent = True
 
         return data
 
