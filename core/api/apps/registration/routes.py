@@ -116,11 +116,13 @@ async def api_documents_check(body: RegistrationPartnerBody = Body(...),
         if body.password is not None and body.password != '':
             body.hashed_password = get_password_salt_hash(body.password)
         response = await service.registration_partner(body)
+        questionnaire_required = response.get("questionnaire", False)
         users_data = NewUserScheme(supplier_codes=[],
                                    email=body.email,
                                    password=get_password_hash(body.password),
                                    phone=body.phone,
-                                   full_name=body.name)
+                                   full_name=body.name,
+                                   questionnaire_required=questionnaire_required)
         users = await service_user.create_users_handler([users_data])
         tokens = await service_auth.login_virtual(users[0].login)
 
