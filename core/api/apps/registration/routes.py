@@ -122,7 +122,8 @@ async def api_documents_check(body: RegistrationPartnerBody = Body(...),
                                    password=get_password_hash(body.password),
                                    phone=body.phone,
                                    full_name=body.name,
-                                   questionnaire_required=questionnaire_required)
+                                   questionnaire_required=questionnaire_required,
+                                   roles=['supplier_form'])
         users = await service_user.create_users_handler([users_data])
         tokens = await service_auth.login_virtual(users[0].login)
 

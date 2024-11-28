@@ -3,7 +3,7 @@ from typing import List, Optional, Union
 from odmantic import query
 from starlette.exceptions import HTTPException
 
-from core.api.apps.auth.models import User
+from core.api.apps.auth.models import User, Role
 from core.srv.db.mongodb import engine
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
@@ -115,16 +115,27 @@ class UserDBManagerForApi:
                 continue
 
             login = user_data.email.lower()
+            user = User(
+                login=login,
+                name=user_data.full_name,
+                suppliers=[Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else [],
+                hashed_password=user_data.password,
+                email=user_data.email.lower(),
+                phone=user_data.phone,
+                questionnaire_required=user_data.questionnaire_required
+            )
+
+            if user_data.roles:
+                roles_list = []
+                for role_name in user_data.roles:
+                    role = await engine.find_one(Role, Role.name == role_name)
+                    if role:
+                        roles_list.append(role.id)
+
+                user.roles = roles_list
+
             users_list.append(
-                User(
-                    login=login,
-                    name=user_data.full_name,
-                    suppliers=[Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else [],
-                    hashed_password=user_data.password,
-                    email=user_data.email.lower(),
-                    phone=user_data.phone,
-                    questionnaire_required=user_data.questionnaire_required
-                )
+                user
             )
 
         result = await engine.save_all(users_list)
