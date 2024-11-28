@@ -22,7 +22,8 @@ class ProfileData(BaseModelSchema, _ProfileData):
             notUsePhone=user.not_use_phone,
             objLegitimacy=user.obj_legitimacy,
             needChkLegitimacy=user.need_chk_legitimacy,
-            uuid=user.UUID
+            uuid=user.UUID,
+            questionnaire_required=user.questionnaire_required,
         )
 
 

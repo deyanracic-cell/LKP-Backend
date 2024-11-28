@@ -14,6 +14,7 @@ class NewUserScheme(BaseModelSchemaODM):
     phone: Optional[str] = Field(None, description="Номер телефона")
     full_name: Optional[str] = Field(None, description="Полное имя")
     questionnaire_required: Optional[bool] = Field(False, description="Необходимо заполнить анкету")
+    roles: Optional[List[str]] = []
 
 
 class NewUserFor1CScheme(BaseModelSchemaODM):
