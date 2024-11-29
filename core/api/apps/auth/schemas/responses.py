@@ -1,9 +1,10 @@
+from typing import Optional
 from core.base.schemas.responses import SuccessResponseData
 from core.api.apps.auth.schemas.data import AuthBySmsData, TokenData, ProfileData, SmsResultData
 
 
 class AuthBySmsSuccessResponseData(SuccessResponseData):
-    data: AuthBySmsData
+    data: Optional[AuthBySmsData] = None
 
 
 class ConfirmSmsSuccessResponseData(SuccessResponseData):
