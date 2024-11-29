@@ -151,10 +151,11 @@ class AuthService(AbstractAuth):
         return f'{LKP_1C_URL}core/user/suppliers/{user.UUID}'
 
     async def _login(self, user: User) -> SecurityTokenData:
-        services = await self.user_get_services(user)
-        user_service_manager = UserServiceManager(user=user, new_services=services)
-        await user_service_manager.get_started_with_services()
         if user.UUID:
+            services = await self.user_get_services(user)
+            user_service_manager = UserServiceManager(user=user, new_services=services)
+            await user_service_manager.get_started_with_services()
+
             content = await self._client1C.get(self._supplier_url(user), MethodResult.Data)
             self._validate(content)
             suppliers = content
