@@ -438,11 +438,13 @@ async def api_get_active_form(user_login: str = Path(..., description="Поль�
     """
     try:
         corportal_data = await service.check_status_form_corportal(user_login)
-        data = await service.get_active_form(user_login, None if corportal_data else FormSupplierStatuses.ACTIVE.value)
+        form = await service.get_active_form(user_login, None if corportal_data else FormSupplierStatuses.ACTIVE.value)
+        if form is not None:
+            form = form.model_dump()
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormSupplierActiveSuccessResponseData(data={'formData': data.model_dump(), 'corportalData': corportal_data})
+    return FormSupplierActiveSuccessResponseData(data={'formData': form, 'corportalData': corportal_data})
 
 
 @v1_0.get("/standard_forms",
