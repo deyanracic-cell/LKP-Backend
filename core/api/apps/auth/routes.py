@@ -154,7 +154,7 @@ async def api_send_sms(response: Response, background_tasks: BackgroundTasks,
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return AuthBySmsSuccessResponseData(messages=["Сообщение отправлено"], data=data)
+    return AuthBySmsSuccessResponseData(messages=["Сообщение отправлено"], data=None)
 
 
 @v1_0.get('/sms_result/{login}/{phone}',
