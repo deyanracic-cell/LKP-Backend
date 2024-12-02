@@ -191,7 +191,7 @@ class FormSupplierBody(BaseModelSchemaODM):
     # пробовала наследовать от FormSupplier, но ошибка при преобразовании
     id: Optional[Union[str, ObjectId]] = Field(None, description="Идентификатор анкеты", alias='formId')
     user_login: str = Field(description="Идентификатор/логин пользователя", alias='userLogin')
-    current_supplier: Optional[str] = Field(description="Поставщик", alias='currentSupplier')
+    current_supplier: Optional[str] = Field(None, description="Поставщик", alias='currentSupplier')
     status: str = Field(description="Статус анкеты")
     first_step: Optional[FormSupplierFirstStep] = Field(description="данные первого шага", alias='firstStep')
     second_step: Optional[FormSupplierSecondStep] = Field(default=None,
