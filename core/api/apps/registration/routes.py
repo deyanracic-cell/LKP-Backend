@@ -46,7 +46,8 @@ async def api_get_partner_types(
           })
 @inject
 async def api_get_wares_groups(
-        service: CommService = Depends(Provide[RegistrationContainer.common_service])):
+    service: RegistrationResponseData = Depends(Provide[RegistrationContainer.registration_service])
+):
     """
     Получает группы товаров
     """
