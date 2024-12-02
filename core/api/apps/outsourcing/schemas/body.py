@@ -3,6 +3,7 @@ import datetime
 from typing import Optional, List, TypedDict
 
 from pydantic import BaseModel, Field
+from setuptools.command.alias import alias
 
 from core.api.apps.outsourcing.schemas.data import OutsourcingStore, OutsourcingEmployees, OutsourcingTypeWorks, \
     OutsourcingSheetCompletedReportParams, OutsourcingPlanFactDivergenceReportParams
@@ -100,3 +101,10 @@ class OutsourcingSheetCompletedReportBody(OutsourcingSheetCompletedReportParams)
 class OutsourcingPlanFactDivergenceReportBody(OutsourcingPlanFactDivergenceReportParams):
     supplier_id: str = Field(alias='supplierId')
 
+
+class OutsourcingQualityReportBody(BaseModel):
+    date_from: datetime.datetime = Field(description="Начало периода отчета", alias='dateFrom')
+    date_to: datetime.datetime = Field(description="Конец периода отчета", alias='dateTo')
+    supplier_id: str = Field(description="Идентификатор поставщика", alias='supplierId')
+    stores: Optional[List[str]] = Field(description="Идентификаторы магазинов, по которым будет происходить отбор", alias='stores')
+    type_works: Optional[List[str]] = Field(description="Идентификаторы видов работ, по которым будет происходить отбор", alias='typeWorks')

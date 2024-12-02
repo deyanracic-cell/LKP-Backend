@@ -297,9 +297,28 @@ class OutsourcingPlanFactDivergenceReportParams(BaseModel):
     cities: List[OutsourcingCity]
     directions: List[OutsourcingDirection]
 
+
 class OutsourcingEmployeeUnreliableData(BaseModel):
     inn: str
     passport_series: str = Field(alias='passportSeries')
     passport_number: str = Field(alias='passportNumber')
     guid_unreliable: str = Field('', alias='guidUnreliable')
     check_id: str = Field('', alias='checkID')
+
+
+class OutsourcingQualityReportData(BaseModel):
+    date_from: datetime.datetime = Field(description="Начало периода отчета", alias="dateFrom")
+    date_to: datetime.datetime = Field(description="Конец периода отчета", alias="dateTo")
+    rows: List["OutsourcingQualityReportRow"]
+
+class OutsourcingQualityReportRow(BaseModel):
+    employee_name: str = Field(description="", alias="employeeName")
+    employee_id: str = Field(description="", alias="employeeId")
+    type_work_name: str = Field(description="", alias="typeWorkName")
+    type_work_id: str = Field(description="", alias="typeWorkId")
+    days: List["OutsourcingQualityReportDay"]
+
+class OutsourcingQualityReportDay(BaseModel):
+    rating: int = Field(description="", alias="rating")
+    date: datetime.datetime = Field(description="", alias="date")
+    shop_name: str = Field(description="", alias="shopName")
