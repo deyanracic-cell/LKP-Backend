@@ -13,7 +13,7 @@ from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByIn
 from core.srv.config import INFO_INN_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
 @dataclasses.dataclass
@@ -118,7 +118,6 @@ class RegistrationService(AbstractRegistration):
         except:
             return None
 
-
     async def registration_partner(self, body) -> dict:
         url = f'{LKP_CORPORTAL_URL}registrationSupplier.php'
         data = keys_to_camelcase(body.dict())
@@ -126,3 +125,11 @@ class RegistrationService(AbstractRegistration):
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
         return content
+
+    async def get_wares_groups(self):
+        # TODO не тесте метод не работает
+        # url = f'{LKP_CORPORTAL_URL}wares_groups.php'
+        url = 'https://corportal.samberi.com/api/lkp/wares_groups.php'
+
+        return await self.__client_corportal.get(url, MethodResult.Data)
+
