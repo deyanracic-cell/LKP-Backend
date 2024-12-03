@@ -28,7 +28,7 @@ class PenaltyRegistryConfirm(BaseModel):
     segment_code: int = Field(description="Код сегмента", alias="segmentCode")
     user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
     is_promo: bool = Field(description="Признак промо", alias="isPromo")
-    producer: str = Field(description="Код производителя", alias="producerCode")
+    producer: int = Field(description="Код производителя", alias="producerCode")
     store_format: str = Field(description="Идентификатор формата", alias="formatId")
 
 
@@ -39,5 +39,5 @@ class PenaltyRegistrySave(BaseModel):
     supplier_solution: str = Field(description="Решение поставщика", alias="supplierSolution")
     user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
     is_promo: bool = Field(description="Признак промо", alias="isPromo")
-    producer: str = Field(description="Код производителя", alias="producerCode")
+    producer: int = Field(description="Код производителя", alias="producerCode")
     store_format: str = Field(description="Идентификатор формата", alias="formatId")
