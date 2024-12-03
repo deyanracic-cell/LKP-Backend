@@ -226,12 +226,27 @@ async def api_get_penalty(supplier_id: str = Path(..., description="Код по�
 async def api_get_registry(supplier_id: str = Path(..., description="Код поставщика"),
                            date_from: str = Path(..., description="Период с..."),
                            date_to: str = Path(..., description="Период по..."),
+                           segments: Optional[str] = Query(None, description="Список сегментов"),
+                           producers: Optional[str] = Query(None, description=""),
+                           store_formats: Optional[str] = Query(None, description="", alias="storeFormats"),
+                           is_promo: Optional[bool] = Query(None, description="", alias="isPromo"),
+                           manager_solutions: Optional[str] = Query(None, description="", alias="managerSolutions"),
                            service: PenaltyService = Depends(Provide[UndersupplyContainer.penalty_service])):
     """
     Получает состав реестра штрафов поставщика
     """
     try:
-        data = await service.get_registry(supplier_id, date_from, date_to)
+        data = await service.get_registry(
+            supplier_id,
+            date_from,
+            date_to,
+            segments,
+            producers,
+            store_formats,
+            is_promo,
+            manager_solutions
+
+        )
     except UndersupplyException as e:
         return ErrorResponseData(messages=e.args)
 
