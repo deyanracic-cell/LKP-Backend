@@ -6,6 +6,7 @@ from core.api.apps.outsourcing.services.v1.employee import OutsourcingEmployeeSe
 from core.api.apps.outsourcing.services.v1.outsourcing import OutsourcingServiceImpl
 from core.api.apps.outsourcing.services.v1.pretension import OutsourcingPretensionServiceImpl
 from core.api.apps.outsourcing.services.v1.reports.plan_fact_divergence import PlanFactDivergenceReportServiceImpl
+from core.api.apps.outsourcing.services.v1.reports.quality_of_work import QualityOfWorkReportServiceImpl
 from core.api.apps.outsourcing.services.v1.reports.sheet_completed import SheetCompletedReportServiceImpl
 from core.api.apps.outsourcing.services.v1.unreliable import OutsourcingUnreliableServiceImpl
 from core.srv.config import UNRELIABLE_AUTHORIZATION, UNRELIABLE_URL
@@ -69,5 +70,10 @@ class OutsourcingContainer(containers.DeclarativeContainer):
 
     plan_fact_divergence_report = providers.Singleton(
         PlanFactDivergenceReportServiceImpl,
+        _client1C=Client1cContainer.service,
+    )
+
+    quality_of_work_report = providers.Singleton(
+        QualityOfWorkReportServiceImpl,
         _client1C=Client1cContainer.service,
     )
