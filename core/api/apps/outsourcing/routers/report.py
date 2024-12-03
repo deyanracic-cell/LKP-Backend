@@ -90,7 +90,7 @@ async def get_quality_of_work(body: OutsourcingQualityReportBody = Body(...),
                                     date_to=body.date_to,
                                     stores=body.stores,
                                     type_works=body.type_works,
-                                    employees=body.employees, )
+                                    employees=body.employees)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
