@@ -20,7 +20,7 @@ class WaresGroupCommData(BaseModelSchemaODM):
     payment_deferment: Optional[int] = Field(None, alias="paymentDeferment")
     wares_type: Optional[str] = Field(None, alias="waresType")
     group_type_id: Optional[int] = Field(None, alias="groupTypeId")
-    group_type_name: str = Field(alias="groupTypeName")
+    group_type_name: Optional[str] = Field(None, alias="groupTypeName")
     mercury: Optional[bool] = Field(None)
     segments: List[str] = Field()
 
