@@ -415,11 +415,11 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
     Сохранение регистрационной анкеты и отправление на корпортал
     """
     try:
-        data = await service.registration_partner_steps(body)
         await service.save_form_corportal(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
+    data = await service.registration_partner_steps(body)
     return FormSupplierSuccessResponseData(data=data)
 
 
