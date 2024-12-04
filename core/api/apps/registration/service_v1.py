@@ -131,5 +131,11 @@ class RegistrationService(AbstractRegistration):
         # url = f'{LKP_CORPORTAL_URL}wares_groups.php'
         url = 'https://corportal.samberi.com/api/lkp/wares_groups.php'
 
-        return await self.__client_corportal.get(url, MethodResult.Data)
+        data = await self.__client_corportal.get(url, MethodResult.Data)
+        for item in data:
+            for key in ['group_code', 'group_type_id', 'paymentDeferment']:
+                value = item.get(key)
+                if value:
+                    item[key] = int(value)
+        return data
 
