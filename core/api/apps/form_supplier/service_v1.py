@@ -19,7 +19,7 @@ from core.api.apps.form_supplier.mappers import organizations_types_to_result, o
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
-    CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep
+    CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep, FormSupplierStatuses
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, FormStatusCorportal, \
@@ -343,12 +343,20 @@ class FormSupplierService(AbstractFormSupplier):
         data = keys_to_camelcase(body.dict())
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
+        if not content.get('error') and body.id:
+            # change status to sent
+            form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.id))
+            form.status = FormSupplierStatuses.SENT.value
+            await engine.save(form)
+
         return True
 
     async def check_status_form_corportal(self, email):
         url = f'{LKP_CORPORTAL_URL}checkForm.php'
         params = {'email': email}
         content = await self.__client_corportal.get(url, MethodResult.Data, params=params)
+        if content == '':
+            return
         content = json.loads(content)
         self._validate(content)
         return content.get('data')
