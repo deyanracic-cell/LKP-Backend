@@ -108,13 +108,7 @@ class UserDBManagerForApi:
         """
         users_list = []
         for user_data in self._users_data:
-            self._user_data = user_data
-            user = await self.find_user_by_email()
-            if user:
-                # уже существует
-                continue
-
-            login = user_data.email.lower()
+            suppliers = [Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else []
             roles = []
             if user_data.roles:
                 for role_name in user_data.roles:
@@ -122,17 +116,27 @@ class UserDBManagerForApi:
                     if role:
                         roles.append(role.id)
 
-            users_list.append(
-                User(
+            self._user_data = user_data
+            user = await self.find_user_by_email()
+            if user:
+                # уже существует, обновим поставщиков
+                user.suppliers = suppliers
+            else:
+                # create
+                login = user_data.email.lower()
+
+                user = User(
                     login=login,
                     name=user_data.full_name,
-                    suppliers=[Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else [],
+                    suppliers=suppliers,
                     hashed_password=user_data.password,
                     email=user_data.email.lower(),
                     phone=user_data.phone,
                     questionnaire_required=user_data.questionnaire_required,
                     roles=roles
                 )
+            users_list.append(
+                user
             )
 
         result = await engine.save_all(users_list)
