@@ -28,9 +28,11 @@ class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
     store: Optional[str] = Field(description="Магазин")
     item: Optional[str] = Field(description="Номенклатура")
 
-    manager_comment: Optional[str] = Field(description="Коммент менеджера", alias="managerComment")
-    comment_manager: Optional[str] = Field(description="Комментарий менеджера", alias="commentManager")
-    supplier_comment: Optional[str] = Field(default="", description="Комменатрий поставщика", alias="supplierComment")
+    manager_comment: Optional[str] = Field(description="Коммент менеджера", alias="managerComment")  #новое поле
+    supplier_comment: Optional[str] = Field(default="", description="Комменатрий поставщика", alias="supplierComment")  #новое поле
+
+    supplier_solution: Optional[Value] = Field(description="Решение поставщика", alias="supplierSolution")  #новое поле
+    manager_solution: Optional[Value] = Field(description="Решение менеджера", alias="managerSolution")  #новое поле
 
     quantity_ordered: Optional[float] = Field(description="Количество заказано", alias="quantityOrdered")
     sum_ordered: Optional[float] = Field(description="Сумма заказано", alias="sumOrdered")
@@ -66,8 +68,8 @@ class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
     customer_underdelivery_quantity: Optional[float] = Field(description="Недопоставка по вине заказчика, кол-во", alias="customerUnderdeliveryQuantity")
     customer_underdelivery_sum: Optional[float] = Field(description="Недопоставка по вине заказчика, руб", alias="customerUnderdeliverySum")
 
-    manager_reason_underdelivery: Optional[str] = Field(description="Причина недопоставки ", alias="managerReasonUnderdelivery")
-    supplier_reason_underdelivery: Optional[str] = Field(description="Причина недопоставки", alias="supplierReasonUnderdelivery")
+    manager_reason_underdelivery: Optional[str] = Field(description="Причина недопоставки ", alias="managerReasonUnderdelivery")  #переименовал поле
+    supplier_reason_underdelivery: Optional[str] = Field(description="Причина недопоставки", alias="supplierReasonUnderdelivery")  #новое поле
 
     service_level_quantity: Optional[float] = Field(description="Уровень сервиса, кол-во", alias="serviceLevelQuantity")
     service_level_sum: Optional[float] = Field(description="Уровень сервиса, сумма", alias="serviceLevelSum")
