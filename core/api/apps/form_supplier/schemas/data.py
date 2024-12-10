@@ -84,7 +84,7 @@ class TempModeData(ValueLabelData):
 
 
 class TaxSystemData(ValueLabelData):
-    payer_VAT: bool = Field(title='плательщик НДС', alias="payerVAT")
+    payer_VAT: Optional[bool] = Field(title='плательщик НДС', alias="payerVAT")
 
 
 class ContactData(Value):

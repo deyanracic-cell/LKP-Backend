@@ -93,7 +93,7 @@ def tax_systems_to_result(key) -> TaxSystemData:
         case TaxSystemsCargo.OSN:
             return TaxSystemData(value=key.value, label='ОСН — общая система налогообложения', payerVAT=True)
         case TaxSystemsCargo.USN:
-            return TaxSystemData(value=key.value, label='УСН — упрощенная система налогообложения', payerVAT=False)
+            return TaxSystemData(value=key.value, label='УСН — упрощенная система налогообложения', payerVAT=None)
         case TaxSystemsCargo.PATENT:
             return TaxSystemData(value=key.value, label='ПАТЕНТ — патентная система налогообложения', payerVAT=False)
         case TaxSystemsCargo.ENVD:
