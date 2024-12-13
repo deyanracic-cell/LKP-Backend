@@ -267,7 +267,7 @@ class FormSupplierService(AbstractFormSupplier):
         except Exception:
             raise FormSupplierException(f'Ошибка при загрузке файла {file.filename}')
         finally:
-            if 'f' in locals(): await run_in_threadpool(f.close)
+            if 'fd' in locals(): await run_in_threadpool(fd.close)
             await file.close()
 
         # return FileUploadData(path=file_path)
