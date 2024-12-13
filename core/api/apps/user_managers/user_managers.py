@@ -119,7 +119,11 @@ class UserDBManagerForApi:
             self._user_data = user_data
             user = await self.find_user_by_email()
             if user:
-                # уже существует, обновим поставщиков
+                # уже существует
+                if user.suppliers:
+                    raise ValueError("Пользователь с таким email уже существует")
+
+                # обновим поставщиков
                 user.suppliers = suppliers
             else:
                 # create
