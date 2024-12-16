@@ -339,7 +339,8 @@ class FormSupplierService(AbstractFormSupplier):
         return data
 
     async def save_form_corportal(self, body):
-        url = f'{LKP_CORPORTAL_URL}registrationForm.php'
+        # TODO убрать тест
+        url = f'{LKP_CORPORTAL_URL}api/test/formSupplier.php'
         data = keys_to_camelcase(body.dict())
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
@@ -352,7 +353,7 @@ class FormSupplierService(AbstractFormSupplier):
         return True
 
     async def check_status_form_corportal(self, email):
-        url = f'{LKP_CORPORTAL_URL}checkForm.php'
+        url = f'{LKP_CORPORTAL_URL}api/lkp/checkForm.php'
         params = {'email': email}
         content = await self.__client_corportal.get(url, MethodResult.Data, params=params)
         if content == '':
