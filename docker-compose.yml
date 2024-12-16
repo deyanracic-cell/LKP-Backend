@@ -21,7 +21,8 @@ services:
     networks:
       - local-net
     volumes:
-      - /var/share/lkp_fa/logs:/app/logs
+      - /var/share/lkp_fa/logs/:/app/logs
+      - /var/share/lkp_fa/docs/:/app/docs
 
   redis:
       restart: unless-stopped
