@@ -259,9 +259,12 @@ class FormSupplierService(AbstractFormSupplier):
                                                        path_user=path_user.get('abs_url'),
                                                        path_abs=path.get('abs_url'), path_real=path.get('file_path'))
             if data.fourth_step is None:
-                data.fourth_step = FormSupplierFourthStep(file_list=[file_model])
+                file_list = [file_model]
             else:
-                data.fourth_step.file_list.append(file_model)
+                file_list = data.fourth_step.file_list
+                file_list.append(file_model)
+
+            data.fourth_step = FormSupplierFourthStep(file_list=file_list)
 
             await engine.save(data)
         except Exception:
@@ -286,7 +289,7 @@ class FormSupplierService(AbstractFormSupplier):
             if os.path.isfile(file_path):
                 os.remove(file_path)
             # data.file_list = [item for item in data.file_list if item.id != ObjectId(id)]
-            data.fourth_step.file_list = list(filter(lambda x: x.id != ObjectId(id), data.fourth_step.file_list))
+            data.fourth_step = FormSupplierFourthStep(file_list=list(filter(lambda x: x.id != ObjectId(id), data.fourth_step.file_list)))
             await engine.save(data)
         except Exception as e:
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
