@@ -119,7 +119,7 @@ class RegistrationService(AbstractRegistration):
             return None
 
     async def registration_partner(self, body) -> dict:
-        url = f'{LKP_CORPORTAL_URL}registrationSupplier.php'
+        url = f'{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php'
         data = keys_to_camelcase(body.dict())
         del data['password']
         content = await self.__client_corportal.post(url, data)
@@ -128,7 +128,7 @@ class RegistrationService(AbstractRegistration):
 
     async def get_wares_groups(self):
         # TODO не тесте метод не работает
-        # url = f'{LKP_CORPORTAL_URL}wares_groups.php'
+        # url = f'{LKP_CORPORTAL_URL}api/lkp/wares_groups.php'
         url = 'https://corportal.samberi.com/api/lkp/wares_groups.php'
 
         data = await self.__client_corportal.get(url, MethodResult.Data)
