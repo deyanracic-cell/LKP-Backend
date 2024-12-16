@@ -27,7 +27,7 @@ def set_settings():
         os.environ['REDIS_PORT'] = '6379'
         os.environ['REDIS_HOST'] = 'localhost'
     else:
-        os.environ['SERVER_URL'] = 'http://rn-webdev01.samberi.com:8051'
+        os.environ['SERVER_URL'] = 'http://rn-webdev01.samberi.com:8080'
         os.environ['LKP_AUTHORIZATION'] = 'SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM='
         os.environ['SERVER_DC'] = 'http://rn-datacenter01.samberi.com/'
         os.environ['DC_AUTHORIZATION'] = 'TG95YWxpdHk6ODcyNjQ4MTIz'
