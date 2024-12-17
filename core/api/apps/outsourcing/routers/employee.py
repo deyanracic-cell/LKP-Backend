@@ -3,6 +3,7 @@ from typing import Optional
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Depends
 from fastapi.params import Body, Path, Param
+from setuptools.command.alias import alias
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
@@ -59,14 +60,15 @@ async def run_check_unreliable(user: User = Depends(get_user),
 @inject
 async def api_employees(supplier_id: str = Param(..., alias='supplierId', description="Код поставщика"),
                         stores: Optional[str] = Param(None, description="Список магазинов"),
-
+                        employee_guid: Optional[str] = Param("", alias="employeeGuid", description="Идентификаторы сотрудников через ','"),
+                        return_files: Optional[bool] = Param(False, alias="returnFiles", description="Признак, возвращать ли фото"),
                         service: OutsourcingEmployeeService = Depends(
                             Provide[OutsourcingContainer.employee_service])):
     """
     Получает сотрудников аутсорсеров
     """
     try:
-        data = await service.get_employees(supplier_id=supplier_id, stores=stores, return_files=False)
+        data = await service.get_employees(supplier_id=supplier_id, stores=stores, employee_guid=employee_guid, return_files=return_files)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
