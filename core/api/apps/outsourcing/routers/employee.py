@@ -60,7 +60,7 @@ async def run_check_unreliable(user: User = Depends(get_user),
 @inject
 async def api_employees(supplier_id: str = Param(..., alias='supplierId', description="Код поставщика"),
                         stores: Optional[str] = Param(None, description="Список магазинов"),
-                        employee_guid: Optional[str] = Param("", alias="employeeGuid", description="Идентификаторы сотрудников через ','"),
+                        employee_guid: Optional[str] = Param(None, alias="employeeGuid", description="Идентификаторы сотрудников через ','"),
                         return_files: Optional[bool] = Param(False, alias="returnFiles", description="Признак, возвращать ли фото"),
                         service: OutsourcingEmployeeService = Depends(
                             Provide[OutsourcingContainer.employee_service])):
