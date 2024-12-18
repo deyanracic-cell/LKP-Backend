@@ -59,14 +59,15 @@ async def run_check_unreliable(user: User = Depends(get_user),
 @inject
 async def api_employees(supplier_id: str = Param(..., alias='supplierId', description="Код поставщика"),
                         stores: Optional[str] = Param(None, description="Список магазинов"),
-
+                        employee_guid: Optional[str] = Param(None, alias="employeeGuid", description="Идентификаторы сотрудников через ','"),
+                        return_files: Optional[bool] = Param(False, alias="returnFiles", description="Признак, возвращать ли фото"),
                         service: OutsourcingEmployeeService = Depends(
                             Provide[OutsourcingContainer.employee_service])):
     """
     Получает сотрудников аутсорсеров
     """
     try:
-        data = await service.get_employees(supplier_id=supplier_id, stores=stores, return_files=False)
+        data = await service.get_employees(supplier_id=supplier_id, stores=stores, employee_guid=employee_guid, return_files=return_files)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
