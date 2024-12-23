@@ -15,6 +15,8 @@ from core.api.apps.form_supplier.schemas.responses import SupplierByNameSuccessR
     ProvidersEDOSuccessResponseData, FormatsSuccessResponseData, StandardFormContractSuccessResponseData
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.api.apps.auth.models import User
+from core.srv.dependencies import get_user
 
 v1_0 = APIRouter()
 
@@ -345,6 +347,7 @@ async def api_get_files(
 })
 @inject
 async def post_file(file: UploadFile,
+                    user: User = Depends(get_user),
                     user_id: str = Form(..., alias='userId'),
                     code_file: str = Form(..., alias='codeFile'),
                     form_id: str = Form(..., alias='formId'),
@@ -356,7 +359,7 @@ async def post_file(file: UploadFile,
     """
     try:
         data = await service.post_file(
-            FormSupplierFileAdd(user_id=user_id, code_file=code_file, form_id=form_id, supplier_id=supplier_id,
+            FormSupplierFileAdd(user_id=user.login, code_file=code_file, form_id=form_id, supplier_id=supplier_id,
                                 file=file))
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
@@ -377,7 +380,8 @@ async def delete_file(form_id: str = Path(..., description="Идентифика
     Удаляет файл
     """
     try:
-        data = await service.delete_file(form_id, id)
+        # TODO: проверять права на анкету
+        await service.delete_file(form_id, id)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -390,13 +394,14 @@ async def delete_file(form_id: str = Path(..., description="Идентифика
 })
 @inject
 async def save_form_steps_supplier(body: FormSupplierBody = Body(...),
+                                   user: User = Depends(get_user),
                                    service: FormSupplierService = Depends(
                                        Provide[FormSupplierContainer.form_supplier_service])):
     """
     Сохранение регистрационной анкеты
     """
     try:
-        data = await service.registration_partner_steps(body)
+        data = await service.registration_partner_steps(user, body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -409,6 +414,7 @@ async def save_form_steps_supplier(body: FormSupplierBody = Body(...),
 })
 @inject
 async def save_form_supplier(body: FormSupplierBody = Body(...),
+                             user: User = Depends(get_user),
                              service: FormSupplierService = Depends(
                                  Provide[FormSupplierContainer.form_supplier_service])):
     """
@@ -419,7 +425,7 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    data = await service.registration_partner_steps(body)
+    data = await service.registration_partner_steps(user, body)
     return FormSupplierSuccessResponseData(data=data)
 
 
@@ -431,12 +437,14 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
 @inject
 async def api_get_active_form(user_login: str = Path(..., description="Пользователь"),
                               # current_supplier: str = Path(..., description="Поставщик"),
+                              user: User = Depends(get_user),
                               service: FormSupplierService = Depends(
                                   Provide[FormSupplierContainer.form_supplier_service])):
     """
     Получает активную анкету для редактирования
     """
     try:
+        user_login = user.login
         corportal_data = await service.check_status_form_corportal(user_login)
         form = await service.get_active_form(user_login, None if corportal_data else FormSupplierStatuses.ACTIVE.value)
         if form is not None:

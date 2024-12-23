@@ -18,6 +18,7 @@ from core.api.apps.form_supplier.routes import v1_0 as form_supplier_v_1_0
 from core.api.apps.wares.routes import v1_0 as wares_v_1_0
 from core.api.apps.outsourcing.routers import v1_0 as outsourcing_v_1_0
 from core.api.apps.outsourcing.routers import v1_0_no_protection as outsourcing_v_1_0_no_protection
+from core.api.apps.notifications.routes import v1_0 as notifications_v_1_0
 from core.srv.config import API_VERSION
 from core.srv.security.security import api_key_header
 
@@ -64,6 +65,8 @@ protected_router.include_router(outsourcing_v_1_0, prefix=f'{API_VERSION}/outsou
 
 protected_router.include_router(form_supplier_v_1_0, prefix=f'{API_VERSION}/form_supplier', tags=['form_supplier'],
                                 dependencies=[Depends(RequestVerificationService.verify_token_header)])
+protected_router.include_router(notifications_v_1_0, prefix=f'{API_VERSION}/notifications', tags=['notifications'])
+
 
 # подключение роутов к api роуту
 api_router.include_router(public_router)
