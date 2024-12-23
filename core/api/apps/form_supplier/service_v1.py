@@ -20,6 +20,7 @@ from core.api.apps.form_supplier.mappers import organizations_types_to_result, o
     temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
     CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep, FormSupplierStatuses
+from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, FormStatusCorportal, \
@@ -101,7 +102,7 @@ class AbstractFormSupplier(abc.ABC):
         """Метод для удаления файла, прикрепленного к анкете"""
 
     @abc.abstractmethod
-    async def registration_partner_steps(self, body: FormSupplierBody) -> FormSupplier:
+    async def registration_partner_steps(self, user: User, body: FormSupplierBody) -> FormSupplier:
         """Метод для сохранения анкеты"""
 
     @abc.abstractmethod
@@ -295,7 +296,7 @@ class FormSupplierService(AbstractFormSupplier):
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
         return True
 
-    async def registration_partner_steps(self, body: FormSupplierBody):
+    async def registration_partner_steps(self, user: User, body: FormSupplierBody):
         try:
             id = body.id
             data = body.dict()
@@ -304,6 +305,9 @@ class FormSupplierService(AbstractFormSupplier):
             if id:
                 data['id'] = ObjectId(id)
                 model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
+                if not model_form.user_login == user.login:
+                    raise FormSupplierException('Нет прав на форму')
+
                 model_form_data = FormSupplier(**data)
                 model_form.first_step = model_form_data.first_step
                 if model_form_data.second_step:
