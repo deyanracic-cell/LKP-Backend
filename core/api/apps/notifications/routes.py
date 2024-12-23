@@ -15,7 +15,7 @@ from core.srv.dependencies import get_user
 v1_0 = APIRouter()
 
 
-@v1_0.get("/notifications",
+@v1_0.get("",
           responses={
               200: {"model": NotificationListResponseData, "description": "Success show list of notifications"},
               400: {"model": ErrorResponseData, "description": "Notifications error"}
@@ -40,7 +40,7 @@ async def api_get_notifications(
     return NotificationListResponseData(data=data)
 
 
-@v1_0.post("/notifications/set_read",
+@v1_0.post("/set_read",
           responses={
               200: {"model": SuccessResponseData, "description": "Successfully updated"},
               400: {"model": ErrorResponseData, "description": "Notifications error"}
@@ -63,7 +63,7 @@ async def api_set_read_all_notifications(
 
 
 
-@v1_0.patch("/notifications/{id}",
+@v1_0.patch("/{id}",
           responses={
               200: {"model": SuccessResponseData, "description": "Successfully updated"},
               400: {"model": ErrorResponseData, "description": "Notifications error"}
