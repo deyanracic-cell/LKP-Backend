@@ -4,6 +4,7 @@ from typing import List
 from core.api.apps.notifications.exceptions import NotificationException
 from core.api.apps.notifications.models import Notifications
 from core.api.apps.notifications.schemas.data import NotificationData
+from core.api.apps.notifications.schemas.responses import NotificationListResponseData
 from core.api.apps.notifications.schemas.body import NotificationUpdateBody
 from core.srv.db.mongodb import engine
 from core.api.apps.auth.models import User
@@ -27,19 +28,23 @@ class AbstractNotifications(abc.ABC):
 
 class NotificationsService(AbstractNotifications):
 
-    async def get_notifications(self, user: User, page_num=1, page_size=20, is_read=False):
+    async def get_notifications(self, user: User, page_num=1, page_size=20, is_read=None):
 
         skip = (page_num - 1) * page_size
-        data = await engine.find(Notifications,
-                                 Notifications.user_login == user.login,
-                                 Notifications.is_read == is_read,
-                                 limit=page_size,
-                                 skip=skip)
+        params = {'user_login': user.login}
 
-        return [
+        if is_read is not None:
+            params['is_read'] = is_read
+        data = await engine.find(Notifications, params, limit=page_size, skip=skip)
+
+        params['is_read'] = False
+        count_unread = await engine.count(Notifications, params)
+
+        records = [
             NotificationData(**record.model_dump())
             for record in data
         ]
+        return NotificationListResponseData(data=records, count_unread=count_unread)
 
     async def set_all_read(self, user: User):
         data = await engine.find(Notifications,
@@ -57,5 +62,6 @@ class NotificationsService(AbstractNotifications):
             if record.is_read != body.is_read:
                 record.is_read = body.is_read
                 await engine.save(record)
+            return NotificationData(**record.model_dump())
         else:
             raise NotificationException('Уведомление не найдено')
