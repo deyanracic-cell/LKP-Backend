@@ -6,3 +6,4 @@ from core.api.apps.notifications.schemas.data import NotificationData
 
 class NotificationListResponseData(SuccessResponseData):
     data: List[NotificationData]
+    count_unread: int
