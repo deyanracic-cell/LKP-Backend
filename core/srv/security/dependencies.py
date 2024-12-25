@@ -71,7 +71,7 @@ class RequestVerificationService:
     @classmethod
     async def verify_token_header(cls, request: Request):
         """
-        Проверка доступа по токену в заголовке запроса
+        Проверка доступа по токену в заголовке запроса, проверка прав на ресурс
         """
 
         _, token = await cls._verify_token_header(request=request)
@@ -79,6 +79,16 @@ class RequestVerificationService:
         user = await cls._get_user_by_token(token=token)
 
         await cls._has_access(user=user, request=request)
+
+    @classmethod
+    async def verify_token_auth(cls, request: Request):
+        """
+        Проверка доступа по токену в заголовке запроса
+        """
+
+        _, token = await cls._verify_token_header(request=request)
+
+        user = await cls._get_user_by_token(token=token)
 
     @classmethod
     async def verify_token_header_with_user_registration(cls, request: Request):

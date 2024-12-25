@@ -40,11 +40,14 @@ class NotificationsService(AbstractNotifications):
         params['is_read'] = False
         count_unread = await engine.count(Notifications, params)
 
+        del params['is_read']
+        count_all = await engine.count(Notifications, params)
+
         records = [
             NotificationData(**record.model_dump())
             for record in data
         ]
-        return NotificationListResponseData(data=records, count_unread=count_unread)
+        return NotificationListResponseData(data=records, count_unread=count_unread, count_all=count_all)
 
     async def set_all_read(self, user: User):
         data = await engine.find(Notifications,
