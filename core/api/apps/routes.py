@@ -28,6 +28,14 @@ api_router = APIRouter()
 public_router = APIRouter()
 
 # защищенные endpoint'ы (требующие авторизацию пользователя)
+auth_router = APIRouter(
+    dependencies=[
+        Security(api_key_header),
+        Depends(RequestVerificationService.verify_token_auth)
+    ]
+)
+
+# защищенные endpoint'ы (требующие права на ресурсы)
 protected_router = APIRouter(
     dependencies=[
         Security(api_key_header),
@@ -65,9 +73,11 @@ protected_router.include_router(outsourcing_v_1_0, prefix=f'{API_VERSION}/outsou
 
 protected_router.include_router(form_supplier_v_1_0, prefix=f'{API_VERSION}/form_supplier', tags=['form_supplier'],
                                 dependencies=[Depends(RequestVerificationService.verify_token_header)])
-protected_router.include_router(notifications_v_1_0, prefix=f'{API_VERSION}/notifications', tags=['notifications'])
+
+auth_router.include_router(notifications_v_1_0, prefix=f'{API_VERSION}/notifications', tags=['notifications'])
 
 
 # подключение роутов к api роуту
 api_router.include_router(public_router)
 api_router.include_router(protected_router)
+api_router.include_router(auth_router)
