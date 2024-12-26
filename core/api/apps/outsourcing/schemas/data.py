@@ -8,15 +8,18 @@ from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
+
 class GenderType(enum.Enum):
     ANY = 'ANY'
     MALE = 'MALE'
     FEMALE = 'FEMALE'
 
+
 class GenderTypeOut(enum.Enum):
     ANY = 'Любой'
     MALE = 'М'
     FEMALE = 'Ж'
+
 
 class OutsourcingApplicationData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
@@ -39,6 +42,7 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
         # gender = {GenderType.ANY.value: 'Любой', GenderType.MALE.value: 'Мужской', GenderType.FEMALE.value: 'Женский'}
         return GenderTypeOut[value]
 
+
 class OutsourcingApplicationsData(BaseModelSchemaODM):
     shop: ObjectData = Field(description="Магазин")
     direction: ObjectData = Field(description="Направление")
@@ -54,6 +58,7 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
         if not value:
             return GenderTypeOut.ANY
         return GenderTypeOut[value]
+
 
 class OutsourcingEmployeeData(BaseModel):
     employee: str = Field(description="Сотрудник")
@@ -297,9 +302,30 @@ class OutsourcingPlanFactDivergenceReportParams(BaseModel):
     cities: List[OutsourcingCity]
     directions: List[OutsourcingDirection]
 
+
 class OutsourcingEmployeeUnreliableData(BaseModel):
     inn: str
     passport_series: str = Field(alias='passportSeries')
     passport_number: str = Field(alias='passportNumber')
     guid_unreliable: str = Field('', alias='guidUnreliable')
     check_id: str = Field('', alias='checkID')
+
+
+class OutsourcingQualityReportDay(BaseModel):
+    rating: int = Field(description="", alias="rating")
+    date: datetime.datetime = Field(description="", alias="date")
+    shop_name: str = Field(description="", alias="shopName")
+
+
+class OutsourcingQualityReportRow(BaseModel):
+    employee_name: str = Field(description="", alias="employeeName")
+    employee_id: str = Field(description="", alias="employeeId")
+    type_work_name: str = Field(description="", alias="typeWorkName")
+    type_work_id: str = Field(description="", alias="typeWorkId")
+    days: List[OutsourcingQualityReportDay]
+
+
+class OutsourcingQualityReportData(BaseModel):
+    date_from: datetime.datetime = Field(description="Начало периода отчета", alias="dateFrom")
+    date_to: datetime.datetime = Field(description="Конец периода отчета", alias="dateTo")
+    rows: List[OutsourcingQualityReportRow]

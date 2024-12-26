@@ -1,11 +1,12 @@
+from typing import List
+
 from core.api.apps.comm.schemas.data import Value
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
     OutsourcingPretensionData, OutsourcingEmployeesWorkTimeData, IdData, ApplicationAttachmentsListData, \
     OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
     OutsourcingEmployeeStatusData, OutsourcingSheetCompletedReportData, OutsourcingEmployeesWorkTypeData, \
-    OutsourcingPlanFactDivergenceReport
+    OutsourcingPlanFactDivergenceReport, OutsourcingQualityReportData
 from core.base.schemas.responses import SuccessResponseData
-from typing import List
 
 
 class GetOutsourcingStatisticSuccessResponseData(SuccessResponseData):
@@ -68,3 +69,6 @@ class OutsourcingSheetCompletedReportSuccessResponseData(SuccessResponseData):
 class OutsourcingPlanFactReportSuccessResponseData(SuccessResponseData):
     data: OutsourcingPlanFactDivergenceReport
 
+
+class OutsourcingQualityReportSuccessResponseData(SuccessResponseData):
+    data: OutsourcingQualityReportData
