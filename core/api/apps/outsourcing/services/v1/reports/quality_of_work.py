@@ -24,6 +24,7 @@ class QualityOfWorkReportServiceImpl(QualityOfWorkReportService):
         body = OutsourcingQualityReportBody(
             dateFrom=date_from,
             dateTo=date_to,
+            supplierId=supplier_id,
             stores=stores,
             typeWorks=type_works,
             employees=employees,
