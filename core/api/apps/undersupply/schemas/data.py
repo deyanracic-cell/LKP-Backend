@@ -4,6 +4,7 @@ from pydantic import Field, field_validator
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
+
 class Value(BaseModelSchemaODM):
     id: str | int
     value: str
@@ -31,8 +32,8 @@ class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
     manager_comment: Optional[str] = Field(description="Коммент менеджера", alias="managerComment")  #новое поле
     supplier_comment: Optional[str] = Field(default="", description="Комменатрий поставщика", alias="supplierComment")  #новое поле
 
-    supplier_solution: Optional[Value] = Field(description="Решение поставщика", alias="supplierSolution")  #новое поле
-    manager_solution: Optional[Value] = Field(description="Решение менеджера", alias="managerSolution")  #новое поле
+    supplier_solution: Optional[str] = Field(description="Решение поставщика", alias="supplierSolution")  #новое поле
+    manager_solution: Optional[str] = Field(description="Решение менеджера", alias="managerSolution")  #новое поле
 
     quantity_ordered: Optional[float] = Field(description="Количество заказано", alias="quantityOrdered")
     sum_ordered: Optional[float] = Field(description="Сумма заказано", alias="sumOrdered")
