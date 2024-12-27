@@ -446,7 +446,7 @@ async def api_get_active_form(user_login: str = Path(..., description="Поль�
     try:
         user_login = user.login
         corportal_data = await service.check_status_form_corportal(user_login)
-        form = await service.get_active_form(user_login, None if corportal_data else FormSupplierStatuses.ACTIVE.value)
+        form = await service.get_active_form(user_login, None)
         if form is not None:
             form = form.model_dump()
     except FormSupplierException as e:

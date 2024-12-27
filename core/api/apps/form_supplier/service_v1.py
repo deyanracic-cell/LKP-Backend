@@ -351,7 +351,7 @@ class FormSupplierService(AbstractFormSupplier):
         params = {'user_login': user_login}
         if status:
             params['status'] = status
-        data = await engine.find_one(FormSupplier, params)
+        data = await engine.find_one(FormSupplier, params, FormSupplier.status != FormSupplierStatuses.DELETED)
         return data
 
     async def save_form_corportal(self, body):
