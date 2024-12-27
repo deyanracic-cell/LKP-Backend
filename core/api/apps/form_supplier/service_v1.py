@@ -323,8 +323,6 @@ class FormSupplierService(AbstractFormSupplier):
 
                 # model_form = model_form.dict().update(data)
             else:
-                from core.api.apps.form_supplier.models import FormSupplierStatuses
-
                 # отменить предыдущие анкеты
                 model_form = FormSupplier(**data)
                 items = await engine.find(
@@ -332,8 +330,7 @@ class FormSupplierService(AbstractFormSupplier):
                     {'user_login': model_form.user_login, 'status': FormSupplierStatuses.ACTIVE.value}
                 )
                 for item in items:
-                    item.status = FormSupplierStatuses.DELETED.value
-                    await engine.save(item)
+                    await engine.delete(item)
             await engine.save(model_form)
             if not id:
                 # сохранить созданую анкету в историю
