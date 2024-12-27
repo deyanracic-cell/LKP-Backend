@@ -308,6 +308,10 @@ class FormSupplierService(AbstractFormSupplier):
                 if not model_form.user_login == user.login:
                     raise FormSupplierException('Нет прав на форму')
 
+                status = FormSupplierStatuses(model_form.status)
+                if not status.can_edit:
+                    raise FormSupplierException('Вы не можете редактировать в этом статусе')
+
                 model_form_data = FormSupplier(**data)
                 model_form.first_step = model_form_data.first_step
                 if model_form_data.second_step:
