@@ -2,10 +2,15 @@ import abc
 import dataclasses
 from typing import List
 from loguru import logger
+import json
+import time
+import asyncio
+from pydantic import ValidationError
+
+from confluent_kafka import Consumer
 
 from core.srv.services.core.services import BaseService
-from core.srv.services.kafka.exceptions import GetMessagesKafkaException
-from core.srv.services.kafka.schemas.messages import KafkaMessages, KafkaMessage, KafkaMessageData
+from core.srv.services.kafka.schemas.messages import KafkaMessageData
 from core.srv.services.loggers import services_pipeline_logger
 
 
@@ -22,6 +27,9 @@ class ConsumerConfiguration:
     bootstrap_servers: str
     user: str
     password: str
+    topic: str
+    group_id: str = None
+    run_duration_seconds: int = None
 
 
 @dataclasses.dataclass
@@ -31,117 +39,49 @@ class KafkaConsumerService(BaseService, AbstractKafkaConsumer):
     _configuration: ConsumerConfiguration
     _model: KafkaMessageData
 
-    async def _create(self):
+    async def connect(self):
         # Запрос на создание консюмера
-        self._id = ''
-        self._token = ''
 
-    async def _next(self) -> KafkaMessage:
-        yield KafkaMessage(Key='_key_1', IsPartitionEOF=False, Value="""
-        {
-            "rows": [
-                {
-                    "store": "Самбери 22",
-                    "item": "Напиток пив б/алк ЭССА ананас/грейпфр 0,45л ж/б",
-                    "itemCode": 471946,
-                    "order": "0200998b-b63d-11ec-813c-005056911f21",
-                    "orderNumber": "F2200016570",
-                    "orderDate": "2022-04-05T15:00:00",
-                    "supplier": "Компания Арсенал ООО (быв Арсенал ООО)",
-                    "supplierCode": 11483,
-                    "quantityOrdered": 48,
-                    "sumOrdered": 2472.48,
-                    "quantityUnderdelivery": 48,
-                    "sumUnderdelivery": 2472.48,
-                    "orderStatus": "ОжидаетсяПриход",
-                    "receiptDate": "2022-04-06T00:00:00",
-                    "numberTtn": "",
-                    "documentDate": "",
-                    "reason": "",
-                    "supplierComment": "",
-                    "managerComment": "",
-                    "segment": "280 ПИВО, НАПИТКИ СЛАБОАЛКОГОЛЬНЫЕ",
-                    "category": "ПИВО БЕЗАЛКОГОЛЬНОЕ",
-                    "family": "ПИВО БЕЗАЛКОГОЛЬНОЕ РОССИЯ",
-                    "producer": "Сан ИнБев напитки",
-                    "format": "Гипермаркет Хабаровск",
-                    "city": "Хабаровск"
-                },
-                {
-                    "store": "Самбери 22",
-                    "item": "Напиток пив б/алк ЭССА ананас/грейпфр 0,45л ж/б",
-                    "itemCode": 471946,
-                    "order": "0200998b-b63d-11ec-813c-005056911f21",
-                    "orderNumber": "F2200016570",
-                    "orderDate": "2022-04-05T15:00:00",
-                    "supplier": "Компания Арсенал ООО (быв Арсенал ООО)",
-                    "supplierCode": 11483,
-                    "quantityOrdered": 48,
-                    "sumOrdered": 2472.48,
-                    "quantityUnderdelivery": 48,
-                    "sumUnderdelivery": 2472.48,
-                    "orderStatus": "Недопоставка",
-                    "receiptDate": "2022-04-06T00:00:00",
-                    "numberTtn": "",
-                    "documentDate": "",
-                    "reason": "",
-                    "supplierComment": "",
-                    "managerComment": "",
-                    "segment": "280 ПИВО, НАПИТКИ СЛАБОАЛКОГОЛЬНЫЕ",
-                    "category": "ПИВО БЕЗАЛКОГОЛЬНОЕ",
-                    "family": "ПИВО БЕЗАЛКОГОЛЬНОЕ РОССИЯ",
-                    "producer": "Сан ИнБев напитки",
-                    "format": "Гипермаркет Хабаровск",
-                    "city": "Хабаровск"
-                },
-                {
-                    "store": "Самбери 22",
-                    "item": "Напиток пив б/алк ЭССА ананас/грейпфр 0,45л ж/б",
-                    "itemCode": 471946,
-                    "order": "0200998b-b63d-11ec-813c-005056911f21",
-                    "orderNumber": "F2200016570",
-                    "orderDate": "2022-04-05T15:00:00",
-                    "supplier": "Компания Арсенал ООО (быв Арсенал ООО)",
-                    "supplierCode": 11483,
-                    "quantityOrdered": 48,
-                    "sumOrdered": 2472.48,
-                    "quantityUnderdelivery": 48,
-                    "sumUnderdelivery": 2472.48,
-                    "orderStatus": "НедопоставкаПодтвержденаМенеджером",
-                    "receiptDate": "2022-04-06T00:00:00",
-                    "numberTtn": "",
-                    "documentDate": "",
-                    "reason": "Поставщик не указал причину",
-                    "supplierComment": "",
-                    "managerComment": "",
-                    "segment": "280 ПИВО, НАПИТКИ СЛАБОАЛКОГОЛЬНЫЕ",
-                    "category": "ПИВО БЕЗАЛКОГОЛЬНОЕ",
-                    "family": "ПИВО БЕЗАЛКОГОЛЬНОЕ РОССИЯ",
-                    "producer": "Сан ИнБев напитки",
-                    "format": "Гипермаркет Хабаровск",
-                    "city": "Хабаровск"
-                }
-            ],
-            "store": "Самбери 22",
-            "itemCode": 471946,
-            "order": "0200998b-b63d-11ec-813c-005056911f21",
-            "supplierCode": 11483
-        }
-        """)
+        self._consumer = Consumer({
+            'bootstrap.servers': self._configuration.bootstrap_servers,
+            'group.id': self._configuration.group_id,
+            'security.protocol': 'SASL_PLAINTEXT',
+            'sasl.mechanism': 'PLAIN',
+            'sasl.username': self._configuration.user,
+            'sasl.password': self._configuration.password,
+            # 'enable.auto.commit': False,
+            'auto.offset.reset': 'earliest'
+        })
+
+        # check connection
+        self._consumer.list_topics(topic=self._configuration.topic, timeout=2)
+
+        self._consumer.subscribe([self._configuration.topic])
 
     @logger.catch(reraise=True, onerror=services_pipeline_logger.service.onerror)
     async def get_messages(self) -> List[KafkaMessageData]:
 
-        self.app_logger.logger.debug('Загружаем данные из Кафки...')
+        end_time = None
+        if self._configuration.run_duration_seconds is not None:
+            end_time = time.time() + self._configuration.run_duration_seconds
 
-        messages: List[KafkaMessageData] = []
+        while end_time is None or end_time > time.time():
+            msg = self._consumer.poll(timeout=0.1)
+            # self._consumer.commit()
 
-        async for mess in self._next():
-            if mess is None:
-                msg_err = f"Не удалось получить порцию данных их Kafka"
-                self.app_logger.logger.error(msg_err)
-                raise GetMessagesKafkaException(msg_err)
+            if msg is not None:
+                try:
+                    data = json.loads(msg.value())
+                except json.JSONDecodeError:
+                    self.app_logger.logger.error(f'Unable to decode message: {msg.value()}')
+                    continue
 
-            messages.append(self._model.parse_raw(mess.value))
+                try:
+                    message = self._model(**data)
+                except ValidationError:
+                    self.app_logger.logger.error(f'Unable to validate message: {data}')
+                    continue
 
-        return messages
+                yield message
+            else:
+                await asyncio.sleep(1)

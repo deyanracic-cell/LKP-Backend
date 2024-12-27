@@ -20,7 +20,8 @@ class OrderHistoryTransferAppContainer(containers.DeclarativeContainer):
 
     configuration = ConsumerConfiguration(bootstrap_servers='www',
                                           user='user',
-                                          password='xxx')
+                                          password='xxx',
+                                          topic='yyy')
 
     _kafka_container = providers.Container(
         KafkaAppContainer,

@@ -10,7 +10,7 @@ class KafkaMessageData(BaseModel):
 
 class KafkaMessage(BaseModel):
     key: Optional[str] = Field(alias='Key')
-    is_partition_eof: Optional[bool] = Field(alias='IsPartitionEOF')
+    # is_partition_eof: Optional[bool] = Field(alias='IsPartitionEOF')
     value: Optional[str] = Field(alias='Value')
     headers: Sequence[Tuple[str, bytes]]
 

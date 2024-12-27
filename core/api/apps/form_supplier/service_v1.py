@@ -19,12 +19,20 @@ from core.api.apps.form_supplier.mappers import organizations_types_to_result, o
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
-    CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep, FormSupplierStatuses
+    CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep, FormSupplierStatuses, \
+    FormSupplierHistory
 from core.api.apps.auth.models import User
+from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, FormStatusCorportal, \
     CommercialTermsRuleData, ProviderEDOData, StandardFormContractData
+
+from core.srv.services.core.services import BaseService
+from core.srv.services.kafka.services import AbstractKafka
+from core.api.apps.notifications.service_v1 import AbstractNotifications
+from core.api.apps.notifications.schemas.body import NotificationCreateBody
+
 from core.base.data import ObjectData
 from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
@@ -503,3 +511,72 @@ class FormSupplierService(AbstractFormSupplier):
         data = await engine.find(StandardFormContract)
 
         return StandardFormContractData.many_from_odm(data) if data else []
+
+
+@dataclasses.dataclass
+class AbstractUpdateFormStatusService(abc.ABC):
+    kafka: AbstractKafka
+    notifications: AbstractNotifications
+
+    @abc.abstractmethod
+    async def update_status_from_kafka(self):
+        """
+        Импортировать историю заказов из ЛКП
+        """
+
+    @abc.abstractmethod
+    async def update_form_status(self, message: FormStatusKafkaMessageData):
+        """
+        Импортировать историю заказов из ЛКП
+        """
+
+
+@dataclasses.dataclass
+class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
+    """
+    Сервис для импорта статуса анкет из Kafka
+    """
+
+    async def update_status_from_kafka(self):
+
+        async for message in self.kafka.get_messages():
+
+            try:
+                await self.update_form_status(message)
+            except FormSupplierException as e:
+                self.app_logger.logger.error(e)
+
+    async def update_form_status(self, message: FormStatusKafkaMessageData):
+        form = await engine.find_one(FormSupplier, FormSupplier.offer_id == str(message.Offer_id))
+        if form is None:
+            raise FormSupplierException(f'Анкета не найдена по offer_id={message.Offer_id}')
+
+        if message.Status == form.status:
+            self.app_logger.logger.info('Статус анкеты совпадает, пропускаю')
+            return
+
+        error = None
+        if message.Error is not None:
+            error = '.\n'.join(message.Error)
+
+        # обновляем статус
+        # он должен быть в списке статусов
+        status_name = FormSupplierStatuses(form.status).status_name
+
+        form.status = message.Status
+        await engine.save(form)
+
+        # запись истории
+        model_history = FormSupplierHistory(form_id=str(form.id), status=form.status, message=error)
+        await engine.save(model_history)
+
+        # уведомление
+        msg = f'Анкета в статусе "{status_name}".'
+        if error is not None:
+            msg = f'{msg}\n{error}'
+        notification = NotificationCreateBody(
+            message=msg,
+            title='Анкета поставщика',
+            url='/questionnaire'
+        )
+        await self.notifications.create_notification(form.user_login, notification)

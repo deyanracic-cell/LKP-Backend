@@ -107,3 +107,10 @@ logging_config = LoggingConfigs.parse_yml(_LOGGING_CONFIG_PATH)
 INFO_INN_URL = 'https://egrul.itsoft.ru/{inn}.json'
 TOKEN_DADATA = 'a07374580840256a23e73fe1c131fff48ae009c6'
 DADATA_COUNT_RES = 10
+
+# kafka
+KAFKA_URL = 'rn-kafka-dev01.samberi.com:9092'
+KAFKA_USER = 'lkpweb'
+KAFKA_PASSWORD = 'nBSYRu'
+KAFKA_FORM_STATUS_TOPIC = os.getenv('KAFKA_FORM_STATUS_TOPIC', 'test-nevada.rn.lkp.reactions')
+KAFKA_FORM_STATUS_TOPIC = os.getenv('KAFKA_FORM_STATUS_TOPIC', 'Test')

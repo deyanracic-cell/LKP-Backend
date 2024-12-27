@@ -29,6 +29,10 @@ class KafkaService(BaseService, AbstractKafka):
     @logger.catch(reraise=True, onerror=services_pipeline_logger.service.onerror)
     async def get_messages(self):
 
+        await self._consumer.connect()
+
         self.app_logger.logger.debug('Загружаем данные из Кафки...')
 
-        return await self._consumer.get_messages()
+        async for message in self._consumer.get_messages():
+            yield message
+
