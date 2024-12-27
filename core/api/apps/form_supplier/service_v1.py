@@ -304,6 +304,14 @@ class FormSupplierService(AbstractFormSupplier):
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
         return True
 
+    def can_edit_form(self, form):
+        if form is None:
+            return False
+        try:
+            return FormSupplierStatuses(form.status).can_edit
+        except ValueError:
+            return False
+
     async def registration_partner_steps(self, user: User, body: FormSupplierBody):
         try:
             id = body.id
@@ -316,8 +324,7 @@ class FormSupplierService(AbstractFormSupplier):
                 if not model_form.user_login == user.login:
                     raise FormSupplierException('Нет прав на форму')
 
-                status = FormSupplierStatuses(model_form.status)
-                if not status.can_edit:
+                if not self.can_edit_form(model_form):
                     raise FormSupplierException('Вы не можете редактировать в этом статусе')
 
                 model_form_data = FormSupplier(**data)

@@ -29,8 +29,10 @@ from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.security.exceptions import TokenIsExpiredException
 from core.srv.services.security.services.security import SecurityService
 from core.srv.services.security.services.user_security import UserSecurityService
-from core.srv.services.users.containers import UsersAppContainer
-from core.srv.services.users.services.user import UserService
+
+from core.api.apps.form_supplier.containers import FormSupplierContainer
+from core.api.apps.form_supplier.service_v1 import FormSupplierService
+
 
 v1_0 = APIRouter()
 
@@ -237,6 +239,8 @@ async def api_me(request: Request,
                  user: User = Depends(get_user),
                  security_service: SecurityService = Depends(
                     Provide[SecurityAppContainer.security_service]),
+                 form_service:  FormSupplierService = Depends(
+                     Provide[FormSupplierContainer.form_supplier_service]),
                  service: AuthService = Depends(Provide[AuthContainer.auth_service])):
     """
     Обновление инфы по пользователю
@@ -245,6 +249,10 @@ async def api_me(request: Request,
         token = security_service.get_full_token_by_request_headers(request)
         user_legitim = await get_user_legitim(user)
         data = await service.me(user=user_legitim, token=token)
+
+        form = await form_service.get_active_form(user.login, None)
+        data.questionnaire_can_edit = form_service.can_edit_form(form)
+
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
     except Exception:
