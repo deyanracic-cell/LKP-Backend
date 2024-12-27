@@ -203,6 +203,7 @@ class FormSupplier(Model):
     user_login: str = Field(description="Идентификатор/логин пользователя")
     current_supplier: Optional[str] = Field(description="Поставщик")
     status: str = Field(description="Статус анкеты FormSupplierStatuses")
+    offer_id: Optional[str] = Field(default=None, description="Идентификатор анкеты Bitrix")
     date: Optional[datetime]
     first_step: FormSupplierFirstStep = Field(description="данные первого шага")
     second_step: Optional[FormSupplierSecondStep] = None

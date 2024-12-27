@@ -354,6 +354,10 @@ class FormSupplierService(AbstractFormSupplier):
         if not content.get('error') and body.id:
             # change status to sent
             form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.id))
+            offer_id = content.get('offer_id')
+            if isinstance(offer_id, int):
+                offer_id = str(offer_id)
+            form.offer_id = offer_id
             form.status = FormSupplierStatuses.SENT.value
             await engine.save(form)
 
