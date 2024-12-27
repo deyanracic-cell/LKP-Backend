@@ -19,12 +19,20 @@ from core.api.apps.form_supplier.mappers import organizations_types_to_result, o
     commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
     temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
-    CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep, FormSupplierStatuses
+    CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep, FormSupplierStatuses, \
+    FormSupplierHistory
 from core.api.apps.auth.models import User
+from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, FormStatusCorportal, \
     CommercialTermsRuleData, ProviderEDOData, StandardFormContractData
+
+from core.srv.services.core.services import BaseService
+from core.srv.services.kafka.services import AbstractKafka
+from core.api.apps.notifications.service_v1 import AbstractNotifications
+from core.api.apps.notifications.schemas.body import NotificationCreateBody
+
 from core.base.data import ObjectData
 from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
@@ -296,6 +304,14 @@ class FormSupplierService(AbstractFormSupplier):
             raise FormSupplierException(f'Ошибка при удалении файла {e}')
         return True
 
+    def can_edit_form(self, form):
+        if form is None:
+            return False
+        try:
+            return FormSupplierStatuses(form.status).can_edit
+        except ValueError:
+            return False
+
     async def registration_partner_steps(self, user: User, body: FormSupplierBody):
         try:
             id = body.id
@@ -308,6 +324,9 @@ class FormSupplierService(AbstractFormSupplier):
                 if not model_form.user_login == user.login:
                     raise FormSupplierException('Нет прав на форму')
 
+                if not self.can_edit_form(model_form):
+                    raise FormSupplierException('Вы не можете редактировать в этом статусе')
+
                 model_form_data = FormSupplier(**data)
                 model_form.first_step = model_form_data.first_step
                 if model_form_data.second_step:
@@ -319,8 +338,6 @@ class FormSupplierService(AbstractFormSupplier):
 
                 # model_form = model_form.dict().update(data)
             else:
-                from core.api.apps.form_supplier.models import FormSupplierStatuses
-
                 # отменить предыдущие анкеты
                 model_form = FormSupplier(**data)
                 items = await engine.find(
@@ -328,9 +345,13 @@ class FormSupplierService(AbstractFormSupplier):
                     {'user_login': model_form.user_login, 'status': FormSupplierStatuses.ACTIVE.value}
                 )
                 for item in items:
-                    item.status = FormSupplierStatuses.DELETED.value
-                    await engine.save(item)
+                    await engine.delete(item)
             await engine.save(model_form)
+            if not id:
+                # сохранить созданую анкету в историю
+                model_history = FormSupplierHistory(form_id=str(model_form.id), status=model_form.status)
+                await engine.save(model_history)
+
             data = model_form.model_dump()
 
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))
@@ -342,7 +363,7 @@ class FormSupplierService(AbstractFormSupplier):
         params = {'user_login': user_login}
         if status:
             params['status'] = status
-        data = await engine.find_one(FormSupplier, params)
+        data = await engine.find_one(FormSupplier, params, FormSupplier.status != FormSupplierStatuses.DELETED)
         return data
 
     async def save_form_corportal(self, body):
@@ -354,6 +375,10 @@ class FormSupplierService(AbstractFormSupplier):
         if not content.get('error') and body.id:
             # change status to sent
             form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.id))
+            offer_id = content.get('offer_id')
+            if isinstance(offer_id, int):
+                offer_id = str(offer_id)
+            form.offer_id = offer_id
             form.status = FormSupplierStatuses.SENT.value
             await engine.save(form)
 
@@ -493,3 +518,72 @@ class FormSupplierService(AbstractFormSupplier):
         data = await engine.find(StandardFormContract)
 
         return StandardFormContractData.many_from_odm(data) if data else []
+
+
+@dataclasses.dataclass
+class AbstractUpdateFormStatusService(abc.ABC):
+    kafka: AbstractKafka
+    notifications: AbstractNotifications
+
+    @abc.abstractmethod
+    async def update_status_from_kafka(self):
+        """
+        Импортировать историю заказов из ЛКП
+        """
+
+    @abc.abstractmethod
+    async def update_form_status(self, message: FormStatusKafkaMessageData):
+        """
+        Импортировать историю заказов из ЛКП
+        """
+
+
+@dataclasses.dataclass
+class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
+    """
+    Сервис для импорта статуса анкет из Kafka
+    """
+
+    async def update_status_from_kafka(self):
+
+        async for message in self.kafka.get_messages():
+
+            try:
+                await self.update_form_status(message)
+            except FormSupplierException as e:
+                self.app_logger.logger.error(e)
+
+    async def update_form_status(self, message: FormStatusKafkaMessageData):
+        form = await engine.find_one(FormSupplier, FormSupplier.offer_id == str(message.Offer_id))
+        if form is None:
+            raise FormSupplierException(f'Анкета не найдена по offer_id={message.Offer_id}')
+
+        if message.Status == form.status:
+            self.app_logger.logger.info('Статус анкеты совпадает, пропускаю')
+            return
+
+        error = None
+        if message.Error is not None:
+            error = '.\n'.join(message.Error)
+
+        # обновляем статус
+        # он должен быть в списке статусов
+        status_name = FormSupplierStatuses(form.status).status_name
+
+        form.status = message.Status
+        await engine.save(form)
+
+        # запись истории
+        model_history = FormSupplierHistory(form_id=str(form.id), status=form.status, message=error)
+        await engine.save(model_history)
+
+        # уведомление
+        msg = f'Анкета в статусе "{status_name}".'
+        if error is not None:
+            msg = f'{msg}\n{error}'
+        notification = NotificationCreateBody(
+            message=msg,
+            title='Анкета поставщика',
+            url='/questionnaire'
+        )
+        await self.notifications.create_notification(form.user_login, notification)

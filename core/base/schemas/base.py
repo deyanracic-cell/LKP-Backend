@@ -75,7 +75,7 @@ class _ProfileData(BaseModel):
     obj_legitimacy: Optional[list]
     need_chk_legitimacy: Optional[bool]
     questionnaire_required: Optional[bool] = False
-    questionnaire_sent: Optional[bool] = False
+    questionnaire_can_edit: Optional[bool] = False
 
 
 class _TokenData(BaseModel):

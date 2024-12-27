@@ -251,13 +251,6 @@ class AuthService(AbstractAuth):
 
         data = ProfileData.create_from_user(user=user, token=token)
 
-        form = await engine.find_one(
-            FormSupplier,
-            {'user_login': user.login, 'status': FormSupplierStatuses.SENT.value}
-        )
-        if form is not None:
-            data.questionnaire_sent = True
-
         return data
 
     async def send_legitimacy(self, body: LegitimacyBody, db_user=None):

@@ -208,3 +208,5 @@ class FormSupplierActiveData(BaseModelSchema):
     corportal_data: Optional[FormStatusCorportal] = Field(title='данные по статусам с корпортала',
                                                           alias='corportalData')
     form_data: Optional[FormSupplierBody] = Field(title='сохраненная анкета', alias='formData')
+    status_name: Optional[str] = Field(default=None, description="Название статуса анкеты", alias='statusName')
+

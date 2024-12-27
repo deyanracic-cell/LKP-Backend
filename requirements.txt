@@ -26,6 +26,7 @@ redis==5.0.3
 requests==2.31.0
 stringcase==1.2.0
 tzlocal==5.2
+confluent-kafka
 
 
 uvicorn==0.29.0

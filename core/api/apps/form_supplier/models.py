@@ -41,9 +41,26 @@ class UploadFileFormSupplierHistory(Model):
 
 
 class FormSupplierStatuses(enum.Enum):
-    DELETED = '0'
-    ACTIVE = '1'
-    SENT = '2'
+    def __new__(cls, *args, **kwds):
+        obj = object.__new__(cls)
+        obj._value_ = args[0]
+        return obj
+
+    def __init__(self, _: int, name, can_edit: bool = False):
+        # ignore first argument
+        self.can_edit = can_edit
+        self.status_name = name
+
+    # code, can_edit
+    DELETED = '0', 'DELETED'
+    ACTIVE = '1', 'Анкета на проверку не отправлена', True
+    SENT = '2', 'Ваше коммерческое предложение отправлено'
+    REJECTED = '3', 'В рассмотрении коммерческого предложения отказано. Информация о причине отклонения направлена на Ваш электронный адрес'
+    REVIEW = '4', 'Контрагент на проверке'
+    HAS_ERROR = '5', 'При проверке контрагента обнаружены ошибки', True
+    REVIEW_FAILED = '6', 'Проверка контрагента не пройдена'
+    REVIEW_SUCCESS='7', 'По коммерческому предложению составлен протокол коммерческих намерений, менеджер свяжется с Вами в ближайшее время для проведения переговоров и последующего заключения договора поставки'
+    CONTRACT_SIGNED = '8', 'Договор поставки заключен, можете пользоваться сервисами "Личного кабинета поставщика"'
 
 
 class AlcoTable(EmbeddedModel):
@@ -203,11 +220,19 @@ class FormSupplier(Model):
     user_login: str = Field(description="Идентификатор/логин пользователя")
     current_supplier: Optional[str] = Field(description="Поставщик")
     status: str = Field(description="Статус анкеты FormSupplierStatuses")
+    offer_id: Optional[str] = Field(default=None, description="Идентификатор анкеты Bitrix")
     date: Optional[datetime]
     first_step: FormSupplierFirstStep = Field(description="данные первого шага")
     second_step: Optional[FormSupplierSecondStep] = None
     third_step: Optional[FormSupplierThirdStep] = None
     fourth_step: Optional[FormSupplierFourthStep] = None
+
+
+class FormSupplierHistory(Model):
+    form_id: str = Field(description="Ссылка на анкету")
+    created_at: datetime = Field(default_factory=datetime.now, description="Дата создания")
+    status: str = Field(description="Статус анкеты")
+    message: Optional[str] = Field(default=None, description="Статус анкеты FormSupplierStatuses")
 
 
 class CommercialTermsRule(Model):

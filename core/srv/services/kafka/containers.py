@@ -3,9 +3,7 @@ from typing import TypeVar
 from dependency_injector import containers, providers
 from core.srv.services.core.containers.core import ServiceCoreContainer
 from core.srv.services.kafka.consumer import KafkaConsumerService
-from core.srv.services.kafka.schemas.messages import KafkaMessageData
 from core.srv.services.kafka.services import KafkaService
-from core.srv.services.undersupply.services.transfer.schemas.messages import OrderHistoryKafkaMessageData
 
 
 class ConsumerContainer(containers.DeclarativeContainer):

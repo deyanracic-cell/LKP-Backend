@@ -5,7 +5,7 @@ from core.api.apps.notifications.exceptions import NotificationException
 from core.api.apps.notifications.models import Notifications
 from core.api.apps.notifications.schemas.data import NotificationData
 from core.api.apps.notifications.schemas.responses import NotificationListResponseData
-from core.api.apps.notifications.schemas.body import NotificationUpdateBody
+from core.api.apps.notifications.schemas.body import NotificationUpdateBody, NotificationCreateBody
 from core.srv.db.mongodb import engine
 from core.api.apps.auth.models import User
 from odmantic import ObjectId
@@ -24,6 +24,10 @@ class AbstractNotifications(abc.ABC):
     @abc.abstractmethod
     async def set_notification(self, user: User, id: str, body: NotificationUpdateBody):
         """Обновить нотификацию"""
+
+    @abc.abstractmethod
+    async def create_notification(self, user_login: str, body: NotificationCreateBody):
+        """Добавить нотификацию"""
 
 
 class NotificationsService(AbstractNotifications):
@@ -68,3 +72,13 @@ class NotificationsService(AbstractNotifications):
             return NotificationData(**record.model_dump())
         else:
             raise NotificationException('Уведомление не найдено')
+
+    async def create_notification(self, user_login: str, body: NotificationCreateBody):
+
+        record = Notifications(
+            user_login=user_login,
+            title=body.title,
+            message=body.message,
+            url=body.url
+        )
+        await engine.save(record)

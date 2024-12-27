@@ -9,6 +9,7 @@ from core.api.apps.user_managers.user_managers import User1CApiManager
 from core.srv.config import MONGODB_URL, REDIS_URL
 from core.srv.jobs.exchange_lkp_1c import run_exchange_lkp_1c
 from core.srv.jobs.load_order_history_from_kafka import load_order_history_from_kafka
+from core.srv.jobs.update_form_status_from_kafka import update_form_status_from_kafka
 
 BROKER_URL = f'{MONGODB_URL}/celery'
 
@@ -67,6 +68,16 @@ def exchange_lkp_1c_task():
     return True
 
 
+@celery.task
+def update_form_status_from_kafka_task():
+    """
+    Обновление статусов анкеты из kafka
+    """
+    loop = asyncio.get_event_loop()
+    loop.run_until_complete(update_form_status_from_kafka())
+    return True
+
+
 celery.conf.beat_schedule = {
     'add-every-60-min_exchange_portal': {
         'task': 'celery_mongo.tasks.exchange_portal_task',
@@ -90,6 +101,10 @@ celery.conf.beat_schedule = {
         'task': 'celery_mongo.tasks.exchange_lkp_1c_task',
         'schedule': crontab(minute='*/10'),
         'options': {'retry': True}
+    },
+    'update-form-status-every-10-min': {
+        'task': 'celery_mongo.tasks.update_form_status_from_kafka_task',
+        'schedule': crontab(minute='*/10'),
     },
 }
 

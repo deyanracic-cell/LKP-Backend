@@ -420,12 +420,14 @@ async def save_form_supplier(body: FormSupplierBody = Body(...),
     """
     Сохранение регистрационной анкеты и отправление на корпортал
     """
+
+    data = await service.registration_partner_steps(user, body)
+
     try:
         await service.save_form_corportal(body)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    data = await service.registration_partner_steps(user, body)
     return FormSupplierSuccessResponseData(data=data)
 
 
@@ -443,16 +445,23 @@ async def api_get_active_form(user_login: str = Path(..., description="Поль�
     """
     Получает активную анкету для редактирования
     """
+    status_name = None
     try:
         user_login = user.login
         corportal_data = await service.check_status_form_corportal(user_login)
-        form = await service.get_active_form(user_login, None if corportal_data else FormSupplierStatuses.ACTIVE.value)
+        form = await service.get_active_form(user_login, None)
         if form is not None:
             form = form.model_dump()
+            try:
+                status_name = FormSupplierStatuses(form['status']).status_name
+            except ValueError:
+                pass
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormSupplierActiveSuccessResponseData(data={'formData': form, 'corportalData': corportal_data})
+    return FormSupplierActiveSuccessResponseData(
+        data={'formData': form, 'corportalData': corportal_data, 'status_name': status_name}
+    )
 
 
 @v1_0.get("/standard_forms",

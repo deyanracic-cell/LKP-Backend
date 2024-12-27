@@ -14,7 +14,7 @@ class FormSupplierContainer(containers.DeclarativeContainer):
 
     wiring_config = containers.WiringConfiguration(modules=[
         ".routes",
-        # "core.srv.security.dependencies",
+        "core.api.apps.auth.routes",
         # "core.srv.login_redirect",
         # "core.srv.func.func",
     ])
