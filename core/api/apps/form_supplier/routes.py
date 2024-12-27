@@ -445,16 +445,23 @@ async def api_get_active_form(user_login: str = Path(..., description="Поль�
     """
     Получает активную анкету для редактирования
     """
+    status_name = None
     try:
         user_login = user.login
         corportal_data = await service.check_status_form_corportal(user_login)
         form = await service.get_active_form(user_login, None)
         if form is not None:
             form = form.model_dump()
+            try:
+                status_name = FormSupplierStatuses(form['status']).status_name
+            except ValueError:
+                pass
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return FormSupplierActiveSuccessResponseData(data={'formData': form, 'corportalData': corportal_data})
+    return FormSupplierActiveSuccessResponseData(
+        data={'formData': form, 'corportalData': corportal_data, 'status_name': status_name}
+    )
 
 
 @v1_0.get("/standard_forms",
