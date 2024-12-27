@@ -228,6 +228,13 @@ class FormSupplier(Model):
     fourth_step: Optional[FormSupplierFourthStep] = None
 
 
+class FormSupplierHistory(Model):
+    form_id: str = Field(description="Ссылка на анкету")
+    created_at: datetime = Field(default_factory=datetime.now, description="Дата создания")
+    status: str = Field(description="Статус анкеты")
+    message: Optional[str] = Field(default=None, description="Статус анкеты FormSupplierStatuses")
+
+
 class CommercialTermsRule(Model):
     name: str = Field(description="Название поля на фронте")
     title: str = Field(description="Описание поля")

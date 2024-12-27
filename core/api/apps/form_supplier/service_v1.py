@@ -335,6 +335,11 @@ class FormSupplierService(AbstractFormSupplier):
                     item.status = FormSupplierStatuses.DELETED.value
                     await engine.save(item)
             await engine.save(model_form)
+            if not id:
+                # сохранить созданую анкету в историю
+                model_history = FormSupplierHistory(form_id=str(model_form.id), status=model_form.status)
+                await engine.save(model_history)
+
             data = model_form.model_dump()
 
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))
