@@ -250,8 +250,13 @@ async def api_me(request: Request,
         user_legitim = await get_user_legitim(user)
         data = await service.me(user=user_legitim, token=token)
 
-        form = await form_service.get_active_form(user.login, None)
-        data.questionnaire_can_edit = form_service.can_edit_form(form)
+        if data.questionnaire_required:
+            form = await form_service.get_active_form(user.login, None)
+            if form is None:
+                # еще нет анкеты, нужно заполнить
+                data.questionnaire_can_edit = True
+            else:
+                data.questionnaire_can_edit = form_service.can_edit_form(form)
 
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
