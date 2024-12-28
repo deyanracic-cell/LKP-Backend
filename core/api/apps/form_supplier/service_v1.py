@@ -4,7 +4,7 @@ import json
 import os
 import shutil
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional
 
 from dadata import Dadata
@@ -339,6 +339,7 @@ class FormSupplierService(AbstractFormSupplier):
                 # model_form = model_form.dict().update(data)
             else:
                 # отменить предыдущие анкеты
+                # TODO отменить все, не только активные?
                 model_form = FormSupplier(**data)
                 items = await engine.find(
                     FormSupplier,
@@ -363,7 +364,7 @@ class FormSupplierService(AbstractFormSupplier):
         params = {'user_login': user_login}
         if status:
             params['status'] = status
-        data = await engine.find_one(FormSupplier, params, FormSupplier.status != FormSupplierStatuses.DELETED)
+        data = await engine.find_one(FormSupplier, params, FormSupplier.status != FormSupplierStatuses.DELETED.value)
         return data
 
     async def save_form_corportal(self, body):
@@ -587,3 +588,55 @@ class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
             url='/questionnaire'
         )
         await self.notifications.create_notification(form.user_login, notification)
+
+
+@dataclasses.dataclass
+class AbstractRemoveOldFormsService(abc.ABC):
+    notifications: AbstractNotifications
+
+    @abc.abstractmethod
+    async def remove_outdated_forms(self):
+        """
+        Удаление старых анкет
+        """
+
+
+@dataclasses.dataclass
+class RemoveOldFormsService(BaseService, AbstractRemoveOldFormsService):
+    """
+    Сервис для очистки старых анкет
+    """
+
+    async def remove_outdated_forms(self):
+
+        for form in await engine.find(
+            FormSupplier,
+            FormSupplier.status.in_([FormSupplierStatuses.REJECTED.value,
+                                     FormSupplierStatuses.REVIEW_FAILED.value]),
+        ):
+            form_history = await engine.find_one(
+                FormSupplierHistory,
+                FormSupplierHistory.form_id == str(form.id),
+                sort=FormSupplierHistory.created_at.desc()
+            )
+            # не старше 90 дней
+            if form_history.created_at > datetime.now() - timedelta(days=90):
+                continue
+
+            # удаляем историю статусов анкеты
+            for form_history in await engine.find(
+                FormSupplierHistory,
+                FormSupplierHistory.form_id == str(form.id)
+            ):
+                await engine.delete(form_history)
+
+            # создаем уведомление пользователю
+            notification = NotificationCreateBody(
+                message='Прошел период 90 дней, мы можете повторно заполнить анкету',
+                title='Анкета поставщика',
+                url='/questionnaire'
+            )
+            await self.notifications.create_notification(form.user_login, notification)
+
+            # удаляем анкету
+            await engine.delete(form)

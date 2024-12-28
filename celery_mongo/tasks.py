@@ -10,6 +10,7 @@ from core.srv.config import MONGODB_URL, REDIS_URL
 from core.srv.jobs.exchange_lkp_1c import run_exchange_lkp_1c
 from core.srv.jobs.load_order_history_from_kafka import load_order_history_from_kafka
 from core.srv.jobs.update_form_status_from_kafka import update_form_status_from_kafka
+from core.srv.jobs.remove_old_forms import remove_old_forms
 
 BROKER_URL = f'{MONGODB_URL}/celery'
 
@@ -78,6 +79,16 @@ def update_form_status_from_kafka_task():
     return True
 
 
+@celery.task
+def remove_old_forms_task():
+    """
+    Обновление статусов анкеты из kafka
+    """
+    loop = asyncio.get_event_loop()
+    loop.run_until_complete(remove_old_forms())
+    return True
+
+
 celery.conf.beat_schedule = {
     'add-every-60-min_exchange_portal': {
         'task': 'celery_mongo.tasks.exchange_portal_task',
@@ -105,6 +116,10 @@ celery.conf.beat_schedule = {
     'update-form-status-every-10-min': {
         'task': 'celery_mongo.tasks.update_form_status_from_kafka_task',
         'schedule': crontab(minute='*/10'),
+    },
+    'remove-old-forms-every-day': {
+        'task': 'celery_mongo.tasks.remove_old_forms_task',
+        'schedule': crontab(hour='0', minute='0'),
     },
 }
 
