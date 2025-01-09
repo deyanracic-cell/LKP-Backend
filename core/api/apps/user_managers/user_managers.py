@@ -10,7 +10,7 @@ from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.api.apps.user_managers.models import Supplier, AccessGroupOperation
 from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, UserAccessGroupsOperationsScheme, \
-    UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
+    UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme, AccessGroupOperationScheme
 from core.srv.config import LKP_1C_URL
 
 # ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
@@ -324,9 +324,18 @@ class User1CApiManager:
         for task in access_groups_in_1c_tasks:
             try:
                 user = await self._get_user_by_task(task)
-                res = await client1c.put(f'{self.base_url}user/{user.UUID}/accessGroups',
-                                         UserAccessGroupsOperations1CScheme(
-                                             operation=task.data.access_group).dict(by_alias=True))
+
+                operations = []
+                for op in task.data.access_group:
+                    operation = AccessGroupOperationScheme(
+                        type=op.type,
+                        access_group=op.access_group
+                    )
+                    operations.append(operation)
+
+                user_access_groups_operations = UserAccessGroupsOperations1CScheme(operation=operations)
+
+                res = await client1c.put(f'{self.base_url}user/{user.UUID}/accessGroups',user_access_groups_operations.dict(by_alias=True))
                 self._error_handler(res)
                 await self._update_user_tasks_service.delete(task)
             except OutdatedTaskException as e:
