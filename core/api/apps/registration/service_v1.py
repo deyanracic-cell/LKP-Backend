@@ -3,14 +3,14 @@ import dataclasses
 import json
 from typing import List, Optional
 
-import requests
+from dadata import Dadata
 
 from core.api.apps.auth.models import Service
 from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, ServiceData
-from core.srv.config import INFO_INN_URL, LKP_CORPORTAL_URL
+from core.srv.config import LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -83,40 +83,29 @@ class RegistrationService(AbstractRegistration):
         ]
 
     async def get_data_by_inn(self, inn):
-        url = INFO_INN_URL.format(inn=inn)
-        try:
-            data = requests.get(url).json()
-            name_short = data['СвЮЛ']['СвНаимЮЛ']['СвНаимЮЛСокр']['@attributes']['НаимСокр']
-            address_lines = []
-            for k, v in data['СвЮЛ']['СвАдресЮЛ']['СвАдрЮЛФИАС'].items():
-
-                if isinstance(v, str):
-                    if k == 'НаимРегион':
-                        address_lines.append(v)
-                if not isinstance(v, dict):
-                    continue
-
-                index = v.get('Индекс')
-                if index:
-                    address_lines.append(index)
-
-                if '@attributes' not in v:
-                    continue
-
-                attributes = v['@attributes']
-                words = []
-                for attr in ('Вид', 'Тип', 'Наим', 'Номер'):
-                    if attr in attributes:
-                        words.append(attributes[attr])
-                if words:
-                    address_lines.append(' '.join(words))
-
-            return {
-                'short_name': name_short,
-                'address': ', '.join(address_lines),
-            }
-        except:
+        dadata = Dadata(TOKEN_DADATA)
+        result = dadata.suggest("party", inn)
+        if len(result) == 0:
             return None
+
+        short_name = ''
+        name_info = result[0]['data'].get('name', {})
+        for key in ('short_with_opf', 'short', 'full'):
+            if key in name_info:
+                short_name = name_info[key]
+                break
+
+        address = ''
+        address_info = result[0]['data'].get('address', {})
+        for key in ('value', 'unrestricted_value'):
+            if key in address_info:
+                address = address_info[key]
+                break
+
+        return {
+            'short_name': short_name,
+            'address': address
+        }
 
     async def registration_partner(self, body) -> dict:
         url = f'{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php'
