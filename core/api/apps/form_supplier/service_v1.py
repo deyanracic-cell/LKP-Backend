@@ -569,7 +569,7 @@ class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
 
         # обновляем статус
         # он должен быть в списке статусов
-        status_name = FormSupplierStatuses(form.status).status_name
+        status_name = FormSupplierStatuses(message.Status).status_name
 
         form.status = message.Status
         await engine.save(form)
@@ -580,7 +580,7 @@ class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
 
         # уведомление
         msg = f'Анкета в статусе "{status_name}".'
-        if error is not None:
+        if error is not None and error != '':
             msg = f'{msg}\n{error}'
         notification = NotificationCreateBody(
             message=msg,
