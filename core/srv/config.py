@@ -104,7 +104,7 @@ WHITE_SUBNETS = os.getenv('WHITE_SUBNETS')
 _LOGGING_CONFIG_PATH = os.path.join(ROOT_DIR, "configs", "logging.yml")
 logging_config = LoggingConfigs.parse_yml(_LOGGING_CONFIG_PATH)
 
-INFO_INN_URL = 'https://egrul.itsoft.ru/{inn}.json'
+INFO_INN_URL = 'https://egrul.itsoft.ru/{inn}.json'  # пока не используется
 TOKEN_DADATA = 'a07374580840256a23e73fe1c131fff48ae009c6'
 DADATA_COUNT_RES = 10
 
