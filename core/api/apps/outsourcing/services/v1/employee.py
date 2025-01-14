@@ -133,9 +133,11 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
         employees_1c = await self._update_employee_in_1c(employee_guid, data)
 
-        check_result = await self._unreliable_service.run_check_unreliable(user, employee)
-        for employee in employees_1c:
-            employee['status'] = check_result.status.value.value
+        if employee.edit_more_columns:
+            delattr(employee, 'edit_more_columns')
+            check_result = await self._unreliable_service.run_check_unreliable(user, employee)
+            for employee in employees_1c:
+                employee['status'] = check_result.status.value.value
 
         return employees_1c
 
