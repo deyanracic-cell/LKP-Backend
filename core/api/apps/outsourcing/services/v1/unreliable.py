@@ -16,44 +16,62 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
     _client_unreliable: AbstractClient1c
 
     async def unreliable_employee_status(self, employee: OutsourcingEmployeeData) -> OutsourcingEmployeeStatusData:
-        status_data = await self._unreliable_employee_status_data(employee.guid_unreliable)
-        status = self._get_employee_status(status_data)
-        rejection_reason = status_data.get('ПричинаОтказа') if status_data else ''
-        reason_for_revision = status_data[0].get('reason_for_revision') if status_data else ''
+        status_data = await self._unreliable_employee_status_data(employee.guid_unreliable, employee.check_id)
+        # status_data = {'guid': employee.guid_unreliable, 'checkID': employee.check_id}
+
+        # Получаем статус и причины
+        statuses = self.get_status_reason(status_data)
 
         return OutsourcingEmployeeStatusData(
+            id= OutsourcingEmployee.get_id(employee.passport_series, employee.passport_number),
             guid_unreliable=employee.guid_unreliable,
             employee=employee.employee,
-            status=status,
-            rejection_reason=rejection_reason,
-            reason_for_revision=reason_for_revision
+            status=statuses['status'],
+            rejection_reason=statuses['rejection_reason'],
+            reason_for_revision=statuses['reason_for_revision'],
         )
 
     async def unreliable_employee_statuses(self, employees: Iterable[OutsourcingEmployeeData]) \
             -> Dict[str, OutsourcingEmployeeStatusData]:
-        data = [{
-            'guid': employee.guid_unreliable,
-            'checkID': employee.check_id,
-        } for employee in employees]
+        data = [{'guid': employee.guid_unreliable, 'checkID': employee.check_id} for employee in employees]
         statuses_data = await self._unreliable_employee_statuses_data_by_checkid(data)
 
-        statuses = {}
+        # Создаем словарь для статусов
+        statuses = {
+            employee.employee_guid: await self._create_status_data(employee, statuses_data)
+            for employee in employees
+        }
 
-        for employee in employees:
-            status_data = list(filter(lambda x: x.get('uuid') == employee.guid_unreliable, statuses_data))
-            status = self._get_employee_status(status_data[0] if status_data else None)
-            rejection_reason = status_data[0].get('ПричинаОтказа') if status_data else ''
-            reason_for_revision = status_data[0].get('reason_for_revision') if status_data else ''
-
-            statuses[employee.employee_guid] = OutsourcingEmployeeStatusData(
-                id=OutsourcingEmployee.get_id(employee.passport_series, employee.passport_number),
-                guid_unreliable=employee.guid_unreliable,
-                employee=employee.employee,
-                status=status,
-                rejection_reason=rejection_reason,
-                reason_for_revision=reason_for_revision,
-            )
         return statuses
+
+    async def _create_status_data(self, employee: OutsourcingEmployeeData,
+                                  statuses_data) -> OutsourcingEmployeeStatusData:
+        # Фильтруем данные статусов по uuid
+        status_data = next((x for x in statuses_data if x.get('uuid') == employee.guid_unreliable), None)
+
+        # Получаем статус и причины
+        statuses = self.get_status_reason(status_data)
+
+        return OutsourcingEmployeeStatusData(
+            id=OutsourcingEmployee.get_id(employee.passport_series, employee.passport_number),
+            guid_unreliable=employee.guid_unreliable,
+            employee=employee.employee,
+            status=statuses['status'],
+            rejection_reason=statuses['rejection_reason'],
+            reason_for_revision=statuses['reason_for_revision'],
+        )
+
+    def get_status_reason(self, status_data):
+        # Проверяем, есть ли данные статуса
+        if not status_data:
+            return (OutsourcingEmployeeStatus.UNKNOWN, '', '')
+
+        # Получаем статус и причины
+        status = self._get_employee_status(status_data)
+        rejection_reason = status_data.get('ПричинаОтказа', '')
+        reason_for_revision = status_data.get('reason_for_revision', '')
+
+        return {'status': status, 'rejection_reason': rejection_reason, 'reason_for_revision': reason_for_revision}
 
     async def run_check_unreliable(self, user: User, employee: OutsourcingEmployee) -> OutsourcingEmployeeStatusData:
         data = add_employee_to_unreliable_employee(employee, user.email)
@@ -96,8 +114,8 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
         else:
             return OutsourcingEmployeeStatus.UNKNOWN
 
-    async def _unreliable_employee_status_data(self, guid: str):
-        content = await self._client_unreliable.post('stafinfo', {'uuid': guid})
+    async def _unreliable_employee_status_data(self, guid: str, checkid: str):
+        content = await self._client_unreliable.post('stafinfo', {'uuid': guid, 'CheckID': checkid})
         utils.validate(content)
 
         return content
