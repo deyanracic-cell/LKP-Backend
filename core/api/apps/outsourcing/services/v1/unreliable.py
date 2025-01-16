@@ -64,7 +64,7 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
     def get_status_reason(self, status_data):
         # Проверяем, есть ли данные статуса
         if not status_data:
-            return (OutsourcingEmployeeStatus.UNKNOWN, '', '')
+            return {'status': OutsourcingEmployeeStatus.UNKNOWN, 'rejection_reason': '', 'reason_for_revision': ''}
 
         # Получаем статус и причины
         status = self._get_employee_status(status_data)
