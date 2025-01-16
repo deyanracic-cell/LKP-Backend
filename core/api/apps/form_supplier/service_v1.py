@@ -155,7 +155,8 @@ class FormSupplierService(AbstractFormSupplier):
         if content.get('error'):
             raise FormSupplierException(*content.get('messages'))
 
-    def _validate_form(self, form: FormSupplier):
+    def _repair_form(self, form: FormSupplier):
+        # Временный метод, исправить неверно сохраненные старые данные в анкете
         if form.second_step is not None and form.second_step.contact_of_provider_table is not None:
             for contact in form.second_step.contact_of_provider_table:
                 if contact.time_range is not None:
@@ -168,7 +169,7 @@ class FormSupplierService(AbstractFormSupplier):
                                 continue
                             except ValueError:
                                 pass
-                        values.append(values)
+                        values.append(value)
                     contact.time_range = values
 
     @staticmethod
@@ -344,6 +345,7 @@ class FormSupplierService(AbstractFormSupplier):
                     raise FormSupplierException('Вы не можете редактировать в этом статусе')
 
                 model_form_data = FormSupplier(**data)
+                self._repair_form(model_form_data)
                 model_form.first_step = model_form_data.first_step
                 if model_form_data.second_step:
                     model_form.second_step = model_form_data.second_step
@@ -352,7 +354,6 @@ class FormSupplierService(AbstractFormSupplier):
                 if model_form_data.fourth_step:
                     model_form.fourth_step = model_form_data.fourth_step
                 # model_form = model_form.dict().update(data)
-                self._validate_form(model_form)
             else:
                 # отменить предыдущие анкеты
                 # TODO отменить все, не только активные?
