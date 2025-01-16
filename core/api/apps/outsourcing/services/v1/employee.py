@@ -1,6 +1,7 @@
 import asyncio
 import dataclasses
 import uuid
+from datetime import date
 from typing import Dict, List, Optional
 
 from pydantic import ValidationError
@@ -14,8 +15,7 @@ from core.api.apps.outsourcing.mappers import upload_data_to_employee
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee
 from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus, OutsourcingEmployeeData, \
     OutsourcingEmployeeStatusData, OutsourcingEmployeeExcelData, OutsourcingEmployeeUnreliableData
-from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService
-from core.api.apps.outsourcing.services.v1.unreliable import OutsourcingUnreliableService
+from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingUnreliableService
 from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
@@ -132,14 +132,42 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
     async def update_employee(self, employee_guid: str, employee: OutsourcingEmployee, user: User):
         data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
         employees_1c = await self._update_employee_in_1c(employee_guid, data)
+        employees: OutsourcingEmployeeData = self.create_outsourcing_employee_data(employee)
 
         if employee.edit_more_columns:
             delattr(employee, 'edit_more_columns')
             check_result = await self._unreliable_service.run_check_unreliable(user, employee)
             for employee in employees_1c:
                 employee['status'] = check_result.status.value.value
+        else:
+            get_status = await self._unreliable_service.unreliable_employee_status(employees)
+            status = get_status.status.value
+            employees_1c[0]['statusName'] = status.id
+            employees_1c[0]['status'] = status.value
 
         return employees_1c
+
+    @staticmethod
+    def create_outsourcing_employee_data(employee: OutsourcingEmployee) -> OutsourcingEmployeeData:
+        return OutsourcingEmployeeData(
+            inn=employee.inn,
+            employee=employee.name,
+            firstname=employee.firstname,
+            surname=employee.surname,
+            patronymic=employee.patronymic,
+            birthdate=employee.birthdate,
+            address=employee.address,
+            passportSeries=employee.passport_series,
+            passportNumber=employee.passport_number,
+            phone=employee.phone,
+            city=employee.city,
+            cityGuid=employee.city,
+            guidUnreliable=employee.guid_unreliable,
+            passportIssueDate=employee.passport_issue_date,
+            checkID=employee.check_id,
+            employeeGuid=employee.employee_guid,
+            date=date.today()
+        )
 
     @staticmethod
     def _fill_status_in_employees(employees: list[OutsourcingEmployeeData],
