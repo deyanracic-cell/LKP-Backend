@@ -166,7 +166,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             passportIssueDate=employee.passport_issue_date,
             checkID=employee.check_id,
             employeeGuid=employee.employee_guid,
-            date=date.today()
+            date= employee.date
         )
 
     @staticmethod
