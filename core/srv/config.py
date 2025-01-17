@@ -113,3 +113,9 @@ KAFKA_URL = 'rn-kafka-dev01.samberi.com:9092'
 KAFKA_USER = 'lkpweb'
 KAFKA_PASSWORD = 'nBSYRu'
 KAFKA_FORM_STATUS_TOPIC = os.getenv('KAFKA_FORM_STATUS_TOPIC', 'test-nevada.rn.lkp.reactions')
+
+# diadoc
+DIADOC_CLIENT_ID = '1C-DDPro-v4-30-1-c21da6c0-b53c-48f7-87b3-8a946e3f45ea'
+DIADOC_LOGIN = 'rachich.d@samberi.com'
+DIADOC_PASSWORD = 'Zz123456'
+DIADOC_MY_BOX_ID = 'a007f8da6c154b8fa634e273e8befdac'
