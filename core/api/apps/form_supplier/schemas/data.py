@@ -146,3 +146,13 @@ class StandardFormContractData(BaseModelSchema):
 
     class Config:
         from_attributes = True
+
+
+class DiaDocCounteragentData(BaseModelSchema):
+    box_id: str = Field(description="Идентификатор ящика организации")
+    title: str = Field(description="Название организации")
+    fns_participant_id: str = Field(description="Идентификатор организации-участника документооборота")
+    status: str = Field(description="Статус")
+    error: str = Field(description="Признак ошибки")
+    message: Optional[str] = Field(None, description="Сообщение об ошибке")
+

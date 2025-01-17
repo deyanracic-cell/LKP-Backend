@@ -20,7 +20,7 @@ from core.api.apps.form_supplier.mappers import organizations_types_to_result, o
     temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
     CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep, FormSupplierStatuses, \
-    FormSupplierHistory
+    FormSupplierHistory, DiaDocStatuses
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
@@ -30,6 +30,7 @@ from core.api.apps.form_supplier.schemas.data import SupplierByNameData, Organiz
 
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
+from core.srv.api.diadoc import Diadoc
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.api.apps.notifications.schemas.body import NotificationCreateBody
 
@@ -536,6 +537,32 @@ class FormSupplierService(AbstractFormSupplier):
         data = await engine.find(StandardFormContract)
 
         return StandardFormContractData.many_from_odm(data) if data else []
+
+    async def diadoc_get_counteragents(self, query):
+        diadoc = Diadoc()
+
+        data = diadoc.get_my_counteragents(query)
+
+        results = []
+        for contr in data.get('Counteragents', []):
+            if 'Boxes' not in contr or len(contr['Boxes']) == 0:
+                continue
+
+            try:
+                status = DiaDocStatuses(contr['CurrentStatus'])
+            except ValueError:
+                status = DiaDocStatuses.UNKNOWN
+
+            box = contr['Boxes'][0]
+            results.append({
+                "box_id": box["BoxId"],
+                "title": box["Title"],
+                "fns_participant_id": contr['FnsParticipantId'],
+                "status": contr['CurrentStatus'],
+                "message": status.message,
+                "error": status.error
+            })
+        return results
 
 
 @dataclasses.dataclass
