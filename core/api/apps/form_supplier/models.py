@@ -188,8 +188,9 @@ class FormSupplierFirstStep(EmbeddedModel):
     format: List[str] = Field(
         description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», дискаунтеры «Близкий», минимаркеты «Раз-Два».)")
     edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
-    provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО")
-    id_edo: Optional[str] = Field(None, description="ID в системе ЭДО")
+    # provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО")
+    # id_edo: Optional[str] = Field(None, description="ID в системе ЭДО")
+    diadoc_counteragents: Optional[DiaDocCounteragentData] = Field(None, description="данные diadoc")
 
 
 class FormSupplierSecondStep(BaseModel):

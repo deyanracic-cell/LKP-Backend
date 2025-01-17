@@ -389,6 +389,10 @@ class FormSupplierService(AbstractFormSupplier):
         # TODO убрать тест
         url = f'{LKP_CORPORTAL_URL}api/test/formSupplier.php'
         data = keys_to_camelcase(body.dict())
+
+        # diadoc
+        data['firtsStep']['BoxId'] = data['firtsStep'].get('diadocCounteragents', {}).get('BoxId')
+
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
         if not content.get('error') and body.id:
