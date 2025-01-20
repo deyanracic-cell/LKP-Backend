@@ -155,6 +155,23 @@ class FormSupplierService(AbstractFormSupplier):
         if content.get('error'):
             raise FormSupplierException(*content.get('messages'))
 
+    def _repair_form(self, form: FormSupplier):
+        # Временный метод, исправить неверно сохраненные старые данные в анкете
+        if form.second_step is not None and form.second_step.contact_of_provider_table is not None:
+            for contact in form.second_step.contact_of_provider_table:
+                if contact.time_range is not None:
+                    # try to replace time range to proper format
+                    values = []
+                    for value in contact.time_range:
+                        for format in ('%H:%M', '%Y-%m-%d %H:%M:%S'):
+                            try:
+                                value = datetime.strptime(value, format).strftime('%H:%M')
+                                continue
+                            except ValueError:
+                                pass
+                        values.append(value)
+                    contact.time_range = values
+
     @staticmethod
     def _path(filename):
         rel_url = "/".join((DOCS_URL, filename))
@@ -328,6 +345,7 @@ class FormSupplierService(AbstractFormSupplier):
                     raise FormSupplierException('Вы не можете редактировать в этом статусе')
 
                 model_form_data = FormSupplier(**data)
+                self._repair_form(model_form_data)
                 model_form.first_step = model_form_data.first_step
                 if model_form_data.second_step:
                     model_form.second_step = model_form_data.second_step
@@ -335,7 +353,6 @@ class FormSupplierService(AbstractFormSupplier):
                     model_form.third_step = model_form_data.third_step
                 if model_form_data.fourth_step:
                     model_form.fourth_step = model_form_data.fourth_step
-
                 # model_form = model_form.dict().update(data)
             else:
                 # отменить предыдущие анкеты
