@@ -57,6 +57,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
 
         for employee in employees_1c:
             employee['status'] = check_result.status.value.value
+            employee['statusName'] = check_result.status.value.id
 
         return employees_1c
 
