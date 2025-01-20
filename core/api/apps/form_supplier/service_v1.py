@@ -391,7 +391,8 @@ class FormSupplierService(AbstractFormSupplier):
         data = keys_to_camelcase(body.dict())
 
         # diadoc
-        data['firtsStep']['BoxId'] = data['firtsStep'].get('diadocCounteragents', {}).get('BoxId')
+        diadoc_contrs = data['firtsStep'].pop('diadocCounteragents')
+        data['firtsStep']['BoxId'] = None if diadoc_contrs is None else diadoc_contrs['BoxId']
 
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
