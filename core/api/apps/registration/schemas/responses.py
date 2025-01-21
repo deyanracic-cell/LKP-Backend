@@ -25,3 +25,6 @@ class PartnerByInnSuccessResponseData(SuccessResponseData):
 class RegistrationResponseData(SuccessResponseData):
     tokens: Optional[TokenData]
 
+
+class Check1CInnSuccessResponseData(SuccessResponseData):
+    data: dict

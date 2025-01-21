@@ -107,6 +107,10 @@ class RegistrationService(AbstractRegistration):
             'address': address
         }
 
+    async def check_inn_1c(self, inn):
+
+        return info
+
     async def registration_partner(self, body) -> dict:
         url = f'{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php'
         data = keys_to_camelcase(body.dict())

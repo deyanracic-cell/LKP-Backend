@@ -7,7 +7,7 @@ from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.responses import PartnerTypeSuccessResponseData, \
     PartnerByInnSuccessResponseData, WaresGroupSuccessResponseData, ServicesSuccessResponseData, \
-    RegistrationResponseData
+    RegistrationResponseData, Check1CInnSuccessResponseData
 from core.api.apps.registration.service_v1 import RegistrationService
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.user_managers.schemas.responses import NewUserScheme
@@ -95,6 +95,25 @@ async def api_get_partner_info_by_inn(inn: str = Path(..., description="ИНН")
         return ErrorResponseData(messages=e.args)
 
     return PartnerByInnSuccessResponseData(data=data)
+
+
+@v1_0.get("/info/inn_1c/{inn}",
+          responses={
+              200: {"model": Check1CInnSuccessResponseData, "description": "Success found info"},
+              400: {"model": ErrorResponseData, "description": "Found user error"}
+          })
+@inject
+async def api_check_inn_1c(inn: str = Path(..., description="ИНН"), service: RegistrationService = Depends(
+    Provide[RegistrationContainer.registration_service])):
+    """
+    Проверка на наличие поставщика в 1с
+    """
+    try:
+        data = await service.check_inn_1c(inn)
+    except RegistrationException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return Check1CInnSuccessResponseData(data=data)
 
 
 @v1_0.post("/partner", responses={
