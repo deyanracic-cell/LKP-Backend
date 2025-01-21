@@ -26,6 +26,7 @@ def set_settings():
         os.environ['REDIS_URL'] = 'redis://localhost:6379/0'
         os.environ['REDIS_PORT'] = '6379'
         os.environ['REDIS_HOST'] = 'localhost'
+        os.environ['DOCS_DIR'] = '/var/share/docs'
     else:
         os.environ['SERVER_URL'] = 'http://rn-webdev01.samberi.com:8051'
         os.environ['LKP_AUTHORIZATION'] = 'SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM='
