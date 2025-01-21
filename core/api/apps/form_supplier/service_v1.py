@@ -391,8 +391,8 @@ class FormSupplierService(AbstractFormSupplier):
         data = keys_to_camelcase(body.dict())
 
         # diadoc
-        diadoc_contrs = data['firtsStep'].pop('diadocCounteragents')
-        data['firtsStep']['BoxId'] = None if diadoc_contrs is None else diadoc_contrs['BoxId']
+        diadoc_contrs = data['firstStep'].pop('diadocCounteragents')
+        data['firstStep']['BoxId'] = None if diadoc_contrs is None else diadoc_contrs['BoxId']
 
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
@@ -550,7 +550,12 @@ class FormSupplierService(AbstractFormSupplier):
 
         results = []
         for contr in data.get('Counteragents', []):
-            if 'Boxes' not in contr or len(contr['Boxes']) == 0:
+            if 'Organization' not in contr:
+                continue
+
+            org = contr['Organization']
+
+            if 'Boxes' not in org or len(org['Boxes']) == 0:
                 continue
 
             try:
@@ -558,11 +563,11 @@ class FormSupplierService(AbstractFormSupplier):
             except ValueError:
                 status = DiaDocStatuses.UNKNOWN
 
-            box = contr['Boxes'][0]
+            box = org['Boxes'][0]
             results.append({
                 "box_id": box["BoxId"],
                 "title": box["Title"],
-                "fns_participant_id": contr['FnsParticipantId'],
+                "fns_participant_id": org['FnsParticipantId'],
                 "status": contr['CurrentStatus'],
                 "message": status.message,
                 "error": status.error
