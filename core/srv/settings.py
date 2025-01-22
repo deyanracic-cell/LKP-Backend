@@ -26,6 +26,7 @@ def set_settings():
         os.environ['REDIS_URL'] = 'redis://localhost:6379/0'
         os.environ['REDIS_PORT'] = '6379'
         os.environ['REDIS_HOST'] = 'localhost'
+        os.environ['IDOC_1C_HOST'] = 'http://rn-sed.samberi.com/rn_sed'
     else:
         os.environ['SERVER_URL'] = 'http://rn-webdev01.samberi.com:8080'
         os.environ['LKP_AUTHORIZATION'] = 'SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM='
@@ -41,11 +42,16 @@ def set_settings():
         # os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic 0JHQvtCz0L7QvNGP0LrQvtCy0JU6MTQxODYzMA=='
         os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic T3V0c3RhZmY6MTIzMzIx'
 
+        os.environ['IDOC_1C_HOST'] = 'http://rn-sed-dev.sweetland.local'
+
     os.environ['SMS_SECRET_KEY'] = 'LKPTokenProtected'
 
     os.environ['AUTH_SCHEMA'] = "JWT"  # JWT это формат токена, а схема должна быть Bearer
     os.environ['ACCESS_TOKEN_EXPIRES'] = '60'
     os.environ['REFRESH_TOKEN_EXPIRES'] = str(60 * 24 * 3)  # 3 days
+
+    os.environ['IDOC_1C_USER'] = 'WebLKP'
+    os.environ['IDOC_1C_PASSWORD'] = 'Su1ky1hi'
 
     os.environ['LOCAL_SUBNETS'] = '''
     127.0.0.0/8

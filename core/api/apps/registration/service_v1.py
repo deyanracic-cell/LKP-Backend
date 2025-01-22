@@ -12,6 +12,7 @@ from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerTypeData, PartnerByInnData, ServiceData
 from core.srv.config import LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
+from core.srv.api.idoc_1c import Idoc1C
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
@@ -102,9 +103,12 @@ class RegistrationService(AbstractRegistration):
                 address = address_info[key]
                 break
 
+        idoc = Idoc1C()
+
         return {
             'short_name': short_name,
-            'address': address
+            'address': address,
+            'is_supplier': idoc.check_is_supplier(inn)
         }
 
     async def registration_partner(self, body) -> dict:
