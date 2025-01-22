@@ -113,3 +113,7 @@ KAFKA_URL = 'rn-kafka-dev01.samberi.com:9092'
 KAFKA_USER = 'lkpweb'
 KAFKA_PASSWORD = 'nBSYRu'
 KAFKA_FORM_STATUS_TOPIC = os.getenv('KAFKA_FORM_STATUS_TOPIC', 'test-nevada.rn.lkp.reactions')
+
+IDOC_1C_HOST = os.getenv('IDOC_1C_HOST')
+IDOC_1C_USER = os.getenv('IDOC_1C_USER')
+IDOC_1C_PASSWORD = os.getenv('IDOC_1C_PASSWORD')

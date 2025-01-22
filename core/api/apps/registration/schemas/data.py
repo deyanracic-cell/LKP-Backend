@@ -20,3 +20,4 @@ class PartnerByInnData(BaseModelSchema):
     """No description"""
     short_name: Optional[str]
     address: Optional[str]
+    is_supplier: Optional[bool]
