@@ -37,7 +37,11 @@ class Diadoc:
         # https://developer.kontur.ru/Docs/diadoc-api/http/GetCounteragents.html
 
         resp = requests.get(
-            f'{self.base_url}/V3/GetCounteragents?myBoxId={box_id}&query={query}',
+            f'{self.base_url}/V3/GetCounteragents',
+            params={
+                'myBoxId': box_id,
+                'query': query,
+            },
             headers={
                 'Authorization': f'DiadocAuth ddauth_api_client_id={self.client_id},ddauth_token={self.token}',
                 'Accept': 'application/json'
@@ -51,7 +55,11 @@ class Diadoc:
         # https://developer.kontur.ru/Docs/diadoc-api/http/GetCounteragents.html
 
         resp = requests.get(
-            f'{self.base_url}/V2/GetCounteragents?myOrgId={org_id}&query={query}',
+            f'{self.base_url}/V2/GetCounteragents',
+            params={
+                'myOrgId': org_id,
+                'query': query,
+            },
             headers={
                 'Authorization': f'DiadocAuth ddauth_api_client_id={self.client_id},ddauth_token={self.token}',
                 'Accept': 'application/json'
