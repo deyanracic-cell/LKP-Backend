@@ -27,9 +27,9 @@ class AbstractLoggingMixin:
             this = func.__self__
             app_logger = cls._get_logger(this)
 
-            with app_logger.contextualize(dict(module=f"{func.__module__}.{func.__qualname__}",
-                                               args=str(args),
-                                               kwargs=str(kwargs))) as cl:
+            with app_logger.contextualize(
+                dict(module=f"{func.__module__}.{func.__qualname__}", args=str(args), kwargs=str(kwargs))
+            ) as cl:
                 cl.logger.trace(cls._get_log_called_message(func))
 
                 result = func(*args, **kwargs)
@@ -59,6 +59,7 @@ class AppLoggingMixin(AbstractLoggingMixin):
 
 class LoggingMixin(AbstractLoggingMixin):
     """Логгер миксин для классов, не содержащих в себе логгер"""
+
     app_logger = AppLogger(name="LoggingMixinLogger")
 
     @staticmethod

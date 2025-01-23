@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 class BaseConfigSchema:
     """Базовый конфиг схемы"""
+
     json_encoders = BSON_TYPES_ENCODERS
     alias_generator = stringcase.camelcase
     populate_by_name = True
@@ -30,10 +31,7 @@ class BaseModelSchema(BaseModel, metaclass=abc.ABCMeta):
 
     @classmethod
     def many_from_odm(cls, orm_items):
-        return [
-            cls.from_odm(item)
-            for item in orm_items
-        ]
+        return [cls.from_odm(item) for item in orm_items]
 
     @classmethod
     def from_odm(cls, orm_item):

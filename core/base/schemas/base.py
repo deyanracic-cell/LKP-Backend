@@ -1,5 +1,6 @@
 from enum import Enum
 from typing import Optional, Union
+
 from pydantic import BaseModel, Field
 
 
@@ -62,12 +63,13 @@ class _ProfileData(BaseModel):
     то и тут все поля тоже не обязательные
     -->
     """
+
     login: Optional[str]
     uuid: Optional[str]
     access_token: Optional[str]
     email: Optional[str]
     name: Optional[str]
-    roles: Union[list, dict, None] # services
+    roles: Union[list, dict, None]  # services
     suppliers: Optional[list]
     current_supplier: Optional[dict]
     phone: Optional[str]

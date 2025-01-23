@@ -1,19 +1,20 @@
 import enum
 from datetime import datetime
-from typing import Optional, List
+from typing import List, Optional
 
+from odmantic import EmbeddedModel, Field, Model
 from pydantic import BaseModel
-from odmantic import Field, Model, EmbeddedModel
 
 
 class CommercialOfferFile(Model):
     """
     Модель списка файлов коммерческого предложения
     """
+
     code: str
     title: str
-    title_template: Optional[str] = ''
-    link_template: Optional[str] = ''
+    title_template: Optional[str] = ""
+    link_template: Optional[str] = ""
     required: Optional[bool] = False
 
 
@@ -21,6 +22,7 @@ class StandardFormContract(Model):
     """
     Модель списка типовых форм договора
     """
+
     title: str
     segments: Optional[List[str]]
     link: str
@@ -30,6 +32,7 @@ class UploadFileFormSupplierHistory(Model):
     """
     Модель списка файлов сохраненных пользователем в анкете
     """
+
     code_file: str
     # form_id: str
     path_user: str
@@ -52,15 +55,23 @@ class FormSupplierStatuses(enum.Enum):
         self.status_name = name
 
     # code, can_edit
-    DELETED = '0', 'DELETED'
-    ACTIVE = '1', 'Анкета на проверку не отправлена', True
-    SENT = '2', 'Ваше коммерческое предложение отправлено'
-    REJECTED = '3', 'В рассмотрении коммерческого предложения отказано. Информация о причине отклонения направлена на Ваш электронный адрес'
-    REVIEW = '4', 'Контрагент на проверке'
-    HAS_ERROR = '5', 'При проверке контрагента обнаружены ошибки', True
-    REVIEW_FAILED = '6', 'Проверка контрагента не пройдена'
-    REVIEW_SUCCESS='7', 'По коммерческому предложению составлен протокол коммерческих намерений, менеджер свяжется с Вами в ближайшее время для проведения переговоров и последующего заключения договора поставки'
-    CONTRACT_SIGNED = '8', 'Договор поставки заключен, можете пользоваться сервисами "Личного кабинета поставщика"'
+    DELETED = "0", "DELETED"
+    ACTIVE = "1", "Анкета на проверку не отправлена", True
+    SENT = "2", "Ваше коммерческое предложение отправлено"
+    REJECTED = (
+        "3",
+        "В рассмотрении коммерческого предложения отказано. Информация о причине отклонения направлена "
+        "на Ваш электронный адрес",
+    )
+    REVIEW = "4", "Контрагент на проверке"
+    HAS_ERROR = "5", "При проверке контрагента обнаружены ошибки", True
+    REVIEW_FAILED = "6", "Проверка контрагента не пройдена"
+    REVIEW_SUCCESS = (
+        "7",
+        "По коммерческому предложению составлен протокол коммерческих намерений, менеджер свяжется с Вами "
+        "в ближайшее время для проведения переговоров и последующего заключения договора поставки",
+    )
+    CONTRACT_SIGNED = "8", 'Договор поставки заключен, можете пользоваться сервисами "Личного кабинета поставщика"'
 
 
 class AlcoTable(EmbeddedModel):
@@ -153,7 +164,8 @@ class FormSupplierFirstStep(EmbeddedModel):
     #     description="транспортная схема поставок в города присутствия магазинов")
     commercial_offer: str = Field(description="Вид коммерческого предложения * (Статус договора)")
     barcode_possibility: bool = Field(
-        description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов")
+        description="Наличие возможности печати маркировочных ярлыков с указанием штрих-кодов"
+    )
     mercury_guid: Optional[str] = Field(None, description="GUID оставщика в базе Меркурий")
     stm: bool = Field(description="Возможность производства товаров под Собственной торговой маркой")
     edi: bool = Field(description="Возможность электронного обмена документами в системе EDI")
@@ -165,7 +177,9 @@ class FormSupplierFirstStep(EmbeddedModel):
     # temperature_detail: Optional[str] = Field(description="Пояснение температурный режим для грузов")
     personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных")
     format: List[str] = Field(
-        description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», дискаунтеры «Близкий», минимаркеты «Раз-Два».)")
+        description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», "
+                    "дискаунтеры «Близкий», минимаркеты «Раз-Два».)"
+    )
     edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
     provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО")
     id_edo: Optional[str] = Field(None, description="ID в системе ЭДО")
@@ -173,9 +187,11 @@ class FormSupplierFirstStep(EmbeddedModel):
 
 class FormSupplierSecondStep(BaseModel):
     contact_of_provider_table: Optional[List[ContactOfProviderTable]] = Field(
-        description="Контактные данные для размещения заказов")
+        description="Контактные данные для размещения заказов"
+    )
     scheme_table: Optional[List[SchemeTable]] = Field(
-        description="транспортная схема поставок в города присутствия магазинов")
+        description="транспортная схема поставок в города присутствия магазинов"
+    )
     free_delivery: int = Field(description="Бесплатная доставка поставщика до")
     delivery_city: Optional[str] = Field(None, description="Указать в каком городе")
     pallets_return: bool = Field(description="Являются ли поддоны возвратной тарой")
@@ -184,7 +200,8 @@ class FormSupplierSecondStep(BaseModel):
     temperature_detail: Optional[str] = Field(None, description="Пояснение температурный режим для грузов")
 
     signing_standard_form: bool = Field(
-        description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя")
+        description="Подтвердить согласие на подписание типовой формы договора поставки Покупателя"
+    )
 
 
 class FormSupplierThirdStep(BaseModel):
@@ -194,20 +211,25 @@ class FormSupplierThirdStep(BaseModel):
     under_supply_promo: float = Field(description="Штраф за недопоставку на промо")
     service_for_orders: float = Field(description="Согласованный уровень сервиса по заказам")
     penalty_payment_premiums: float = Field(
-        description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг")
+        description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг"
+    )
     penalty_payment_goods: float = Field(description="Штраф за нарушение Покупателем сроков оплаты за товар")
     penalty_shipment_alco: float = Field(
-        description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции")
+        description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции"
+    )
     penalty_alco_warehouse: float = Field(
-        description="Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции")
+        description="Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции"
+    )
     penalty_loaded_pallet: float = Field(
-        description="Штраф в случае нарушения условий поставлять товары, загруженными на поддон")
+        description="Штраф в случае нарушения условий поставлять товары, загруженными на поддон"
+    )
     penalty_wrong_data_supplier: float = Field(description="Штраф за недостоверные данные в карточке Поставщика")
     penalty_wrong_data_goods: float = Field(description="Штраф за недостоверные данные в карточке товара")
     penalty_forgery_goods: float = Field(description="Штраф за подлог товара")
     price_fixing_period: float = Field(description="Сроки по договору поставки. Период фиксирования цен")
     period_changes_goods: float = Field(
-        description="Период уведомления об изменении ассортимента поставляемой продукции")
+        description="Период уведомления об изменении ассортимента поставляемой продукции"
+    )
     period_termination_contract: float = Field(description="Период уведомления о расторжении договора Поставщиком")
 
 

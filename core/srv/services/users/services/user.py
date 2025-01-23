@@ -1,5 +1,5 @@
 import dataclasses
-from typing import Union, Optional
+from typing import Optional, Union
 
 from bson import ObjectId
 from loguru import logger
@@ -12,7 +12,7 @@ from core.srv.services.loggers import services_pipeline_logger
 from core.srv.services.security.exceptions import BaseSecurityException
 from core.srv.services.security.services.security import SecurityService
 from core.srv.services.security.services.user_security import UserSecurityService
-from core.srv.services.users.exceptions import UserNotFoundException, BaseUserException
+from core.srv.services.users.exceptions import BaseUserException, UserNotFoundException
 
 
 @dataclasses.dataclass
@@ -20,6 +20,7 @@ class UserService(BaseService):
     """
     Сервис для работы с пользователем (участником программы лояльности)
     """
+
     _user_repository: UserMongoRepository
 
     _security_service: SecurityService
@@ -40,8 +41,11 @@ class UserService(BaseService):
 
         return user
 
-    @logger.catch(exclude=(BaseUserException, BaseSecurityException), reraise=True,
-                  onerror=services_pipeline_logger.service.onerror)
+    @logger.catch(
+        exclude=(BaseUserException, BaseSecurityException),
+        reraise=True,
+        onerror=services_pipeline_logger.service.onerror,
+    )
     async def get_user_by_full_token(self, full_token: str) -> User:
         """
         Получить пользователя по полному access токену (схема + токен)
@@ -56,8 +60,11 @@ class UserService(BaseService):
 
         return user
 
-    @logger.catch(exclude=(BaseUserException, BaseSecurityException), reraise=True,
-                  onerror=services_pipeline_logger.service.onerror)
+    @logger.catch(
+        exclude=(BaseUserException, BaseSecurityException),
+        reraise=True,
+        onerror=services_pipeline_logger.service.onerror,
+    )
     async def get_user_by_request(self, request: Request) -> User:
         """
         Получить пользователя по HTTP запросу (с проверкой токена)
@@ -85,4 +92,3 @@ class UserService(BaseService):
         """
         user = await self._user_repository.get_user_by_id(user_id)
         return user
-

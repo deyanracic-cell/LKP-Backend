@@ -14,8 +14,8 @@ from core.srv.loggers.apps.rotate_logs.services.base import RotateLogsService
 class LogFilename:
     """Структура имени лог файла"""
 
-    app_name: str   # имя приложения лог файла
-    file_format: str    # формат файла
+    app_name: str  # имя приложения лог файла
+    file_format: str  # формат файла
     rotation_data: Optional[str] = None  # ротационные данные
 
     def to_str(self) -> str:
@@ -33,7 +33,7 @@ class LogFilename:
         return ".".join((self.app_name, self.file_format))
 
     @classmethod
-    def parse(cls, filename: str) -> 'LogFilename':
+    def parse(cls, filename: str) -> "LogFilename":
         data = filename.split(".")
         if len(data) == 3:
             app_name, rotation_data, file_format = data
@@ -50,7 +50,7 @@ class PathStructure:
 
     root_path: str  # главный путь
     base_path: str  # подпуть, относительно главного пути
-    filename: LogFilename   # структура имени лог файла
+    filename: LogFilename  # структура имени лог файла
 
     def to_str(self) -> str:
         return os.path.join(self.root_path, self.base_path, self.filename.to_str())
@@ -62,7 +62,7 @@ class PathStructure:
         return os.path.join(self.root_path, self.base_path, self.filename.to_str_without_rotation_data())
 
     @classmethod
-    def parse(cls, path: str, *, root_path: Optional[str] = None) -> 'PathStructure':
+    def parse(cls, path: str, *, root_path: Optional[str] = None) -> "PathStructure":
         rel_path = os.path.relpath(path, root_path)
         filename = os.path.basename(rel_path)
         base_path = os.path.dirname(rel_path)
@@ -116,7 +116,7 @@ class RotateLogsSimpleService(RotateLogsService):
     def _rotate_logs(self, paths: List[PathStructure]):
         for path in paths:
             shutil.copyfile(path.to_str_without_rotation_data(), path.to_str_with_rotation_data())
-            open(path.to_str_without_rotation_data(), mode='w').close()
+            open(path.to_str_without_rotation_data(), mode="w").close()
 
     def run(self):
         """

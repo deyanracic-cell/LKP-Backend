@@ -1,6 +1,6 @@
 import dataclasses
 import datetime
-from typing import Optional, Dict, Literal
+from typing import Dict, Literal, Optional
 
 import httpx
 import pytest

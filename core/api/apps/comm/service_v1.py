@@ -2,10 +2,11 @@ import abc
 import dataclasses
 import json
 from typing import List
-from core.base.data import ObjectData
+
 from core.api.apps.comm.exceptions import CommException
 from core.api.apps.comm.schemas.data import SuppliersData, Value, WaresGroupCommData
 from core.api.apps.scheduledelivery.schemas.data import StoresData, WaresGroupData
+from core.base.data import ObjectData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
@@ -14,23 +15,23 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c, Met
 class AbstractComm(abc.ABC):
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str | None = None) -> List[str]:
-        """Метод для получения сегментам из 1С """
+        """Метод для получения сегментам из 1С"""
 
     @abc.abstractmethod
     async def get_user_suppliers(self, user_id: str = None) -> SuppliersData:
-        """Метод для получения контрагентов """
+        """Метод для получения контрагентов"""
 
     @abc.abstractmethod
     async def get_stores(self) -> List[Value]:
-        """Метод для получения магазинов """
+        """Метод для получения магазинов"""
 
     @abc.abstractmethod
     async def get_segments(self) -> List[Value]:
-        """Метод для получения сегментам из 1С """
+        """Метод для получения сегментам из 1С"""
 
     @abc.abstractmethod
     async def get_wares_groups(self) -> List[WaresGroupCommData]:
-        """Метод для получения групп товаров из 1С """
+        """Метод для получения групп товаров из 1С"""
 
     @abc.abstractmethod
     async def get_available_stores(self, supplier_id: str | None = None) -> List[StoresData]:
@@ -63,67 +64,67 @@ class CommService(AbstractComm):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception(f'при получении данных произошла ошибка')
+            raise Exception("при получении данных произошла ошибка")
 
         if not isinstance(content, dict) and content.status_code == 400:
-            raise CommException(*json.loads(content.body).get('messages'))
+            raise CommException(*json.loads(content.body).get("messages"))
 
-        if content.get('error'):
-            raise CommException(*content.get('messages'))
+        if content.get("error"):
+            raise CommException(*content.get("messages"))
 
     async def get_user_segments(self, user_id=None):
-        url = f'{LKP_1C_URL}core/user/segments/{user_id}'
+        url = f"{LKP_1C_URL}core/user/segments/{user_id}"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_user_suppliers(self, user_id=None):
-        url = f'{LKP_1C_URL}core/user/suppliers/{user_id}'
+        url = f"{LKP_1C_URL}core/user/suppliers/{user_id}"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_stores(self):
-        url = f'{LKP_1C_URL}core/stores'
+        url = f"{LKP_1C_URL}core/stores"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_segments(self):
-        url = f'{LKP_1C_URL}core/segments'
+        url = f"{LKP_1C_URL}core/segments"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_wares_groups(self):
-        url = f'{LKP_1C_URL}core/wares_groups'
+        url = f"{LKP_1C_URL}core/wares_groups"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_available_stores(self, supplier_id=None) -> List[StoresData]:
-        url = f'{LKP_1C_URL}core/supplier/availableStores/{supplier_id}'
+        url = f"{LKP_1C_URL}core/supplier/availableStores/{supplier_id}"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_available_waresgroups(self, supplier_id=None):
-        url = f'{LKP_1C_URL}core/supplier/availableSegments/{supplier_id}'
+        url = f"{LKP_1C_URL}core/supplier/availableSegments/{supplier_id}"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_available_producers(self, supplier_id=None):
-        url = f'{LKP_1C_URL}core/supplier/availableProducers/{supplier_id}'
+        url = f"{LKP_1C_URL}core/supplier/availableProducers/{supplier_id}"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_available_temp_modes(self, supplier_id=None):
-        url = f'{LKP_1C_URL}scheduleDelivery/supplier/availableTempModes/{supplier_id}'
+        url = f"{LKP_1C_URL}scheduleDelivery/supplier/availableTempModes/{supplier_id}"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def set_current_supplier(self, login: str, current_supplier):
         user = await self._user_repository.get_user_by_id(login)

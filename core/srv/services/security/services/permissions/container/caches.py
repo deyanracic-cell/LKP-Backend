@@ -1,6 +1,6 @@
 import aioredis
+from dependency_injector import containers, providers
 
-from dependency_injector import providers, containers
 from core.srv.cache.redis import get_redis_pool_from_storage
 from core.srv.config import RedisDatabases
 
@@ -17,12 +17,6 @@ class RedisCacheCoreContainer(CacheCoreContainer):
 
     db = providers.Object(RedisDatabases.DEFAULT)
 
-    pool = providers.Resource(
-        get_redis_pool_from_storage,
-        db=db
-    )
+    pool = providers.Resource(get_redis_pool_from_storage, db=db)
 
-    client = providers.Singleton(
-        aioredis.StrictRedis,
-        connection_pool=pool
-    )
+    client = providers.Singleton(aioredis.StrictRedis, connection_pool=pool)

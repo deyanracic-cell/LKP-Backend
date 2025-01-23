@@ -1,13 +1,13 @@
 import abc
+import asyncio
 import dataclasses
-from typing import List
-from loguru import logger
 import json
 import time
-import asyncio
-from pydantic import ValidationError
+from typing import List
 
 from confluent_kafka import Consumer
+from loguru import logger
+from pydantic import ValidationError
 
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.schemas.messages import KafkaMessageData
@@ -42,16 +42,18 @@ class KafkaConsumerService(BaseService, AbstractKafkaConsumer):
     async def connect(self):
         # Запрос на создание консюмера
 
-        self._consumer = Consumer({
-            'bootstrap.servers': self._configuration.bootstrap_servers,
-            'group.id': self._configuration.group_id,
-            'security.protocol': 'SASL_PLAINTEXT',
-            'sasl.mechanism': 'PLAIN',
-            'sasl.username': self._configuration.user,
-            'sasl.password': self._configuration.password,
-            # 'enable.auto.commit': False,
-            'auto.offset.reset': 'earliest'
-        })
+        self._consumer = Consumer(
+            {
+                "bootstrap.servers": self._configuration.bootstrap_servers,
+                "group.id": self._configuration.group_id,
+                "security.protocol": "SASL_PLAINTEXT",
+                "sasl.mechanism": "PLAIN",
+                "sasl.username": self._configuration.user,
+                "sasl.password": self._configuration.password,
+                # 'enable.auto.commit': False,
+                "auto.offset.reset": "earliest",
+            }
+        )
 
         # check connection
         self._consumer.list_topics(topic=self._configuration.topic, timeout=2)
@@ -73,13 +75,13 @@ class KafkaConsumerService(BaseService, AbstractKafkaConsumer):
                 try:
                     data = json.loads(msg.value())
                 except json.JSONDecodeError:
-                    self.app_logger.logger.error(f'Unable to decode message: {msg.value()}')
+                    self.app_logger.logger.error(f"Unable to decode message: {msg.value()}")
                     continue
 
                 try:
                     message = self._model(**data)
                 except ValidationError:
-                    self.app_logger.logger.error(f'Unable to validate message: {data}')
+                    self.app_logger.logger.error(f"Unable to validate message: {data}")
                     continue
 
                 yield message

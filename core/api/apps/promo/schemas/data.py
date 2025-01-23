@@ -1,6 +1,7 @@
-import datetime
-from typing import List, Optional
+from typing import List
+
 from pydantic import Field
+
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -21,8 +22,9 @@ class AvailableCells(BaseModelSchemaODM):
     cell_id: str = Field(description="УИД ячейки", alias="cellID")
     segment_id: str = Field(description="УИД сегмента", alias="segmentID")
     type: str = Field(description="вид выкладки для данной ячейки", alias="type")
-    cities: List[Cities] = Field(description="описание городов ячейки, количества магазинов в них и стоимость",
-                                 alias="cities")
+    cities: List[Cities] = Field(
+        description="описание городов ячейки, количества магазинов в них и стоимость", alias="cities"
+    )
 
 
 class CellsAvailableData(BaseModelSchemaODM):

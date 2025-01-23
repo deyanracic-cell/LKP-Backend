@@ -12,12 +12,13 @@ def _logger_filter_record(record: dict):
     return record["extra"].get("is_services")
 
 
-services_logger_id = loguru.logger.add(os.path.join(LOGS_DIR, 'services.tsv'),
-                                       format='{time}\t{level}\t{extra[name]}\t{name}:{function}:{line}'
-                                              '\t"{message}"\t{extra[duration]}\t{extra[context]}',
-                                       filter=_logger_filter_record,
-                                       enqueue=True
-                                       )
+services_logger_id = loguru.logger.add(
+    os.path.join(LOGS_DIR, "services.tsv"),
+    format="{time}\t{level}\t{extra[name]}\t{name}:{function}:{line}"
+    '\t"{message}"\t{extra[duration]}\t{extra[context]}',
+    filter=_logger_filter_record,
+    enqueue=True,
+)
 
 # Составной логгер
 services_pipeline_logger = PipelineLoggerApp(name="services", logger_params=dict(is_services=True))

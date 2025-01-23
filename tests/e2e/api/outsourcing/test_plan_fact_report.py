@@ -1,4 +1,5 @@
 import json
+
 import httpx
 
 from tests.conftest import EnvData
@@ -39,5 +40,4 @@ async def _get_data_from_1c(
 async def test_get_report_data(
         env_data: EnvData,
         client: httpx.AsyncClient):
-    r = await _get_data_from_1c(env_data, client)
-
+    await _get_data_from_1c(env_data, client)

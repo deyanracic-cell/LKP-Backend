@@ -14,13 +14,16 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 class QualityOfWorkReportServiceImpl(QualityOfWorkReportService):
     _client1C: AbstractClient1c
 
-    async def report(self, supplier_id: str,
-                     date_from: datetime,
-                     date_to: datetime,
-                     stores: List[str],
-                     type_works: List[str],
-                     employees: List[str], ):
-        url = f'{LKP_1C_URL}outsourcing/report/quality/'
+    async def report(
+        self,
+        supplier_id: str,
+        date_from: datetime,
+        date_to: datetime,
+        stores: List[str],
+        type_works: List[str],
+        employees: List[str],
+    ):
+        url = f"{LKP_1C_URL}outsourcing/report/quality/"
         body = OutsourcingQualityReportBody(
             dateFrom=date_from,
             dateTo=date_to,
@@ -30,8 +33,8 @@ class QualityOfWorkReportServiceImpl(QualityOfWorkReportService):
             employees=employees,
         )
 
-        content = await self._client1C.post(url, body.model_dump(mode='json', by_alias=True))
+        content = await self._client1C.post(url, body.model_dump(mode="json", by_alias=True))
         utils.validate(content)
-        data = OutsourcingQualityReportData.model_validate(content.get('data'))
+        data = OutsourcingQualityReportData.model_validate(content.get("data"))
 
         return data

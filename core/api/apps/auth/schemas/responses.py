@@ -1,6 +1,7 @@
 from typing import Optional
+
+from core.api.apps.auth.schemas.data import AuthBySmsData, ProfileData, SmsResultData, TokenData
 from core.base.schemas.responses import SuccessResponseData
-from core.api.apps.auth.schemas.data import AuthBySmsData, TokenData, ProfileData, SmsResultData
 
 
 class AuthBySmsSuccessResponseData(SuccessResponseData):

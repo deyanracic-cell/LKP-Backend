@@ -1,6 +1,8 @@
 import datetime
 from typing import List, Optional, Union
+
 from pydantic import Field
+
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
@@ -31,18 +33,22 @@ class InvoiceHeader(BaseModelSchemaODM):
     sum: Optional[float] = Field(description="Сумма накладной")
     vat_amount: Optional[float] = Field(description="Сумма НДС", alias="vatAmount")
     supplier_invoice_number: Optional[str] = Field(description="Номер ТТН поставщика", alias="supplierInvoiceNumber")
-    supplier_invoice_date: Optional[datetime.datetime] = Field(description="Дата ТТН поставщика",
-                                                               alias="supplierInvoiceDate")
+    supplier_invoice_date: Optional[datetime.datetime] = Field(
+        description="Дата ТТН поставщика", alias="supplierInvoiceDate"
+    )
     supplier_invoice_sum: Optional[float] = Field(description="Сумма ТТН поставщика", alias="supplierInvoiceSum")
-    supplier_invoice_vat_amount: Optional[float] = Field(description="Сумма НДС поставщика",
-                                                         alias="supplierInvoiceVatAmount")
+    supplier_invoice_vat_amount: Optional[float] = Field(
+        description="Сумма НДС поставщика", alias="supplierInvoiceVatAmount"
+    )
     firm: Optional[str] = Field(None, description="Организация")
     city: Optional[str] = Field(None, description="Город")
     store: Optional[str] = Field(None, description="Магазин")
     store_format: Optional[str] = Field(None, description="Направление торговой сети", alias="storeFormat")
     storage: Optional[str] = Field(None, description="Склад")
     errors: Optional[str] = Field(None, description="Категории ошибок")
-    payment_suspended: Optional[bool] = Field(None, description="Платеж по документу приостановлен", alias="paymentSuspended")
+    payment_suspended: Optional[bool] = Field(
+        None, description="Платеж по документу приостановлен", alias="paymentSuspended"
+    )
     status: Optional[str] = Field(None, description="Статус")
     payment_orders: Optional[str] = Field(None, description="Номера платежных поручений", alias="paymentOrders")
     payer: Optional[str] = Field(None, description="Плательщик")
@@ -70,7 +76,9 @@ class InvoicesRegisterHeader(BaseModelSchemaODM):
     status: Optional[str] = Field(description="Статус реестра")
     number_documents: Optional[int] = Field(description="Количество документов в реестре", alias="numberDocuments")
     completed: Optional[int] = Field(description="Отработано накладных в реестре")
-    date_start: Optional[Union[datetime.datetime, str]] = Field(description="Дата начала работы с реестром", alias="dateStart")
+    date_start: Optional[Union[datetime.datetime, str]] = Field(
+        description="Дата начала работы с реестром", alias="dateStart"
+    )
     errors: Optional[bool] = Field(description="В накладных реестра имеются ошибки")
     editable: Optional[bool] = Field(description="Доступность реестра для редактирования")
 

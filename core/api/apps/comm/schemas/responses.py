@@ -1,7 +1,7 @@
-from core.base.schemas.responses import SuccessResponseData
 from typing import List
 
 from core.api.apps.comm.schemas.data import SuppliersData, Value, WaresGroupCommData
+from core.base.schemas.responses import SuccessResponseData
 
 
 class SegmentsUserSuccessResponseData(SuccessResponseData):

@@ -32,6 +32,5 @@ class PipelineLoggerAppContainer(containers.DeclarativeContainer):
     service = providers.Factory(
         PipelineLoggerService,
         _app_logger_factory=core.app_logger.provider,
-
         app_logger=core.app_logger,
     )

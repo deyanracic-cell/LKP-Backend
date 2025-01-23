@@ -1,7 +1,8 @@
 from typing import List
 
-from .data import InstructionData
 from core.base.schemas.responses import SuccessResponseData
+
+from .data import InstructionData
 
 
 class InstructionResponseData(SuccessResponseData):

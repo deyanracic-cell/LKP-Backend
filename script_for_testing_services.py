@@ -1,5 +1,5 @@
 from core.srv.db.mongodb import engine
-from core.api.apps.auth.models import User, Service
+from core.api.apps.auth.models import User
 import asyncio
 
 

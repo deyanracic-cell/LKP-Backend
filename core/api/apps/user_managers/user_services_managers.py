@@ -1,7 +1,8 @@
 from typing import List
-from core.api.apps.auth.models import Service, User, Role
-from core.srv.db.mongodb import engine
+
+from core.api.apps.auth.models import Role, Service, User
 from core.api.apps.user_managers.pipelines import get_user_roles_pipeline
+from core.srv.db.mongodb import engine
 
 
 class UserServiceManager:
@@ -61,7 +62,7 @@ class UserServiceManager:
             for role in self._user.roles:
                 role = await engine.find_one(Role, Role.id == role)
                 if role.excluded:
-                # if role.name == "admin" or role.name == "comm" or role.name == 'user_handlers':
+                    # if role.name == "admin" or role.name == "comm" or role.name == 'user_handlers':
                     excluded_roles.append(role.id)
         return excluded_roles
 
@@ -103,15 +104,22 @@ class UserServiceRoleDBManger:
         """
 
         collection = engine.get_collection(User)
-        collection.update_many({'services': {'$in': [self.service.name]}}, [{'$addFields': {
-            'services': {
-                '$filter': {
-                    'input': "$services",
-                    'as': "services",
-                    'cond': {'$ne': [self.service.name, '$$services']}
+        collection.update_many(
+            {"services": {"$in": [self.service.name]}},
+            [
+                {
+                    "$addFields": {
+                        "services": {
+                            "$filter": {
+                                "input": "$services",
+                                "as": "services",
+                                "cond": {"$ne": [self.service.name, "$$services"]},
+                            }
+                        },
+                    }
                 }
-            },
-        }}])
+            ],
+        )
 
     async def change_user_roles_by_service_v1(self):
         """
@@ -129,7 +137,7 @@ class UserServiceRoleDBManger:
                     if service:
                         roles = list({*service.roles, *roles})
 
-            collection.update_one({'_id': user.login}, {'$set': {'roles': list({*self._new_roles, *roles})}})
+            collection.update_one({"_id": user.login}, {"$set": {"roles": list({*self._new_roles, *roles})}})
 
     async def change_user_roles_by_service_v2(self):
         """
@@ -149,5 +157,4 @@ class UserServiceRoleDBManger:
         """
         collection = engine.get_collection(User)
 
-        collection.update_many({'services': {'$in': [self.service.name]}},
-                               {'$set': {'roles': self._new_roles}})
+        collection.update_many({"services": {"$in": [self.service.name]}}, {"$set": {"roles": self._new_roles}})

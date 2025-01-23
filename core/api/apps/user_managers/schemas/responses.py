@@ -1,10 +1,11 @@
-from typing import Optional, List, Union
+from typing import List, Optional, Union
+
 from pydantic import Field
 
 from core.api.apps.auth.models import User
+from core.api.apps.user_managers.models import AccessGroupOperation
 from core.base.schemas.odm.core import BaseModelSchemaODM
 from core.base.schemas.responses import SuccessResponseData
-from core.api.apps.user_managers.models import AccessGroupOperation
 
 
 class NewUserScheme(BaseModelSchemaODM):

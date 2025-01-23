@@ -4,8 +4,7 @@ from typing import Any, Dict, Tuple
 
 import jwt
 
-from core.srv.config import (ACCESS_TOKEN_EXPIRE_MINUTES,
-                             REFRESH_TOKEN_EXPIRE_MINUTES, SECRET_KEY)
+from core.srv.config import ACCESS_TOKEN_EXPIRE_MINUTES, REFRESH_TOKEN_EXPIRE_MINUTES, SECRET_KEY
 
 
 class TokenType(enum.Enum):

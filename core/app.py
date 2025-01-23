@@ -1,15 +1,16 @@
 """
 Модуль, отвечающий за приложение. Здесь собирается приложение из множества компонентов
 """
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from core import exception_handlers, middlewares, patches
 from core.admin_panel.routes import admin_panel_router
-from core.events import startup_event, shutdown_event
-from core.srv.app_log import AppLog
 from core.api.apps.routes import api_router as apps_router
-from core.srv.config import PROJECT_NAME, STATIC_URL, STATIC_DIR, MEDIA_DIR, MEDIA_URL, DOCS_URL, DOCS_DIR
+from core.events import shutdown_event, startup_event
+from core.srv.app_log import AppLog
+from core.srv.config import DOCS_DIR, DOCS_URL, MEDIA_DIR, MEDIA_URL, PROJECT_NAME, STATIC_DIR, STATIC_URL
 from core.srv.di.utils import DIUtils
 from core.srv.func.func import authorized_path_append
 from core.srv.login_redirect import LoginRedirect

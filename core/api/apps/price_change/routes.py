@@ -1,32 +1,51 @@
-from fastapi import APIRouter, Response, Body, Depends, status
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Body, Depends, Response, status
+from fastapi.params import Path, Query
 from starlette.exceptions import HTTPException
-from fastapi.params import Query, Path
-from core.base.schemas.responses import ErrorResponseData
+
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.price_change.exceptions import PriceChangeException
-from core.api.apps.price_change.schemas.body import PriceChangeApplicationAdd, PriceChangeApplicationAttachmentsAdd, \
-    PriceChangeApplicationData, PriceChangeApplicationReApproveData, IDBody, PriceChangeApplicationSendToApproveData
-from core.api.apps.price_change.schemas.responses import WaresGroupsSuccessResponseData, \
-    ApplicationsSuccessResponseData, ExcelSuccessResponseData, WaresGroupListWaresSuccessResponseData, \
-    DirectionsSuccessResponseData, IdSuccessResponseData, WaresHistorySuccessResponseData, \
-    ApplicationGetSuccessResponseData, WaresListExcelSuccessResponseData, ApplicationAttachmentsSuccessResponseData, \
-    WaresRulesSuccessResponseData, PriceApplicationsStatisticsSuccessResponseData
+from core.api.apps.price_change.schemas.body import (
+    IDBody,
+    PriceChangeApplicationAdd,
+    PriceChangeApplicationAttachmentsAdd,
+    PriceChangeApplicationData,
+    PriceChangeApplicationReApproveData,
+    PriceChangeApplicationSendToApproveData,
+)
+from core.api.apps.price_change.schemas.responses import (
+    ApplicationAttachmentsSuccessResponseData,
+    ApplicationGetSuccessResponseData,
+    ApplicationsSuccessResponseData,
+    DirectionsSuccessResponseData,
+    ExcelSuccessResponseData,
+    IdSuccessResponseData,
+    PriceApplicationsStatisticsSuccessResponseData,
+    WaresGroupListWaresSuccessResponseData,
+    WaresGroupsSuccessResponseData,
+    WaresHistorySuccessResponseData,
+    WaresListExcelSuccessResponseData,
+    WaresRulesSuccessResponseData,
+)
 from core.api.apps.price_change.service_v1 import PriceChangeService
-from dependency_injector.wiring import inject, Provide
+from core.base.schemas.responses import ErrorResponseData
 
 v1_0 = APIRouter()
 
 
-@v1_0.get("/wares_groups/{supplier_id}", responses={
-    200: {"model": WaresGroupsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/wares_groups/{supplier_id}",
+    responses={
+        200: {"model": WaresGroupsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_wares_groups(supplier_id: str = Path(..., description="Код поставщика"),
-                           show_disabled: bool = Query(None, description="Показать неактивные",
-                                                       alias="showDisabled"),
-                           service: PriceChangeService = Depends(
-                               Provide[PriceChangeContainer.price_change_service])):
+async def api_wares_groups(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    show_disabled: bool = Query(None, description="Показать неактивные", alias="showDisabled"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает доступные сегменты поставщика с датой последней переоценки
     """
@@ -38,15 +57,19 @@ async def api_wares_groups(supplier_id: str = Path(..., description="Код по
     return WaresGroupsSuccessResponseData(data=data)
 
 
-@v1_0.get("/applications/{supplier_id}", responses={
-    200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/applications/{supplier_id}",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_applications(supplier_id: str = Path(..., description="Код поставщика"),
-                           application_id: str = Query(None, description="Идентификатор заявки",
-                                                       alias="applicationId"),
-                           service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+async def api_applications(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    application_id: str = Query(None, description="Идентификатор заявки", alias="applicationId"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает список заявок на переоценку
     """
@@ -58,14 +81,19 @@ async def api_applications(supplier_id: str = Path(..., description="Код по
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.get("/excel/{supplier_id}/{wares_group}", responses={
-    200: {"model": ExcelSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/excel/{supplier_id}/{wares_group}",
+    responses={
+        200: {"model": ExcelSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_excel(supplier_id: str = Path(..., description="Код поставщика"),
-                    wares_group: str = Path(..., description="Товарная группа"),
-                    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
+async def api_excel(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    wares_group: str = Path(..., description="Товарная группа"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает отчет excel
     """
@@ -77,19 +105,21 @@ async def api_excel(supplier_id: str = Path(..., description="Код поста�
     return ExcelSuccessResponseData(data=data)
 
 
-@v1_0.get("/wares_list/{supplier_id}/{wares_group}", responses={
-    200: {"model": WaresGroupListWaresSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/wares_list/{supplier_id}/{wares_group}",
+    responses={
+        200: {"model": WaresGroupListWaresSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_wares_group_list_wares(supplier_id: str = Path(..., description="Код поставщика"),
-                                     wares_group: str = Path(..., description="Товарная группа"),
-                                     activity: bool = Query(None, description="Только активные товары",
-                                                            alias="activity"),
-                                     searched_wares: str = Query(None, description="Поиск товара по ШК/артикулу",
-                                                                 alias="searchedWares"),
-                                     service: PriceChangeService = Depends(
-                                         Provide[PriceChangeContainer.price_change_service])):
+async def api_wares_group_list_wares(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    wares_group: str = Path(..., description="Товарная группа"),
+    activity: bool = Query(None, description="Только активные товары", alias="activity"),
+    searched_wares: str = Query(None, description="Поиск товара по ШК/артикулу", alias="searchedWares"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает список товаров прайс-листа
     """
@@ -101,13 +131,15 @@ async def api_wares_group_list_wares(supplier_id: str = Path(..., description="�
     return WaresGroupListWaresSuccessResponseData(data=data)
 
 
-@v1_0.get("/directions", responses={
-    200: {"model": DirectionsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/directions",
+    responses={
+        200: {"model": DirectionsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_directions(service: PriceChangeService = Depends(
-    Provide[PriceChangeContainer.price_change_service])):
+async def api_directions(service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
     """
     Получает список форматов магазинов (при создании заявок)
     """
@@ -119,22 +151,21 @@ async def api_directions(service: PriceChangeService = Depends(
     return DirectionsSuccessResponseData(data=data)
 
 
-@v1_0.get("/application/{application_id}",
-          responses={
-              200: {"model": ApplicationGetSuccessResponseData,
-                    "description": "OK"},
-              400: {"model": ErrorResponseData, "description": "Api price change application get error"}
-
-          })
+@v1_0.get(
+    "/application/{application_id}",
+    responses={
+        200: {"model": ApplicationGetSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api price change application get error"},
+    },
+)
 @inject
-async def api_application_get(response: Response,
-                              application_id: str = Path(..., description="Идентификатор заявки"),
-                              activity: bool = Query(None, description="Только активные товары",
-                                                     alias="activity"),
-                              searched_wares: str = Query(None, description="Поиск товара по ШК/артикулу",
-                                                          alias="searchedWares"),
-                              service: PriceChangeService = Depends(
-                                  Provide[PriceChangeContainer.price_change_service])):
+async def api_application_get(
+    response: Response,
+    application_id: str = Path(..., description="Идентификатор заявки"),
+    activity: bool = Query(None, description="Только активные товары", alias="activity"),
+    searched_wares: str = Query(None, description="Поиск товара по ШК/артикулу", alias="searchedWares"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает заявку на изменение цен прайса
     """
@@ -150,18 +181,19 @@ async def api_application_get(response: Response,
     return ApplicationGetSuccessResponseData(data=data)
 
 
-@v1_0.post("/application",
-           responses={
-               200: {"model": ApplicationsSuccessResponseData,
-                     "description": "OK"},
-               400: {"model": ErrorResponseData, "description": "Api price change application add error"}
-
-           })
+@v1_0.post(
+    "/application",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api price change application add error"},
+    },
+)
 @inject
-async def api_application_add(response: Response,
-                              body: PriceChangeApplicationAdd = Body(...),
-                              service: PriceChangeService = Depends(
-                                  Provide[PriceChangeContainer.price_change_service])):
+async def api_application_add(
+    response: Response,
+    body: PriceChangeApplicationAdd = Body(...),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Сохраняет заявку на изменение цен прайса
     """
@@ -178,19 +210,20 @@ async def api_application_add(response: Response,
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.put("/application/{application_id}",
-          responses={
-              200: {"model": ApplicationsSuccessResponseData,
-                    "description": "OK"},
-              400: {"model": ErrorResponseData, "description": "Api price change application add error"}
-
-          })
+@v1_0.put(
+    "/application/{application_id}",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api price change application add error"},
+    },
+)
 @inject
-async def api_application_chg(response: Response,
-                              application_id: str = Path(..., description="Идентификатор заявки"),
-                              body: PriceChangeApplicationAdd = Body(...),
-                              service: PriceChangeService = Depends(
-                                  Provide[PriceChangeContainer.price_change_service])):
+async def api_application_chg(
+    response: Response,
+    application_id: str = Path(..., description="Идентификатор заявки"),
+    body: PriceChangeApplicationAdd = Body(...),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     редактирует заявку на изменение цен прайса
     """
@@ -207,16 +240,20 @@ async def api_application_chg(response: Response,
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.get("/wares/history/{supplier_id}/{wares}/{wares_group}", responses={
-    200: {"model": WaresHistorySuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/wares/history/{supplier_id}/{wares}/{wares_group}",
+    responses={
+        200: {"model": WaresHistorySuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_wares_history(supplier_id: str = Path(..., description="Код поставщика"),
-                            wares: str = Path(..., description="Номенклатура"),
-                            wares_group: str = Path(..., description="Прайс лист"),
-                            service: PriceChangeService = Depends(
-                                Provide[PriceChangeContainer.price_change_service])):
+async def api_wares_history(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    wares: str = Path(..., description="Номенклатура"),
+    wares_group: str = Path(..., description="Прайс лист"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает историю изменения цены у номенклатуры
     """
@@ -228,16 +265,20 @@ async def api_wares_history(supplier_id: str = Path(..., description="Код п�
     return WaresHistorySuccessResponseData(data=data)
 
 
-@v1_0.get("/wares/history/excel/{supplier_id}/{wares}/{wares_group}", responses={
-    200: {"model": ExcelSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/wares/history/excel/{supplier_id}/{wares}/{wares_group}",
+    responses={
+        200: {"model": ExcelSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_wares_history_excel(supplier_id: str = Path(..., description="Код поставщика"),
-                                  wares: str = Path(..., description="Номенклатура"),
-                                  wares_group: str = Path(..., description="Прайс лист"),
-                                  service: PriceChangeService = Depends(
-                                      Provide[PriceChangeContainer.price_change_service])):
+async def api_wares_history_excel(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    wares: str = Path(..., description="Номенклатура"),
+    wares_group: str = Path(..., description="Прайс лист"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает excel историю изменения цены у номенклатуры
     """
@@ -249,22 +290,23 @@ async def api_wares_history_excel(supplier_id: str = Path(..., description="Ко
     return ExcelSuccessResponseData(data=data)
 
 
-@v1_0.post("/application/excel/upload/{supplier_id}/{wares_group}",
-           responses={
-               200: {"model": WaresListExcelSuccessResponseData,
-                     "description": "OK"},
-               400: {"model": ErrorResponseData, "description": "Api excel upload error"}
-           })
+@v1_0.post(
+    "/application/excel/upload/{supplier_id}/{wares_group}",
+    responses={
+        200: {"model": WaresListExcelSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api excel upload error"},
+    },
+)
 @inject
-async def upload_from_excel(response: Response,
-                            supplier_id: str = Path(..., description="Код поставщика"),
-                            wares_group: str = Path(..., description="Товарная группа"),
-                            application_id: str = Query(None, description="Идентификатор заявки",
-                                                        alias="applicationId"),
-                            body: PriceChangeApplicationData = Body(...),
-                            # data: str = Query(None, description="Файл эксель", alias="data"),
-                            service: PriceChangeService = Depends(
-                                Provide[PriceChangeContainer.price_change_service])):
+async def upload_from_excel(
+    response: Response,
+    supplier_id: str = Path(..., description="Код поставщика"),
+    wares_group: str = Path(..., description="Товарная группа"),
+    application_id: str = Query(None, description="Идентификатор заявки", alias="applicationId"),
+    body: PriceChangeApplicationData = Body(...),
+    # data: str = Query(None, description="Файл эксель", alias="data"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Загрузить информацию о ценах из excel
     """
@@ -279,14 +321,18 @@ async def upload_from_excel(response: Response,
     return WaresListExcelSuccessResponseData(data=data)
 
 
-@v1_0.get("/application/excel/{application_id}", responses={
-    200: {"model": ExcelSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/application/excel/{application_id}",
+    responses={
+        200: {"model": ExcelSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_excel_application(application_id: str = Path(..., description="Идентификатор заявки"),
-                                service: PriceChangeService = Depends(
-                                    Provide[PriceChangeContainer.price_change_service])):
+async def api_excel_application(
+    application_id: str = Path(..., description="Идентификатор заявки"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает отчет по заявке excel
     """
@@ -298,16 +344,19 @@ async def api_excel_application(application_id: str = Path(..., description="И�
     return ExcelSuccessResponseData(data=data)
 
 
-@v1_0.post("/application/re_approve", responses={
-    200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.post(
+    "/application/re_approve",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_application_re_approve(body: PriceChangeApplicationReApproveData = Body(...),
-                                     supplier_id: str = Query(None, description="Поставщик",
-                                                              alias="supplierId"),
-                                     service: PriceChangeService = Depends(
-                                         Provide[PriceChangeContainer.price_change_service])):
+async def api_application_re_approve(
+    body: PriceChangeApplicationReApproveData = Body(...),
+    supplier_id: str = Query(None, description="Поставщик", alias="supplierId"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Отправляет заявку на пересогласование
     """
@@ -320,14 +369,18 @@ async def api_application_re_approve(body: PriceChangeApplicationReApproveData =
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.post("/application/send_to_approve", responses={
-    200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.post(
+    "/application/send_to_approve",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_application_send_to_approve(body: PriceChangeApplicationSendToApproveData = Body(...),
-                                          service: PriceChangeService = Depends(
-                                              Provide[PriceChangeContainer.price_change_service])):
+async def api_application_send_to_approve(
+    body: PriceChangeApplicationSendToApproveData = Body(...),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Отправляет заявку на согласование
     """
@@ -340,16 +393,19 @@ async def api_application_send_to_approve(body: PriceChangeApplicationSendToAppr
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.post("/application/cancel_formation", responses={
-    200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.post(
+    "/application/cancel_formation",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_application_cancel_formation(body: PriceChangeApplicationReApproveData = Body(...),
-                                           supplier_id: str = Query(None, description="Поставщик",
-                                                                    alias="supplierId"),
-                                           service: PriceChangeService = Depends(
-                                               Provide[PriceChangeContainer.price_change_service])):
+async def api_application_cancel_formation(
+    body: PriceChangeApplicationReApproveData = Body(...),
+    supplier_id: str = Query(None, description="Поставщик", alias="supplierId"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Отменяет формирование заявки
     """
@@ -362,14 +418,18 @@ async def api_application_cancel_formation(body: PriceChangeApplicationReApprove
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.get("/application/attachments/{application_id}", responses={
-    200: {"model": ApplicationAttachmentsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/application/attachments/{application_id}",
+    responses={
+        200: {"model": ApplicationAttachmentsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_application_attachments(application_id: str = Path(..., description="Идентификатор заявки"),
-                                      service: PriceChangeService = Depends(
-                                          Provide[PriceChangeContainer.price_change_service])):
+async def api_application_attachments(
+    application_id: str = Path(..., description="Идентификатор заявки"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает список файлов, прикрепленных к заявке
     """
@@ -381,15 +441,19 @@ async def api_application_attachments(application_id: str = Path(..., descriptio
     return ApplicationAttachmentsSuccessResponseData(data=data)
 
 
-@v1_0.post("/application/attachments/{application_id}", responses={
-    200: {"model": ApplicationAttachmentsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.post(
+    "/application/attachments/{application_id}",
+    responses={
+        200: {"model": ApplicationAttachmentsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def post_application_attachment(application_id: str = Path(..., description="Идентификатор заявки"),
-                                      body: PriceChangeApplicationAttachmentsAdd = Body(...),
-                                      service: PriceChangeService = Depends(
-                                          Provide[PriceChangeContainer.price_change_service])):
+async def post_application_attachment(
+    application_id: str = Path(..., description="Идентификатор заявки"),
+    body: PriceChangeApplicationAttachmentsAdd = Body(...),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Прикрепляет файл к заявке
     """
@@ -402,15 +466,19 @@ async def post_application_attachment(application_id: str = Path(..., descriptio
     return ApplicationAttachmentsSuccessResponseData(data=data)
 
 
-@v1_0.delete("/application/attachments/{application_id}", responses={
-    200: {"model": IdSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.delete(
+    "/application/attachments/{application_id}",
+    responses={
+        200: {"model": IdSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def del_application_attachment(application_id: str = Path(..., description="Идентификатор заявки"),
-                                     body: IDBody = Body(...),
-                                     service: PriceChangeService = Depends(
-                                         Provide[PriceChangeContainer.price_change_service])):
+async def del_application_attachment(
+    application_id: str = Path(..., description="Идентификатор заявки"),
+    body: IDBody = Body(...),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Удаляет файл
     """
@@ -422,13 +490,15 @@ async def del_application_attachment(application_id: str = Path(..., description
     return IdSuccessResponseData(data={"id": body.id})
 
 
-@v1_0.get("/wares/rules", responses={
-    200: {"model": WaresRulesSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/wares/rules",
+    responses={
+        200: {"model": WaresRulesSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_wares_rules(service: PriceChangeService = Depends(
-    Provide[PriceChangeContainer.price_change_service])):
+async def api_wares_rules(service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service])):
     """
     Получает список правил при изменении цен у номенклатуре
     """
@@ -440,16 +510,21 @@ async def api_wares_rules(service: PriceChangeService = Depends(
     return WaresRulesSuccessResponseData(data=data)
 
 
-@v1_0.get("/applications/statistics/supplier/{supplier_id}",
-          responses={
-              200: {"model": PriceApplicationsStatisticsSuccessResponseData,
-                    "description": "Success api schedule delivery applications"},
-              400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"}
-          })
+@v1_0.get(
+    "/applications/statistics/supplier/{supplier_id}",
+    responses={
+        200: {
+            "model": PriceApplicationsStatisticsSuccessResponseData,
+            "description": "Success api schedule delivery applications",
+        },
+        400: {"model": ErrorResponseData, "description": "Api schedule delivery applications error"},
+    },
+)
 @inject
-async def api_price_applications_statistics(supplier_id: str = Path(..., description="Код поставщика"),
-                                            service: PriceChangeService = Depends(
-                                                Provide[PriceChangeContainer.price_change_service])):
+async def api_price_applications_statistics(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
+):
     """
     Получает информацию по заявкам для виджета
     """

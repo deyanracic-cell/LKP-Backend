@@ -1,7 +1,9 @@
 import abc
 import os
-from typing import Any, Dict
+from typing import Any
+
 from loguru import logger
+
 from core.srv.config import LOGS_DIR
 
 
@@ -18,19 +20,21 @@ class AbstractLogger(abc.ABC):
 class MessagesLog(AbstractLogger):
     _instance = None
     _my_logger = None
-    _extra = {'user': '', 'method': ''}
+    _extra = {"user": "", "method": ""}
 
     def __new__(cls):
         if cls._instance is None:
             cls._instance = super(MessagesLog, cls).__new__(cls)
 
-            logger.add(os.path.join(LOGS_DIR, 'messages_log.csv'),
-                       filter=lambda record: record["extra"].get("messages_log") == "1",
-                       format="{time}, {level}, {message}, {extra[user]}, {extra[method]}",
-                       rotation='00:00',
-                       compression='zip',
-                       enqueue=True)
-            cls._my_logger = logger.bind(user='', method='')
+            logger.add(
+                os.path.join(LOGS_DIR, "messages_log.csv"),
+                filter=lambda record: record["extra"].get("messages_log") == "1",
+                format="{time}, {level}, {message}, {extra[user]}, {extra[method]}",
+                rotation="00:00",
+                compression="zip",
+                enqueue=True,
+            )
+            cls._my_logger = logger.bind(user="", method="")
 
         return cls._instance
 
@@ -39,10 +43,10 @@ class MessagesLog(AbstractLogger):
         return message.replace("{", "<").replace("}", ">")
 
     def info(self, **kwargs: Any):
-        log_bind = self._my_logger.bind(**kwargs, messages_log='1')
-        log_bind.info(self._message_normalize(kwargs.get('message')), **self._extra)
+        log_bind = self._my_logger.bind(**kwargs, messages_log="1")
+        log_bind.info(self._message_normalize(kwargs.get("message")), **self._extra)
 
     def error(self, **kwargs: Any):
 
-        log_bind = self._my_logger.bind(**kwargs, messages_log='1')
-        log_bind.error(self._message_normalize(kwargs.get('message')))
+        log_bind = self._my_logger.bind(**kwargs, messages_log="1")
+        log_bind.error(self._message_normalize(kwargs.get("message")))

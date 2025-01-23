@@ -1,30 +1,39 @@
-from fastapi import APIRouter, Response, Body, Request, Depends, status
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Body, Depends, Path, Request, Response, status
 from starlette.exceptions import HTTPException
-from fastapi import Path
-from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+
 from core.api.apps.promo.containers import PromoContainer
 from core.api.apps.promo.exceptions import PromoException
 from core.api.apps.promo.schemas.body import PromoProposalApproval, PromoProposalChange, PromoProposalCreate
-from core.api.apps.promo.schemas.responses import CellsAvailableSuccessResponseData, CitiesSuccessResponseData, \
-    PromoProposalSuccessResponseData, PromoAgreementSuccessResponseData, PromoProposalApprovalSuccessResponseData, \
-    PromoProposalCreateSuccessResponseData
+from core.api.apps.promo.schemas.responses import (
+    CellsAvailableSuccessResponseData,
+    CitiesSuccessResponseData,
+    PromoAgreementSuccessResponseData,
+    PromoProposalApprovalSuccessResponseData,
+    PromoProposalCreateSuccessResponseData,
+    PromoProposalSuccessResponseData,
+)
 from core.api.apps.promo.service_v1 import PromoService
-from dependency_injector.wiring import inject, Provide
-
+from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.services.users.containers import UsersAppContainer
 from core.srv.services.users.services.user import UserService
 
 v1_0 = APIRouter()
 
 
-@v1_0.get("/cells/avaible/{supplier_id}/{date_to}", responses={
-    200: {"model": CellsAvailableSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api api_cells_available error"},
-})
+@v1_0.get(
+    "/cells/avaible/{supplier_id}/{date_to}",
+    responses={
+        200: {"model": CellsAvailableSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api api_cells_available error"},
+    },
+)
 @inject
-async def api_cells_available(supplier_id: str = Path(..., description="Код поставщика"),
-                              date_to: str = Path(..., description="Период по..."),
-                              service: PromoService = Depends(Provide[PromoContainer.promo_service])):
+async def api_cells_available(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    date_to: str = Path(..., description="Период по..."),
+    service: PromoService = Depends(Provide[PromoContainer.promo_service]),
+):
     """
     Получает настройки промо и доступные ячейки за месяц периода
     """
@@ -36,10 +45,13 @@ async def api_cells_available(supplier_id: str = Path(..., description="Код �
     return CellsAvailableSuccessResponseData(data=data)
 
 
-@v1_0.get("/cities", responses={
-    200: {"model": CitiesSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api api_cities error"},
-})
+@v1_0.get(
+    "/cities",
+    responses={
+        200: {"model": CitiesSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api api_cities error"},
+    },
+)
 @inject
 async def api_cities(service: PromoService = Depends(Provide[PromoContainer.promo_service])):
     """
@@ -53,13 +65,18 @@ async def api_cities(service: PromoService = Depends(Provide[PromoContainer.prom
     return CitiesSuccessResponseData(data=data)
 
 
-@v1_0.get("/proposal/{proposal_id}", responses={
-    200: {"model": PromoProposalSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_get error"},
-})
+@v1_0.get(
+    "/proposal/{proposal_id}",
+    responses={
+        200: {"model": PromoProposalSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_get error"},
+    },
+)
 @inject
-async def api_promo_proposal_get(proposal_id: str = Path(..., description="Идентификатор заявки"),
-                                 service: PromoService = Depends(Provide[PromoContainer.promo_service])):
+async def api_promo_proposal_get(
+    proposal_id: str = Path(..., description="Идентификатор заявки"),
+    service: PromoService = Depends(Provide[PromoContainer.promo_service]),
+):
     """
     Получает статус заявки
     """
@@ -71,13 +88,18 @@ async def api_promo_proposal_get(proposal_id: str = Path(..., description="Ид�
     return PromoProposalSuccessResponseData(data=data)
 
 
-@v1_0.get("/agreement/{proposal_id}", responses={
-    200: {"model": PromoAgreementSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api api_promo_agreement_get error"},
-})
+@v1_0.get(
+    "/agreement/{proposal_id}",
+    responses={
+        200: {"model": PromoAgreementSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api api_promo_agreement_get error"},
+    },
+)
 @inject
-async def api_promo_agreement_get(proposal_id: str = Path(..., description="Идентификатор заявки"),
-                                  service: PromoService = Depends(Provide[PromoContainer.promo_service])):
+async def api_promo_agreement_get(
+    proposal_id: str = Path(..., description="Идентификатор заявки"),
+    service: PromoService = Depends(Provide[PromoContainer.promo_service]),
+):
     """
     Получает статус заявки
     """
@@ -89,18 +111,21 @@ async def api_promo_agreement_get(proposal_id: str = Path(..., description="Ид
     return PromoAgreementSuccessResponseData(data=data)
 
 
-@v1_0.post("/proposal/approval",
-           responses={
-               200: {"model": SuccessResponseData,
-                     "description": "OK"},
-               400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_approval error"}
-           })
+@v1_0.post(
+    "/proposal/approval",
+    responses={
+        200: {"model": SuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_approval error"},
+    },
+)
 @inject
-async def api_promo_proposal_approval(response: Response, request: Request,
-                                      body: PromoProposalApproval = Body(...),
-                                      user_service: UserService = Depends(
-                                          Provide[UsersAppContainer.user_service]),
-                                      service: PromoService = Depends(Provide[PromoContainer.promo_service])):
+async def api_promo_proposal_approval(
+    response: Response,
+    request: Request,
+    body: PromoProposalApproval = Body(...),
+    user_service: UserService = Depends(Provide[UsersAppContainer.user_service]),
+    service: PromoService = Depends(Provide[PromoContainer.promo_service]),
+):
     """
     Отправка на согласование
     """
@@ -117,18 +142,21 @@ async def api_promo_proposal_approval(response: Response, request: Request,
     return PromoProposalApprovalSuccessResponseData(data=data)
 
 
-@v1_0.put("/proposal",
-          responses={
-              200: {"model": SuccessResponseData,
-                    "description": "OK"},
-              400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_put error"}
-          })
+@v1_0.put(
+    "/proposal",
+    responses={
+        200: {"model": SuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_put error"},
+    },
+)
 @inject
-async def api_promo_proposal_put(response: Response, request: Request,
-                                 body: PromoProposalChange = Body(...),
-                                 user_service: UserService = Depends(
-                                          Provide[UsersAppContainer.user_service]),
-                                 service: PromoService = Depends(Provide[PromoContainer.promo_service])):
+async def api_promo_proposal_put(
+    response: Response,
+    request: Request,
+    body: PromoProposalChange = Body(...),
+    user_service: UserService = Depends(Provide[UsersAppContainer.user_service]),
+    service: PromoService = Depends(Provide[PromoContainer.promo_service]),
+):
     """
     Редактирование предложения на промо
     """
@@ -145,18 +173,21 @@ async def api_promo_proposal_put(response: Response, request: Request,
     return SuccessResponseData()
 
 
-@v1_0.post("/proposal",
-           responses={
-               200: {"model": PromoProposalCreateSuccessResponseData,
-                     "description": "OK"},
-               400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_post error"}
-           })
+@v1_0.post(
+    "/proposal",
+    responses={
+        200: {"model": PromoProposalCreateSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api api_promo_proposal_post error"},
+    },
+)
 @inject
-async def api_promo_proposal_post(response: Response, request: Request,
-                                  body: PromoProposalCreate = Body(...),
-                                  user_service: UserService = Depends(
-                                          Provide[UsersAppContainer.user_service]),
-                                  service: PromoService = Depends(Provide[PromoContainer.promo_service])):
+async def api_promo_proposal_post(
+    response: Response,
+    request: Request,
+    body: PromoProposalCreate = Body(...),
+    user_service: UserService = Depends(Provide[UsersAppContainer.user_service]),
+    service: PromoService = Depends(Provide[PromoContainer.promo_service]),
+):
     """
     Создание предложения на промо
     """

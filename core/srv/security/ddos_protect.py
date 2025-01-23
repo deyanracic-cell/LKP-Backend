@@ -1,15 +1,16 @@
 import hashlib
 import ipaddress
 from datetime import timedelta
-from typing import Optional, List
+from typing import List, Optional
 
 import aioredis
 from aioredis import StrictRedis
 from loguru import logger
 
 from core.srv.cache.redis import RedisConnectionPoolStorage
+
 # ToDo Реализовать контейнер с параметрами для инициализации сервиса. Импорт локальных подсетей убрать.
-from core.srv.config import LOCAL_SUBNETS, WHITE_SUBNETS, SMS_SECRET_KEY
+from core.srv.config import LOCAL_SUBNETS, SMS_SECRET_KEY, WHITE_SUBNETS
 
 
 class DdosProtectorCache:
@@ -27,13 +28,13 @@ class DdosProtectorCache:
         return ":".join((self._redis_key, phone))
 
     def _get_cumulative_key(self, client: str) -> str:
-        return ":".join((self._redis_key, 'cumulative', client))
+        return ":".join((self._redis_key, "cumulative", client))
 
     def __get_ban_key(self, client: str) -> str:
-        return ":".join((self._redis_key, 'ban', client))
+        return ":".join((self._redis_key, "ban", client))
 
     def _get_salt_key(self, salt: str) -> str:
-        return ":".join((self._redis_key, 'salt', salt))
+        return ":".join((self._redis_key, "salt", salt))
 
     async def _get_value(self, key: str) -> Optional[str]:
         try:
@@ -41,7 +42,7 @@ class DdosProtectorCache:
         except aioredis.exceptions.ConnectionError:
             logger.error("Проблема при подключении к Redis")
             return
-        except Exception as e:
+        except Exception:
             logger.opt(exception=True).error("Не удалось получить данные ddos protector из кэша")
             return
 
@@ -73,7 +74,7 @@ class DdosProtectorCache:
         except aioredis.exceptions.ConnectionError:
             logger.error("Проблема при подключении к Redis")
             return
-        except Exception as e:
+        except Exception:
             logger.opt(exception=True).error("Не удалось инкриминировать значение ddos protector в кэше")
             return
 

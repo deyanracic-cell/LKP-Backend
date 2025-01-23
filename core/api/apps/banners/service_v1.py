@@ -25,13 +25,13 @@ class AbstractBanners(abc.ABC):
 class BannersService(AbstractBanners):
 
     async def get_banners(self):
-        items = await engine.find(Banner, {'enabled': True}, sort=Banner.priority.asc())
+        items = await engine.find(Banner, {"enabled": True}, sort=Banner.priority.asc())
         return BannerData.many_from_odm(items)
 
     async def get_banner(self, id=None):
         item = await engine.find_one(Banner, Banner.id == id)
         if item is None:
-            raise BannersException(f'Баннер с ID {id} не определен')
+            raise BannersException(f"Баннер с ID {id} не определен")
 
     async def banner_save(self, banner=None):
         await engine.save(banner)
