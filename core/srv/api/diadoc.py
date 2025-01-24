@@ -1,5 +1,6 @@
 import requests
-from core.srv.config import DIADOC_LOGIN, DIADOC_PASSWORD, DIADOC_CLIENT_ID, DIADOC_MY_BOX_ID
+
+from core.srv.config import DIADOC_CLIENT_ID, DIADOC_LOGIN, DIADOC_MY_BOX_ID, DIADOC_PASSWORD
 
 
 class DiadocException(Exception):

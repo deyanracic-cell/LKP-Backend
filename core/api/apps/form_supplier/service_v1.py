@@ -40,6 +40,7 @@ from core.api.apps.form_supplier.mappers import (
 from core.api.apps.form_supplier.models import (
     CommercialOfferFile,
     CommercialTermsRule,
+    DiaDocStatuses,
     FormSupplier,
     FormSupplierFourthStep,
     FormSupplierHistory,
@@ -47,7 +48,6 @@ from core.api.apps.form_supplier.models import (
     ProviderEDO,
     StandardFormContract,
     UploadFileFormSupplierHistory,
-    DiaDocStatuses
 )
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFileAdd
 from core.api.apps.form_supplier.schemas.data import (
@@ -70,13 +70,13 @@ from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageD
 from core.api.apps.notifications.schemas.body import NotificationCreateBody
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
+from core.srv.api.diadoc import Diadoc
 from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
-from core.srv.api.diadoc import Diadoc
 
 
 @dataclasses.dataclass
@@ -434,8 +434,8 @@ class FormSupplierService(AbstractFormSupplier):
         data = keys_to_camelcase(body.dict())
 
         # diadoc
-        diadoc_contrs = data['firstStep'].pop('diadocCounteragents')
-        data['firstStep']['BoxId'] = None if diadoc_contrs is None else diadoc_contrs['BoxId']
+        diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
+        data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["BoxId"]
 
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
@@ -657,29 +657,31 @@ class FormSupplierService(AbstractFormSupplier):
         data = diadoc.get_my_counteragents(query)
 
         results = []
-        for contr in data.get('Counteragents', []):
-            if 'Organization' not in contr:
+        for contr in data.get("Counteragents", []):
+            if "Organization" not in contr:
                 continue
 
-            org = contr['Organization']
+            org = contr["Organization"]
 
-            if 'Boxes' not in org or len(org['Boxes']) == 0:
+            if "Boxes" not in org or len(org["Boxes"]) == 0:
                 continue
 
             try:
-                status = DiaDocStatuses(contr['CurrentStatus'])
+                status = DiaDocStatuses(contr["CurrentStatus"])
             except ValueError:
                 status = DiaDocStatuses.UNKNOWN
 
-            box = org['Boxes'][0]
-            results.append({
-                "box_id": box["BoxId"],
-                "title": box["Title"],
-                "fns_participant_id": org['FnsParticipantId'],
-                "status": contr['CurrentStatus'],
-                "message": status.message,
-                "error": status.error
-            })
+            box = org["Boxes"][0]
+            results.append(
+                {
+                    "box_id": box["BoxId"],
+                    "title": box["Title"],
+                    "fns_participant_id": org["FnsParticipantId"],
+                    "status": contr["CurrentStatus"],
+                    "message": status.message,
+                    "error": status.error,
+                }
+            )
         return results
 
 

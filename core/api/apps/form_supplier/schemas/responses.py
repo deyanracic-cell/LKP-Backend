@@ -5,6 +5,7 @@ from core.api.apps.form_supplier.schemas.data import (
     CityData,
     CommercialTermsRuleData,
     ContactData,
+    DiaDocCounteragentData,
     FileData,
     FileUploadData,
     FreeDeliveryData,
@@ -15,7 +16,6 @@ from core.api.apps.form_supplier.schemas.data import (
     TaxSystemData,
     TempModeData,
     ValueLabelData,
-    DiaDocCounteragentData
 )
 from core.base.data import ObjectData
 from core.base.schemas.responses import SuccessResponseData

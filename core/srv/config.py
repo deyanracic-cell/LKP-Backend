@@ -114,9 +114,9 @@ KAFKA_USER = "lkpweb"
 KAFKA_PASSWORD = "nBSYRu"
 KAFKA_FORM_STATUS_TOPIC = os.getenv("KAFKA_FORM_STATUS_TOPIC", "test-nevada.rn.lkp.reactions")
 
-IDOC_1C_HOST = os.getenv('IDOC_1C_HOST')
-IDOC_1C_USER = os.getenv('IDOC_1C_USER')
-IDOC_1C_PASSWORD = os.getenv('IDOC_1C_PASSWORD')
+IDOC_1C_HOST = os.getenv("IDOC_1C_HOST")
+IDOC_1C_USER = os.getenv("IDOC_1C_USER")
+IDOC_1C_PASSWORD = os.getenv("IDOC_1C_PASSWORD")
 
 # diadoc
 DIADOC_CLIENT_ID = "1C-DDPro-v4-30-1-c21da6c0-b53c-48f7-87b3-8a946e3f45ea"
