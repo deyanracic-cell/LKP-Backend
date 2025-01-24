@@ -12,11 +12,11 @@ from core.srv.jobs.remove_old_forms import remove_old_forms
 from core.srv.jobs.run_delete_user_sended_sms_result import run_delete_user_sended_sms_result
 from core.srv.jobs.update_form_status_from_kafka import update_form_status_from_kafka
 
-BROKER_URL = f'{MONGODB_URL}/celery'
+BROKER_URL = f"{MONGODB_URL}/celery"
 
-celery = Celery(broker=REDIS_URL + '/0')
+celery = Celery(broker=REDIS_URL + "/0")
 
-celery.config_from_object('celery_mongo.celeryconfig')
+celery.config_from_object("celery_mongo.celeryconfig")
 
 containers = DIUtils.initialize_containers()
 
@@ -90,37 +90,37 @@ def remove_old_forms_task():
 
 
 celery.conf.beat_schedule = {
-    'add-every-60-min_exchange_portal': {
-        'task': 'celery_mongo.tasks.exchange_portal_task',
-        'schedule': crontab(minute='30')
+    "add-every-60-min_exchange_portal": {
+        "task": "celery_mongo.tasks.exchange_portal_task",
+        "schedule": crontab(minute="30"),
     },
-    'add-every-60-min_del_sms_result': {
-        'task': 'celery_mongo.tasks.delete_user_sended_sms_result',
-        'schedule': crontab(minute='20')
+    "add-every-60-min_del_sms_result": {
+        "task": "celery_mongo.tasks.delete_user_sended_sms_result",
+        "schedule": crontab(minute="20"),
     },
-    'user-to-1c-every-10-min': {
-        'task': 'celery_mongo.tasks.user_to_1c_task',
-        'schedule': crontab(minute='*/10'),
-        'options': {'retry': True}
+    "user-to-1c-every-10-min": {
+        "task": "celery_mongo.tasks.user_to_1c_task",
+        "schedule": crontab(minute="*/10"),
+        "options": {"retry": True},
     },
-    'load-order_history-every-5-min': {
-        'task': 'celery_mongo.tasks.load_order_history_from_kafka_task',
-        'schedule': crontab(minute='*/5'),
-        'options': {'retry': True}
+    "load-order_history-every-5-min": {
+        "task": "celery_mongo.tasks.load_order_history_from_kafka_task",
+        "schedule": crontab(minute="*/5"),
+        "options": {"retry": True},
     },
-    'load-order_history-every-10-min': {
-        'task': 'celery_mongo.tasks.exchange_lkp_1c_task',
-        'schedule': crontab(minute='*/10'),
-        'options': {'retry': True}
+    "load-order_history-every-10-min": {
+        "task": "celery_mongo.tasks.exchange_lkp_1c_task",
+        "schedule": crontab(minute="*/10"),
+        "options": {"retry": True},
     },
-    'update-form-status-every-10-min': {
-        'task': 'celery_mongo.tasks.update_form_status_from_kafka_task',
-        'schedule': crontab(minute='*/10'),
+    "update-form-status-every-10-min": {
+        "task": "celery_mongo.tasks.update_form_status_from_kafka_task",
+        "schedule": crontab(minute="*/10"),
     },
-    'remove-old-forms-every-day': {
-        'task': 'celery_mongo.tasks.remove_old_forms_task',
-        'schedule': crontab(hour='0', minute='0'),
+    "remove-old-forms-every-day": {
+        "task": "celery_mongo.tasks.remove_old_forms_task",
+        "schedule": crontab(hour="0", minute="0"),
     },
 }
 
-celery.conf.timezone = 'Asia/Vladivostok'
+celery.conf.timezone = "Asia/Vladivostok"

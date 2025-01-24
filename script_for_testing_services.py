@@ -1,6 +1,7 @@
-from core.srv.db.mongodb import engine
-from core.api.apps.auth.models import User
 import asyncio
+
+from core.api.apps.auth.models import User
+from core.srv.db.mongodb import engine
 
 
 async def to_db():
