@@ -137,7 +137,7 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     personal_agree: bool = Field(description="СОГЛАСИЕ на обработку своих персональных данных", alias="personalAgree")
     format: List[str] = Field(
         description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», "
-                    "дискаунтеры «Близкий», минимаркеты «Раз-Два».)"
+        "дискаунтеры «Близкий», минимаркеты «Раз-Два».)"
     )
     edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
     provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО", alias="providerEdo")

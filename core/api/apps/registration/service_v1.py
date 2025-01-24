@@ -57,7 +57,7 @@ class RegistrationService(AbstractRegistration):
             raise RegistrationException(*content.get("messages"))
 
     async def get_partner_types(self):
-        data = await engine.find(PartnerType, PartnerType.active == True)
+        data = await engine.find(PartnerType, PartnerType.active == True)  # noqa
         if not data:
             data = [
                 PartnerType(code="supplier", name="Поставщик"),
@@ -70,7 +70,7 @@ class RegistrationService(AbstractRegistration):
         return [PartnerTypeData(code=p_type.code, name=p_type.name) for p_type in data]
 
     async def get_services(self):
-        data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())
+        data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())  # noqa
 
         return [
             ServiceData(code=service.code, title=service.title, description=service.description) for service in data

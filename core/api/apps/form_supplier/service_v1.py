@@ -489,7 +489,7 @@ class FormSupplierService(AbstractFormSupplier):
                     CommercialTermsRule(
                         name="penaltyPaymentPremiums",
                         title="Штраф за нарушение поставщиком сроков выплаты согласованных "
-                              "Сторонами премий и услуг, %». ",
+                        "Сторонами премий и услуг, %». ",
                         # min=0, max=0,
                         initial_value=0.1,
                         typical_condition_min=0.1,
@@ -570,7 +570,7 @@ class FormSupplierService(AbstractFormSupplier):
                     CommercialTermsRule(
                         name="periodChangesGoodsNonFood",
                         title="Период уведомления об изменении ассортимента поставляемой продукции NONFOOD, "
-                              "календ.дней",
+                        "календ.дней",
                         min=0,
                         max=90,
                         typical_condition_min=60,

@@ -4,7 +4,7 @@ from core.srv.config import IDOC_1C_HOST, IDOC_1C_PASSWORD, IDOC_1C_USER
 
 
 class IDoc1cException(Exception):
-    ...
+    """Базовая ошибка сервиса СЭД 1С"""
 
 
 class Idoc1C:

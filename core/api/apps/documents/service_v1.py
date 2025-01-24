@@ -15,7 +15,7 @@ class AbstractDocuments(abc.ABC):
 class DocumentsService(AbstractDocuments):
 
     async def get_document(self, code=None):
-        document = await engine.find_one(Documents, Documents.code == code, Documents.enabled == True)
+        document = await engine.find_one(Documents, Documents.code == code, Documents.enabled == True)  # noqa
         doc = (
             document
             if document

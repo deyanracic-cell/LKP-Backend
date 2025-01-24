@@ -52,7 +52,9 @@ class NotificationsService(AbstractNotifications):
         return NotificationListResponseData(data=records, count_unread=count_unread, count_all=count_all)
 
     async def set_all_read(self, user: User):
-        data = await engine.find(Notifications, Notifications.user_login == user.login, Notifications.is_read == False)
+        data = await engine.find(
+            Notifications, Notifications.user_login == user.login, Notifications.is_read == False  # noqa
+        )
         for record in data:
             record.is_read = True
             await engine.save(record)

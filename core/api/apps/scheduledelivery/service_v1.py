@@ -429,8 +429,8 @@ class ApplicationService(AbstractApplication):
 
         if not isinstance(content, dict):
             self.messages_log.info(
-                message=f'application_change_approval  After 1C. content1: {content.status_code} '
-                        f'{json.loads(content.body).get("messages")}',
+                message=f"application_change_approval  After 1C. content1: {content.status_code} "
+                f'{json.loads(content.body).get("messages")}',
                 definition="application_change_approval",
             )
 
