@@ -20,7 +20,7 @@ from core.api.apps.form_supplier.mappers import organizations_types_to_result, o
     temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
 from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
     CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep, FormSupplierStatuses, \
-    FormSupplierHistory
+    FormSupplierHistory, DiaDocStatuses
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
 from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
@@ -30,6 +30,7 @@ from core.api.apps.form_supplier.schemas.data import SupplierByNameData, Organiz
 
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
+from core.srv.api.diadoc import Diadoc
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.api.apps.notifications.schemas.body import NotificationCreateBody
 
@@ -388,6 +389,11 @@ class FormSupplierService(AbstractFormSupplier):
         # TODO убрать тест
         url = f'{LKP_CORPORTAL_URL}api/test/formSupplier.php'
         data = keys_to_camelcase(body.dict())
+
+        # diadoc
+        diadoc_contrs = data['firstStep'].pop('diadocCounteragents')
+        data['firstStep']['BoxId'] = None if diadoc_contrs is None else diadoc_contrs['BoxId']
+
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
         if not content.get('error') and body.id:
@@ -536,6 +542,37 @@ class FormSupplierService(AbstractFormSupplier):
         data = await engine.find(StandardFormContract)
 
         return StandardFormContractData.many_from_odm(data) if data else []
+
+    async def diadoc_get_counteragents(self, query):
+        diadoc = Diadoc()
+
+        data = diadoc.get_my_counteragents(query)
+
+        results = []
+        for contr in data.get('Counteragents', []):
+            if 'Organization' not in contr:
+                continue
+
+            org = contr['Organization']
+
+            if 'Boxes' not in org or len(org['Boxes']) == 0:
+                continue
+
+            try:
+                status = DiaDocStatuses(contr['CurrentStatus'])
+            except ValueError:
+                status = DiaDocStatuses.UNKNOWN
+
+            box = org['Boxes'][0]
+            results.append({
+                "box_id": box["BoxId"],
+                "title": box["Title"],
+                "fns_participant_id": org['FnsParticipantId'],
+                "status": contr['CurrentStatus'],
+                "message": status.message,
+                "error": status.error
+            })
+        return results
 
 
 @dataclasses.dataclass

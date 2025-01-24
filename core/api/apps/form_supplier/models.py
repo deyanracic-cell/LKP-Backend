@@ -5,6 +5,16 @@ from typing import Optional, List
 from pydantic import BaseModel
 from odmantic import Field, Model, EmbeddedModel
 
+from core.api.apps.form_supplier.schemas.data import DiaDocCounteragentData
+
+
+class AttributedEnum(enum.Enum):
+    def __new__(cls, *args, **kwds):
+        # Use first argument of value
+        obj = object.__new__(cls)
+        obj._value_ = args[0]
+        return obj
+
 
 class CommercialOfferFile(Model):
     """
@@ -40,13 +50,8 @@ class UploadFileFormSupplierHistory(Model):
     # supplier_id: Optional[str]
 
 
-class FormSupplierStatuses(enum.Enum):
-    def __new__(cls, *args, **kwds):
-        obj = object.__new__(cls)
-        obj._value_ = args[0]
-        return obj
-
-    def __init__(self, _: int, name, can_edit: bool = False):
+class FormSupplierStatuses(AttributedEnum):
+    def __init__(self, _, name, can_edit: bool = False):
         # ignore first argument
         self.can_edit = can_edit
         self.status_name = name
@@ -59,8 +64,24 @@ class FormSupplierStatuses(enum.Enum):
     REVIEW = '4', 'Контрагент на проверке'
     HAS_ERROR = '5', 'При проверке контрагента обнаружены ошибки', True
     REVIEW_FAILED = '6', 'Проверка контрагента не пройдена'
-    REVIEW_SUCCESS='7', 'По коммерческому предложению составлен протокол коммерческих намерений, менеджер свяжется с Вами в ближайшее время для проведения переговоров и последующего заключения договора поставки'
+    REVIEW_SUCCESS = '7', 'По коммерческому предложению составлен протокол коммерческих намерений, менеджер свяжется с Вами в ближайшее время для проведения переговоров и последующего заключения договора поставки'
     CONTRACT_SIGNED = '8', 'Договор поставки заключен, можете пользоваться сервисами "Личного кабинета поставщика"'
+
+
+class DiaDocStatuses (AttributedEnum):
+    def __init__(self, _, message: str = None):
+        # ignore first argument
+        self.message = message
+        self.error = message is not None
+
+    # code, can_edit
+    UNKNOWN = 'UnknownCounteragentStatus', 'Данный ID не подходит для работы по ЭДО, обратитесь к вашему провайдеру'
+    IS_MY = 'IsMyCounteragent',
+    INVITES_ME = 'InvitesMe',
+    INVITED_BY_ME = 'IsInvitedByMe', 'Примите приглашение от ООО "ДВ Невада" для работы с вашим ЛК ЭДО'
+    REJECTS_ME = 'RejectsMe', 'Для работы по ЭДО, разблокируйте ООО "ДВ Невада" в вашем Личном кабинете провайдера ЭДО'
+    REJECTED_BY_ME = 'IsRejectedByMe',
+    NOT_IN_LIST = 'NotInCounteragentList', 'Вышлите приглашение на дружбу для ООО "ДВ Невада" в вашем Личном кабинете провайдера ЭДО'
 
 
 class AlcoTable(EmbeddedModel):
@@ -167,8 +188,9 @@ class FormSupplierFirstStep(EmbeddedModel):
     format: List[str] = Field(
         description="Формат торговой сети для поставок (Суперсторы «Самбери, супермаркеты «Самбери /Spar», дискаунтеры «Близкий», минимаркеты «Раз-Два».)")
     edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
-    provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО")
-    id_edo: Optional[str] = Field(None, description="ID в системе ЭДО")
+    # provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО")
+    # id_edo: Optional[str] = Field(None, description="ID в системе ЭДО")
+    diadoc_counteragents: Optional[DiaDocCounteragentData] = Field(None, description="данные diadoc")
 
 
 class FormSupplierSecondStep(BaseModel):

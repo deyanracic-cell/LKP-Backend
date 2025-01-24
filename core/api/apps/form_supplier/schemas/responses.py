@@ -3,7 +3,7 @@ from typing import List, Optional
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierActiveData
 from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
     FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, \
-    CommercialTermsRuleData, ProviderEDOData, StandardFormContractData
+    CommercialTermsRuleData, ProviderEDOData, StandardFormContractData, DiaDocCounteragentData
 from core.base.data import ObjectData
 from core.base.schemas.responses import SuccessResponseData
 
@@ -70,4 +70,8 @@ class FormatsSuccessResponseData(SuccessResponseData):
 
 class StandardFormContractSuccessResponseData(SuccessResponseData):
     data: List[StandardFormContractData]
+
+
+class DiadocCounteragentsSuccessResponseData(SuccessResponseData):
+    data: List[DiaDocCounteragentData]
 
