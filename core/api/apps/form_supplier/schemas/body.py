@@ -4,7 +4,7 @@ from fastapi import File, Form, UploadFile
 from odmantic import ObjectId
 from pydantic import BaseModel, Field
 
-from core.api.apps.form_supplier.schemas.data import FileUploadData, FormStatusCorportal
+from core.api.apps.form_supplier.schemas.data import FileUploadData, FormStatusCorportal, DiaDocCounteragentData
 from core.base.schemas.core import BaseModelSchema
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
@@ -140,8 +140,10 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
         "дискаунтеры «Близкий», минимаркеты «Раз-Два».)"
     )
     edo: bool = Field(description="Подтверждаю возможность работы с юридически значимыми документами по ЭДО")
-    provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО", alias="providerEdo")
-    id_edo: Optional[str] = Field(None, description="ID в системе ЭДО", alias="idEdo")
+    # provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО", alias='providerEdo')
+    # id_edo: Optional[str] = Field(None, description="ID в системе ЭДО", alias='idEdo')
+    diadoc_counteragents: Optional[DiaDocCounteragentData] = Field(None, description="данные diadoc",
+                                                                   alias="diadocCounteragents")
 
 
 class FormSupplierSecondStep(BaseModelSchemaODM):

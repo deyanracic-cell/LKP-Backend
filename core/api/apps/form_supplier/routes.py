@@ -1,7 +1,7 @@
 from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Body, Depends, Form, Path, UploadFile
+from fastapi import APIRouter, Body, Depends, Form, Path, UploadFile, Query
 
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.containers import FormSupplierContainer
@@ -25,6 +25,7 @@ from core.api.apps.form_supplier.schemas.responses import (
     TaxSystemsSuccessResponseData,
     TempModesSuccessResponseData,
     ValueLabelSuccessResponseData,
+    DiadocCounteragentsSuccessResponseData
 )
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
@@ -358,6 +359,27 @@ async def api_get_providers_edo(
         return ErrorResponseData(messages=e.args)
 
     return ProvidersEDOSuccessResponseData(data=data)
+
+
+@v1_0.get("/diadoc_counteragents",
+          responses={
+              200: {"model": DiadocCounteragentsSuccessResponseData, "description": "Success found"},
+              400: {"model": ErrorResponseData, "description": "Found error"}
+          })
+@inject
+async def api_get_diadoc_counteragents(
+        query: str = Query(description="Запрос для поиска организации по наименованию ящика контрагента или ИНН"),
+        service: FormSupplierService = Depends(Provide[FormSupplierContainer.form_supplier_service])
+):
+    """
+    Получает список провайдеров ЭДО
+    """
+    try:
+        data = await service.diadoc_get_counteragents(query)
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return DiadocCounteragentsSuccessResponseData(data=data)
 
 
 @v1_0.get(
