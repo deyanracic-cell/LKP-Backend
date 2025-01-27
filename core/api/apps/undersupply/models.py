@@ -1,24 +1,26 @@
-import enum
 import datetime
-from typing import List, Optional
+import enum
+from typing import Optional
+
 from odmantic import Field, Model
 
 
 class OrderStatuses(enum.Enum):
-    WAITING_INVOICE = 'ОжидаетсяПриход'
-    UNDERDELIVERY = 'Недопоставка'
-    INVESTIGATION = 'Расследование'
-    UNDERDELIVERY_NOT_CONFIRMED = 'НедопоставкаНеПодтверждена'
-    UNDERDELIVERY_CONFIRMED_BY_MANAGER = 'НедопоставкаПодтвержденаМенеджером'
-    UNDERDELIVERY_CONFIRMED_BY_SUPPLIER = 'НедопоставкаПодтвержденаПоставщиком'
-    UNDERDELIVERY_NOT_BY_SUPPLIER_ERROR = 'НедопоставкаНеПоВинеПоставщика'
-    CLOSED = 'Закрыт'
+    WAITING_INVOICE = "ОжидаетсяПриход"
+    UNDERDELIVERY = "Недопоставка"
+    INVESTIGATION = "Расследование"
+    UNDERDELIVERY_NOT_CONFIRMED = "НедопоставкаНеПодтверждена"
+    UNDERDELIVERY_CONFIRMED_BY_MANAGER = "НедопоставкаПодтвержденаМенеджером"
+    UNDERDELIVERY_CONFIRMED_BY_SUPPLIER = "НедопоставкаПодтвержденаПоставщиком"
+    UNDERDELIVERY_NOT_BY_SUPPLIER_ERROR = "НедопоставкаНеПоВинеПоставщика"
+    CLOSED = "Закрыт"
 
 
 class OrderHistory(Model):
     """
     Модель 'История Заказов'
     """
+
     store: Optional[str] = Field(description="Магазин")
     item: Optional[str] = Field(description="Номенклатура")
     quantity_ordered: Optional[int] = Field(description="Количество заказано")

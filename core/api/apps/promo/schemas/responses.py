@@ -1,8 +1,13 @@
-from core.base.schemas.responses import SuccessResponseData
 from typing import List
 
-from core.api.apps.promo.schemas.data import CellsAvailableData, CitiesData, PromoProposalData, PromoAgreementData, \
-    PromoProposalApprovalData, PromoProposalCreateData
+from core.api.apps.promo.schemas.data import (
+    CellsAvailableData,
+    CitiesData,
+    PromoAgreementData,
+    PromoProposalCreateData,
+    PromoProposalData,
+)
+from core.base.schemas.responses import SuccessResponseData
 
 
 class CellsAvailableSuccessResponseData(SuccessResponseData):

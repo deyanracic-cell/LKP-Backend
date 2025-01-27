@@ -16,15 +16,10 @@ class SecurityRedisCache:
 class PermissionsContainer(containers.DeclarativeContainer):
     """Контейнер получения/записи разрешений"""
 
-    _cache = providers.Container(
-        RedisCacheCoreContainer
-    )
+    _cache = providers.Container(RedisCacheCoreContainer)
 
     service = providers.Factory(
         PermissionsRedisCache,
-        cache=providers.Singleton(
-            SecurityRedisCache,
-            redis=_cache.client
-        ),
-        expires_in=PERMISSIONS_EXPIRES_IN
+        cache=providers.Singleton(SecurityRedisCache, redis=_cache.client),
+        expires_in=PERMISSIONS_EXPIRES_IN,
     )

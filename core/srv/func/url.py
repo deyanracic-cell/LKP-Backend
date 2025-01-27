@@ -12,8 +12,7 @@ def url_fix(url, *, separator: str = "/"):
 
 
 def _url_fix(url: str, *, sep: str) -> str:
-    new_url = url.replace(" ", "") \
-        .strip(sep)
+    new_url = url.replace(" ", "").strip(sep)
     return new_url
 
 

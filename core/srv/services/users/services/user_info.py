@@ -9,7 +9,7 @@ from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.services.core.services import BaseService
 from core.srv.services.loggers import services_pipeline_logger
 from core.srv.services.users.exceptions import BaseUserException
-from core.srv.services.users.schemas.user_info import UserInfoData, SendedSmsInfo
+from core.srv.services.users.schemas.user_info import SendedSmsInfo, UserInfoData
 
 
 @dataclasses.dataclass
@@ -17,6 +17,7 @@ class UserInfoService(BaseService):
     """
     Сервис для получения данных о пользователе
     """
+
     _user_repository: UserMongoRepository
     _SmsMongoRepository: SmsMongoRepository
 
@@ -25,9 +26,9 @@ class UserInfoService(BaseService):
         sms_info = SendedSmsInfo()
         sms_info.amount = len(sended_sms)
         last_sms = sended_sms[0] if sms_info.amount > 0 else None
-        sms_info.last_date = last_sms['date'].replace(microsecond=0) if last_sms is not None else None
-        sms_info.last_success = last_sms['sended'] if last_sms is not None else None
-        sms_info.last_message = last_sms['text'] if last_sms is not None else None
+        sms_info.last_date = last_sms["date"].replace(microsecond=0) if last_sms is not None else None
+        sms_info.last_success = last_sms["sended"] if last_sms is not None else None
+        sms_info.last_message = last_sms["text"] if last_sms is not None else None
         sms_info.sended_sms = sended_sms
 
         return sms_info
@@ -50,4 +51,3 @@ class UserInfoService(BaseService):
         """Подробная информация о пользователе"""
         user = await self._user_repository.get_user_by_id(id)
         return await self._get_user_info(user)
-

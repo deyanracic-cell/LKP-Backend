@@ -1,32 +1,31 @@
-from fastapi import APIRouter, Depends
-from fastapi import Query, Path
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Depends, Path, Query
 
-from core.api.apps.wares.service_vTEST import WaresServiceTEST
-from core.base.schemas.responses import ErrorResponseData
 from core.api.apps.wares.containers import WaresContainer
 from core.api.apps.wares.exceptions import WaresException
 from core.api.apps.wares.schemas.responses import ApplicationsSuccessResponseData, ValueSuccessResponseData
-from dependency_injector.wiring import inject, Provide
+from core.api.apps.wares.service_vTEST import WaresServiceTEST
+from core.base.schemas.responses import ErrorResponseData
 
 v1_0 = APIRouter()
 
 
-@v1_0.get("/applications/{supplier_id}", responses={
-    200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/applications/{supplier_id}",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_applications(supplier_id: str = Path(..., description="Код поставщика"),
-                           wares_group: str = Query(None, description="Товарная группа",
-                                                    alias="waresGroup"),
-                           author_me: bool = Query(None, description="Автор",
-                                                   alias="authorMe"),
-                           date_from: str = Query(None, description="Дата начала",
-                                                   alias="dateFrom"),
-                           date_to: str = Query(None, description="Дата конца",
-                                                   alias="dateTo"),
-                           service: WaresServiceTEST = Depends(
-                               Provide[WaresContainer.wares_service_test])):
+async def api_applications(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    wares_group: str = Query(None, description="Товарная группа", alias="waresGroup"),
+    author_me: bool = Query(None, description="Автор", alias="authorMe"),
+    date_from: str = Query(None, description="Дата начала", alias="dateFrom"),
+    date_to: str = Query(None, description="Дата конца", alias="dateTo"),
+    service: WaresServiceTEST = Depends(Provide[WaresContainer.wares_service_test]),
+):
     """
     Получает заявки на формированеи номенклатуры
     """
@@ -38,14 +37,18 @@ async def api_applications(supplier_id: str = Path(..., description="Код по
     return ApplicationsSuccessResponseData(data=data)
 
 
-@v1_0.get("/wares_groups/{supplier_id}", responses={
-    200: {"model": ValueSuccessResponseData, "description": "OK"},
-    400: {"model": ErrorResponseData, "description": "Api error"},
-})
+@v1_0.get(
+    "/wares_groups/{supplier_id}",
+    responses={
+        200: {"model": ValueSuccessResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
 @inject
-async def api_wares_groups(supplier_id: str = Path(..., description="Код поставщика"),
-                           service: WaresServiceTEST = Depends(
-                               Provide[WaresContainer.wares_service_test])):
+async def api_wares_groups(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    service: WaresServiceTEST = Depends(Provide[WaresContainer.wares_service_test]),
+):
     """
     Получает список групп товаров
     """

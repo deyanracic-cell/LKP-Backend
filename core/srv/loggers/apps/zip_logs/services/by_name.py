@@ -5,7 +5,7 @@ import os
 import zipfile
 from typing import List, Optional
 
-from core.srv.config import LOGS_DIR, LOG_DATE_FORMAT, LOG_DATETIME_FORMAT
+from core.srv.config import LOG_DATE_FORMAT, LOG_DATETIME_FORMAT, LOGS_DIR
 from core.srv.loggers.apps.zip_logs.exceptions import NotFoundRotatedLogFilesException
 from core.srv.loggers.apps.zip_logs.services.base import ZipLogsService
 
@@ -14,15 +14,15 @@ from core.srv.loggers.apps.zip_logs.services.base import ZipLogsService
 class LogFilename:
     """Структура имени лог файла"""
 
-    app_name: str   # имя приложения лог файла
+    app_name: str  # имя приложения лог файла
     rotation_data: str  # ротационные данные
-    file_format: str    # формат файла
+    file_format: str  # формат файла
 
     def to_str(self) -> str:
         return ".".join((self.app_name, self.rotation_data, self.file_format))
 
     @classmethod
-    def parse(cls, filename: str) -> 'LogFilename':
+    def parse(cls, filename: str) -> "LogFilename":
         app_name, rotation_data, file_format = filename.split(".")
         return cls(app_name=app_name, rotation_data=rotation_data, file_format=file_format)
 
@@ -33,13 +33,13 @@ class PathStructure:
 
     root_path: str  # главный путь
     base_path: str  # подпуть, относительно главного пути
-    filename: LogFilename   # структура имени лог файла
+    filename: LogFilename  # структура имени лог файла
 
     def to_str(self) -> str:
         return os.path.join(self.root_path, self.base_path, self.filename.to_str())
 
     @classmethod
-    def parse(cls, path: str, *, root_path: Optional[str] = None) -> 'PathStructure':
+    def parse(cls, path: str, *, root_path: Optional[str] = None) -> "PathStructure":
         rel_path = os.path.relpath(path, root_path)
         filename = os.path.basename(rel_path)
         base_path = os.path.dirname(rel_path)
@@ -56,7 +56,7 @@ class Category:
     app_name: str
 
     @classmethod
-    def create_from_path(cls, path: PathStructure) -> 'Category':
+    def create_from_path(cls, path: PathStructure) -> "Category":
         return Category(base_path=path.base_path, app_name=path.filename.app_name)
 
 
@@ -69,7 +69,8 @@ class CategorizedPathStructure:
     1) Создается один архив на одну категорию
     2) Все лог файлы категории сохраняются в этот архив
     """
-    category: Category   # категория (base_path из PathStructure + app_name из LogFilename)
+
+    category: Category  # категория (base_path из PathStructure + app_name из LogFilename)
     paths: List[PathStructure]
 
 
@@ -117,8 +118,9 @@ class ZipLogsByNameService(ZipLogsService):
             else:
                 temp_categories[category] = [path]
 
-        result = [CategorizedPathStructure(category=category, paths=paths)
-                  for category, paths in temp_categories.items()]
+        result = [
+            CategorizedPathStructure(category=category, paths=paths) for category, paths in temp_categories.items()
+        ]
 
         return result
 
@@ -131,15 +133,17 @@ class ZipLogsByNameService(ZipLogsService):
             paths = categorized_log.paths
 
             # формирование имени архива и его пути, где date в self.archive_filename_pattern является datetime.date
-            archive_name = self.archive_filename_pattern.format(name=category.app_name,
-                                                                date=today.strftime(self.date_pattern))
+            archive_name = self.archive_filename_pattern.format(
+                name=category.app_name, date=today.strftime(self.date_pattern)
+            )
             archive_path = os.path.join(self.root_path, category.base_path, archive_name)
 
             # если такой архив уже существует, то
             # формирование имени архива и его пути, где date в self.archive_filename_pattern является datetime.datetime
             if os.path.exists(archive_path):
-                archive_name = self.archive_filename_pattern.format(name=category.app_name,
-                                                                    date=today.strftime(self.datetime_pattern))
+                archive_name = self.archive_filename_pattern.format(
+                    name=category.app_name, date=today.strftime(self.datetime_pattern)
+                )
                 archive_path = os.path.join(self.root_path, category.base_path, archive_name)
 
             with zipfile.ZipFile(archive_path, mode="w", compression=self.compression) as archive:

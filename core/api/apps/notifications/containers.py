@@ -1,4 +1,5 @@
 from dependency_injector import containers, providers
+
 from core.api.apps.notifications.service_v1 import NotificationsService
 
 

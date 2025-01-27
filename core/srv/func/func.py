@@ -1,17 +1,18 @@
 import datetime
-from typing import Any, Union, Dict, List
+from functools import wraps
+from typing import Dict, List, Union
 
+import stringcase
+from bson import ObjectId
 from dependency_injector.wiring import Provide
 from fastapi import FastAPI
-from functools import wraps
-from bson import ObjectId
-import stringcase
-from odmantic import Model
 from fastapi.responses import JSONResponse
+from odmantic import Model
+
 from core.api.apps.auth.models import User
 from core.base.models import UserSendedSmsResult
+from core.srv.config import AUTHORIZED_PATH, AUTHORIZED_ZONE
 from core.srv.db.mongodb import engine
-from core.srv.config import AUTHORIZED_ZONE, AUTHORIZED_PATH
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.security.services.user_security import UserSecurityService
@@ -23,9 +24,7 @@ async_api_client = AsyncBaseApi()
 
 async def get_user_legitim(user: User) -> User:
     pipeline = [
-        {
-            "$match": {"_id": user.login}
-        },
+        {"$match": {"_id": user.login}},
         {
             "$lookup": {
                 "from": "legitimacy",
@@ -36,12 +35,12 @@ async def get_user_legitim(user: User) -> User:
                     {"$addFields": {"check": {"$in": ["$id", "$$chk_leg.id"]}}},
                     {"$match": {"check": {"$eq": False}}},
                     {"$project": {"_id": 0}},
-                    {"$sort": {"priority": 1}}
+                    {"$sort": {"priority": 1}},
                 ],
-                "as": "obj_legitimacy"
+                "as": "obj_legitimacy",
             }
         },
-        {"$addFields": {"need_chk_legitimacy": {"$in": [False, "$obj_legitimacy.check"]}}}
+        {"$addFields": {"need_chk_legitimacy": {"$in": [False, "$obj_legitimacy.check"]}}},
     ]
     # в obj_legitimacy выводим только те пункты, которые пользователь не подтвердил
     collection = engine.get_collection(User)
@@ -54,7 +53,7 @@ async def get_user_legitim(user: User) -> User:
 def to_object_id(id: str) -> Union[ObjectId, None]:
     try:
         return ObjectId(id)
-    except:
+    except Exception:
         return None
 
 
@@ -64,7 +63,7 @@ async def delete_user_sended_sms_result() -> None:
     """
     collection = engine.get_collection(UserSendedSmsResult)
     del_date = datetime.datetime.now() - datetime.timedelta(days=1)
-    await collection.delete_many({'date': {'$lte': del_date}})
+    await collection.delete_many({"date": {"$lte": del_date}})
 
 
 class PermissionUtils:
@@ -81,13 +80,13 @@ class PermissionUtils:
             @wraps(call_next)
             async def wrapper(*args, **kwargs):
                 user = None
-                if 'user' in kwargs:
-                    user = kwargs['user']
+                if "user" in kwargs:
+                    user = kwargs["user"]
                 if user is None:
-                    if 'authorization' in kwargs:
+                    if "authorization" in kwargs:
                         user = await cls.user_service.get_user_by_full_token(full_token=kwargs["authorization"])
-                    elif 'request' in kwargs:
-                        token = kwargs['request'].cookies.get('token')
+                    elif "request" in kwargs:
+                        token = kwargs["request"].cookies.get("token")
 
                         try:
                             user = await cls.user_security_service.get_user_by_token(token=token)
@@ -96,8 +95,8 @@ class PermissionUtils:
 
                 has_access = await cls.user_security_service.has_access(user=user, endpoint=perm, method=method)
                 if not has_access:
-                    if 'request' in kwargs:
-                        kwargs['request'].state.error = "Нет прав на операцию"
+                    if "request" in kwargs:
+                        kwargs["request"].state.error = "Нет прав на операцию"
                     response = JSONResponse(status_code=401, content={"error": "Нет прав на операцию"})
                 else:
                     response = await call_next(*args, **kwargs)
@@ -114,12 +113,12 @@ def authorized_path_append(app: FastAPI) -> None:
     """
 
     for route in app.routes:
-        if hasattr(route, 'tags') and AUTHORIZED_ZONE in route.tags:
+        if hasattr(route, "tags") and AUTHORIZED_ZONE in route.tags:
             AUTHORIZED_PATH.append(route.path_regex)
 
 
 async def get_item_user(request):
-    userlogin = request.cookies.get('userlogin')
+    userlogin = request.cookies.get("userlogin")
     user = await get_user_from_login(userlogin)
     return user
 
@@ -163,8 +162,9 @@ async def get_user_from_login(login):
 
 
 def get_client_ip(request) -> str:
-    forwarded_for: str = request.headers['x-forwarded-for']\
-        if 'x-forwarded-for' in request.headers else request.client.host
+    forwarded_for: str = (
+        request.headers["x-forwarded-for"] if "x-forwarded-for" in request.headers else request.client.host
+    )
     client_ip = forwarded_for.split(", ")
 
     return client_ip[0]

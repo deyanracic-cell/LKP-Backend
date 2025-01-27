@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import Optional, Union
-from pydantic import Field
+
 from odmantic import ObjectId
+from pydantic import Field
+
 from core.base.schemas.core import BaseModelSchema
 
 

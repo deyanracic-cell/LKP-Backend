@@ -1,51 +1,56 @@
-import time
-
-from fastapi import APIRouter, Response, Request, Depends
-from fastapi import Query, Body, Path
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Body, Depends, Path, Request, Response
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
 from starlette.exceptions import HTTPException
 
+from core.api.apps.auth.containers import AuthContainer
+from core.api.apps.auth.exceptions import AuthException
 from core.api.apps.auth.models import User
+from core.api.apps.auth.schemas.body import AuthBySmsBody, AuthLoginBody, ConfirmSmsBody, LegitimacyBody, RefreshBody
 from core.api.apps.auth.schemas.data import TokenData
+from core.api.apps.auth.schemas.responses import (
+    AuthBySmsSuccessResponseData,
+    AuthLoginSuccessResponseData,
+    AuthMeSuccessResponseData,
+    CheckFormSuccessResponseData,
+    ConfirmSmsSuccessResponseData,
+    RefreshTokenSuccessResponseData,
+    SmsResultSuccessResponseData,
+)
+from core.api.apps.auth.service_v1 import AuthService
+from core.api.apps.form_supplier.containers import FormSupplierContainer
+from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.api.apps.promo.containers import PromoContainer
 from core.api.apps.promo.exceptions import PromoException
 from core.api.apps.promo.schemas.responses import CitiesSuccessResponseData
 from core.api.apps.promo.service_v1 import PromoService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
-from core.api.apps.auth.containers import AuthContainer
-from core.api.apps.auth.exceptions import AuthException
-from core.api.apps.auth.schemas.body import AuthLoginBody, ConfirmSmsBody, AuthBySmsBody, RefreshBody, LegitimacyBody
-from core.api.apps.auth.schemas.responses import AuthLoginSuccessResponseData, ConfirmSmsSuccessResponseData, \
-    CheckFormSuccessResponseData, AuthBySmsSuccessResponseData, SmsResultSuccessResponseData, \
-    RefreshTokenSuccessResponseData, AuthMeSuccessResponseData
-from core.api.apps.auth.service_v1 import AuthService
 from core.srv.dependencies import get_user
 from core.srv.func.func import get_user_legitim
-from dependency_injector.wiring import inject, Provide
-
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.security.exceptions import TokenIsExpiredException
 from core.srv.services.security.services.security import SecurityService
 from core.srv.services.security.services.user_security import UserSecurityService
 
-from core.api.apps.form_supplier.containers import FormSupplierContainer
-from core.api.apps.form_supplier.service_v1 import FormSupplierService
-
-
 v1_0 = APIRouter()
 
 
-@v1_0.get("/test",
-          responses={
-              200: {"model": SuccessResponseData, "description": "Success test"},
-              400: {"model": ErrorResponseData, "description": "Test error"}
-          })
+@v1_0.get(
+    "/test",
+    responses={
+        200: {"model": SuccessResponseData, "description": "Success test"},
+        400: {"model": ErrorResponseData, "description": "Test error"},
+    },
+)
 @inject
-async def api_test(response: Response, request: Request,
-                   service: AuthService = Depends(Provide[AuthContainer.auth_service]),
-                   service_city: PromoService = Depends(Provide[PromoContainer.promo_service])):
+async def api_test(
+    response: Response,
+    request: Request,
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+    service_city: PromoService = Depends(Provide[PromoContainer.promo_service]),
+):
     """
     Тестовый роут
     """
@@ -64,15 +69,20 @@ async def api_test(response: Response, request: Request,
     return CitiesSuccessResponseData(data=data)
 
 
-@v1_0.post("/login",
-           responses={
-               200: {"model": AuthLoginSuccessResponseData, "description": "Success authorization"},
-               400: {"model": ErrorResponseData, "description": "Authorization error"}
-           })
+@v1_0.post(
+    "/login",
+    responses={
+        200: {"model": AuthLoginSuccessResponseData, "description": "Success authorization"},
+        400: {"model": ErrorResponseData, "description": "Authorization error"},
+    },
+)
 @inject
-async def api_login(response: Response, request: Request,
-                    user: AuthLoginBody = Body(..., embed=True),
-                    service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_login(
+    response: Response,
+    request: Request,
+    user: AuthLoginBody = Body(..., embed=True),
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
     """
     Авторизация
     """
@@ -88,15 +98,19 @@ async def api_login(response: Response, request: Request,
     return AuthLoginSuccessResponseData(data=data)
 
 
-@v1_0.post("/confirm_sms",
-           responses={
-               200: {"model": ConfirmSmsSuccessResponseData, "description": "Success authorization"},
-               400: {"model": ErrorResponseData, "description": "Authorization error"}
-           })
+@v1_0.post(
+    "/confirm_sms",
+    responses={
+        200: {"model": ConfirmSmsSuccessResponseData, "description": "Success authorization"},
+        400: {"model": ErrorResponseData, "description": "Authorization error"},
+    },
+)
 @inject
-async def api_confirm_sms(response: Response,
-                          body: ConfirmSmsBody = Body(...),
-                          service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_confirm_sms(
+    response: Response,
+    body: ConfirmSmsBody = Body(...),
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
     """
     Авторизация
     """
@@ -112,46 +126,55 @@ async def api_confirm_sms(response: Response,
     return ConfirmSmsSuccessResponseData(data=data)
 
 
-@v1_0.get("/check_form/{login}",
-          responses={
-              200: {"model": CheckFormSuccessResponseData, "description": "Success found user"},
-              400: {"model": ErrorResponseData, "description": "Found user error"}
-          })
+@v1_0.get(
+    "/check_form/{login}",
+    responses={
+        200: {"model": CheckFormSuccessResponseData, "description": "Success found user"},
+        400: {"model": ErrorResponseData, "description": "Found user error"},
+    },
+)
 @inject
-async def api_check_form(login: str = Path(..., description="Логин"),
-                         service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_check_form(
+    login: str = Path(..., description="Логин"), service: AuthService = Depends(Provide[AuthContainer.auth_service])
+):
     """
     Получает пользователя по логину
     """
     try:
-        data = await service.check_form(login=login, token='')
+        data = await service.check_form(login=login, token="")
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
 
     return CheckFormSuccessResponseData(data=data)
 
 
-@v1_0.post("/sms",
-           responses={
-               200: {"model": AuthBySmsSuccessResponseData, "description": "Sms was sent successfully"},
-               400: {"model": ErrorResponseData, "description": "Sms sent error"}
-           })
+@v1_0.post(
+    "/sms",
+    responses={
+        200: {"model": AuthBySmsSuccessResponseData, "description": "Sms was sent successfully"},
+        400: {"model": ErrorResponseData, "description": "Sms sent error"},
+    },
+)
 @inject
-async def api_send_sms(response: Response, background_tasks: BackgroundTasks,
-                       body: AuthBySmsBody = Body(...),
-                       service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_send_sms(
+    response: Response,
+    background_tasks: BackgroundTasks,
+    body: AuthBySmsBody = Body(...),
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
     """
     Отправка смс с кодом
     """
     try:
-        data = await service.send_sms(body, background_tasks)
+        await service.send_sms(body, background_tasks)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
-    except NumberParseException as e:
+    except NumberParseException:
         response.status_code = status.HTTP_400_BAD_REQUEST
-        return ErrorResponseData(messages=["Введенные данные не похожи на номер телефона. "
-                                           "Проверьте правильность введенных данных."])
+        return ErrorResponseData(
+            messages=["Введенные данные не похожи на номер телефона. " "Проверьте правильность введенных данных."]
+        )
     except AuthException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
@@ -159,15 +182,19 @@ async def api_send_sms(response: Response, background_tasks: BackgroundTasks,
     return AuthBySmsSuccessResponseData(messages=["Сообщение отправлено"], data=None)
 
 
-@v1_0.get('/sms_result/{login}/{phone}',
-          responses={
-              200: {"model": SmsResultSuccessResponseData, "description": "Sms was sent successfully"},
-              400: {"model": ErrorResponseData, "description": "Sms sent error"}
-          })
+@v1_0.get(
+    "/sms_result/{login}/{phone}",
+    responses={
+        200: {"model": SmsResultSuccessResponseData, "description": "Sms was sent successfully"},
+        400: {"model": ErrorResponseData, "description": "Sms sent error"},
+    },
+)
 @inject
-async def api_sms_sended_result(login: str = Path(..., description="Логин"),
-                                phone: str = Path(..., description="Телефон"),
-                                service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_sms_sended_result(
+    login: str = Path(..., description="Логин"),
+    phone: str = Path(..., description="Телефон"),
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
     """
     Получает результат отправки смс
     """
@@ -179,36 +206,42 @@ async def api_sms_sended_result(login: str = Path(..., description="Логин")
     return SmsResultSuccessResponseData(data=data)
 
 
-@v1_0.get("/logout",
-          responses={
-              200: {"model": SuccessResponseData, "description": "Success logout"},
-              400: {"model": ErrorResponseData, "description": "Logout error"}
-          })
+@v1_0.get(
+    "/logout",
+    responses={
+        200: {"model": SuccessResponseData, "description": "Success logout"},
+        400: {"model": ErrorResponseData, "description": "Logout error"},
+    },
+)
 @inject
-async def api_logout(request: Request,
-                     user: User = Depends(get_user),
-                     service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_logout(
+    request: Request,
+    user: User = Depends(get_user),
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
     """
     Разлогин
     """
     try:
-        data = await service.logout(user)
+        await service.logout(user)
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
 
     return SuccessResponseData()
 
 
-@v1_0.post("/tokenrefresh",
-           responses={
-               200: {"model": RefreshTokenSuccessResponseData, "description": "The token was successfully updated"},
-               400: {"model": ErrorResponseData, "description": "Token update error"}
-           })
+@v1_0.post(
+    "/tokenrefresh",
+    responses={
+        200: {"model": RefreshTokenSuccessResponseData, "description": "The token was successfully updated"},
+        400: {"model": ErrorResponseData, "description": "Token update error"},
+    },
+)
 @inject
-async def api_refresh(body: RefreshBody = Body(...),
-                      user_security_service: UserSecurityService = Depends(
-                          Provide[SecurityAppContainer.user_security_service])
-                      ):
+async def api_refresh(
+    body: RefreshBody = Body(...),
+    user_security_service: UserSecurityService = Depends(Provide[SecurityAppContainer.user_security_service]),
+):
     """
     Обновление токена:
     """
@@ -229,19 +262,21 @@ async def api_refresh(body: RefreshBody = Body(...),
     return RefreshTokenSuccessResponseData(data=data)
 
 
-@v1_0.get("/me",
-          responses={
-              200: {"model": AuthMeSuccessResponseData, "description": "Success authorization"},
-              400: {"model": ErrorResponseData, "description": "Authorization error"}
-          })
+@v1_0.get(
+    "/me",
+    responses={
+        200: {"model": AuthMeSuccessResponseData, "description": "Success authorization"},
+        400: {"model": ErrorResponseData, "description": "Authorization error"},
+    },
+)
 @inject
-async def api_me(request: Request,
-                 user: User = Depends(get_user),
-                 security_service: SecurityService = Depends(
-                    Provide[SecurityAppContainer.security_service]),
-                 form_service:  FormSupplierService = Depends(
-                     Provide[FormSupplierContainer.form_supplier_service]),
-                 service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_me(
+    request: Request,
+    user: User = Depends(get_user),
+    security_service: SecurityService = Depends(Provide[SecurityAppContainer.security_service]),
+    form_service: FormSupplierService = Depends(Provide[FormSupplierContainer.form_supplier_service]),
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
     """
     Обновление инфы по пользователю
     """
@@ -266,25 +301,30 @@ async def api_me(request: Request,
     return AuthMeSuccessResponseData(data=data)
 
 
-@v1_0.post("/send_legitimacy",
-           responses={
-               200: {"model": SuccessResponseData, "description": "The legitimacy was successfully updated"},
-               400: {"model": ErrorResponseData, "description": "Legitimacy update error"}
-           })
+@v1_0.post(
+    "/send_legitimacy",
+    responses={
+        200: {"model": SuccessResponseData, "description": "The legitimacy was successfully updated"},
+        400: {"model": ErrorResponseData, "description": "Legitimacy update error"},
+    },
+)
 @inject
-async def api_send_legitimacy(response: Response, request: Request,
-                              body: LegitimacyBody = Body(...),
-                              user: User = Depends(get_user),
-                              service: AuthService = Depends(Provide[AuthContainer.auth_service])):
+async def api_send_legitimacy(
+    response: Response,
+    request: Request,
+    body: LegitimacyBody = Body(...),
+    user: User = Depends(get_user),
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
     """
     Подтверждение легитимность
     """
     try:
-        data = await service.send_legitimacy(body, user)
+        await service.send_legitimacy(body, user)
     except AuthException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
     except Exception as e:
-        raise HTTPException(status_code=401, detail=f'Failed to add data: {e}')
+        raise HTTPException(status_code=401, detail=f"Failed to add data: {e}")
 
     return SuccessResponseData()

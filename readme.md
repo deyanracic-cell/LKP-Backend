@@ -83,3 +83,15 @@ class User(Model):
     roles: Optional[List[ObjectId]]
 ```
 dfg
+
+**Для разработки**
+
+- Необходимо установить дополнительные зависимости
+```commandline
+pip install -r requirements-dev.txt
+```
+
+- И включить pre-commit хуки для проверки стилей (black, mypy, flake8, isort)
+```commandline
+pre-commit install
+```

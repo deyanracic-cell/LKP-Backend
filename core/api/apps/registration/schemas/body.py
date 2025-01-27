@@ -1,5 +1,6 @@
+from typing import List, Optional
+
 from pydantic import BaseModel, Field
-from typing import Optional, List
 
 
 class RegistrationPartnerBody(BaseModel):
@@ -15,6 +16,6 @@ class RegistrationPartnerBody(BaseModel):
     phone: str = Field(description="Телефон пользователя")
     email: str = Field(description="Почта")
     password: str = Field(description="Пароль")
-    wares_group: List[str] = Field(description="Группы товаров поставщика", alias='waresGroup')
+    wares_group: List[str] = Field(description="Группы товаров поставщика", alias="waresGroup")
     services: List[str] = Field(description="Планирую работать в следующих сервисах ЛКП")
-    hashed_password: Optional[str] = Field(description="Хэш пароля", alias='hashedPassword', default=None)
+    hashed_password: Optional[str] = Field(description="Хэш пароля", alias="hashedPassword", default=None)

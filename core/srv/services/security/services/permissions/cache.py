@@ -1,10 +1,10 @@
 import abc
 import dataclasses
 import json
-import aioredis
-
 from typing import Optional
-from pydantic import parse_obj_as, TypeAdapter
+
+import aioredis
+from pydantic import TypeAdapter
 from pydantic.json import pydantic_encoder
 
 from core.srv.security.models import PermissionModel
@@ -17,6 +17,7 @@ class RedisCache:
 
 class AbstractPermissionsCache(abc.ABC):
     """Абстрактный класс кэша для работы с ролями и разрешениями"""
+
     expires_in: int
 
     @abc.abstractmethod
@@ -28,8 +29,7 @@ class AbstractPermissionsCache(abc.ABC):
         pass
 
 
-class PermissionsRedisCache(AbstractPermissionsCache,
-                            RedisCache):
+class PermissionsRedisCache(AbstractPermissionsCache, RedisCache):
     """Класс redis кэша для работы с ролями и разрешениями"""
 
     _key = "security:permissions"
@@ -49,11 +49,11 @@ class PermissionsRedisCache(AbstractPermissionsCache,
         try:
             permissions_raw = await self.cache.redis.get(self._key)
         except aioredis.exceptions.ConnectionError as e:
-            print(f'Ошибка при подключении к Redis при получении доступов: {e}')
+            print(f"Ошибка при подключении к Redis при получении доступов: {e}")
             # TODO Тут необходимо записать ошибку в лог
             return None
         except Exception as e:
-            print(f'Ошибка при получении доступов из Redis: {e}')
+            print(f"Ошибка при получении доступов из Redis: {e}")
             # TODO Тут необходимо записать ошибку в лог
             return None
 
@@ -73,10 +73,10 @@ class PermissionsRedisCache(AbstractPermissionsCache,
             data = json.dumps(permissions, default=pydantic_encoder)
             await self.cache.redis.setex(self._key, self.expires_in, data)
         except aioredis.exceptions.ConnectionError as e:
-            print(f'Ошибка при подключении к Redis при записи доступов: {e}')
+            print(f"Ошибка при подключении к Redis при записи доступов: {e}")
             # TODO Тут необходимо записать ошибку в лог
             return
         except Exception as e:
-            print(f'Ошибка при записи доступов в Redis: {e}')
+            print(f"Ошибка при записи доступов в Redis: {e}")
             # TODO Тут необходимо записать ошибку в лог
             return

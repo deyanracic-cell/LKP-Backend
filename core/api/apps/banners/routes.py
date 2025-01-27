@@ -1,22 +1,24 @@
-from fastapi import APIRouter, Depends
-from fastapi import Path
-from core.base.schemas.responses import ErrorResponseData
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Depends, Path
+
 from core.api.apps.banners.containers import BannersContainer
 from core.api.apps.banners.exceptions import BannersException
 from core.api.apps.banners.schemas.responses import BannersSuccessResponseData, BannerSuccessResponseData
 from core.api.apps.banners.service_v1 import BannersService
-from dependency_injector.wiring import inject, Provide
+from core.base.schemas.responses import ErrorResponseData
 
 v1_0 = APIRouter()
 
 
-@v1_0.get("", responses={
-    200: {"model": BannersSuccessResponseData, "description": "Success found banners"},
-    400: {"model": ErrorResponseData, "description": "Found banners error"}
-})
+@v1_0.get(
+    "",
+    responses={
+        200: {"model": BannersSuccessResponseData, "description": "Success found banners"},
+        400: {"model": ErrorResponseData, "description": "Found banners error"},
+    },
+)
 @inject
-async def api_banners(service: BannersService = Depends(
-                          Provide[BannersContainer.banners_service])):
+async def api_banners(service: BannersService = Depends(Provide[BannersContainer.banners_service])):
     """
     Получает список баннеров
     """
@@ -28,15 +30,18 @@ async def api_banners(service: BannersService = Depends(
     return BannersSuccessResponseData(data=data)
 
 
-@v1_0.get("/{id}", responses={
-    200: {"model": BannerSuccessResponseData, "description": "Success found banner"},
-    400: {"model": ErrorResponseData, "description": "Found banner error"}
-})
+@v1_0.get(
+    "/{id}",
+    responses={
+        200: {"model": BannerSuccessResponseData, "description": "Success found banner"},
+        400: {"model": ErrorResponseData, "description": "Found banner error"},
+    },
+)
 @inject
-async def api_banners(id: str = Path(..., description="ID баннера"),
-
-                      service: BannersService = Depends(
-                          Provide[BannersContainer.banners_service])):
+async def api_banner(
+    id: str = Path(..., description="ID баннера"),
+    service: BannersService = Depends(Provide[BannersContainer.banners_service]),
+):
     """
     Получает баннер
     """
@@ -46,6 +51,3 @@ async def api_banners(id: str = Path(..., description="ID баннера"),
         return ErrorResponseData(messages=e.args)
 
     return BannerSuccessResponseData(data=data)
-
-
-

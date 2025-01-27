@@ -1,8 +1,15 @@
-from core.base.schemas.responses import SuccessResponseData
 from typing import List, Union
 
-from core.api.apps.undersupply.schemas.data import UndersupplyTableData, UndersupplyActualServiceLevelItem, PenaltyInfo, \
-    PenaltyRegistry, Value, UndersupplyParams, AttachmentsRegistrySuccessData
+from core.api.apps.undersupply.schemas.data import (
+    AttachmentsRegistrySuccessData,
+    PenaltyInfo,
+    PenaltyRegistry,
+    UndersupplyActualServiceLevelItem,
+    UndersupplyParams,
+    UndersupplyTableData,
+    Value,
+)
+from core.base.schemas.responses import SuccessResponseData
 
 
 class GetUndersypplyTableSuccessResponseData(SuccessResponseData):

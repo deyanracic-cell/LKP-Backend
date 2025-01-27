@@ -5,13 +5,13 @@ from fastapi import APIRouter, HTTPException, Request
 from core.srv.config import ROOT_DIR
 
 router = APIRouter()
-cmd = f'cd {str(ROOT_DIR)} && git pull && pip3 install -r requirements.txt'
+cmd = f"cd {str(ROOT_DIR)} && git pull && pip3 install -r requirements.txt"
 
 
 @router.post("/release/")
 async def release(request: Request):
     try:
-        if request.headers['X-Gitlab-Token'] == 'secret':
+        if request.headers["X-Gitlab-Token"] == "secret":
             os.system(cmd)
         else:
             raise HTTPException(status_code=403, detail="Невалидный токен")

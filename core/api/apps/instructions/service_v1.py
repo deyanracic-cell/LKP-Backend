@@ -1,5 +1,6 @@
 import abc
 from typing import List
+
 from core.api.apps.instructions.models import Instructions
 from core.api.apps.instructions.schemas.data import InstructionData
 from core.srv.db.mongodb import engine
@@ -15,6 +16,6 @@ class AbstractInstructions(abc.ABC):
 class InstructionsService(AbstractInstructions):
 
     async def get_instructions(self):
-        instructions = await engine.find(Instructions, Instructions.enabled == True)
+        instructions = await engine.find(Instructions, Instructions.enabled == True)  # noqa
 
         return InstructionData.many_from_odm(instructions) if instructions else []

@@ -1,14 +1,8 @@
-import abc
-import datetime
 import json
 
-from typing import Optional, List
 from core.api.apps.price_change.exceptions import PriceChangeException
-from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, IdData
+from core.api.apps.price_change.schemas.data import IdData
 from core.api.apps.price_change.service_v1 import AbstractPriceChange
-from core.srv.config import LKP_1C_URL
-from core.srv.func.func import keys_to_camelcase
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
 class PriceChangeService(AbstractPriceChange):
@@ -19,122 +13,87 @@ class PriceChangeService(AbstractPriceChange):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception(f'при получении данных произошла ошибка')
+            raise Exception("при получении данных произошла ошибка")
 
         if not isinstance(content, dict) and content.status_code == 400:
-            raise PriceChangeException(*json.loads(content.body).get('messages'))
+            raise PriceChangeException(*json.loads(content.body).get("messages"))
 
-        if content.get('error'):
-            raise PriceChangeException(*content.get('messages'))
+        if content.get("error"):
+            raise PriceChangeException(*content.get("messages"))
 
     async def get_wares_groups(self, supplier_id=None, disabled=None):
-        return [{
-            "id": 0,
-            "name": "Группа 1",
-            "date": "2022-05-01"
-        }, {
-            "id": 1,
-            "name": "Группа 2",
-            "date": "2022-05-02"
-        }, {
-            "id": 2,
-            "name": "Группа 3",
-            "date": "2022-05-03"
-        }, {
-            "id": 4,
-            "name": "Группа 4",
-            "date": "2022-05-03"
-        }, {
-            "id": 5,
-            "name": "Группа 5",
-            "date": "2022-05-03"
-        }, {
-            "id": 6,
-            "name": "Группа 6",
-            "date": "2022-05-03"
-        }, {
-            "id": 7,
-            "name": "Группа 7",
-            "date": "2022-05-03"
-        }, {
-            "id": 8,
-            "name": "Группа 8",
-            "date": "2022-05-03"
-        }, {
-            "id": 9,
-            "name": "Группа 9",
-            "date": "2022-05-03"
-        }, {
-            "id": 10,
-            "name": "Группа 10",
-            "date": "2022-05-03"
-        }, {
-            "id": 11,
-            "name": "Группа 11",
-            "date": "2022-05-03"
-        }, {
-            "id": 12,
-            "name": "Группа 12",
-            "date": "2022-05-03"
-        }, {
-            "id": 13,
-            "name": "Группа 13",
-            "date": "2022-05-03"
-        }, {
-            "id": 14,
-            "name": "Группа 14",
-            "date": "2022-05-03"
-        },
+        return [
+            {"id": 0, "name": "Группа 1", "date": "2022-05-01"},
+            {"id": 1, "name": "Группа 2", "date": "2022-05-02"},
+            {"id": 2, "name": "Группа 3", "date": "2022-05-03"},
+            {"id": 4, "name": "Группа 4", "date": "2022-05-03"},
+            {"id": 5, "name": "Группа 5", "date": "2022-05-03"},
+            {"id": 6, "name": "Группа 6", "date": "2022-05-03"},
+            {"id": 7, "name": "Группа 7", "date": "2022-05-03"},
+            {"id": 8, "name": "Группа 8", "date": "2022-05-03"},
+            {"id": 9, "name": "Группа 9", "date": "2022-05-03"},
+            {"id": 10, "name": "Группа 10", "date": "2022-05-03"},
+            {"id": 11, "name": "Группа 11", "date": "2022-05-03"},
+            {"id": 12, "name": "Группа 12", "date": "2022-05-03"},
+            {"id": 13, "name": "Группа 13", "date": "2022-05-03"},
+            {"id": 14, "name": "Группа 14", "date": "2022-05-03"},
         ]
 
     async def get_applications(self, supplier_id=None, application_id=None):
-        return [{
-            "id": 0,
-            "name": "Группа 1",
-            "number": "0002564",
-            "date": "2022-06-01",
-            "status": {"id": "Формирование", "value": "Формирование"},
-        }, {
-            "id": 1,
-            "name": "Группа 2",
-            "number": "0002565",
-            "date": "2022-06-02",
-            "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
-        }, {
-            "id": 2,
-            "name": "Группа 3",
-            "number": "0002566",
-            "date": "2022-06-03",
-            "status": {"id": "Отклонена", "value": "Отклонена"},
-        }, {
-            "id": 3,
-            "name": "Группа 4",
-            "number": "0002567",
-            "date": "2022-06-03",
-            "status": {"id": "Отклонена", "value": "Отклонена"},
-        }, {
-            "id": 4,
-            "name": "Группа 5",
-            "number": "0002568",
-            "date": "2022-06-02",
-            "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
-        }, {
-            "id": 5,
-            "name": "Группа 6",
-            "number": "0002568",
-            "date": "2022-06-02",
-            "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
-        }, {
-            "id": 6,
-            "name": "Группа 7",
-            "number": "0002568",
-            "date": "2022-06-02",
-            "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
-        }
+        return [
+            {
+                "id": 0,
+                "name": "Группа 1",
+                "number": "0002564",
+                "date": "2022-06-01",
+                "status": {"id": "Формирование", "value": "Формирование"},
+            },
+            {
+                "id": 1,
+                "name": "Группа 2",
+                "number": "0002565",
+                "date": "2022-06-02",
+                "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
+            },
+            {
+                "id": 2,
+                "name": "Группа 3",
+                "number": "0002566",
+                "date": "2022-06-03",
+                "status": {"id": "Отклонена", "value": "Отклонена"},
+            },
+            {
+                "id": 3,
+                "name": "Группа 4",
+                "number": "0002567",
+                "date": "2022-06-03",
+                "status": {"id": "Отклонена", "value": "Отклонена"},
+            },
+            {
+                "id": 4,
+                "name": "Группа 5",
+                "number": "0002568",
+                "date": "2022-06-02",
+                "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
+            },
+            {
+                "id": 5,
+                "name": "Группа 6",
+                "number": "0002568",
+                "date": "2022-06-02",
+                "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
+            },
+            {
+                "id": 6,
+                "name": "Группа 7",
+                "number": "0002568",
+                "date": "2022-06-02",
+                "status": {"id": "Согласование завершено", "value": "Согласование завершено"},
+            },
         ]
 
     async def get_excel(self, supplier_id=None, wares_group=None):
-        return ''
+        return ""
 
     async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None, searched_wares=None):
         return [
@@ -152,7 +111,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -161,9 +120,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "2",
@@ -179,7 +138,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -188,9 +147,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "3",
@@ -206,7 +165,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -215,9 +174,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "4",
@@ -233,7 +192,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -242,9 +201,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "5",
@@ -260,7 +219,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -269,9 +228,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "6",
@@ -287,7 +246,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -296,9 +255,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "7",
@@ -314,7 +273,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -323,9 +282,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "8",
@@ -341,7 +300,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -350,9 +309,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "9",
@@ -368,7 +327,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -377,9 +336,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "10",
@@ -395,7 +354,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -404,9 +363,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "11",
@@ -422,7 +381,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -431,26 +390,17 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
-            }
+                ],
+            },
         ]
 
     async def get_directions(self):
         return [
-            {
-                "id": "656516514651",
-                "value": "Вся сеть"
-            },
-            {
-                "id": "6546541651",
-                "value": "Близкий"
-            },
-            {
-                "id": "65165415151",
-                "value": "Раз-два"
-            },
+            {"id": "656516514651", "value": "Вся сеть"},
+            {"id": "6546541651", "value": "Близкий"},
+            {"id": "65165415151", "value": "Раз-два"},
         ]
 
     async def application_add(self, body):
@@ -516,7 +466,7 @@ class PriceChangeService(AbstractPriceChange):
                             "lastDate": "2022-05-01",
                             "newPrice": 200,
                             "comment": "testtest",
-                            "yearPrice": 20
+                            "yearPrice": 20,
                         },
                         {
                             "id": "1",
@@ -525,9 +475,9 @@ class PriceChangeService(AbstractPriceChange):
                             "lastDate": "2022-05-01",
                             "newPrice": None,
                             "comment": "",
-                            "yearPrice": 20
+                            "yearPrice": 20,
                         },
-                    ]
+                    ],
                 },
                 {
                     "id": "2",
@@ -546,22 +496,10 @@ class PriceChangeService(AbstractPriceChange):
                             "comment": "",
                             "yearPrice": 20,
                             "approval": [
-                                {
-                                    "position": "Менеджер ДТ",
-                                    "comment": "",
-                                    "approval": True
-                                },
-                                {
-                                    "position": "Руководитель",
-                                    "comment": "",
-                                    "approval": True
-                                },
-                                {
-                                    "position": "Директор",
-                                    "comment": "не хочу",
-                                    "approval": False
-                                }
-                            ]
+                                {"position": "Менеджер ДТ", "comment": "", "approval": True},
+                                {"position": "Руководитель", "comment": "", "approval": True},
+                                {"position": "Директор", "comment": "не хочу", "approval": False},
+                            ],
                         },
                         {
                             "id": "1",
@@ -572,26 +510,14 @@ class PriceChangeService(AbstractPriceChange):
                             "comment": "",
                             "yearPrice": 20,
                             "approval": [
-                                {
-                                    "position": "Менеджер ДТ",
-                                    "comment": "",
-                                    "approval": True
-                                },
-                                {
-                                    "position": "Руководитель",
-                                    "comment": "",
-                                    "approval": False
-                                },
-                                {
-                                    "position": "Директор",
-                                    "comment": "не хочу Хабаровск",
-                                    "approval": False
-                                }
-                            ]
+                                {"position": "Менеджер ДТ", "comment": "", "approval": True},
+                                {"position": "Руководитель", "comment": "", "approval": False},
+                                {"position": "Директор", "comment": "не хочу Хабаровск", "approval": False},
+                            ],
                         },
-                    ]
+                    ],
                 },
-            ]
+            ],
         }
 
     async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, body=None):
@@ -611,7 +537,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": 500,
                         "comment": "testtest excel",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -620,9 +546,9 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
             {
                 "id": "2",
@@ -639,7 +565,7 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
                     {
                         "id": "1",
@@ -648,40 +574,39 @@ class PriceChangeService(AbstractPriceChange):
                         "lastDate": "2022-05-01",
                         "newPrice": None,
                         "comment": "",
-                        "yearPrice": 20
+                        "yearPrice": 20,
                     },
-                ]
+                ],
             },
         ]
 
     async def get_excel_application(self, application_id=None):
-        return ''
+        return ""
 
     async def application_re_approve(self, application_id=None, user_uuid=None):
-        print('')
+        print("")
 
     async def application_send_to_approve(self, application_id=None, user_uuid=None):
-        print('')
+        print("")
 
     async def application_cancel_formation(self, application_id=None, user_uuid=None):
-        print('')
+        print("")
 
     async def get_application_attachments(self, application_id=None, file_id=None):
-        return [{
-            "id": "2",
-            "name": "Файл 1",
-            "date": "09.08.2022 20:20:13",
-            "author": "Автор 1",
-        }]
+        return [
+            {
+                "id": "2",
+                "name": "Файл 1",
+                "date": "09.08.2022 20:20:13",
+                "author": "Автор 1",
+            }
+        ]
 
     async def post_application_attachment(self, application_id, body):
         return IdData(id="444")
 
     async def del_application_attachment(self, application_id=None, file_id=None):
-        print('')
+        print("")
 
     async def get_wares_rules(self):
-        return {
-            "inflation": 15,
-            "day": 30
-        }
+        return {"inflation": 15, "day": 30}

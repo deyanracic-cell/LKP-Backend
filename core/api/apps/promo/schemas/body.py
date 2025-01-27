@@ -12,12 +12,14 @@ class Cities(BaseModel):
 
 
 class ItemsPromo(BaseModel):
-    id: str = Field(description="идентификатор номенклатуры (поддерживается название, штрихкод, код номенклатуры)",
-                    alias="id")
+    id: str = Field(
+        description="идентификатор номенклатуры (поддерживается название, штрихкод, код номенклатуры)", alias="id"
+    )
     count: str = Field(description="количество", alias="count")
     price: str = Field(description="цена в промоакции на период промоакции", alias="price")
-    price_purchase: Optional[str] = Field(description="цена закупки на период промоакции (необязательное поле)",
-                                          alias="pricePurchase")
+    price_purchase: Optional[str] = Field(
+        description="цена закупки на период промоакции (необязательное поле)", alias="pricePurchase"
+    )
 
 
 class PromoProposalCreate(BaseModel):

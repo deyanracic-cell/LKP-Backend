@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import List, Optional
 
 from odmantic import Model
 
@@ -15,9 +15,7 @@ class UploadUserTo1CTask(Model, AbstractTask):
     priority: int
     data: Optional[UploadUserTo1CTaskData]
 
-    model_config = {
-        "collection": "task"
-    }
+    model_config = {"collection": "task"}
 
 
 class UpdateAccessGroupIn1CTaskData(AbstractTaskData):
@@ -30,9 +28,4 @@ class UpdateAccessGroupIn1CTask(Model, AbstractTask):
     priority: int
     data: Optional[UpdateAccessGroupIn1CTaskData]
 
-    model_config = {
-        "collection": "task"
-    }
-
-
-
+    model_config = {"collection": "task"}

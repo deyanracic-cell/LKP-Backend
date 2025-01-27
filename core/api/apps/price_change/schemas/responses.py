@@ -1,9 +1,19 @@
-from core.base.schemas.responses import SuccessResponseData
 from typing import List
 
-from core.api.apps.price_change.schemas.data import WaresGroupsData, ApplicationsData, WaresGroupListWaresData, Value, \
-    IdData, WaresHistoryData, ApplicationGetData, ApplicationWaresListData, ApplicationAttachmentsListData, \
-    WaresRulesData, ApplicationsStatisticsData
+from core.api.apps.price_change.schemas.data import (
+    ApplicationAttachmentsListData,
+    ApplicationGetData,
+    ApplicationsData,
+    ApplicationsStatisticsData,
+    ApplicationWaresListData,
+    IdData,
+    Value,
+    WaresGroupListWaresData,
+    WaresGroupsData,
+    WaresHistoryData,
+    WaresRulesData,
+)
+from core.base.schemas.responses import SuccessResponseData
 
 
 class WaresGroupsSuccessResponseData(SuccessResponseData):

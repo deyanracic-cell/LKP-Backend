@@ -1,11 +1,13 @@
 import abc
-
 from typing import List
 
 from core.api.apps.auth.models import User
-from core.api.apps.user_managers.schemas.responses import NewUserScheme, NewUserEmailScheme, \
-    UserAccessGroupsOperationsScheme
-from core.api.apps.user_managers.user_managers import UserDBManagerForApi, RolesUserManager
+from core.api.apps.user_managers.schemas.responses import (
+    NewUserEmailScheme,
+    NewUserScheme,
+    UserAccessGroupsOperationsScheme,
+)
+from core.api.apps.user_managers.user_managers import RolesUserManager, UserDBManagerForApi
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
@@ -36,10 +38,9 @@ class UserManagersService(AbstractUserManagers):
         return await user_suppliers_db_handler.create_users()
 
     async def update_user_handler(self, user_data=None):
-        user_suppliers_db_handler = UserDBManagerForApi(user_data = NewUserEmailScheme(**dict(user_data)))
+        user_suppliers_db_handler = UserDBManagerForApi(user_data=NewUserEmailScheme(**dict(user_data)))
         await user_suppliers_db_handler.update_user()
 
     async def update_user_access_groups_handler(self, user_data=None):
         adding_roles_user_handler = RolesUserManager(user_data=user_data)
         await adding_roles_user_handler.update_user_access_groups()
-
