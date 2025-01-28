@@ -1,8 +1,5 @@
 from typing import Optional
 
-from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Body, Depends, Form, Path, Query, UploadFile
-
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.containers import FormSupplierContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException
@@ -25,11 +22,14 @@ from core.api.apps.form_supplier.schemas.responses import (
     SupplierByNameSuccessResponseData,
     TaxSystemsSuccessResponseData,
     TempModesSuccessResponseData,
+    TransportCitiesResponseData,
     ValueLabelSuccessResponseData,
 )
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.dependencies import get_user
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Body, Depends, Form, Path, Query, UploadFile
 
 v1_0 = APIRouter()
 
@@ -568,3 +568,25 @@ async def api_get_standard_forms(
         return ErrorResponseData(messages=e.args)
 
     return StandardFormContractSuccessResponseData(data=data)
+
+
+@v1_0.get(
+    "/transportcities",
+    responses={
+        200: {"model": TransportCitiesResponseData, "description": "Success found user"},
+        400: {"model": ErrorResponseData, "description": "Found user error"},
+    },
+)
+@inject
+async def api_get_transportcities(
+    service: FormSupplierService = Depends(Provide[FormSupplierContainer.form_supplier_service]),
+):
+    """
+    Получает массив городов транспортной схемы
+    """
+    try:
+        data = await service.get_transport_cities()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return TransportCitiesResponseData(data=data)

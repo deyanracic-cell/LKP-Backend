@@ -15,6 +15,7 @@ from core.api.apps.form_supplier.schemas.data import (
     SupplierByNameData,
     TaxSystemData,
     TempModeData,
+    TransportCity,
     ValueLabelData,
 )
 from core.base.data import ObjectData
@@ -87,3 +88,7 @@ class StandardFormContractSuccessResponseData(SuccessResponseData):
 
 class DiadocCounteragentsSuccessResponseData(SuccessResponseData):
     data: List[DiaDocCounteragentData]
+
+
+class TransportCitiesResponseData(SuccessResponseData):
+    data: List[TransportCity]

@@ -7,10 +7,6 @@ import uuid
 from datetime import datetime, timedelta
 from typing import List, Optional
 
-from dadata import Dadata
-from odmantic import ObjectId
-from starlette.concurrency import run_in_threadpool
-
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.entities import (
     CommercialOfferTypes,
@@ -64,6 +60,7 @@ from core.api.apps.form_supplier.schemas.data import (
     SupplierByNameData,
     TaxSystemData,
     TempModeData,
+    TransportCity,
     ValueLabelData,
 )
 from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
@@ -77,6 +74,9 @@ from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
+from dadata import Dadata
+from odmantic import ObjectId
+from starlette.concurrency import run_in_threadpool
 
 
 @dataclasses.dataclass
@@ -683,6 +683,117 @@ class FormSupplierService(AbstractFormSupplier):
                 }
             )
         return results
+
+    async def get_transport_cities(self):
+        data = [
+            {
+                "value": "Амурская область",
+                "id": "000000021",
+                "is_rc": False,
+            },
+            {
+                "value": "Арсеньев",
+                "id": "000000016",
+                "is_rc": False,
+            },
+            {
+                "value": "Белогорск",
+                "id": "000000012",
+                "is_rc": False,
+            },
+            {
+                "value": "Биробиджан",
+                "id": "000000003",
+                "is_rc": False,
+            },
+            {
+                "value": "Благовещенск",
+                "id": "000000010",
+                "is_rc": False,
+            },
+            {
+                "value": "Владивосток",
+                "id": "000000005",
+                "is_rc": False,
+            },
+            {
+                "value": "Дальнегорск",
+                "id": "000000018",
+                "is_rc": False,
+            },
+            {
+                "value": "До РЦ Артем",
+                "id": "000000007",
+                "is_rc": True,
+            },
+            {
+                "value": "До РЦ Хабаровск",
+                "id": "000000001",
+                "is_rc": True,
+            },
+            {
+                "value": "Еврейская автономная область",
+                "id": "000000022",
+                "is_rc": False,
+            },
+            {
+                "value": "Комсомольск-на-Амуре",
+                "id": "000000004",
+                "is_rc": False,
+            },
+            {
+                "value": "Лучегорск",
+                "id": "000000019",
+                "is_rc": False,
+            },
+            {
+                "value": "Находка",
+                "id": "000000008",
+                "is_rc": False,
+            },
+            {
+                "value": "Приморский край",
+                "id": "000000015",
+                "is_rc": False,
+            },
+            {
+                "value": "Сахалин",
+                "id": "000000014",
+                "is_rc": False,
+            },
+            {
+                "value": "Свободный",
+                "id": "000000020",
+                "is_rc": False,
+            },
+            {
+                "value": "Советская Гавань",
+                "id": "000000017",
+                "is_rc": False,
+            },
+            {
+                "value": "Уссурийск",
+                "id": "000000006",
+                "is_rc": False,
+            },
+            {
+                "value": "Фокино",
+                "id": "000000011",
+                "is_rc": False,
+            },
+            {
+                "value": "Хабаровск",
+                "id": "000000002",
+                "is_rc": False,
+            },
+            {
+                "value": "Хабаровский край",
+                "id": "000000023",
+                "is_rc": False,
+            },
+        ]
+
+        return [TransportCity(**city) for city in data]
 
 
 @dataclasses.dataclass

@@ -1,14 +1,13 @@
 import enum
 from typing import List, Optional
 
-from odmantic import ObjectId
-from pydantic import Field
-
 from core.api.apps.comm.schemas.data import Value
 
 # from core.api.apps.form_supplier.schemas.body import FormSupplierBody
 from core.base.schemas.core import BaseModelSchema
 from core.base.schemas.odm.core import BaseModelSchemaODM
+from odmantic import ObjectId
+from pydantic import Field
 
 
 class ManagementItem(BaseModelSchemaODM):
@@ -157,3 +156,9 @@ class DiaDocCounteragentData(BaseModelSchema):
     status: str = Field(description="Статус")
     error: bool = Field(description="Признак ошибки")
     message: Optional[str] = Field(None, description="Сообщение об ошибке")
+
+
+class TransportCity(BaseModelSchemaODM):
+    id: str | int
+    value: str
+    is_rc: bool
