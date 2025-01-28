@@ -7,6 +7,10 @@ import uuid
 from datetime import datetime, timedelta
 from typing import List, Optional
 
+from dadata import Dadata
+from odmantic import ObjectId
+from starlette.concurrency import run_in_threadpool
+
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.entities import (
     CommercialOfferTypes,
@@ -74,9 +78,6 @@ from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
-from dadata import Dadata
-from odmantic import ObjectId
-from starlette.concurrency import run_in_threadpool
 
 
 @dataclasses.dataclass
