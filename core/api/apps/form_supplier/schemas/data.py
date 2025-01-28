@@ -160,6 +160,6 @@ class DiaDocCounteragentData(BaseModelSchema):
 
 
 class TransportCity(BaseModelSchema):
-    id: str | int
-    value: str
-    is_rc: bool
+    id: str | int = Field(description="Идентификатор города")
+    value: str = Field(description="Наименование")
+    is_rc: bool = Field(description="Признак РЦ")
