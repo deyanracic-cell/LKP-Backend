@@ -25,6 +25,7 @@ from core.api.apps.form_supplier.schemas.responses import (
     SupplierByNameSuccessResponseData,
     TaxSystemsSuccessResponseData,
     TempModesSuccessResponseData,
+    TransportCitiesResponseData,
     ValueLabelSuccessResponseData,
 )
 from core.api.apps.form_supplier.service_v1 import FormSupplierService
@@ -568,3 +569,25 @@ async def api_get_standard_forms(
         return ErrorResponseData(messages=e.args)
 
     return StandardFormContractSuccessResponseData(data=data)
+
+
+@v1_0.get(
+    "/transportcities",
+    responses={
+        200: {"model": TransportCitiesResponseData, "description": "Success found"},
+        400: {"model": ErrorResponseData, "description": "Found error"},
+    },
+)
+@inject
+async def api_get_transportcities(
+    service: FormSupplierService = Depends(Provide[FormSupplierContainer.form_supplier_service]),
+):
+    """
+    Получает массив городов транспортной схемы
+    """
+    try:
+        data = await service.get_transport_cities()
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return TransportCitiesResponseData(data=data)

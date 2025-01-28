@@ -157,3 +157,9 @@ class DiaDocCounteragentData(BaseModelSchema):
     status: str = Field(description="Статус")
     error: bool = Field(description="Признак ошибки")
     message: Optional[str] = Field(None, description="Сообщение об ошибке")
+
+
+class TransportCity(BaseModelSchema):
+    id: str = Field(description="Идентификатор города")
+    value: str = Field(description="Наименование")
+    is_rc: bool = Field(description="Признак РЦ")
