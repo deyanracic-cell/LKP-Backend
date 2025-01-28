@@ -574,8 +574,8 @@ async def api_get_standard_forms(
 @v1_0.get(
     "/transportcities",
     responses={
-        200: {"model": TransportCitiesResponseData, "description": "Success found user"},
-        400: {"model": ErrorResponseData, "description": "Found user error"},
+        200: {"model": TransportCitiesResponseData, "description": "Success found"},
+        400: {"model": ErrorResponseData, "description": "Found error"},
     },
 )
 @inject
