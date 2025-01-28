@@ -1,6 +1,6 @@
 import requests
 
-from core.srv.config import IDOC_1C_HOST, IDOC_1C_PASSWORD, IDOC_1C_USER
+from core.srv.config import IDOC_1C_BASE_URL, IDOC_1C_PASSWORD, IDOC_1C_USER
 
 
 class IDoc1cException(Exception):
@@ -11,7 +11,7 @@ class Idoc1C:
 
     def check_is_supplier(self, inn):
         resp = requests.get(
-            f"{IDOC_1C_HOST}/doc_corp_T1/hs/ExchangePortal/Supplier",
+            f"{IDOC_1C_BASE_URL}/ExchangePortal/Supplier",
             auth=(IDOC_1C_USER, IDOC_1C_PASSWORD),
             params={"inn": inn},
             timeout=5,
