@@ -436,7 +436,7 @@ class FormSupplierService(AbstractFormSupplier):
 
         # diadoc
         diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
-        data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["BoxId"]
+        data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
 
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
