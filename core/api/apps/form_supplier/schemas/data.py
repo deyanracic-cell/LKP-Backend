@@ -47,11 +47,11 @@ class SupplierByName(BaseModelSchema):
 
     name: Optional[Name] = Field(description="")
     inn: Optional[str] = Field(description="ИНН ")
-    kpp: Optional[str] = Field(description="КПП")
+    kpp: Optional[str] = Field(None, description="КПП")
     ogrn: Optional[str] = Field(description="ОГРН ")
     okpo: Optional[str] = Field(description="Код ОКПО ")
     type: Type = Field(description="ОГРН ")
-    management: Optional[ManagementItem] = Field(description="")
+    management: Optional[ManagementItem] = Field(None, description="")
     address: Optional[Address] = Field(description="")
     state: Optional[State] = Field(description="")
 
