@@ -95,3 +95,53 @@ pip install -r requirements-dev.txt
 ```commandline
 pre-commit install
 ```
+
+
+## Миграции
+
+(https://github.com/DoubleCiti/mongodb-migrations)
+
+### 1. В каталоге **`./migrations`** создать файлы миграций по образцу: 
+
+- 1-ая миграция:
+
+    ```python
+    #migrations/20160320180710.py
+    from mongodb_migrations.base import BaseMigration
+    
+    
+    class Migration(BaseMigration):
+        def upgrade(self):
+            self.db.test_collection.insert_one({"new_column": "value"})
+    
+        def downgrade(self):
+            self.db.test_collection.drop()
+    ```
+
+- следующие миграции:
+
+    ```python
+    #migrations/20171017000000_mytest.py
+    from mongodb_migrations.base import BaseMigration
+
+    
+    class Migration(BaseMigration):
+        def upgrade(self):
+            for item in self.db.test_collection.find():
+                self.db.test_collection.insert_one({"new_column1": "fake_value"})
+    
+        def downgrade(self):
+            self.db.test_collection.update_many({}, {"$unset": {"new_column1": ""}})
+    ```
+
+### 2. Применение миграций
+
+```bash
+mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi
+```
+
+### 3. Отмена миграций
+
+```bash
+mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi --downgrade
+```
