@@ -301,7 +301,7 @@ class PenaltyService(AbstractPenalty):
             params = add_parameter('producers', producers.split(','), params)
         if store_formats:
             params = add_parameter('storeFormats', store_formats.split(','), params)
-        params = add_parameter('isPromo', is_promo, params)
+        params = add_parameter('isPromo', str(is_promo), params)
         if manager_solutions:
             params = add_parameter('managerSolutions', manager_solutions.split(','), params)
 
