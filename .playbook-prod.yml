@@ -42,5 +42,5 @@
   - name: Make migrations
     become: True
     shell:
-      cmd: 'python3.10 ./migrate_db.py'
+      cmd: 'python3 ./migrate_db.py'
 

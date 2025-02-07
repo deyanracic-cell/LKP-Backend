@@ -103,7 +103,7 @@ pre-commit install
 
 ### 1. В каталоге **`./migrations`** создать файлы миграций по образцу: 
 
-- 1-ая миграция:
+- 1-ая миграция и следующие миграции:
 
     ```python
     #migrations/20160320180710.py
@@ -118,27 +118,19 @@ pre-commit install
             self.db.test_collection.drop()
     ```
 
-- следующие миграции:
-
-    ```python
-    #migrations/20171017000000_mytest.py
-    from mongodb_migrations.base import BaseMigration
-
-    
-    class Migration(BaseMigration):
-        def upgrade(self):
-            for item in self.db.test_collection.find():
-                self.db.test_collection.insert_one({"new_column1": "fake_value"})
-    
-        def downgrade(self):
-            self.db.test_collection.update_many({}, {"$unset": {"new_column1": ""}})
-    ```
-
 ### 2. Применение миграций
 
-```bash
-mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi
-```
+  - запуск с текущими настройками проекта:
+  
+    ```bash
+    python3 ./migrate_db.py
+    ```
+  
+  - типовой вариант запуска миграций:
+  
+    ```bash
+    mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi
+    ```
 
 ### 3. Отмена миграций
 
