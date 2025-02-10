@@ -16,8 +16,6 @@
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
       #- "--chmod=F777,D777"
-  - pip:
-      requirements: /home/dev/www/lkp_fa/requirements.txt
 
   - name: StartDockerBuild
     become: True
@@ -33,8 +31,3 @@
     become: True
     shell:
       cmd: 'docker compose -f /home/dev/www/lkp_fa/docker-compose.yml up -d'
-
-  - name: Make migrations
-    become: True
-    shell:
-      cmd: 'ls -all && python3 /home/dev/www/lkp_fa/migrate_db.py'

@@ -38,9 +38,3 @@
     systemd:
       state: restarted
       name: gunicorn
-
-  - name: Make migrations
-    become: True
-    shell:
-      cmd: 'ls -all && python3 /home/dev/www/lkp_fa/migrate_db.py'
-
