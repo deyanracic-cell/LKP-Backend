@@ -42,5 +42,5 @@
   - name: Make migrations
     become: True
     shell:
-      cmd: 'python3 /home/dev/www/lkp_fa/migrate_db.py'
+      cmd: 'ls -all && python3 /home/dev/www/lkp_fa/migrate_db.py'
 
