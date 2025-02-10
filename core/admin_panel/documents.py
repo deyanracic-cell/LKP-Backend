@@ -22,11 +22,11 @@ async def documents_get(request: Request):
 
 
 async def new_id():
-    last_banners = await engine.find_one(Documents)
-    if last_banners is None:
+    count = await engine.count(Documents)
+    if count is None:
         return "1"
     else:
-        return str(int(last_banners.id) + 1)
+        return str(count + 1)
 
 
 @router.post("/{id}")
