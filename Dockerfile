@@ -19,6 +19,6 @@ RUN mkdir -p /app/logs
 RUN mkdir -p /app/docs
 
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-COPY ./migrate_db.py /home/dev/www/lkp_fa/migrate_db.py
+COPY migrate_db.py /app/migrate_db.py
 
 CMD ["/usr/bin/supervisord"]
