@@ -38,3 +38,9 @@
     systemd:
       state: restarted
       name: gunicorn
+
+  - name: Make migrations
+    become: True
+    shell:
+      cmd: 'python3 ./migrate_db.py'
+
