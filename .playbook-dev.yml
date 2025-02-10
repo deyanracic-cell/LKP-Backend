@@ -16,6 +16,8 @@
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
       #- "--chmod=F777,D777"
+  - pip:
+      requirements: /home/dev/www/lkp_fa/requirements.txt
 
   - name: StartDockerBuild
     become: True
