@@ -2,13 +2,13 @@ from dependency_injector.wiring import Provide
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from core.srv.config import UNAUTHORIZED_ZONE, AUTHORIZED_PATH, AUTH_HEADER_NAME, PREFIX_ADMIN
+from core.srv.config import AUTH_HEADER_NAME, AUTHORIZED_PATH, PREFIX_ADMIN, UNAUTHORIZED_ZONE
 from core.srv.func.url import get_endpoint_by_request
+from core.srv.permissions import Permission as PermissionRouter
 from core.srv.services.security.containers import SecurityAppContainer
-from core.srv.services.security.exceptions import TokenIsExpiredException, NoAuthCookieInRequestException
+from core.srv.services.security.exceptions import NoAuthCookieInRequestException, TokenIsExpiredException
 from core.srv.services.security.services.security import SecurityService
 from core.srv.services.security.services.user_security import UserSecurityService
-from core.srv.permissions import Permission as PermissionRouter
 
 
 class LoginRedirect:
@@ -51,7 +51,7 @@ class LoginRedirect:
                 try:
                     token = cls.security_service.get_access_token_by_request_cookies(request)
                 except NoAuthCookieInRequestException:
-                    return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
+                    return RedirectResponse(f"{PREFIX_ADMIN}/login", status_code=303)
 
                 try:
                     refresh_token = cls.security_service.get_refresh_token_by_request_cookies(request)
@@ -69,23 +69,24 @@ class LoginRedirect:
 
                     # пытаюсь обновить токены по refresh токену
                     try:
-                        new_token_data = await cls.user_security_service \
-                            .create_token_data_by_refresh_token(refresh_token=refresh_token)
+                        new_token_data = await cls.user_security_service.create_token_data_by_refresh_token(
+                            refresh_token=refresh_token
+                        )
                     except Exception:
                         # значит какие-то проблемы с refresh токеном (истек срок действия или он невалидный)
                         # в любом случае заворачиваем запрос и отправляем на страницу авторизации
-                        return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
+                        return RedirectResponse(f"{PREFIX_ADMIN}/login", status_code=303)
 
                     # если токены успешно обновлены, значит refresh токен валиден и по нему можно получить пользователя
                     try:
                         user = await cls.user_security_service.get_user_by_token(token=refresh_token)
                     except Exception:
                         # incredible case
-                        return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
+                        return RedirectResponse(f"{PREFIX_ADMIN}/login", status_code=303)
 
                 except Exception:
                     # серьезные проблемы с токеном => отправляем на страницу авторизации
-                    return RedirectResponse(f'{PREFIX_ADMIN}/login', status_code=303)
+                    return RedirectResponse(f"{PREFIX_ADMIN}/login", status_code=303)
 
                 has_access = await cls.user_security_service.has_access_by_request(user=user, request=request)
                 if not has_access:
@@ -106,8 +107,7 @@ class LoginRedirect:
         endpoint = get_endpoint_by_request(request)
 
         if (endpoint not in UNAUTHORIZED_ZONE) and (AUTH_HEADER_NAME not in request.headers):
-            response = await cls._admin_panel_authorized_path_middleware(request=request,
-                                                                         call_next=call_next)
+            response = await cls._admin_panel_authorized_path_middleware(request=request, call_next=call_next)
 
             # если роут не находится в UNAUTHORIZED_ZONE и не находится в AUTHORIZED_ZONE, то значит доступ разрешен
             if response is None:

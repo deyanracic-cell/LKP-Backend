@@ -7,26 +7,23 @@ from typing import List
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
-
 from starlette.exceptions import HTTPException
 
+from core.api.apps.auth.exceptions import AuthException
+from core.api.apps.auth.models import Phone, User
+from core.api.apps.auth.schemas.body import AuthBySmsBody, AuthLoginBody, ConfirmSmsBody, LegitimacyBody
+from core.api.apps.auth.schemas.data import AuthBySmsData, AuthUserData, ProfileData, SmsResultData, TokenData
+from core.api.apps.user_managers.user_services_managers import UserServiceManager
 from core.base.schemas.responses import ErrorResponseData
 from core.containers import containers
 from core.srv.api.sms import get_info_sms
-from core.api.apps.auth.exceptions import AuthException
-from core.api.apps.auth.models import User, Phone
-from core.api.apps.auth.schemas.body import AuthLoginBody, ConfirmSmsBody, AuthBySmsBody, LegitimacyBody
-from core.api.apps.auth.schemas.data import TokenData, ProfileData, AuthBySmsData, AuthUserData, SmsResultData
-from core.api.apps.user_managers.user_services_managers import UserServiceManager
-from core.api.apps.form_supplier.models import FormSupplierStatuses, FormSupplier
-from core.srv.config import LKP_1C_URL, FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN
+from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 from core.srv.services.security.schemas.token import SecurityTokenData
-
 from core.srv.services.security.services.user_security import UserSecurityService
 
 
@@ -38,11 +35,11 @@ class AbstractAuth(abc.ABC):
 
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str = None) -> List[str]:
-        """Метод для получения сегментам из 1С """
+        """Метод для получения сегментам из 1С"""
 
     @abc.abstractmethod
     async def user_get_services(self, user: User = None) -> List[str]:
-        """Метод для получения сервисов """
+        """Метод для получения сервисов"""
 
     @abc.abstractmethod
     async def login(self, body: AuthLoginBody, client_host: str = None) -> TokenData:
@@ -89,66 +86,59 @@ class AuthService(AbstractAuth):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception(f'при получении данных произошла ошибка')
+            raise Exception("при получении данных произошла ошибка")
 
         if not isinstance(content, dict) and content.status_code >= 400:
-            raise AuthException(*json.loads(content.body).get('messages'))
+            raise AuthException(*json.loads(content.body).get("messages"))
 
-        if content.get('error'):
-            raise AuthException(*content.get('messages'))
+        if content.get("error"):
+            raise AuthException(*content.get("messages"))
 
     @staticmethod
     def _validate_services(self, content):
         self._validate(content)
-        if content.get('resultCode') == 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=content['messages']
-            )
+        if content.get("resultCode") == 1:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=content["messages"])
 
     @staticmethod
     def _validate_user(db_user):
         if not db_user:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден"
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден")
 
     @staticmethod
     async def _validate_login(login, password, db_user, client_host):
         try:
-            if not db_user or not await containers['security'].login_service().verify_password(
-                    client_host,
-                    login,
-                    password,
-                    db_user.hashed_password):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный логин или пароль"
-                )
+            if not db_user or not await containers["security"].login_service().verify_password(
+                client_host, login, password, db_user.hashed_password
+            ):
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный логин или пароль")
         except SecurityExceedingLimitLoginException:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=f'Вы ввели неверный пароль {FAILED_LOGINS_COUNT} раз(а).'
-                                                                f' Пожалуйста, попробуйте через '
-                                                                f'{int(FAILED_LOGINS_EXPIRES_IN / 60)} минут.'
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Вы ввели неверный пароль {FAILED_LOGINS_COUNT} раз(а)."
+                f" Пожалуйста, попробуйте через "
+                f"{int(FAILED_LOGINS_EXPIRES_IN / 60)} минут.",
             )
 
     async def get_user_segments(self, user_id=None):
-        url = f'{LKP_1C_URL}core/user/segments/{user_id}'
+        url = f"{LKP_1C_URL}core/user/segments/{user_id}"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def user_get_services(self, user=None) -> List[str]:
         await user.check_need_chk_legitimacy()
         services = []
         if user.need_chk_legitimacy is False:
-            url = f'{LKP_1C_URL}core/services/{user.UUID}'
+            url = f"{LKP_1C_URL}core/services/{user.UUID}"
             content = await self._client1C.get(url, MethodResult.Data)
             self._validate_services(self, content)
-            services = content.get('data')
+            services = content.get("data")
         return services
 
     @staticmethod
     def _supplier_url(user: User):
-        return f'{LKP_1C_URL}core/user/suppliers/{user.UUID}'
+        return f"{LKP_1C_URL}core/user/suppliers/{user.UUID}"
 
     async def _login(self, user: User) -> SecurityTokenData:
         if user.UUID:
@@ -159,14 +149,12 @@ class AuthService(AbstractAuth):
             content = await self._client1C.get(self._supplier_url(user), MethodResult.Data)
             self._validate(content)
             suppliers = content
-            if suppliers.get('error') == 1:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST, detail=suppliers.get('messages')
-                )
+            if suppliers.get("error") == 1:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=suppliers.get("messages"))
 
-            user.suppliers = suppliers.get('data').get('suppliers')
+            user.suppliers = suppliers.get("data").get("suppliers")
             if not (user.current_supplier and user.current_supplier in user.suppliers):
-                user.current_supplier = suppliers.get('data').get('currentSupplier')
+                user.current_supplier = suppliers.get("data").get("currentSupplier")
 
         token_data = self._user_security_service.create_token_data_by_user(user=user)
 
@@ -197,9 +185,10 @@ class AuthService(AbstractAuth):
             phone.is_valid_number()
         except HTTPException as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.detail)
-        except NumberParseException as e:
-            return ErrorResponseData(messages=["Введенные данные не похожи на номер телефона. "
-                                               "Проверьте правильность введенных данных."])
+        except NumberParseException:
+            return ErrorResponseData(
+                messages=["Введенные данные не похожи на номер телефона. " "Проверьте правильность введенных данных."]
+            )
         db_user.phone = phone.number
         db_user.code = None
         await engine.save(db_user)
@@ -237,7 +226,7 @@ class AuthService(AbstractAuth):
             # else:
             return SmsResultData(phone=phone, sended=info_sms.sended, text=info_sms.text)
         else:
-            return SmsResultData(phone=phone, sended=False, text='Не удалось отправить сообщение')
+            return SmsResultData(phone=phone, sended=False, text="Не удалось отправить сообщение")
 
     async def logout(self, user=None):
         self._validate_user(user)
@@ -257,7 +246,7 @@ class AuthService(AbstractAuth):
         dt = datetime.now()
         arr = []
         for i in body.legitimacy:
-            arr.append({'id': i, 'datetime': dt})
+            arr.append({"id": i, "datetime": dt})
         db_user.chk_legitimacy = db_user.chk_legitimacy + arr
         db_user.services = await self.user_get_services(db_user)
         user_service_manager = UserServiceManager(user=db_user, new_services=db_user.services)

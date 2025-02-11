@@ -2,7 +2,7 @@ import datetime
 import enum
 from typing import List, Optional
 
-from pydantic import Field, BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
@@ -10,15 +10,15 @@ from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
 class GenderType(enum.Enum):
-    ANY = 'ANY'
-    MALE = 'MALE'
-    FEMALE = 'FEMALE'
+    ANY = "ANY"
+    MALE = "MALE"
+    FEMALE = "FEMALE"
 
 
 class GenderTypeOut(enum.Enum):
-    ANY = 'Любой'
-    MALE = 'М'
-    FEMALE = 'Ж'
+    ANY = "Любой"
+    MALE = "М"
+    FEMALE = "Ж"
 
 
 class OutsourcingApplicationData(BaseModelSchemaODM):
@@ -35,7 +35,7 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     employee: str = Field(description="ФИО сотрудника")
     change_plan: bool = Field(alias="changePlan")
 
-    @field_validator("gender", mode='before')
+    @field_validator("gender", mode="before")
     def check_gender(cls, value):
         if not value:
             return GenderTypeOut.ANY
@@ -48,12 +48,13 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
     direction: ObjectData = Field(description="Направление")
     type_work: ObjectData = Field(description="Тип работы", alias="typeWork")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
-    outsourcing_application: List[OutsourcingApplicationData] = Field(description="Список дат в периоде",
-                                                                      alias="outsourcingApplication")
-    comment: str | None = Field('', description="Комментарий")
-    gender: str | None = Field('', description="Список рекомендуемых полов сотрудников")
+    outsourcing_application: List[OutsourcingApplicationData] = Field(
+        description="Список дат в периоде", alias="outsourcingApplication"
+    )
+    comment: str | None = Field("", description="Комментарий")
+    gender: str | None = Field("", description="Список рекомендуемых полов сотрудников")
 
-    @field_validator("gender", mode='before')
+    @field_validator("gender", mode="before")
     def check_gender(cls, value, values):
         if not value:
             return GenderTypeOut.ANY
@@ -70,25 +71,26 @@ class OutsourcingEmployeeData(BaseModel):
     birthdate: Optional[datetime.date] = None
     passport_series: str = Field(alias="passportSeries")
     passport_number: str = Field(alias="passportNumber")
-    address: Optional[str] = Field('')
-    phone: Optional[str] = Field('')
-    file_data: Optional[str] = Field('', alias='fileData')
+    address: Optional[str] = Field("")
+    phone: Optional[str] = Field("")
+    file_data: Optional[str] = Field("", alias="fileData")
     city: str = Field(description="Город")
     city_guid: str = Field(description="ГУИД города", alias="cityGuid")
     guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
     check_id: str = Field(description="Идентификатор проверки в базе НБС", alias="checkID")
-    status: Optional[str] = Field('', description="Статус проверки СБ")
-    status_name: Optional[str] = Field('', description="Имя статуса проверки СБ", alias='statusName')
-    reason_for_revision: Optional[str] = Field('', description="Причина отправки на доработку",
-                                               alias='reasonForRevision')
+    status: Optional[str] = Field("", description="Статус проверки СБ")
+    status_name: Optional[str] = Field("", description="Имя статуса проверки СБ", alias="statusName")
+    reason_for_revision: Optional[str] = Field(
+        "", description="Причина отправки на доработку", alias="reasonForRevision"
+    )
     date: Optional[datetime.date] = Field(description="Дата применения")
-    old_surname: str = Field('', alias='oldSurname')
-    passport_issue_date: str = Field(alias='passportIssueDate')
+    old_surname: str = Field("", alias="oldSurname")
+    passport_issue_date: str = Field(alias="passportIssueDate")
 
 
 class OutsourcingEmployeeExcelData(BaseModel):
     surname: str
-    old_surname: str = ''
+    old_surname: str = ""
     firstname: str
     patronymic: str
     birthdate: datetime.date
@@ -101,7 +103,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
     city: str
     file_data: Optional[str] = None
 
-    @field_validator("passport_series", "passport_number", "phone", "inn", mode='before')
+    @field_validator("passport_series", "passport_number", "phone", "inn", mode="before")
     def validate_str(cls, value):
         return str(value)
 
@@ -164,17 +166,17 @@ class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
 
 
 class OutsourcingEmployeeStatus(enum.Enum):
-    WAITING_CHECKING = Value(id='WAITING_CHECKING', value='Ожидание проверки СБ')
-    REJECTION = Value(id='REJECTION', value='Неблагонадежный')
-    VERIFICATION_PASSED = Value(id='VERIFICATION_PASSED', value='Благонадежный')
-    REVISION = Value(id='REVISION', value='Отправлено на доработку')
-    UNKNOWN = Value(id='UNKNOWN', value='Проверка в СБ не проводилась')
+    WAITING_CHECKING = Value(id="WAITING_CHECKING", value="Ожидание проверки СБ")
+    REJECTION = Value(id="REJECTION", value="Неблагонадежный")
+    VERIFICATION_PASSED = Value(id="VERIFICATION_PASSED", value="Благонадежный")
+    REVISION = Value(id="REVISION", value="Отправлено на доработку")
+    UNKNOWN = Value(id="UNKNOWN", value="Проверка в СБ не проводилась")
 
 
 class OutsourcingEmployeeStatusData(BaseModelSchemaODM):
     id: str
     guid_unreliable: str = Field(description="ГУИД сотрудника в базе НБС")
-    employee: str = Field(description='Сотрудник')
+    employee: str = Field(description="Сотрудник")
     status: OutsourcingEmployeeStatus = Field(description="Статус сотрудника")
     rejection_reason: str | None = Field(description="Причина отказа", alias="rejectionReason")
     reason_for_revision: str | None = Field(description="Причина отправки на доработку", alias="reasonForRevision")
@@ -189,12 +191,12 @@ class OutsourcingUnreliableEmployee(BaseModel):
     birthdate: str
     series: str
     number: str
-    regAddress: Optional[str] = ''
-    phone_number: str = ''
-    fileData: Optional[str] = ''
-    guid_unreliable: str = ''
-    checkID: str = ''
-    old_surname: str = ''
+    regAddress: Optional[str] = ""
+    phone_number: str = ""
+    fileData: Optional[str] = ""
+    guid_unreliable: str = ""
+    checkID: str = ""
+    old_surname: str = ""
     document_date: str
     old_surname_date: str = str(datetime.datetime.now().isoformat())
 
@@ -204,7 +206,7 @@ class OutsourcingStore(BaseModel):
 
 
 class OutsourcingTypeWorks(BaseModel):
-    type_work: str = Field(alias='typeWork')
+    type_work: str = Field(alias="typeWork")
 
 
 class OutsourcingEmployees(BaseModel):
@@ -220,12 +222,12 @@ class OutsourcingDirection(BaseModel):
 
 
 class OutsourcingSheetCompletedReportHeader(BaseModel):
-    hour_day: int = Field(alias='hourDay')
-    hour_night: int = Field(alias='hourNight')
+    hour_day: int = Field(alias="hourDay")
+    hour_night: int = Field(alias="hourNight")
 
 
 class OutsourcingSheetCompletedReportDay(BaseModel):
-    day_num: int = Field(alias='dayNum')
+    day_num: int = Field(alias="dayNum")
     day: int
     night: int
 
@@ -234,81 +236,80 @@ class OutsourcingSheetCompletedReportRow(BaseModel):
     division: str
     direction: str
     employee: str
-    employee_name: str = Field(alias='employeeName')
+    employee_name: str = Field(alias="employeeName")
     typeWork: str
     typeWorkName: str
     unit: str
-    total_day: int = Field(alias='totalDay')
-    total_night: int = Field(alias='totalNight')
+    total_day: int = Field(alias="totalDay")
+    total_night: int = Field(alias="totalNight")
     days: List[OutsourcingSheetCompletedReportDay]
 
 
 class OutsourcingSheetCompletedReport(BaseModel):
-    report_header: OutsourcingSheetCompletedReportHeader = Field(alias='reportHeader')
+    report_header: OutsourcingSheetCompletedReportHeader = Field(alias="reportHeader")
     rows: List[OutsourcingSheetCompletedReportRow]
 
 
 class OutsourcingSheetCompletedReportData(BaseModel):
-    date_from: datetime.datetime = Field(alias='dateFrom')
-    date_to: datetime.datetime = Field(alias='dateTo')
+    date_from: datetime.datetime = Field(alias="dateFrom")
+    date_to: datetime.datetime = Field(alias="dateTo")
     reports: List[OutsourcingSheetCompletedReport]
 
 
 class OutsourcingSheetCompletedReportParams(BaseModel):
     separate: int
-    date_from: datetime.datetime = Field(alias='dateFrom')
-    date_to: datetime.datetime = Field(alias='dateTo')
+    date_from: datetime.datetime = Field(alias="dateFrom")
+    date_to: datetime.datetime = Field(alias="dateTo")
     stores: List[OutsourcingStore]
-    type_works: List[OutsourcingTypeWorks] = Field(alias='typeWorks')
+    type_works: List[OutsourcingTypeWorks] = Field(alias="typeWorks")
     employees: List[OutsourcingEmployees]
 
 
 class OutsourcingPlanFactDivergenceDayReportData(BaseModel):
     date: datetime.datetime
-    employee_plan: float = Field(alias='employeePlan')
-    employee_fact: float = Field(alias='employeeFact')
-    hours_plan: float = Field(alias='hoursPlan')
-    hours_fact: float = Field(alias='hoursFact')
+    employee_plan: float = Field(alias="employeePlan")
+    employee_fact: float = Field(alias="employeeFact")
+    hours_plan: float = Field(alias="hoursPlan")
+    hours_fact: float = Field(alias="hoursFact")
 
 
 class OutsourcingPlanFactDivergenceRowReportData(BaseModel):
     store: str
-    store_emp_plan: float = Field(alias='storeEmpPlan')
-    store_emp_fact: float = Field(alias='storeEmpFact')
-    store_hours_plan: float = Field(alias='storeHoursPlan')
-    store_hours_fact: float = Field(alias='storeHoursFact')
+    store_emp_plan: float = Field(alias="storeEmpPlan")
+    store_emp_fact: float = Field(alias="storeEmpFact")
+    store_hours_plan: float = Field(alias="storeHoursPlan")
+    store_hours_fact: float = Field(alias="storeHoursFact")
     days: List[OutsourcingPlanFactDivergenceDayReportData]
 
 
 class OutsourcingPlanFactDivergenceReportHeader(BaseModel):
-    date_from: datetime.datetime | None = Field(None, alias='dateFrom')
-    date_to: datetime.datetime | None = Field(None, alias='dateTo')
-    total_hours_plan: float = Field(alias='hoursTotalPlan')
-    total_hours_fact: float = Field(alias='hoursTotalFact')
-    total_days: List[OutsourcingPlanFactDivergenceDayReportData] = Field(default_factory=list,
-                                                                         alias='totalDays')
+    date_from: datetime.datetime | None = Field(None, alias="dateFrom")
+    date_to: datetime.datetime | None = Field(None, alias="dateTo")
+    total_hours_plan: float = Field(alias="hoursTotalPlan")
+    total_hours_fact: float = Field(alias="hoursTotalFact")
+    total_days: List[OutsourcingPlanFactDivergenceDayReportData] = Field(default_factory=list, alias="totalDays")
 
 
 class OutsourcingPlanFactDivergenceReport(BaseModel):
-    report_header: OutsourcingPlanFactDivergenceReportHeader = Field(alias='reportHeader')
+    report_header: OutsourcingPlanFactDivergenceReportHeader = Field(alias="reportHeader")
     rows: List[OutsourcingPlanFactDivergenceRowReportData]
 
 
 class OutsourcingPlanFactDivergenceReportParams(BaseModel):
-    date_from: datetime.datetime = Field(alias='dateFrom')
-    date_to: datetime.datetime = Field(alias='dateTo')
+    date_from: datetime.datetime = Field(alias="dateFrom")
+    date_to: datetime.datetime = Field(alias="dateTo")
     stores: List[OutsourcingStore]
-    type_works: List[OutsourcingTypeWorks] = Field(alias='typeWorks')
+    type_works: List[OutsourcingTypeWorks] = Field(alias="typeWorks")
     cities: List[OutsourcingCity]
     directions: List[OutsourcingDirection]
 
 
 class OutsourcingEmployeeUnreliableData(BaseModel):
     inn: str
-    passport_series: str = Field(alias='passportSeries')
-    passport_number: str = Field(alias='passportNumber')
-    guid_unreliable: str = Field('', alias='guidUnreliable')
-    check_id: str = Field('', alias='checkID')
+    passport_series: str = Field(alias="passportSeries")
+    passport_number: str = Field(alias="passportNumber")
+    guid_unreliable: str = Field("", alias="guidUnreliable")
+    check_id: str = Field("", alias="checkID")
 
 
 class OutsourcingQualityReportDay(BaseModel):

@@ -10,8 +10,12 @@ from core.srv.security.security import verify_password
 from core.srv.services.core.services import BaseServiceNoLogging
 from core.srv.services.loggers import services_pipeline_logger
 from core.srv.services.security.exceptions import BaseSecurityException
-from core.srv.services.security.exceptions.user_security import NoUserDataInPayloadException, \
-    WrongUserDataInPayloadException, WrongUserLoginException, UserPasswordVerificationException
+from core.srv.services.security.exceptions.user_security import (
+    NoUserDataInPayloadException,
+    UserPasswordVerificationException,
+    WrongUserDataInPayloadException,
+    WrongUserLoginException,
+)
 from core.srv.services.security.schemas.token import SecurityTokenData
 from core.srv.services.security.services.permissions.services.permissions import UserPermissionsService
 from core.srv.services.security.services.security import SecurityService
@@ -40,9 +44,7 @@ class UserSecurityService(BaseServiceNoLogging):
         :param method: метод запроса
         :return: bool
         """
-        has_access = await self._user_permissions_service.user_has_access(user=user,
-                                                                          endpoint=endpoint,
-                                                                          method=method)
+        has_access = await self._user_permissions_service.user_has_access(user=user, endpoint=endpoint, method=method)
         return has_access
 
     @logger.catch(exclude=BaseSecurityException, reraise=True, onerror=services_pipeline_logger.service.onerror)
@@ -54,15 +56,13 @@ class UserSecurityService(BaseServiceNoLogging):
         :param request: HTTP запрос
         :return: bool
         """
-        has_access = await self._user_permissions_service.user_has_access(user=user,
-                                                                          endpoint=get_endpoint_by_request(request),
-                                                                          method=request.method)
+        has_access = await self._user_permissions_service.user_has_access(
+            user=user, endpoint=get_endpoint_by_request(request), method=request.method
+        )
         return has_access
 
     def _get_payload_data_by_user(self, user: User) -> dict:
-        data = {
-            self._user_field: user.login
-        }
+        data = {self._user_field: user.login}
         return data
 
     def _get_user_login_from_payload(self, payload: dict) -> str:

@@ -1,5 +1,7 @@
 from typing import List, Optional
-from pydantic import Field, BaseModel
+
+from pydantic import BaseModel, Field
+
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 

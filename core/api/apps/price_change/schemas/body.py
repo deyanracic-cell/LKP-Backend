@@ -1,4 +1,5 @@
-from typing import Optional, List
+from typing import List, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -49,5 +50,3 @@ class PriceChangeApplicationReApproveData(BaseModel):
 
 class PriceChangeApplicationSendToApproveData(PriceChangeApplicationReApproveData):
     data: Optional[PriceChangeApplicationAdd] = Field(description="Данные заявки", alias="data")
-
-

@@ -59,7 +59,7 @@ EXCEPTION_HANDLERS = [
 
 
 def add_all_exception_handlers(
-        app: FastAPI,
+    app: FastAPI,
 ) -> None:
     """Добавить все обработчики исключений в приложение"""
     for exception_handler_params in EXCEPTION_HANDLERS:

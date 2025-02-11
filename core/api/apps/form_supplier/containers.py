@@ -12,38 +12,30 @@ from core.srv.services.core.containers.core import ServiceCoreContainer
 class FormSupplierContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения FormSupplier"""
 
-    wiring_config = containers.WiringConfiguration(modules=[
-        ".routes",
-        "core.api.apps.auth.routes",
-        # "core.srv.login_redirect",
-        # "core.srv.func.func",
-    ])
-
-    _core = providers.Container(
-        ServiceCoreContainer,
-        app_name=providers.Object("Security")
+    wiring_config = containers.WiringConfiguration(
+        modules=[
+            ".routes",
+            "core.api.apps.auth.routes",
+            # "core.srv.login_redirect",
+            # "core.srv.func.func",
+        ]
     )
 
-    _client1c_container = providers.Container(
-        Client1cContainer
-    )
+    _core = providers.Container(ServiceCoreContainer, app_name=providers.Object("Security"))
+
+    _client1c_container = providers.Container(Client1cContainer)
 
     _client1C = providers.Factory(
-        Client1cService,
-        authorization=f'Basic {LKP_AUTHORIZATION}',
-        api_client=AsyncBaseApi(),
-        logger=MessagesLog()
+        Client1cService, authorization=f"Basic {LKP_AUTHORIZATION}", api_client=AsyncBaseApi(), logger=MessagesLog()
     )
 
     _client_corportal = providers.Factory(
         Client1cService,
-        authorization=f'Basic {LKP_CORPORTAL_AUTHORIZATION}',
+        authorization=f"Basic {LKP_CORPORTAL_AUTHORIZATION}",
         api_client=AsyncBaseApi(),
-        logger=MessagesLog()
+        logger=MessagesLog(),
     )
 
     form_supplier_service = providers.Factory(
-        FormSupplierService,
-        client1c_container=_client1c_container,
-        client_corportal_container=_client_corportal
+        FormSupplierService, client1c_container=_client1c_container, client_corportal_container=_client_corportal
     )

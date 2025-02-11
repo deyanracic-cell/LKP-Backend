@@ -1,7 +1,9 @@
-from core.srv.db.mongodb import engine
-from core.api.apps.auth.models import User, Role
-import pandas as pd
 import asyncio
+
+import pandas as pd
+
+from core.api.apps.auth.models import Role, User
+from core.srv.db.mongodb import engine
 
 
 async def to_db():

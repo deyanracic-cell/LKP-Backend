@@ -46,7 +46,7 @@ class UserMongoRepository(BaseRepository):
         :param kwargs: Поля пользователя и значения для обновления
         """
         collection = engine.get_collection(User)
-        return await collection.update_many({'_id': {'$in': [user_id]}}, {'$set': kwargs})
+        return await collection.update_many({"_id": {"$in": [user_id]}}, {"$set": kwargs})
 
     async def get_user_by_email(self, email: str) -> Optional[User]:
         """Получить пользователя по логину"""

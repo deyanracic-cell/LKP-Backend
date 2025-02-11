@@ -1,8 +1,20 @@
-from typing import Optional, List
-from core.api.apps.scheduledelivery.schemas.data import ObjectData, StoresData, ScheduleDeliveryData, \
-    ScheduleDeliveryConditionData, ScheduleDeliveryApplicationsData, WaresGroupData, \
-    ApplicationStatusData, ScheduleDeliveryApplicationConditionSuccessData, ApplicationsStatisticsData, SettingsData, \
-    ChangeApplicationData, PossibleOptionsData, PeriodData
+from typing import List, Optional
+
+from core.api.apps.scheduledelivery.schemas.data import (
+    ApplicationsStatisticsData,
+    ApplicationStatusData,
+    ChangeApplicationData,
+    ObjectData,
+    PeriodData,
+    PossibleOptionsData,
+    ScheduleDeliveryApplicationConditionSuccessData,
+    ScheduleDeliveryApplicationsData,
+    ScheduleDeliveryConditionData,
+    ScheduleDeliveryData,
+    SettingsData,
+    StoresData,
+    WaresGroupData,
+)
 from core.base.schemas.responses import SuccessResponseData
 
 

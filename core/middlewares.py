@@ -4,10 +4,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from core.srv.config import SECRET_KEY
 
-session_middleware_params = dict(
-    middleware_class=SessionMiddleware,
-    secret_key=SECRET_KEY
-)
+session_middleware_params = dict(middleware_class=SessionMiddleware, secret_key=SECRET_KEY)
 
 origins = ["*"]
 cors_middleware_params = dict(
@@ -18,14 +15,11 @@ cors_middleware_params = dict(
     allow_headers=["*"],
 )
 
-MIDDLEWARES = [
-    session_middleware_params,
-    cors_middleware_params
-]
+MIDDLEWARES = [session_middleware_params, cors_middleware_params]
 
 
 def add_all_middlewares(
-        app: FastAPI,
+    app: FastAPI,
 ) -> None:
     """Добавить все middlewares в приложение"""
     for middleware_params in MIDDLEWARES:

@@ -1,6 +1,6 @@
 import abc
 import dataclasses
-from typing import Union, List, Type, Iterable
+from typing import Iterable, List, Type, Union
 
 from dependency_injector.providers import Factory
 

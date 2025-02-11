@@ -1,39 +1,40 @@
-import dataclasses
 import datetime
-from typing import Optional, List, TypedDict
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
-from setuptools.command.alias import alias
 
-from core.api.apps.outsourcing.schemas.data import OutsourcingStore, OutsourcingEmployees, OutsourcingTypeWorks, \
-    OutsourcingSheetCompletedReportParams, OutsourcingPlanFactDivergenceReportParams
+from core.api.apps.outsourcing.schemas.data import (
+    OutsourcingPlanFactDivergenceReportParams,
+    OutsourcingSheetCompletedReportParams,
+)
 
 
 class OutsourcingEmployee(BaseModel):
     inn: str = Field(description="ИНН сотрудника")
     name: str = Field(description="ФИО сотрудника")
-    firstname: str = Field(description='Имя')
-    surname: str = Field(description='Фамилия')
-    patronymic: str = Field(description='Отчество')
+    firstname: str = Field(description="Имя")
+    surname: str = Field(description="Фамилия")
+    patronymic: str = Field(description="Отчество")
     birthdate: str = Field(description="Дата рождения")
-    address: str = Field(description='Адрес')
-    passport_series: str = Field(description='Серия паспорта', alias="passportSeries")
-    passport_number: str = Field(description='Номер паспорта', alias="passportNumber")
-    phone: str = Field(description='Номер телефона')
-    file_data: Optional[str] = Field('', alias='fileData')
+    address: str = Field(description="Адрес")
+    passport_series: str = Field(description="Серия паспорта", alias="passportSeries")
+    passport_number: str = Field(description="Номер паспорта", alias="passportNumber")
+    phone: str = Field(description="Номер телефона")
+    file_data: Optional[str] = Field("", alias="fileData")
     city: str = Field(description="GUID города")
     date: Optional[str] = Field(datetime.datetime.isoformat(datetime.datetime.now()), description="Дата")
-    guid_unreliable: str = Field('', description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
-    old_surname: str = Field('', description='Предыдущая фамилия', alias="oldSurname")
-    passport_issue_date: str = Field(description='Дата выдачи паспорта', alias="passportIssueDate")
-    check_id: str = Field('', description="Идентификатор проверки в базе НБС", alias="checkID")
-    edit_more_columns: bool = Field(default=True, description="Флаг для определения нужна ли проверка",
-                                    alias="editMoreColumns")
-    employee_guid: Optional[str] = Field(default="",description='GUID сотрудника', alias="employeeGuid")
+    guid_unreliable: str = Field("", description="ГУИД сотрудника в базе НБС", alias="guidUnreliable")
+    old_surname: str = Field("", description="Предыдущая фамилия", alias="oldSurname")
+    passport_issue_date: str = Field(description="Дата выдачи паспорта", alias="passportIssueDate")
+    check_id: str = Field("", description="Идентификатор проверки в базе НБС", alias="checkID")
+    edit_more_columns: bool = Field(
+        default=True, description="Флаг для определения нужна ли проверка", alias="editMoreColumns"
+    )
+    employee_guid: Optional[str] = Field(default="", description="GUID сотрудника", alias="employeeGuid")
 
     @staticmethod
     def get_id(*keys: str):
-        return ':'.join(keys)
+        return ":".join(keys)
 
 
 class OutsourcingAddExcelEmployeeBody(BaseModel):
@@ -53,8 +54,8 @@ class OutsourcingAddPretensionBody(BaseModel):
     date_from: Optional[str] = Field(description="Дата", alias="dateFrom")
     date_to: Optional[str] = Field(description="Дата", alias="dateTo")
     comment: Optional[str] = Field(description="Комментарий")
-    pretension_id: Optional[str] = Field(description="Комментарий", alias='pretensionId')
-    need_send_to_approve: bool = Field(description="Комментарий", alias='needSendToApprove')
+    pretension_id: Optional[str] = Field(description="Комментарий", alias="pretensionId")
+    need_send_to_approve: bool = Field(description="Комментарий", alias="needSendToApprove")
     employees: List[OutsourcingAddPretensionEmployee] = Field(description="Список сотрудников, по которым претензия")
 
 
@@ -82,7 +83,7 @@ class OutsourcingApplicationAddRowBody(BaseModel):
 
 
 class OutsourcingApplicationAddDay(BaseModel):
-    employee: str = Field(description="Сотрудник GUID", alias='employeeGuid')
+    employee: str = Field(description="Сотрудник GUID", alias="employeeGuid")
     time_start: Optional[str] = Field(description="Дата", alias="timeStart")
     time_end: Optional[str] = Field(description="Дата", alias="timeEnd")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
@@ -98,17 +99,23 @@ class OutsourcingApplicationAddDayBody(BaseModel):
 
 
 class OutsourcingSheetCompletedReportBody(OutsourcingSheetCompletedReportParams):
-    supplier_id: str = Field(alias='supplierId')
+    supplier_id: str = Field(alias="supplierId")
 
 
 class OutsourcingPlanFactDivergenceReportBody(OutsourcingPlanFactDivergenceReportParams):
-    supplier_id: str = Field(alias='supplierId')
+    supplier_id: str = Field(alias="supplierId")
 
 
 class OutsourcingQualityReportBody(BaseModel):
-    date_from: datetime.datetime = Field(description="Начало периода отчета", alias='dateFrom')
-    date_to: datetime.datetime = Field(description="Конец периода отчета", alias='dateTo')
-    supplier_id: str = Field(description="Идентификатор поставщика", alias='supplierId')
-    employees: Optional[List[str]] = Field(description="Идентификаторы сотрудников, по которым будет происходить отбор", alias='employees')
-    stores: Optional[List[str]] = Field(description="Идентификаторы магазинов, по которым будет происходить отбор", alias='stores')
-    type_works: Optional[List[str]] = Field(description="Идентификаторы видов работ, по которым будет происходить отбор", alias='typeWorks')
+    date_from: datetime.datetime = Field(description="Начало периода отчета", alias="dateFrom")
+    date_to: datetime.datetime = Field(description="Конец периода отчета", alias="dateTo")
+    supplier_id: str = Field(description="Идентификатор поставщика", alias="supplierId")
+    employees: Optional[List[str]] = Field(
+        description="Идентификаторы сотрудников, по которым будет происходить отбор", alias="employees"
+    )
+    stores: Optional[List[str]] = Field(
+        description="Идентификаторы магазинов, по которым будет происходить отбор", alias="stores"
+    )
+    type_works: Optional[List[str]] = Field(
+        description="Идентификаторы видов работ, по которым будет происходить отбор", alias="typeWorks"
+    )

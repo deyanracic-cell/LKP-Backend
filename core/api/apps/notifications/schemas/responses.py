@@ -1,7 +1,7 @@
 from typing import List
 
-from core.base.schemas.responses import SuccessResponseData
 from core.api.apps.notifications.schemas.data import NotificationData
+from core.base.schemas.responses import SuccessResponseData
 
 
 class NotificationListResponseData(SuccessResponseData):

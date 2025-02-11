@@ -1,9 +1,8 @@
-import datetime
 from typing import Optional
+
 from core.api.apps.auth.models import User
-from core.base.schemas.base import _TokenData, _ProfileData
+from core.base.schemas.base import _ProfileData, _TokenData
 from core.base.schemas.core import BaseModelSchema
-from core.srv.config import ACCESS_TOKEN_EXPIRE_MINUTES
 from core.srv.services.security.schemas.token import SecurityTokenData
 
 
@@ -40,9 +39,7 @@ class TokenData(BaseModelSchema, _TokenData):
     @classmethod
     def from_security_service_token_data(cls, token_data: SecurityTokenData):
         return cls(
-            accessToken=token_data.access_token,
-            refreshToken=token_data.refresh_token,
-            expiresIn=token_data.expires_in
+            accessToken=token_data.access_token, refreshToken=token_data.refresh_token, expiresIn=token_data.expires_in
         )
 
 
@@ -54,6 +51,7 @@ class SmsResultData(BaseModelSchema):
 
 class AuthBySmsData(BaseModelSchema):
     """No description"""
+
     code: Optional[str]
 
     class Config:

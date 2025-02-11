@@ -1,29 +1,32 @@
 from fastapi import APIRouter
 
-from core.srv.config import PREFIX_ADMIN, AUTHORIZED_ZONE
 from core.admin_panel.banners import router as banner_router
 from core.admin_panel.documents import router as documents_router
-from core.admin_panel.legitimacy import router as legitimacy_router
-from core.admin_panel.users_roles import router as users_roles_router
 from core.admin_panel.instructions import router as instructions_router
+from core.admin_panel.legitimacy import router as legitimacy_router
 from core.admin_panel.registration import router as registration_router
 from core.admin_panel.upload_files import router as upload_files_routers
+from core.admin_panel.users_roles import router as users_roles_router
+from core.srv.config import AUTHORIZED_ZONE, PREFIX_ADMIN
 
 admin_panel_router = APIRouter(include_in_schema=False)
 
-admin_panel_router.include_router(users_roles_router, prefix=f'{PREFIX_ADMIN}', tags=["admin/users", AUTHORIZED_ZONE])
-admin_panel_router.include_router(banner_router, prefix=f'{PREFIX_ADMIN}/banners',
-                                  tags=["admin/banners", AUTHORIZED_ZONE])
-admin_panel_router.include_router(legitimacy_router, prefix=f'{PREFIX_ADMIN}/legitimacy', tags=["admin/legitimacy",
-                                                                                                AUTHORIZED_ZONE])
-admin_panel_router.include_router(instructions_router, prefix=f'{PREFIX_ADMIN}/instructions',
-                                  tags=["admin/instructions",
-                                        AUTHORIZED_ZONE])
-admin_panel_router.include_router(registration_router, prefix=f'{PREFIX_ADMIN}/registration',
-                                  tags=["admin/registration",
-                                        AUTHORIZED_ZONE])
-admin_panel_router.include_router(documents_router, prefix=f'{PREFIX_ADMIN}/documents', tags=["admin/documents",
-                                                                                              AUTHORIZED_ZONE])
-admin_panel_router.include_router(upload_files_routers, prefix=f'{PREFIX_ADMIN}/upload_files',
-                                  tags=["admin/upload_files",
-                                        AUTHORIZED_ZONE])
+admin_panel_router.include_router(users_roles_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/users", AUTHORIZED_ZONE])
+admin_panel_router.include_router(
+    banner_router, prefix=f"{PREFIX_ADMIN}/banners", tags=["admin/banners", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    legitimacy_router, prefix=f"{PREFIX_ADMIN}/legitimacy", tags=["admin/legitimacy", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    instructions_router, prefix=f"{PREFIX_ADMIN}/instructions", tags=["admin/instructions", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    registration_router, prefix=f"{PREFIX_ADMIN}/registration", tags=["admin/registration", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    documents_router, prefix=f"{PREFIX_ADMIN}/documents", tags=["admin/documents", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    upload_files_routers, prefix=f"{PREFIX_ADMIN}/upload_files", tags=["admin/upload_files", AUTHORIZED_ZONE]
+)

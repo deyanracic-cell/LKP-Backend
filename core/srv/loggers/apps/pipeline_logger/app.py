@@ -1,4 +1,4 @@
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
 from core.srv.loggers.apps.pipeline_logger.containers import PipelineLoggerAppContainer
 from core.srv.loggers.apps.pipeline_logger.services import PipelineLoggerService
@@ -10,19 +10,18 @@ class PipelineLoggerApp:
     """
 
     def __init__(
-            self,
-            name: str,
-            *,
-            initial_logger_context: Optional[Dict] = None,
-            logger_params: Optional[Dict[str, Any]] = None
+        self,
+        name: str,
+        *,
+        initial_logger_context: Optional[Dict] = None,
+        logger_params: Optional[Dict[str, Any]] = None,
     ):
         """
         :param name: имя логгера
         :param initial_logger_context: начальный контекст логгера
         :param logger_params: доп. параметры логгера (передаются в конструктор логгера как kwargs)
         """
-        self._container = PipelineLoggerAppContainer(app_name=name,
-                                                     logger_context=initial_logger_context)
+        self._container = PipelineLoggerAppContainer(app_name=name, logger_context=initial_logger_context)
 
         # Добавляю дополнительные поля в логгер (через dependency провайдер не получилось)
         if logger_params is not None:

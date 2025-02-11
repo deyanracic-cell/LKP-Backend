@@ -1,39 +1,33 @@
 from dependency_injector import containers
-from dependency_injector.wiring import inject, providers, Provide
+from dependency_injector.wiring import inject, providers
 
-from core.srv.services.kafka.consumer import ConsumerConfiguration
-from core.srv.services.kafka.containers import KafkaAppContainer
-from core.srv.services.core.containers.core import ServiceCoreContainer
-
-from core.api.apps.notifications.containers import NotificationsContainer
 from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
 from core.api.apps.form_supplier.service_v1 import UpdateFormStatusService
-
-from core.srv.config import KAFKA_FORM_STATUS_TOPIC, KAFKA_URL, KAFKA_USER, KAFKA_PASSWORD
+from core.api.apps.notifications.containers import NotificationsContainer
+from core.srv.config import KAFKA_FORM_STATUS_TOPIC, KAFKA_PASSWORD, KAFKA_URL, KAFKA_USER
+from core.srv.services.core.containers.core import ServiceCoreContainer
+from core.srv.services.kafka.consumer import ConsumerConfiguration
+from core.srv.services.kafka.containers import KafkaAppContainer
 
 
 class UpdateFormStatusAppContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения"""
+
     wiring_config = containers.WiringConfiguration(modules=[])
 
-    _core = providers.Container(
-        ServiceCoreContainer,
-        app_name=providers.Object("UpdateFormStatus")
-    )
+    _core = providers.Container(ServiceCoreContainer, app_name=providers.Object("UpdateFormStatus"))
 
     configuration = ConsumerConfiguration(
         bootstrap_servers=KAFKA_URL,
         user=KAFKA_USER,
         password=KAFKA_PASSWORD,
-        group_id='lkp_group',
+        group_id="lkp_group",
         topic=KAFKA_FORM_STATUS_TOPIC,
-        run_duration_seconds=10 * 60
+        run_duration_seconds=10 * 60,
     )
 
     kafka_container = providers.Container(
-        KafkaAppContainer,
-        model=FormStatusKafkaMessageData,
-        configuration=configuration
+        KafkaAppContainer, model=FormStatusKafkaMessageData, configuration=configuration
     )
 
     notify_container = providers.Container(NotificationsContainer)
@@ -42,7 +36,7 @@ class UpdateFormStatusAppContainer(containers.DeclarativeContainer):
         UpdateFormStatusService,
         app_logger=_core.app_logger,
         kafka=kafka_container.service,
-        notifications=notify_container.notifications_service
+        notifications=notify_container.notifications_service,
     )
 
 

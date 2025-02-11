@@ -1,8 +1,8 @@
 import abc
 
-from core.api.apps.auth.models import Role, Permission
+from core.api.apps.auth.models import Permission, Role
 from core.srv.db.mongodb import engine
-from core.srv.security.models import PermissionModel, AccessModel, RoleModel
+from core.srv.security.models import AccessModel, PermissionModel, RoleModel
 
 
 class AbstractPermissionCreator(abc.ABC):
