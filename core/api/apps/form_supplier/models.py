@@ -142,7 +142,7 @@ class Employee(EmbeddedModel):
 
 class FormSupplierFirstStep(EmbeddedModel):
     ogrn: str = Field(description="ОГРН")
-    kpp: str = Field(description="КПП")
+    kpp: Optional[str] = Field(None, description="КПП")
     inn: str = Field(description="ИНН")
     full_name: str = Field(description="Полное наименование")
     short_name: str = Field(description="Сокращенное наименование")
