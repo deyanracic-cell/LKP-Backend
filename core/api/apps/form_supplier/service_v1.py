@@ -465,63 +465,84 @@ class FormSupplierService(AbstractFormSupplier):
     async def get_commercial_terms_rule(self):
         try:
             data = await engine.find(CommercialTermsRule)
+
             if len(data) == 0:
                 data = [
                     CommercialTermsRule(
-                        name="defermentOfPayment", title="Планируемая стартовая отсрочка платежа, дней", min=0, max=1000
+                        name="defermentOfPayment",
+                        title="Планируемая стартовая отсрочка платежа, дней",
+                        min=0,
+                        max=1000,
                     ),
                     CommercialTermsRule(
                         name="underSupplyGoods",
                         title="Штраф за недопоставку, % от суммы недопоставленного товара",
                         min=0,
-                        max=30,
-                        typical_condition_min=15,
+                        max=40,
+                        initial_value=15,
+                        typical_condition_min=10,
                         typical_condition_max=30,
                     ),
                     CommercialTermsRule(
                         name="underSupplyPromo",
-                        title="Штраф за недопоставку на промо, %",
+                        title="Штраф за недопоставку на промо, % от суммы недопоставленного товара",
                         min=0,
-                        max=90,
-                        typical_condition_min=30,
-                        typical_condition_max=90,
+                        max=50,
+                        initial_value=30,
+                        typical_condition_min=15,
+                        typical_condition_max=50,
                     ),
                     CommercialTermsRule(
                         name="serviceForOrders",
-                        title="Согласованный уровень сервиса по заказам, %». ",
-                        min=50,
+                        title="Согласованный уровень сервиса по заказам, %» ",
+                        min=0,
                         max=100,
-                        typical_condition_min=95,
+                        initial_value=98,
+                        typical_condition_min=96,
                         typical_condition_max=100,
                     ),
                     CommercialTermsRule(
                         name="penaltyPaymentPremiums",
-                        title="Штраф за нарушение поставщиком сроков выплаты согласованных "
-                        "Сторонами премий и услуг, %». ",
-                        # min=0, max=0,
+                        title=(
+                            "Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг, "
+                            "% от суммы задолженности за каждый день просрочки"
+                        ),
+                        min=0,
+                        max=5,
                         initial_value=0.1,
-                        typical_condition_min=0.1,
-                        typical_condition_max=0.1,
+                        typical_condition_min=0.01,
+                        typical_condition_max=5,
                     ),
                     CommercialTermsRule(
                         name="penaltyPaymentGoods",
-                        title="Штраф за нарушение Покупателем сроков оплаты за товар, %",
-                        # min=0, max=0,
+                        title=(
+                            "Штраф за нарушение Покупателем сроков оплаты за товар, % от суммы задолженности за "
+                            "каждый день просрочки"
+                        ),
+                        min=0,
+                        max=5,
                         initial_value=0.1,
-                        typical_condition_min=0.1,
-                        typical_condition_max=0.1,
+                        typical_condition_min=0.01,
+                        typical_condition_max=0.01,
                     ),
                     CommercialTermsRule(
                         name="penaltyShipmentAlco",
-                        title="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции",
-                        min=0,
-                        max=30,
-                        typical_condition_min=0,
-                        typical_condition_max=30,
+                        title=(
+                            "Штраф за не уведомление Покупателя об отгрузке алкогольной продукции, рублей за каждый "
+                            "случай нарушения"
+                        ),
+                        min=500,
+                        max=20000,
+                        initial_value=10000,
+                        typical_condition_min=500,
+                        typical_condition_max=20000,
                     ),
                     CommercialTermsRule(
                         name="penaltyAlcoWarehouse",
-                        title="Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции",
+                        title=(
+                            "Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции, "
+                            "рублей за каждый случай нарушения"
+                        ),
                         min=0,
                         max=30,
                         typical_condition_min=0,
@@ -529,35 +550,42 @@ class FormSupplierService(AbstractFormSupplier):
                     ),
                     CommercialTermsRule(
                         name="penaltyLoadedPallet",
-                        title="Штраф в случае нарушения условий поставлять товары, загруженными на поддон, руб",
-                        # min=0, max=0,
+                        title=(
+                            "Штраф в случае нарушения условий поставлять товары, загруженными на поддоны, рублей "
+                            "за каждый случай нарушения"
+                        ),
+                        min=0,
+                        max=20000,
                         initial_value=10000,
-                        typical_condition_min=10000,
-                        typical_condition_max=10000,
+                        typical_condition_min=1000,
+                        typical_condition_max=20000,
                     ),
                     CommercialTermsRule(
                         name="penaltyWrongDataSupplier",
-                        title="Штраф за недостоверные данные в карточке Поставщика, руб",
-                        # min=0, max=0,
+                        title="Штраф за недостоверные данные в карточке Поставщика, рублей за каждый случай нарушения",
+                        min=0,
+                        max=20000,
                         initial_value=10000,
                         typical_condition_min=10000,
-                        typical_condition_max=10000,
+                        typical_condition_max=20000,
                     ),
                     CommercialTermsRule(
                         name="penaltyWrongDataGoods",
-                        title="Штраф за недостоверные данные в карточке товара, руб",
-                        # min=0, max=0,
+                        title="Штраф за недостоверные данные в карточке товара, рублей за каждый случай нарушения",
+                        min=0,
+                        max=20000,
                         initial_value=10000,
                         typical_condition_min=10000,
-                        typical_condition_max=10000,
+                        typical_condition_max=20000,
                     ),
                     CommercialTermsRule(
                         name="penaltyForgeryGoods",
-                        title="Штраф за подлог товара, руб",
-                        # min=0, max=0,
-                        initial_value=10000,
-                        typical_condition_min=10000,
-                        typical_condition_max=10000,
+                        title="Штраф за подлог товара, % от общего годового объема закупа товара",
+                        min=0,
+                        max=3,
+                        initial_value=0,
+                        typical_condition_min=0,
+                        typical_condition_max=3,
                     ),
                     CommercialTermsRule(
                         name="priceFixingPeriod",
@@ -577,8 +605,10 @@ class FormSupplierService(AbstractFormSupplier):
                     ),
                     CommercialTermsRule(
                         name="periodChangesGoodsNonFood",
-                        title="Период уведомления об изменении ассортимента поставляемой продукции NONFOOD, "
-                        "календ.дней",
+                        title=(
+                            "Период уведомления об изменении ассортимента поставляемой продукции NONFOOD, "
+                            "календ.дней"
+                        ),
                         min=0,
                         max=90,
                         typical_condition_min=60,
