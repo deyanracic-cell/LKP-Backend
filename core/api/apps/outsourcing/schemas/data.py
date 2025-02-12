@@ -170,7 +170,7 @@ class OutsourcingEmployeeStatus(enum.Enum):
     REJECTION = Value(id="REJECTION", value="Неблагонадежный")
     VERIFICATION_PASSED = Value(id="VERIFICATION_PASSED", value="Благонадежный")
     REVISION = Value(id="REVISION", value="Отправлено на доработку")
-    UNKNOWN = Value(id="UNKNOWN", value="Проверка в СБ не проводилась")
+    UNKNOWN = Value(id="UNKNOWN", value="Ошибка проверки СБ, обратитесь в Техподдержку поставщиков")
 
 
 class OutsourcingEmployeeStatusData(BaseModelSchemaODM):
