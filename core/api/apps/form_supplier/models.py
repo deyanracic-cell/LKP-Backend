@@ -283,11 +283,11 @@ class FormSupplierHistory(Model):
 class CommercialTermsRule(Model):
     name: str = Field(description="Название поля на фронте")
     title: str = Field(description="Описание поля")
-    min: Optional[int] = Field(description="Минимальное значение")
-    max: Optional[int] = Field(description="Максимальное значение")
-    initial_value: Optional[float] = Field(description="Значение по умолчанию")
-    typical_condition_min: Optional[float] = Field(description="Типовое условие min")
-    typical_condition_max: Optional[float] = Field(description="Типовое условие max")
+    min: Optional[int] = Field(default=None, description="Минимальное значение")
+    max: Optional[int] = Field(default=None, description="Максимальное значение")
+    initial_value: Optional[float] = Field(default=None, description="Значение по умолчанию")
+    typical_condition_min: Optional[float] = Field(default=None, description="Типовое условие min")
+    typical_condition_max: Optional[float] = Field(default=None, description="Типовое условие max")
 
 
 class ProviderEDO(Model):
