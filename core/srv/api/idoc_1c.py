@@ -22,3 +22,17 @@ class Idoc1C:
         if "is_supplier=true" in resp.text.replace(" ", ""):
             return True
         return False
+
+    def get_transport_cities(self):
+        try:
+            resp = requests.get(
+                f"{IDOC_1C_BASE_URL}/ExchangePortal/TransportCities",
+                auth=(IDOC_1C_USER, IDOC_1C_PASSWORD),
+                timeout=5,
+            )
+        except Exception as e:
+            raise IDoc1cException(e)
+        if resp.status_code != 200:
+            raise IDoc1cException(resp.text)
+
+        return resp.json()
