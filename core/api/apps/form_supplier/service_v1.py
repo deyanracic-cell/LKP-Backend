@@ -475,7 +475,7 @@ class FormSupplierService(AbstractFormSupplier):
                         max=1000,
                     ),
                     CommercialTermsRule(
-                        name="underSupplyGoods",
+                        name="goods",
                         title="Штраф за недопоставку, % от суммы недопоставленного товара",
                         min=0,
                         max=40,
@@ -484,7 +484,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=30,
                     ),
                     CommercialTermsRule(
-                        name="underSupplyPromo",
+                        name="promo",
                         title="Штраф за недопоставку на промо, % от суммы недопоставленного товара",
                         min=0,
                         max=50,
@@ -502,7 +502,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=100,
                     ),
                     CommercialTermsRule(
-                        name="penaltyPaymentPremiums",
+                        name="payment_premiums",
                         title=(
                             "Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг, "
                             "% от суммы задолженности за каждый день просрочки"
@@ -514,7 +514,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=5,
                     ),
                     CommercialTermsRule(
-                        name="penaltyPaymentGoods",
+                        name="payment_goods",
                         title=(
                             "Штраф за нарушение Покупателем сроков оплаты за товар, % от суммы задолженности за "
                             "каждый день просрочки"
@@ -526,7 +526,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=0.01,
                     ),
                     CommercialTermsRule(
-                        name="penaltyShipmentAlco",
+                        name="shipment_alco",
                         title=(
                             "Штраф за не уведомление Покупателя об отгрузке алкогольной продукции, рублей за каждый "
                             "случай нарушения"
@@ -538,7 +538,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=20000,
                     ),
                     CommercialTermsRule(
-                        name="penaltyAlcoWarehouse",
+                        name="alco_warehouse",
                         title=(
                             "Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции, "
                             "рублей за каждый случай нарушения"
@@ -549,7 +549,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=30,
                     ),
                     CommercialTermsRule(
-                        name="penaltyLoadedPallet",
+                        name="loaded_pallet",
                         title=(
                             "Штраф в случае нарушения условий поставлять товары, загруженными на поддоны, рублей "
                             "за каждый случай нарушения"
@@ -561,7 +561,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=20000,
                     ),
                     CommercialTermsRule(
-                        name="penaltyWrongDataSupplier",
+                        name="wrong_data_supplier",
                         title="Штраф за недостоверные данные в карточке Поставщика, рублей за каждый случай нарушения",
                         min=0,
                         max=20000,
@@ -570,7 +570,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=20000,
                     ),
                     CommercialTermsRule(
-                        name="penaltyWrongDataGoods",
+                        name="wrong_data_goods",
                         title="Штраф за недостоверные данные в карточке товара, рублей за каждый случай нарушения",
                         min=0,
                         max=20000,
@@ -579,7 +579,7 @@ class FormSupplierService(AbstractFormSupplier):
                         typical_condition_max=20000,
                     ),
                     CommercialTermsRule(
-                        name="penaltyForgeryGoods",
+                        name="forgery_goods",
                         title="Штраф за подлог товара, % от общего годового объема закупа товара",
                         min=0,
                         max=3,
