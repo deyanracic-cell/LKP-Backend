@@ -4,6 +4,7 @@ from core.api.apps.comm.schemas.data import Value
 from core.api.apps.outsourcing.schemas.data import (
     ApplicationAttachmentsListData,
     IdData,
+    OutsourcingApplicationComplete,
     OutsourcingApplicationDayEmployeeData,
     OutsourcingApplicationsData,
     OutsourcingEmployeeData,
@@ -84,3 +85,7 @@ class OutsourcingPlanFactReportSuccessResponseData(SuccessResponseData):
 
 class OutsourcingQualityReportSuccessResponseData(SuccessResponseData):
     data: OutsourcingQualityReportData
+
+
+class OutsourcingApplicationCompleteData(SuccessResponseData):
+    data: OutsourcingApplicationComplete
