@@ -72,6 +72,7 @@ from core.api.apps.notifications.schemas.body import NotificationCreateBody
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
 from core.srv.api.diadoc import Diadoc
+from core.srv.api.idoc_1c import Idoc1C
 from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
@@ -556,114 +557,8 @@ class FormSupplierService(AbstractFormSupplier):
         return results
 
     async def get_transport_cities(self):
-        data = [
-            {
-                "value": "Амурская область",
-                "id": "000000021",
-                "is_rc": False,
-            },
-            {
-                "value": "Арсеньев",
-                "id": "000000016",
-                "is_rc": False,
-            },
-            {
-                "value": "Белогорск",
-                "id": "000000012",
-                "is_rc": False,
-            },
-            {
-                "value": "Биробиджан",
-                "id": "000000003",
-                "is_rc": False,
-            },
-            {
-                "value": "Благовещенск",
-                "id": "000000010",
-                "is_rc": False,
-            },
-            {
-                "value": "Владивосток",
-                "id": "000000005",
-                "is_rc": False,
-            },
-            {
-                "value": "Дальнегорск",
-                "id": "000000018",
-                "is_rc": False,
-            },
-            {
-                "value": "До РЦ Артем",
-                "id": "000000007",
-                "is_rc": True,
-            },
-            {
-                "value": "До РЦ Хабаровск",
-                "id": "000000001",
-                "is_rc": True,
-            },
-            {
-                "value": "Еврейская автономная область",
-                "id": "000000022",
-                "is_rc": False,
-            },
-            {
-                "value": "Комсомольск-на-Амуре",
-                "id": "000000004",
-                "is_rc": False,
-            },
-            {
-                "value": "Лучегорск",
-                "id": "000000019",
-                "is_rc": False,
-            },
-            {
-                "value": "Находка",
-                "id": "000000008",
-                "is_rc": False,
-            },
-            {
-                "value": "Приморский край",
-                "id": "000000015",
-                "is_rc": False,
-            },
-            {
-                "value": "Сахалин",
-                "id": "000000014",
-                "is_rc": False,
-            },
-            {
-                "value": "Свободный",
-                "id": "000000020",
-                "is_rc": False,
-            },
-            {
-                "value": "Советская Гавань",
-                "id": "000000017",
-                "is_rc": False,
-            },
-            {
-                "value": "Уссурийск",
-                "id": "000000006",
-                "is_rc": False,
-            },
-            {
-                "value": "Фокино",
-                "id": "000000011",
-                "is_rc": False,
-            },
-            {
-                "value": "Хабаровск",
-                "id": "000000002",
-                "is_rc": False,
-            },
-            {
-                "value": "Хабаровский край",
-                "id": "000000023",
-                "is_rc": False,
-            },
-        ]
-
+        idoc = Idoc1C()
+        data = idoc.get_transport_cities()
         return [TransportCity(**city) for city in data]
 
 

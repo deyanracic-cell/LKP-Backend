@@ -331,3 +331,7 @@ class OutsourcingQualityReportData(BaseModel):
     date_from: datetime.datetime = Field(description="Начало периода отчета", alias="dateFrom")
     date_to: datetime.datetime = Field(description="Конец периода отчета", alias="dateTo")
     rows: List[OutsourcingQualityReportRow]
+
+
+class OutsourcingApplicationComplete(BaseModelSchemaODM):
+    status: bool = Field(description="", alias="status")

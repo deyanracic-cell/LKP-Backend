@@ -4,7 +4,11 @@ from typing import List
 import core.api.apps.outsourcing.utils as utils
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingBadStatusException
-from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddDayBody, OutsourcingApplicationAddRowBody
+from core.api.apps.outsourcing.schemas.body import (
+    OutsourcingApplicationAddDayBody,
+    OutsourcingApplicationAddRowBody,
+    OutsourcingApplicationCompleteBody,
+)
 from core.api.apps.outsourcing.schemas.data import (
     OutsourcingApplicationsData,
     OutsourcingEmployeeStatus,
@@ -126,3 +130,10 @@ class OutsourcingServiceImpl(OutsourcingService):
 
         if errors:
             raise OutsourcingBadStatusException(".  \n".join(errors))
+
+    async def add_application_complete(self, supplier_id: str, body: OutsourcingApplicationCompleteBody, user: User):
+        url = f"{LKP_1C_URL}outsourcing/status/{supplier_id}/"
+        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
+        utils.validate(content)
+
+        return content.get("data")[0].get("status")

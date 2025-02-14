@@ -113,6 +113,7 @@ KAFKA_URL = "rn-kafka-dev01.samberi.com:9092"
 KAFKA_USER = "lkpweb"
 KAFKA_PASSWORD = "nBSYRu"
 KAFKA_FORM_STATUS_TOPIC = os.getenv("KAFKA_FORM_STATUS_TOPIC", "test-nevada.rn.lkp.reactions")
+KAFKA_WARES_GROUPS_TOPIC = os.getenv("KAFKA_WARES_GROUPS_TOPIC", "nevada.rn.operative.deferral-plan-sed")
 
 IDOC_1C_BASE_URL = os.getenv("IDOC_1C_BASE_URL")
 IDOC_1C_USER = os.getenv("IDOC_1C_USER")
