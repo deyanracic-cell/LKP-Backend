@@ -20,4 +20,4 @@ RUN mkdir -p /app/docs
 
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
-CMD ["/usr/bin/supervisord"]
+RUN ["chmod", "+x", "/app/entrypoint-web.sh"]
