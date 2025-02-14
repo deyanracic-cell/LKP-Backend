@@ -7,12 +7,18 @@ from fastapi.params import Body, Path
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.outsourcing.exceptions import OutsourcingException
-from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddDayBody, OutsourcingApplicationAddRowBody
+from core.api.apps.outsourcing.schemas.body import (
+    OutsourcingApplicationAddDayBody,
+    OutsourcingApplicationAddRowBody,
+    OutsourcingApplicationCompleteBody,
+)
+from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationComplete
 from core.api.apps.outsourcing.schemas.responses import (
     ApplicationsSuccessResponseData,
     EmployeesWorkTimeSuccessResponseData,
     EmployeesWorkTypeSuccessResponseData,
     GetOutsourcingStatisticSuccessResponseData,
+    OutsourcingApplicationCompleteData,
     OutsourcingApplicationDayEmployeesResponseData,
     StatusEmployeeSuccessResponseData,
 )
@@ -234,3 +240,29 @@ async def api_employees_work_type(
         return ErrorResponseData(messages=e.args)
 
     return EmployeesWorkTypeSuccessResponseData(data=data)
+
+
+@v1_0.post(
+    "/applications/complete_work/{supplier_id}",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "Ok"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
+@inject
+async def api_complete_application(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    body: OutsourcingApplicationCompleteBody = Body(...),
+    user: User = Depends(get_user),
+    service: OutsourcingService = Depends(Provide[OutsourcingContainer.outsourcing_service]),
+):
+    """ "
+    Завершение работы с заявкой
+    """
+    try:
+        res = await service.add_application_complete(supplier_id, body.body, user)
+        data = OutsourcingApplicationComplete(status=res)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return OutsourcingApplicationCompleteData(data=data)

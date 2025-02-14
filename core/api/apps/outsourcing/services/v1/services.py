@@ -7,6 +7,7 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingAddPretensionBody,
     OutsourcingApplicationAddDayBody,
     OutsourcingApplicationAddRowBody,
+    OutsourcingApplicationCompleteBody,
     OutsourcingAttachmentsAdd,
     OutsourcingEmployee,
 )
@@ -74,6 +75,12 @@ class OutsourcingService(abc.ABC):
     @abc.abstractmethod
     async def get_employees_work_type(self) -> OutsourcingEmployeesWorkTypeData:
         """Метода для получения списка работ сотрудников"""
+
+    @abc.abstractmethod
+    async def add_application_complete(
+        self, supplier_id: str, body: OutsourcingApplicationCompleteBody, user: User
+    ) -> bool:
+        """Метод для завершения работы с заявкой"""
 
 
 class OutsourcingPretensionService(abc.ABC):
