@@ -1,7 +1,7 @@
 import abc
 import dataclasses
 import json
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from dadata import Dadata
 
@@ -14,6 +14,7 @@ from core.srv.api.idoc_1c import Idoc1C
 from core.srv.config import LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
+from core.srv.jobs.load_wares_groups_from_kafka import UploadWaresGroupsAppContainer
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
@@ -108,15 +109,25 @@ class RegistrationService(AbstractRegistration):
         self._validate(content)
         return content
 
-    async def get_wares_groups(self):
+    async def get_wares_groups(self) -> List[Dict]:
         # TODO не тесте метод не работает
         # url = f'{LKP_CORPORTAL_URL}api/lkp/wares_groups.php'
         url = "https://corportal.samberi.com/api/lkp/wares_groups.php"
 
+        mongo_service = await UploadWaresGroupsAppContainer.service()
         data = await self.__client_corportal.get(url, MethodResult.Data)
         for item in data:
             for key in ["group_code", "group_type_id", "paymentDeferment"]:
                 value = item.get(key)
                 if value:
                     item[key] = int(value)
+
+            segments = item.get("segments", [])
+            segment_number = segments[0] if len(segments) > 0 else None
+            existing_group = await mongo_service._wares_group_repository.get_by_segment_or_groupcode(
+                segment_number=segment_number,
+                group_code=item.get("group_code"),
+            )
+            if existing_group:
+                item["paymentDeferment"] = existing_group.deferral
         return data
