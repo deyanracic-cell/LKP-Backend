@@ -8,6 +8,7 @@ from core.srv.config import MONGODB_URL, REDIS_URL
 from core.srv.di.utils import DIUtils
 from core.srv.jobs.exchange_lkp_1c import run_exchange_lkp_1c
 from core.srv.jobs.load_order_history_from_kafka import load_order_history_from_kafka
+from core.srv.jobs.load_wares_groups_from_kafka import load_wares_groups_from_kafka
 from core.srv.jobs.remove_old_forms import remove_old_forms
 from core.srv.jobs.run_delete_user_sended_sms_result import run_delete_user_sended_sms_result
 from core.srv.jobs.update_form_status_from_kafka import update_form_status_from_kafka
@@ -19,6 +20,12 @@ celery = Celery(broker=REDIS_URL + "/0")
 celery.config_from_object("celery_mongo.celeryconfig")
 
 containers = DIUtils.initialize_containers()
+
+
+async def kafka_tasks():
+    tasks = [asyncio.create_task(update_form_status_from_kafka()), asyncio.create_task(load_wares_groups_from_kafka())]
+    for task in tasks:
+        await task
 
 
 async def test():
@@ -70,12 +77,12 @@ def exchange_lkp_1c_task():
 
 
 @celery.task
-def update_form_status_from_kafka_task():
+def exchange_with_kafka_task():
     """
     Обновление статусов анкеты из kafka
     """
     loop = asyncio.get_event_loop()
-    loop.run_until_complete(update_form_status_from_kafka())
+    loop.run_until_complete(kafka_tasks)
     return True
 
 
@@ -114,7 +121,7 @@ celery.conf.beat_schedule = {
         "options": {"retry": True},
     },
     "update-form-status-every-10-min": {
-        "task": "celery_mongo.tasks.update_form_status_from_kafka_task",
+        "task": "celery_mongo.tasks.exchange_with_kafka_task",
         "schedule": crontab(minute="*/10"),
     },
     "remove-old-forms-every-day": {

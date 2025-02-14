@@ -78,12 +78,19 @@ class KafkaConsumerService(BaseService, AbstractKafkaConsumer):
                     self.app_logger.logger.error(f"Unable to decode message: {msg.value()}")
                     continue
 
+                message = None
+
                 try:
-                    message = self._model(**data)
+                    if isinstance(data, list):
+                        for item in data:
+                            yield self._model(**item)
+                    else:
+                        message = self._model(**data)
                 except ValidationError:
                     self.app_logger.logger.error(f"Unable to validate message: {data}")
                     continue
 
-                yield message
+                if message:
+                    yield message
             else:
                 await asyncio.sleep(1)
