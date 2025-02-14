@@ -174,35 +174,35 @@ class FormSupplierThirdStep(BaseModelSchemaODM):
     )
     transfer_of_ownership: str = Field(description="Переход права собственности", alias="transferOfOwnership")
     under_supply_goods: float = Field(
-        description="Штраф за недопоставку, % от суммы недопоставленного товара", alias="underSupplyGoods"
+        description="Штраф за недопоставку, % от суммы недопоставленного товара", alias="goods"
     )
-    under_supply_promo: float = Field(description="Штраф за недопоставку на промо", alias="underSupplyPromo")
+    under_supply_promo: float = Field(description="Штраф за недопоставку на промо", alias="promo")
     service_for_orders: float = Field(description="Согласованный уровень сервиса по заказам", alias="serviceForOrders")
     penalty_payment_premiums: float = Field(
         description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг",
-        alias="penaltyPaymentPremiums",
+        alias="payment_premiums",
     )
     penalty_payment_goods: float = Field(
-        description="Штраф за нарушение Покупателем сроков оплаты за товар", alias="penaltyPaymentGoods"
+        description="Штраф за нарушение Покупателем сроков оплаты за товар", alias="payment_goods"
     )
     penalty_shipment_alco: float = Field(
-        description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции", alias="penaltyShipmentAlco"
+        description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции", alias="shipment_alco"
     )
     penalty_alco_warehouse: float = Field(
         description="Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции",
-        alias="penaltyAlcoWarehouse",
+        alias="alco_warehouse",
     )
     penalty_loaded_pallet: float = Field(
         description="Штраф в случае нарушения условий поставлять товары, загруженными на поддон",
-        alias="penaltyLoadedPallet",
+        alias="loaded_pallet",
     )
     penalty_wrong_data_supplier: float = Field(
-        description="Штраф за недостоверные данные в карточке Поставщика", alias="penaltyWrongDataSupplier"
+        description="Штраф за недостоверные данные в карточке Поставщика", alias="wrong_data_supplier"
     )
     penalty_wrong_data_goods: float = Field(
-        description="Штраф за недостоверные данные в карточке товара", alias="penaltyWrongDataGoods"
+        description="Штраф за недостоверные данные в карточке товара", alias="wrong_data_goods"
     )
-    penalty_forgery_goods: float = Field(description="Штраф за подлог товара", alias="penaltyForgeryGoods")
+    penalty_forgery_goods: float = Field(description="Штраф за подлог товара", alias="forgery_goods")
     price_fixing_period: float = Field(
         description="Сроки по договору поставки. Период фиксирования цен", alias="priceFixingPeriod"
     )
