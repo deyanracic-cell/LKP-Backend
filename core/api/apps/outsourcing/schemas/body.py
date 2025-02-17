@@ -121,14 +121,10 @@ class OutsourcingQualityReportBody(BaseModel):
     )
 
 
-class OutsourcingApplicationCompleteRequestBody(BaseModel):
+class OutsourcingApplicationCompleteBody(BaseModel):
     date_from: str = Field(description="Месяц заявок по которому завершают работу", alias="dateFrom")
     store: str = Field(description="Идентификаторы магазинов, по которым завершают работу", alias="store")
     user_login: str = Field(
         description="Логин пользователя от Контрагента, формата адреса электронной почты.", alias="userLogin"
     )
     date_to: str = Field(description="Месяц заявок по которому завершают работу", alias="dateTo")
-
-
-class OutsourcingApplicationCompleteBody(BaseModel):
-    body: OutsourcingApplicationCompleteRequestBody
