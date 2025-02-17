@@ -260,7 +260,7 @@ async def api_complete_application(
     Завершение работы с заявкой
     """
     try:
-        res = await service.add_application_complete(supplier_id, body.body, user)
+        res = await service.add_application_complete(supplier_id, body, user)
         data = OutsourcingApplicationComplete(status=res)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
