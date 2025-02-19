@@ -114,7 +114,7 @@ class RegistrationService(AbstractRegistration):
         # url = f'{LKP_CORPORTAL_URL}api/lkp/wares_groups.php'
         url = "https://corportal.samberi.com/api/lkp/wares_groups.php"
 
-        mongo_service = await UploadWaresGroupsAppContainer.service()
+        mongo_service = UploadWaresGroupsAppContainer.service()
         data = await self.__client_corportal.get(url, MethodResult.Data)
         for item in data:
             for key in ["group_code", "group_type_id", "paymentDeferment"]:
