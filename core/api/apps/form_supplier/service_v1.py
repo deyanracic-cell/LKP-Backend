@@ -432,8 +432,11 @@ class FormSupplierService(AbstractFormSupplier):
 
     async def save_form_corportal(self, body):
         # TODO убрать тест
-        url = f"{LKP_CORPORTAL_URL}api/test/formSupplier.php"
+        url = f"{LKP_CORPORTAL_URL}/api/lkp/formSupplier.php"
+        body_dict = body.dict()
+        third_step = body_dict.pop("third_step")
         data = keys_to_camelcase(body.dict())
+        data["third_step"] = third_step
 
         # diadoc
         diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
