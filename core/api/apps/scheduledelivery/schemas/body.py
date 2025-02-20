@@ -27,6 +27,8 @@ class ScheduleDeliveryApplicationData(BaseModel):
     delivery_days: Optional[List[ScheduleDeliveryDeliveryDayBody]] = Field(
         description="дни поставки и кол-во дней до " "заказа", alias="deliveryDays"
     )
+    delivery_days_line: Optional[str] = Field(None, description="Дни поставки", alias="deliveryDaysLine")
+    nearest_delivery: Optional[str] = Field(None, description="Ближайшая поставка", alias="nearestDelivery")
 
 
 class ScheduleDeliveryApplicationBody(BaseModel):

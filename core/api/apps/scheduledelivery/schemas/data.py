@@ -91,6 +91,8 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     delivery_days: Optional[List[ScheduleDeliveryDaysData]] = Field(
         description="Список дней поставки", alias="deliveryDays"
     )
+    delivery_days_line: Optional[str] = Field(None, description="Дни поставки", alias="deliveryDaysLine")
+    nearest_delivery: Optional[str] = Field(None, description="Ближайшая поставка", alias="nearestDelivery")
 
 
 class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):

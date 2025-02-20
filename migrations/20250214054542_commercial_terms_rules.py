@@ -3,6 +3,9 @@ from mongodb_migrations.base import BaseMigration
 
 class Migration(BaseMigration):
     def upgrade(self):
+        if "commercial_terms_rule" in self.db.list_collection_names():
+            self.db.commercial_terms_rule.drop()
+
         self.db.create_collection("commercial_terms_rule")
         self.db.commercial_terms_rule.insert_many([
             {
