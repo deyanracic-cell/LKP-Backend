@@ -435,7 +435,7 @@ class FormSupplierService(AbstractFormSupplier):
         url = f"{LKP_CORPORTAL_URL}/api/lkp/formSupplier.php"
         body_dict = body.dict()
         third_step = body_dict.pop("third_step")
-        data = keys_to_camelcase(body.dict())
+        data = keys_to_camelcase(body_dict)
         data["third_step"] = third_step
 
         # diadoc
