@@ -170,14 +170,14 @@ class FormSupplierSecondStep(BaseModelSchemaODM):
 
 class FormSupplierThirdStep(BaseModelSchemaODM):
     deferment_of_payment: float = Field(
-        description="Планируемая стартовая отсрочка платежа", alias="defermentOfPayment"
+        description="Планируемая стартовая отсрочка платежа", alias="deferment_of_payment"
     )
-    transfer_of_ownership: str = Field(description="Переход права собственности", alias="transferOfOwnership")
+    transfer_of_ownership: str = Field(description="Переход права собственности", alias="transfer_of_ownership")
     under_supply_goods: float = Field(
         description="Штраф за недопоставку, % от суммы недопоставленного товара", alias="goods"
     )
     under_supply_promo: float = Field(description="Штраф за недопоставку на промо", alias="promo")
-    service_for_orders: float = Field(description="Согласованный уровень сервиса по заказам", alias="serviceForOrders")
+    service_for_orders: float = Field(description="Согласованный уровень сервиса по заказам", alias="service_for_orders")
     penalty_payment_premiums: float = Field(
         description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг",
         alias="payment_premiums",
@@ -204,13 +204,13 @@ class FormSupplierThirdStep(BaseModelSchemaODM):
     )
     penalty_forgery_goods: float = Field(description="Штраф за подлог товара", alias="forgery_goods")
     price_fixing_period: float = Field(
-        description="Сроки по договору поставки. Период фиксирования цен", alias="priceFixingPeriod"
+        description="Сроки по договору поставки. Период фиксирования цен", alias="price_fixing_period"
     )
     period_changes_goods: float = Field(
-        description="Период уведомления об изменении ассортимента поставляемой продукции", alias="periodChangesGoods"
+        description="Период уведомления об изменении ассортимента поставляемой продукции", alias="period_changes_goods"
     )
     period_termination_contract: float = Field(
-        description="Период уведомления о расторжении договора Поставщиком", alias="periodTerminationContract"
+        description="Период уведомления о расторжении договора Поставщиком", alias="period_termination_contract"
     )
 
 
