@@ -230,25 +230,25 @@ class FormSupplierSecondStep(BaseModel):
 class FormSupplierThirdStep(BaseModel):
     deferment_of_payment: float = Field(description="Планируемая стартовая отсрочка платежа")
     transfer_of_ownership: str = Field(description="Переход права собственности")
-    under_supply_goods: float = Field(description="Штраф за недопоставку, % от суммы недопоставленного товара")
-    under_supply_promo: float = Field(description="Штраф за недопоставку на промо")
+    goods: float = Field(description="Штраф за недопоставку, % от суммы недопоставленного товара")
+    promo: float = Field(description="Штраф за недопоставку на промо")
     service_for_orders: float = Field(description="Согласованный уровень сервиса по заказам")
-    penalty_payment_premiums: float = Field(
+    payment_premiums: float = Field(
         description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг"
     )
-    penalty_payment_goods: float = Field(description="Штраф за нарушение Покупателем сроков оплаты за товар")
-    penalty_shipment_alco: float = Field(
+    payment_goods: float = Field(description="Штраф за нарушение Покупателем сроков оплаты за товар")
+    shipment_alco: float = Field(
         description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции"
     )
-    penalty_alco_warehouse: float = Field(
+    alco_warehouse: float = Field(
         description="Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции"
     )
-    penalty_loaded_pallet: float = Field(
+    loaded_pallet: float = Field(
         description="Штраф в случае нарушения условий поставлять товары, загруженными на поддон"
     )
-    penalty_wrong_data_supplier: float = Field(description="Штраф за недостоверные данные в карточке Поставщика")
-    penalty_wrong_data_goods: float = Field(description="Штраф за недостоверные данные в карточке товара")
-    penalty_forgery_goods: float = Field(description="Штраф за подлог товара")
+    wrong_data_supplier: float = Field(description="Штраф за недостоверные данные в карточке Поставщика")
+    wrong_data_goods: float = Field(description="Штраф за недостоверные данные в карточке товара")
+    forgery_goods: float = Field(description="Штраф за подлог товара")
     price_fixing_period: float = Field(description="Сроки по договору поставки. Период фиксирования цен")
     period_changes_goods: float = Field(
         description="Период уведомления об изменении ассортимента поставляемой продукции"
