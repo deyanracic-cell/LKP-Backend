@@ -417,6 +417,13 @@ class FormSupplierService(AbstractFormSupplier):
                 await engine.save(model_history)
 
             data = model_form.model_dump()
+            wrong_tmplts_names = ("penalty_", "under_supply_",)
+            for key in data:
+                for wrong_tmplt in wrong_tmplts_names:
+                    if wrong_tmplt in key:
+                        temp_val = data.pop(key)
+                        new_name = key.replace(wrong_tmplt, "")
+                        data[new_name] = temp_val
 
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))
         except Exception as e:
