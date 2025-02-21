@@ -436,7 +436,7 @@ class FormSupplierService(AbstractFormSupplier):
         body_dict = body.dict()
         third_step = body_dict.pop("third_step")
         data = keys_to_camelcase(body_dict)
-        data["third_step"] = third_step
+        data["thirdStep"] = third_step
 
         # diadoc
         diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
