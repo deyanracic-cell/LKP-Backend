@@ -138,6 +138,12 @@ pre-commit install
 mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi --downgrade
 ```
 
+или 
+
+```bash
+mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi --downgrade --to_datetime 20250221101541
+```
+
 ### 4. Создание пустой миграции для добавления данных
 
 ```bash
