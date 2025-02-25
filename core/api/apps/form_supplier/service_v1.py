@@ -410,11 +410,14 @@ class FormSupplierService(AbstractFormSupplier):
                 )
                 for item in items:
                     await engine.delete(item)
-            await engine.save(model_form)
+            res = await engine.save(model_form)
             if not id:
                 # сохранить созданую анкету в историю
                 model_history = FormSupplierHistory(form_id=str(model_form.id), status=model_form.status)
                 await engine.save(model_history)
+
+            if res:
+                data["id"] = model_form.id
 
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))
         except Exception as e:
