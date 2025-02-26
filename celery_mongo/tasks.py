@@ -23,9 +23,11 @@ containers = DIUtils.initialize_containers()
 
 
 async def kafka_tasks():
-    tasks = [asyncio.create_task(update_form_status_from_kafka()), asyncio.create_task(load_wares_groups_from_kafka())]
-    for task in tasks:
-        await task
+    tasks = (
+        update_form_status_from_kafka(),
+        load_wares_groups_from_kafka(),
+    )
+    await asyncio.gather(*tasks)
 
 
 async def test():
@@ -82,7 +84,7 @@ def exchange_with_kafka_task():
     Обновление статусов анкеты из kafka
     """
     loop = asyncio.get_event_loop()
-    loop.run_until_complete(kafka_tasks)
+    loop.run_until_complete(kafka_tasks())
     return True
 
 
