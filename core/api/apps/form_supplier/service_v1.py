@@ -67,7 +67,6 @@ from core.api.apps.form_supplier.schemas.data import (
     SupplierByNameData,
     TaxSystemData,
     TempModeData,
-    TransportCity,
     ValueLabelData,
 )
 from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
@@ -566,7 +565,7 @@ class FormSupplierService(AbstractFormSupplier):
     async def get_transport_cities(self):
         idoc = Idoc1C()
         data = idoc.get_transport_cities()
-        return [TransportCity(**city) for city in data]
+        return data
 
 
 @dataclasses.dataclass
@@ -707,20 +706,20 @@ class RedisCacheService(AbstractRedisCacheService):
         try:
             transport_cities_raw = await self.cache.redis.get(self._key)
         except aioredis.exceptions.ConnectionError as e:
-            logger.error("Ошибка при подключении к Redis при получении доступов: %s", e)
+            logger.error(f"Ошибка при подключении к Redis при получении доступов: {e}")
             return None
         except Exception as e:
-            logger.error("Ошибка при получении доступов из Redis: %s", e)
+            logger.error(f"Ошибка при получении доступов из Redis: {e}")
             return None
-        return transport_cities_raw
+        return json.loads(transport_cities_raw) if transport_cities_raw else None
 
     async def set_transport_cities(self, transport_cities: List[Dict]):
         try:
             data = json.dumps(transport_cities, default=pydantic_encoder)
             await self.cache.redis.setex(self._key, self.expires_in, data)
         except aioredis.exceptions.ConnectionError as e:
-            logger.error("Ошибка при подключении к Redis при записи доступов: %s", e)
+            logger.error(f"Ошибка при подключении к Redis при записи доступов: {e}")
             return
         except Exception as e:
-            logger.error("Ошибка при записи доступов в Redis: %s", e)
+            logger.error(f"Ошибка при записи доступов в Redis: {e}")
             return

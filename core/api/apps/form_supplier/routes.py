@@ -2,12 +2,14 @@ from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Body, Depends, Form, Path, Query, UploadFile
+from loguru import logger
 
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.containers import FormSupplierContainer, CacheContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.models import FormSupplierStatuses
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFileAdd
+from core.api.apps.form_supplier.schemas.data import TransportCity
 from core.api.apps.form_supplier.schemas.responses import (
     CitiesSuccessResponseData,
     CommercialTermsRuleSuccessResponseData,
@@ -594,4 +596,4 @@ async def api_get_transportcities(
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return TransportCitiesResponseData(data=data)
+    return TransportCitiesResponseData(data=[TransportCity(**city) for city in data])
