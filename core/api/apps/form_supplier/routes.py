@@ -4,7 +4,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Body, Depends, Form, Path, Query, UploadFile
 
 from core.api.apps.auth.models import User
-from core.api.apps.form_supplier.containers import FormSupplierContainer
+from core.api.apps.form_supplier.containers import FormSupplierContainer, CacheContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.models import FormSupplierStatuses
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFileAdd
@@ -28,7 +28,7 @@ from core.api.apps.form_supplier.schemas.responses import (
     TransportCitiesResponseData,
     ValueLabelSuccessResponseData,
 )
-from core.api.apps.form_supplier.service_v1 import FormSupplierService
+from core.api.apps.form_supplier.service_v1 import FormSupplierService, RedisCacheService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.dependencies import get_user
 
@@ -580,13 +580,17 @@ async def api_get_standard_forms(
 )
 @inject
 async def api_get_transportcities(
+    redis: RedisCacheService = Depends(Provide[CacheContainer.service]),
     service: FormSupplierService = Depends(Provide[FormSupplierContainer.form_supplier_service]),
 ):
     """
     Получает массив городов транспортной схемы
     """
     try:
-        data = await service.get_transport_cities()
+        data = await redis.get_transport_cities()
+        if not data:
+            data = await service.get_transport_cities()
+            await redis.set_transport_cities(data)
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 

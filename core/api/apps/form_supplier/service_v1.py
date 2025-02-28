@@ -5,10 +5,13 @@ import os
 import shutil
 import uuid
 from datetime import datetime, timedelta
-from typing import List, Optional
+from typing import List, Optional, Dict
 
+import aioredis
 from dadata import Dadata
+from loguru import logger
 from odmantic import ObjectId
+from pydantic.v1.json import pydantic_encoder
 from starlette.concurrency import run_in_threadpool
 
 from core.api.apps.auth.models import User
@@ -677,3 +680,47 @@ class RemoveOldFormsService(BaseService, AbstractRemoveOldFormsService):
 
             # удаляем анкету
             await engine.delete(form)
+
+
+@dataclasses.dataclass
+class AbstractRedisCacheService(abc.ABC):
+
+    @abc.abstractmethod
+    async def get_transport_cities(self) -> List[Dict] | None:
+        pass
+
+    @abc.abstractmethod
+    async def set_transport_cities(self, transport_cities: List[Dict]):
+        pass
+
+
+@dataclasses.dataclass
+class RedisCacheService(AbstractRedisCacheService):
+    """Класс redis кэша"""
+
+    def __init__(self, cache, expires_in: int):
+        self.cache = cache
+        self.expires_in = expires_in
+        self._key = "lkp:transport_cities"
+
+    async def get_transport_cities(self) -> List[Dict] | None:
+        try:
+            transport_cities_raw = await self.cache.redis.get(self._key)
+        except aioredis.exceptions.ConnectionError as e:
+            logger.error("Ошибка при подключении к Redis при получении доступов: %s", e)
+            return None
+        except Exception as e:
+            logger.error("Ошибка при получении доступов из Redis: %s", e)
+            return None
+        return transport_cities_raw
+
+    async def set_transport_cities(self, transport_cities: List[Dict]):
+        try:
+            data = json.dumps(transport_cities, default=pydantic_encoder)
+            await self.cache.redis.setex(self._key, self.expires_in, data)
+        except aioredis.exceptions.ConnectionError as e:
+            logger.error("Ошибка при подключении к Redis при записи доступов: %s", e)
+            return
+        except Exception as e:
+            logger.error("Ошибка при записи доступов в Redis: %s", e)
+            return
