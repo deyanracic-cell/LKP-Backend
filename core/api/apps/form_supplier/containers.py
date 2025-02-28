@@ -1,12 +1,13 @@
 from dependency_injector import containers, providers
 
-from core.api.apps.form_supplier.service_v1 import FormSupplierService
-from core.srv.config import LKP_AUTHORIZATION, LKP_CORPORTAL_AUTHORIZATION
+from core.api.apps.form_supplier.service_v1 import FormSupplierService, RedisCacheService
+from core.srv.config import LKP_AUTHORIZATION, LKP_CORPORTAL_AUTHORIZATION, REDIS_TIMEOUT
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.srv.services.client_1c.services.client_1c import Client1cService
 from core.srv.services.core.containers.core import ServiceCoreContainer
+from core.srv.services.radis.containers import RedisCacheCoreContainer, RedisCache
 
 
 class FormSupplierContainer(containers.DeclarativeContainer):
@@ -38,4 +39,20 @@ class FormSupplierContainer(containers.DeclarativeContainer):
 
     form_supplier_service = providers.Factory(
         FormSupplierService, client1c_container=_client1c_container, client_corportal_container=_client_corportal
+    )
+
+
+class CacheContainer(containers.DeclarativeContainer):
+    """Контейнер для работы с кешем"""
+
+    wiring_config = containers.WiringConfiguration(
+        modules=[".routes", "core.api.apps.auth.routes", "core.api.apps.form_supplier.routes"]
+    )
+
+    _cache = providers.Container(RedisCacheCoreContainer)
+
+    service = providers.Factory(
+        RedisCacheService,
+        cache=providers.Singleton(RedisCache, redis=_cache.client),
+        expires_in=REDIS_TIMEOUT * 5,
     )
