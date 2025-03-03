@@ -1,8 +1,9 @@
 import abc
 import dataclasses
 import json
-from loguru import logger
 from typing import List
+
+from loguru import logger
 
 from core.api.apps.wares.exceptions import WaresException
 from core.api.apps.wares.models import WaresGroup

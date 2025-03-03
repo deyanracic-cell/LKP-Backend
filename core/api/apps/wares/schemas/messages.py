@@ -1,5 +1,6 @@
-from pydantic import Field
 from typing import Optional
+
+from pydantic import Field
 
 from core.srv.services.kafka.schemas.messages import KafkaMessageData
 

@@ -5,7 +5,7 @@ import os
 import shutil
 import uuid
 from datetime import datetime, timedelta
-from typing import List, Optional, Dict
+from typing import Dict, List, Optional
 
 import aioredis
 from dadata import Dadata

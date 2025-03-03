@@ -173,11 +173,11 @@ class FormSupplierThirdStep(BaseModelSchemaODM):
         description="Планируемая стартовая отсрочка платежа", alias="deferment_of_payment"
     )
     transfer_of_ownership: str = Field(description="Переход права собственности", alias="transfer_of_ownership")
-    goods: float = Field(
-        description="Штраф за недопоставку, % от суммы недопоставленного товара", alias="goods"
-    )
+    goods: float = Field(description="Штраф за недопоставку, % от суммы недопоставленного товара", alias="goods")
     promo: float = Field(description="Штраф за недопоставку на промо", alias="promo")
-    service_for_orders: float = Field(description="Согласованный уровень сервиса по заказам", alias="service_for_orders")
+    service_for_orders: float = Field(
+        description="Согласованный уровень сервиса по заказам", alias="service_for_orders"
+    )
     payment_premiums: float = Field(
         description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг",
         alias="payment_premiums",
