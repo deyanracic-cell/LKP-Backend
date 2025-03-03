@@ -31,19 +31,13 @@ class Migration(BaseMigration):
             "forgery_goods",
         )
 
-        update_doc = {
-            f"third_step.{old}": f"third_step.{new}"
-            for old, new in zip(old_fields_names, new_fields_names)
-        }
+        update_doc = {f"third_step.{old}": f"third_step.{new}" for old, new in zip(old_fields_names, new_fields_names)}
         update = {
             "$rename": update_doc,
         }
 
         # Найдём все документы, где third_step == null и заменим null на пустой объект
-        self.db.form_supplier.update_many(
-            {"third_step": None},
-            {"$set": {"third_step": {}}}
-        )
+        self.db.form_supplier.update_many({"third_step": None}, {"$set": {"third_step": {}}})
 
         self.db.form_supplier.update_many({}, update)
 
@@ -75,12 +69,8 @@ class Migration(BaseMigration):
             "forgery_goods",
         )
 
-        update_doc = {
-            f"third_step.{old}": f"third_step.{new}"
-            for old, new in zip(old_fields_names, new_fields_names)
-        }
+        update_doc = {f"third_step.{old}": f"third_step.{new}" for old, new in zip(old_fields_names, new_fields_names)}
         update = {
             "$rename": update_doc,
         }
         self.db.form_supplier.update_many({}, update)
-

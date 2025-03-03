@@ -237,9 +237,7 @@ class FormSupplierThirdStep(BaseModel):
         description="Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг"
     )
     payment_goods: float = Field(description="Штраф за нарушение Покупателем сроков оплаты за товар")
-    shipment_alco: float = Field(
-        description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции"
-    )
+    shipment_alco: float = Field(description="Штраф за не уведомление Покупателя об отгрузке алкогольной продукции")
     alco_warehouse: float = Field(
         description="Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции"
     )

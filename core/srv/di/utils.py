@@ -6,7 +6,7 @@ from core.api.apps.auth.containers import AuthContainer
 from core.api.apps.banners.containers import BannersContainer
 from core.api.apps.comm.containers import CommContainer
 from core.api.apps.documents.containers import DocumentsContainer
-from core.api.apps.form_supplier.containers import FormSupplierContainer, CacheContainer
+from core.api.apps.form_supplier.containers import CacheContainer, FormSupplierContainer
 from core.api.apps.instructions.containers import InstructionsContainer
 from core.api.apps.invoices.containers import InvoiceContainer
 from core.api.apps.notifications.containers import NotificationsContainer
