@@ -34,6 +34,7 @@
                         <option value="invoice" {% if data.router=='invoice' %} selected {% endif %}>Диспетчер документов</option>
                         <option value="priceChange" {% if data.router=='priceChange' %} selected {% endif %}>Переоценка</option>
                         <option value="outsourcing" {% if data.router=='outsourcing' %} selected {% endif %}>Аутсорсинг</option>
+                        <option value="priceList" {% if data.router=='priceList' %} selected {% endif %}>Прайс-лист</option>
                     </select>
             </div>
         </div>
@@ -49,7 +50,11 @@
 
         <div class="row col-md-12">
             <div class="col-md-9">
-                <label for="instruction" class="form-label">Загрузить инструкцию (PDF)</label>
+                {% if data.router=='priceList' %}
+                    <label for="instruction" class="form-label">Загрузить прайс-лист (XLSX, XLS)</label>
+                {% else %}
+                    <label for="instruction" class="form-label">Загрузить инструкцию (PDF)</label>
+                {% endif %}
                 <input id="instruction" class="form-control" type="hidden" name="instruction"
                        value="">
                 <iframe data-var="instruction" src="/admin/upload_files/iframe_upload_pdf/instruction" class="w-100" style="height: 50px;"
