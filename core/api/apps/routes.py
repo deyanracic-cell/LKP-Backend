@@ -14,6 +14,7 @@ from core.api.apps.outsourcing.routers import v1_0_no_protection as outsourcing_
 from core.api.apps.price_change.routes import v1_0 as price_change_v_1_0
 from core.api.apps.promo.routes import v1_0 as promo_v_1_0
 from core.api.apps.registration.routes import v1_0 as registration_v_1_0
+from core.api.apps.reports.routes import v1_0 as reports_v_1_0
 from core.api.apps.scheduledelivery.routes import v1_0 as scheduledelivery_v_1_0
 from core.api.apps.undersupply.routes import v1_0 as undersupply_v_1_0
 from core.api.apps.user_managers.routes import v1_0 as user_managers_v_1_0
@@ -102,6 +103,13 @@ protected_router.include_router(
     form_supplier_v_1_0,
     prefix=f"{API_VERSION}/form_supplier",
     tags=["form_supplier"],
+    dependencies=[Depends(RequestVerificationService.verify_token_header)],
+)
+
+protected_router.include_router(
+    reports_v_1_0,
+    prefix=f"{API_VERSION}/reports",
+    tags=["reports"],
     dependencies=[Depends(RequestVerificationService.verify_token_header)],
 )
 
