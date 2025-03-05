@@ -27,11 +27,16 @@ async def upload_pdf(request: Request, variable_name):
 
 @router.post("/upload_img/")
 async def create_upload_files(request: Request, files: bytes = File(...)):
-    file_name_list = request._form.get("files").content_type.split("/")
+    current_file = request._form.get("files")
+    file_name_list = current_file.content_type.split("/")
     if len(file_name_list) < 2:
         return {"resultCode": 1, "messages": "Неверное название файла. Не удалось получить тип файла."}
 
     file_type = file_name_list[-1]
+
+    filename = current_file.filename
+    filename_parts = filename.split(".")
+    extension = filename_parts[-1]
 
     if file_type == "jpeg":
         type_ = ".jpg"
@@ -39,12 +44,10 @@ async def create_upload_files(request: Request, files: bytes = File(...)):
         type_ = ".png"
     elif file_type == "pdf":
         type_ = ".pdf"
+    elif extension in ("xlsx", "xls", "XLS", "XLSX"):
+        type_ = f".{extension}"
     else:
         return {"resultCode": 1, "messages": "Неверный тип файла!"}
-
-    # Уникальная ссылка
-    filename = request._form.get("files").filename
-    # filename = str(uuid.uuid4()) + type_
 
     rel_url = "/".join((DOCS_URL, filename))
     abs_url = os.environ["SERVER_URL"] + rel_url
