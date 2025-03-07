@@ -39,13 +39,13 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
     ) -> Dict[str, OutsourcingEmployeeStatusData]:
         data = [{"guid": employee.guid_unreliable, "checkID": employee.check_id} for employee in employees]
         statuses_data = await self._unreliable_employee_statuses_data_by_checkid(data)
+        statuses = {item["uuid"]: item for item in statuses_data if "uuid" in item}
 
-        # Создаем словарь для статусов
-        statuses = {
-            employee.employee_guid: await self._create_status_data(employee, statuses_data) for employee in employees
+        return {
+            employee.employee_guid: await self._create_status_data(employee, statuses_data)
+            for employee in employees
+            if (statuses.get(employee.guid_unreliable)) is not None
         }
-
-        return statuses
 
     async def _create_status_data(
         self, employee: OutsourcingEmployeeData, statuses_data
