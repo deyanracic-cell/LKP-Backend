@@ -99,7 +99,9 @@ class OutsourcingServiceImpl(OutsourcingService):
             for employee in body.employees
             if employee.employee != "00000000-0000-0000-0000-000000000000"
         ]
-        await self._check_employees_status(supplier_id, employee_guids)
+
+        if employee_guids:
+            await self._check_employees_status(supplier_id, employee_guids)
 
         url = f"{LKP_1C_URL}outsourcing/applications/day/{supplier_id}/"
         content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
