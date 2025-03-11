@@ -3,7 +3,7 @@ from typing import Dict
 from dependency_injector import containers
 
 from core.api.apps.auth.containers import AuthContainer
-from core.api.apps.banners.containers import BannersContainer
+from core.api.apps.banners.containers import BannersContainer, ReportContainer
 from core.api.apps.comm.containers import CommContainer
 from core.api.apps.documents.containers import DocumentsContainer
 from core.api.apps.form_supplier.containers import CacheContainer, FormSupplierContainer
@@ -69,6 +69,7 @@ class DIUtils:
             outsourcing=OutsourcingContainer(),
             wares=WaresContainer(),
             notifications=NotificationsContainer(),
+            banners_report=ReportContainer(),
         )
 
     @classmethod

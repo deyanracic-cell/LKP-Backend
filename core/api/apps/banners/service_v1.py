@@ -55,7 +55,7 @@ class AbstractReport(abc.ABC):
 
 class ReportService(AbstractReport):
 
-    def __init__(self, client1c_container, client_corportal_container):
+    def __init__(self, client1c_container):
         self.__client1C = client1c_container.service()
 
     @staticmethod
