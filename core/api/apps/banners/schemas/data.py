@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import Field
 
@@ -16,3 +16,14 @@ class BannerData(BaseModelSchema):
 
     class Config:
         from_attributes = True
+
+
+class TradeTurnoverItemData(BaseModelSchema):
+    id: str = Field(title="Идентификатор записи")
+    month: str = Field(title="Месяц")
+    turnover: int = Field(title="Товарооборот")
+    year: str = Field(title="Год")
+
+
+class TradeTurnoverData(BaseModelSchema):
+    data: List[TradeTurnoverItemData] = Field(title="Список данных по товарообороту")
