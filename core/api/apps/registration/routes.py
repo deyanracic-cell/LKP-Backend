@@ -1,5 +1,5 @@
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Body, Depends, Path
+from fastapi import APIRouter, Body, Depends, Path, Query
 
 from core.api.apps.auth.containers import AuthContainer
 from core.api.apps.auth.service_v1 import AuthService
@@ -7,6 +7,7 @@ from core.api.apps.registration.containers import RegistrationContainer
 from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.responses import (
+    BankInfoSuccessResponseData,
     PartnerByInnSuccessResponseData,
     PartnerTypeSuccessResponseData,
     RegistrationResponseData,
@@ -149,3 +150,33 @@ async def api_documents_check(
         return ErrorResponseData(messages=e.args)
 
     return RegistrationResponseData(data=response, tokens=tokens)
+
+
+@v1_0.get(
+    "/info/bank",
+    responses={
+        200: {"model": BankInfoSuccessResponseData, "description": "Успешно получена информация о банке"},
+        400: {"model": ErrorResponseData, "description": "Ошибка при получении информации о банке"},
+    },
+)
+@inject
+async def api_get_bank_info(
+    bic: str = Query(None, description="БИК банка"),
+    inn: str = Query(None, description="ИНН банка"),
+    service: RegistrationService = Depends(Provide[RegistrationContainer.registration_service]),
+):
+    """
+    Получает информацию о банке по БИК или ИНН
+    """
+    if not bic and not inn:
+        return ErrorResponseData(messages=["Необходимо указать БИК или ИНН банка"])
+    try:
+        bank_info = await service.get_bank_info(bic=bic, inn=inn)
+        if not bank_info:
+            return ErrorResponseData(messages=["Банк не найден"])
+    except RegistrationException as e:
+        return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        return ErrorResponseData(messages=[str(e)])
+
+    return BankInfoSuccessResponseData(data={"data": bank_info})
