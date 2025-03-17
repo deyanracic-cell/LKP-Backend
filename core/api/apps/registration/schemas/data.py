@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from core.base.schemas.core import BaseModelSchema
 
@@ -24,3 +24,9 @@ class PartnerByInnData(BaseModelSchema):
     short_name: Optional[str]
     address: Optional[str]
     is_supplier: Optional[bool]
+
+
+class BankInfoData(BaseModelSchema):
+    """Данные о банке, полученные через API DaData"""
+
+    data: Optional[Dict[str, Any]]

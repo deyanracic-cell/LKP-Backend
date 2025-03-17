@@ -1,7 +1,7 @@
 import abc
 import dataclasses
 import json
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from dadata import Dadata
 
@@ -38,6 +38,10 @@ class AbstractRegistration(abc.ABC):
     @abc.abstractmethod
     async def registration_partner(self, body: RegistrationPartnerBody) -> bool:
         """Метод для регистрации пользователя"""
+
+    @abc.abstractmethod
+    async def get_bank_info(self, bic: str = None, inn: str = None) -> Dict[str, Any]:
+        """Метод для получения информации о банке по БИК или ИНН"""
 
 
 class RegistrationService(AbstractRegistration):
@@ -131,3 +135,11 @@ class RegistrationService(AbstractRegistration):
             if existing_group:
                 item["paymentDeferment"] = existing_group.deferral
         return data
+
+    async def get_bank_info(self, bic: str = None, inn: str = None) -> Dict[str, Any]:
+        dadata = Dadata(TOKEN_DADATA)
+        result = dadata.find_by_id(name="bank", query=(bic or inn))
+        if len(result) == 0:
+            return None
+        bank_info = result[0]
+        return bank_info
