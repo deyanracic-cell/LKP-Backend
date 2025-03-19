@@ -74,11 +74,13 @@ class RegistrationService(AbstractRegistration):
 
         return [PartnerTypeData(code=p_type.code, name=p_type.name) for p_type in data]
 
-    async def get_services(self):
+    async def get_services(self) -> List[ServiceData]:
         data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())  # noqa
 
         return [
-            ServiceData(code=service.code, title=service.title, description=service.description) for service in data
+            ServiceData(code=service.code, title=service.title, description=service.description)
+            for service in data
+            if service.code != "supplier_form"
         ]
 
     async def get_data_by_inn(self, inn):

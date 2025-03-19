@@ -79,7 +79,7 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     jur_addr: str = Field(description="Юр. адрес (адрес регистрации)", alias="jurAddr")
     office_addr: str = Field(description="Фактическое местонахождение офиса", alias="officeAddr")
     post_addr: str = Field(description="Почтовый адрес", alias="postAddr")
-    site: str = Field(description="Сайт компании")
+    site: Optional[str] = Field(None, description="Сайт компании")
     main_current_account: str = Field(description="Основной расчетный счет", alias="mainCurrentAccount")
     correspondent_account: str = Field(description="Корреспондентский счет", alias="correspondentAccount")
     bank: str = Field(description="Банк")
