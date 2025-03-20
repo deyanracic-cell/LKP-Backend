@@ -23,6 +23,7 @@ class ProfileData(BaseModelSchema, _ProfileData):
             needChkLegitimacy=user.need_chk_legitimacy,
             uuid=user.UUID,
             questionnaire_required=user.questionnaire_required,
+            lkp_1c_url=None,
         )
 
 
