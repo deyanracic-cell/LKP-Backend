@@ -50,10 +50,18 @@
                 // Обновляем информацию о выбранном файле
                 $(window.top.document).find('.instruction_filename').text('Выбран файл: ' + file.name).removeClass('text-muted').addClass('text-primary');
                 
+                // Сохраняем информацию о текущем выбранном файле для последующей отправки
+                window.selectedExcelFile = file;
                 parent.document.querySelector('input[name={{file_id}}]').value = "";
+            }
+        });
+
+        // Подписываемся на событие сохранения в родительском окне
+        $(window.top.document).on('click', '.save_excel_button', function() {
+            if (window.selectedExcelFile) {
                 // Подготовка данных для отправки
                 var formData = new FormData();
-                formData.append('files', file);
+                formData.append('files', window.selectedExcelFile);
                 formData.append('block_field', '{{file_id}}');
 
                 // AJAX запрос для загрузки файла
@@ -75,6 +83,9 @@
                         alert('Произошла ошибка при загрузке файла. Пожалуйста, попробуйте еще раз.');
                     }
                 });
+            } else {
+                // Если файл не выбран, показываем сообщение
+                alert('Пожалуйста, выберите Excel файл перед сохранением.');
             }
         });
 

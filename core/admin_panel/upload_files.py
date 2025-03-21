@@ -2,6 +2,7 @@ import os
 
 from fastapi import APIRouter, File, Request
 from fastapi.templating import Jinja2Templates
+from loguru import logger
 
 from core.srv.config import DOCS_DIR, DOCS_URL, STATIC_DIR
 
@@ -77,7 +78,7 @@ async def upload_excel_file(request: Request, files: bytes = File(...)):
         extension = filename_parts[-1].lower()
 
         # Проверка расширения файла
-        if extension not in ["xlsx", "xls"]:
+        if extension.lower() not in ["xlsx", "xls"]:
             return {"status": "error", "message": "Неверный тип файла! Принимаются только файлы Excel (.xlsx, .xls)"}
 
         # Сохранение файла
@@ -90,4 +91,5 @@ async def upload_excel_file(request: Request, files: bytes = File(...)):
 
         return {"status": "success", "path": abs_url, "type": f".{extension}"}
     except Exception as e:
+        logger.error(f"Ошибка при загрузке файла: {str(e)}")
         return {"status": "error", "message": f"Ошибка при загрузке файла: {str(e)}"}
