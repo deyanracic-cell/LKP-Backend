@@ -21,7 +21,7 @@
             <form name="{{ variable_name }}_upload_img" enctype="multipart/form-data">
                 <div class="input-group mb-3">
                     <input type="hidden" name="variable_name" value="{{ variable_name }}">
-                    <input class="form-control" name="files" accept="image/png, image/jpeg" type="file">
+                    <input class="form-control" name="files" accept=".jpg,.jpeg,.png,image/png,image/jpeg" type="file">
                     <input type="submit" value="Загрузить" style="display: none"  name="submit" class="btn btn-outline-primary">
                     <a href="javascript:void(0)" class="btn btn-outline-danger clear_form" title="Очистить"><i
                             class="icofont-close-circled"></i></a>

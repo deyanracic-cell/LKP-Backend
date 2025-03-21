@@ -21,14 +21,45 @@
             <form name="{{ variable_name }}_upload_img" enctype="multipart/form-data">
                 <div class="input-group mb-3">
                     <input type="hidden" name="variable_name" value="{{ variable_name }}">
-                    <input class="form-control" name="files" accept="image/png, image/jpeg, application/pdf" type="file">
-                    <input type="submit" value="Загрузить" style="display: none"  name="submit" class="btn btn-outline-primary">
-                    <a href="javascript:void(0)" class="btn btn-outline-danger clear_form" title="Очистить"><i
-                            class="icofont-close-circled"></i></a>
+                    <div class="custom-file-container">
+                        <div class="input-group">
+                            <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать PDF файл</button>
+                            <span class="form-control file-name-display" style="background-color: #f8f9fa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Выберите файл</span>
+                            <input class="form-control d-none" name="files" accept=".pdf,application/pdf" type="file">
+                            <a href="javascript:void(0)" class="btn btn-outline-danger clear_form" title="Очистить"><i
+                                    class="icofont-close-circled"></i></a>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 </div>
+<script>
+    // Обновляем информацию о выбранном файле при его изменении
+    $('input[name=files]').on('change', function() {
+        if (this.files.length > 0) {
+            var filename = this.files[0].name;
+            // Обновляем текст в поле отображения имени файла
+            $(this).closest('.custom-file-container').find('.file-name-display').text(filename);
+            // Обновляем информацию в родительском окне
+            $(window.top.document).find('.instruction_filename').text('Выбран файл: ' + filename).removeClass('text-muted').addClass('text-primary');
+        } else {
+            // Если файл не выбран, возвращаем дефолтное значение
+            $(this).closest('.custom-file-container').find('.file-name-display').text('Выберите файл');
+            $(window.top.document).find('.instruction_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted');
+        }
+    });
+
+    // Обработка клика по кнопке выбора файла
+    $('.file-select-btn').on('click', function() {
+        $(this).closest('.custom-file-container').find('input[type="file"]').click();
+    });
+
+    // Обработка клика по кнопке очистки
+    $("form[name={{ variable_name }}_upload_img] .clear_form").unbind('click').click(function () {
+        $(this).closest('.custom-file-container').find('.file-name-display').text('Выберите файл');
+    });
+</script>
 </body>
 </html>

@@ -50,15 +50,20 @@
 
         <div class="row col-md-12">
             <div class="col-md-9">
+                <label for="instruction" class="form-label" id="upload_label">
                 {% if data.router=='priceList' %}
-                    <label for="instruction" class="form-label">Загрузить прайс-лист (XLSX, XLS)</label>
+                    Загрузить прайс-лист (XLSX, XLS)
                 {% else %}
-                    <label for="instruction" class="form-label">Загрузить инструкцию (PDF)</label>
+                    Загрузить инструкцию (PDF)
                 {% endif %}
+                </label>
                 <input id="instruction" class="form-control" type="hidden" name="instruction"
                        value="">
-                <iframe data-var="instruction" src="/admin/upload_files/iframe_upload_pdf/instruction" class="w-100" style="height: 50px;"
+                <iframe data-var="instruction" id="upload_frame" src="/admin/upload_files/iframe_upload_pdf/instruction" class="w-100" style="height: 50px;"
                     scrolling="no" align="left"></iframe>
+                
+                <!-- Информация о выбранном файле -->
+                <div class="instruction_filename mt-1 text-primary"></div>
 
                 <div class="col-12 text-danger soc_image_err"></div>
             </div>
@@ -68,7 +73,45 @@
                 </a>
             </div>
             <script>
-                loadInstruction('{% if data != None and data.path !='' %}{{data.path}}{% else %}{% endif %}');
+                // Запускаем функцию загрузки инструкции только если data.path существует и не пустой
+                {% if data != None and data.path != None and data.path != '' %}
+                    loadInstruction('{{data.path}}');
+                {% else %}
+                    // Если путь к файлу не задан, инициализируем без пути
+                    loadInstruction('');
+                    // Добавляем информацию о том, что файл не выбран
+                    $('.instruction_filename').text('Файл не выбран').addClass('text-muted');
+                {% endif %}
+                
+                // Скрипт для изменения заголовка при выборе значения в routerSelect
+                $(document).ready(function(){
+                    // Проверяем начальное значение при загрузке страницы
+                    var initialRouter = $('#routerSelect').val();
+                    var uploadLabel = $('#upload_label');
+                    var uploadFrame = $('#upload_frame');
+                    
+                    // Устанавливаем начальные значения на основе выбранного router
+                    if(initialRouter === 'priceList'){
+                        uploadLabel.text('Загрузить прайс-лист (XLSX, XLS)');
+                        uploadFrame.attr('src', '/admin/upload_files/iframe_upload_excel/instruction');
+                    } else {
+                        uploadLabel.text('Загрузить инструкцию (PDF)');
+                        uploadFrame.attr('src', '/admin/upload_files/iframe_upload_pdf/instruction');
+                    }
+                    
+                    // Обработка изменения значения в routerSelect
+                    $('#routerSelect').on('change', function(){
+                        var selectedRouter = $(this).val();
+                        
+                        if(selectedRouter === 'priceList'){
+                            uploadLabel.text('Загрузить прайс-лист (XLSX, XLS)');
+                            uploadFrame.attr('src', '/admin/upload_files/iframe_upload_excel/instruction');
+                        } else {
+                            uploadLabel.text('Загрузить инструкцию (PDF)');
+                            uploadFrame.attr('src', '/admin/upload_files/iframe_upload_pdf/instruction');
+                        }
+                    });
+                });
             </script>
         </div>
 
@@ -82,7 +125,12 @@
         </div>
         <br>
         <div class="col-12">
-            <button class="btn btn-small btn-primary" type="submit">Save</button>
+            <div class="col-12 form-buttons">
+                <div class="d-flex">
+                    <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                    <a href="/admin/instructions" class="btn btn-small btn-secondary">Back</a>
+                </div>
+            </div>
         </div>
     </form>
 </div>

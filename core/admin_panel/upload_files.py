@@ -25,6 +25,14 @@ async def upload_pdf(request: Request, variable_name):
     )
 
 
+# iframe загрузка Excel-файла
+@router.get("/iframe_upload_excel/{variable_name}")
+async def upload_excel(request: Request, variable_name):
+    return templates.TemplateResponse(
+        "/admin/templates/main/upload_excel.html", {"request": request, "file_id": variable_name}
+    )
+
+
 @router.post("/upload_img/")
 async def create_upload_files(request: Request, files: bytes = File(...)):
     current_file = request._form.get("files")
@@ -57,3 +65,29 @@ async def create_upload_files(request: Request, files: bytes = File(...)):
         image.write(files)
 
     return {"resultCode": 0, "messages": [], "url": abs_url, "type": type_}
+
+
+@router.post("/upload_excel")
+async def upload_excel_file(request: Request, files: bytes = File(...)):
+    try:
+        current_file = request._form.get("files")
+
+        filename = current_file.filename
+        filename_parts = filename.split(".")
+        extension = filename_parts[-1].lower()
+
+        # Проверка расширения файла
+        if extension not in ["xlsx", "xls"]:
+            return {"status": "error", "message": "Неверный тип файла! Принимаются только файлы Excel (.xlsx, .xls)"}
+
+        # Сохранение файла
+        rel_url = "/".join((DOCS_URL, filename))
+        abs_url = os.environ["SERVER_URL"] + rel_url
+        file_path = os.path.join(DOCS_DIR, filename)
+
+        with open(file_path, "wb") as excel_file:
+            excel_file.write(files)
+
+        return {"status": "success", "path": abs_url, "type": f".{extension}"}
+    except Exception as e:
+        return {"status": "error", "message": f"Ошибка при загрузке файла: {str(e)}"}
