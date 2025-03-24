@@ -8,17 +8,14 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-+0n0xVW2eSR5OomGNYDnhzAbDsOXxcvSN1TPprVMTNDbiYZCxYbOOl7+AMvyTG2x" crossorigin="anonymous">
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Roboto|Material+Icons"/>
     <link href="{{ url_for('static', path='common/css/icofont/icofont.css') }}" rel="stylesheet">
-    <script>
-      variable_name = "{{ variable_name }}";
-    </script>
     <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
-    <script src="{{ url_for('static', path='admin/js/upload.js') }}"></script>
+    <script src="{{ url_for('static', path='admin/js/components/file-uploader.js') }}"></script>
 </head>
 <body>
 <div style="margin: 0;padding: 1px;">
     <div class="row">
         <div class="col-12">
-            <form id="upload_form" enctype="multipart/form-data">
+            <form id="upload_form" class="file-upload-container" enctype="multipart/form-data">
                 <div class="input-group mb-3">
                     <input type="hidden" name="file_id" value="{{ file_id }}">
                     <div class="custom-file-container">
@@ -26,7 +23,7 @@
                             <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать Excel файл</button>
                             <span class="form-control file-name-display" style="background-color: #f8f9fa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Выберите файл</span>
                             <input class="form-control d-none" name="files" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" type="file">
-                            <a href="javascript:void(0)" class="btn btn-outline-danger" title="Очистить" id="clear_form"><i class="icofont-close-circled"></i></a>
+                            <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
                         </div>
                     </div>
                 </div>
@@ -36,65 +33,15 @@
 </div>
 
 <script>
-    $(document).ready(function () {
-        // Обработка клика по кнопке выбора файла
-        $('.file-select-btn').on('click', function() {
-            $(this).closest('.custom-file-container').find('input[type="file"]').click();
-        });
-        
-        $('input[name=files]').on('change', function () {
-            var file = this.files[0];
-            if (file) {
-                // Обновляем текст в поле отображения имени файла
-                $(this).closest('.custom-file-container').find('.file-name-display').text(file.name);
-                // Обновляем информацию о выбранном файле
-                $(window.top.document).find('.instruction_filename').text('Выбран файл: ' + file.name).removeClass('text-muted').addClass('text-primary');
-                
-                // Сохраняем информацию о текущем выбранном файле для последующей отправки
-                window.selectedExcelFile = file;
-                parent.document.querySelector('input[name={{file_id}}]').value = "";
-            }
-        });
-
-        // Подписываемся на событие сохранения в родительском окне
-        $(window.top.document).on('click', '.save_excel_button', function() {
-            if (window.selectedExcelFile) {
-                // Подготовка данных для отправки
-                var formData = new FormData();
-                formData.append('files', window.selectedExcelFile);
-                formData.append('block_field', '{{file_id}}');
-
-                // AJAX запрос для загрузки файла
-                $.ajax({
-                    url: '/admin/upload_files/upload_excel',
-                    type: 'POST',
-                    data: formData,
-                    contentType: false,
-                    processData: false,
-                    success: function (data) {
-                        if (data.status === 'success') {
-                            parent.document.querySelector('input[name={{file_id}}]').value = data.path;
-                            parent.loadInstruction(data.path);
-                        } else {
-                            alert(data.message || 'Ошибка при загрузке файла.');
-                        }
-                    },
-                    error: function () {
-                        alert('Произошла ошибка при загрузке файла. Пожалуйста, попробуйте еще раз.');
-                    }
-                });
-            } else {
-                // Если файл не выбран, показываем сообщение
-                alert('Пожалуйста, выберите Excel файл перед сохранением.');
-            }
-        });
-
-        $('#clear_form').on('click', function () {
-            $('#upload_form')[0].reset();
-            // Обновляем текст в поле отображения имени файла
-            $(this).closest('.custom-file-container').find('.file-name-display').text('Выберите файл');
-            // Очищаем информацию о файле
-            $(window.top.document).find('.instruction_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted');
+    $(document).ready(function() {
+        initFileUploader({
+            selector: '.file-upload-container',
+            acceptTypes: '.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            uploadUrl: '/admin/upload_files/upload_excel',
+            fileIdField: '{{ file_id }}',
+            autoUpload: false,
+            buttonClass: '.save_excel_button',
+            fileType: 'excel'
         });
     });
 </script>
