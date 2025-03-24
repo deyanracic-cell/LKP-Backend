@@ -156,7 +156,7 @@ class FormSupplierFirstStep(EmbeddedModel):
     jur_addr: str = Field(description="Юр. адрес (адрес регистрации)")
     office_addr: str = Field(description="Фактическое местонахождение офиса")
     post_addr: str = Field(description="Почтовый адрес")
-    site: str = Field(description="Сайт компании")
+    site: Optional[str] = Field(None, description="Сайт компании")
     main_current_account: str = Field(description="Основной расчетный счет")
     correspondent_account: str = Field(description="Корреспондентский счет")
     bank: str = Field(description="Банк")
