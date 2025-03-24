@@ -67,8 +67,6 @@ class RegistrationService(AbstractRegistration):
             data = [
                 PartnerType(code="supplier", name="Поставщик"),
                 PartnerType(code="outsourcing", name="Аутсорсинг"),
-                PartnerType(code="tc", name="Транспортная компания"),
-                PartnerType(code="customer", name="Заказчик транспортных услуг"),
             ]
             engine.save_all(data)
 
