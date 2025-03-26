@@ -26,6 +26,13 @@ def set_settings():
         os.environ["REDIS_URL"] = "redis://localhost:6379/0"
         os.environ["REDIS_PORT"] = "6379"
         os.environ["REDIS_HOST"] = "localhost"
+
+        os.environ["KAFKA_URL"] = "rn-kafka15.samberi.com"
+        os.environ["KAFKA_USER"] = "lkpweb"
+        os.environ["KAFKA_PASSWORD"] = "nBSYRu"
+        os.environ["KAFKA_FORM_STATUS_TOPIC"] = "nevada.rn.lkp.reactions"
+        os.environ["KAFKA_WARES_GROUPS_TOPIC"] = "nevada.rn.operative.deferral-plan-sed"
+
     else:
         os.environ["SERVER_URL"] = "http://rn-webdev01.samberi.com:8080"
         os.environ["LKP_AUTHORIZATION"] = "SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM="
@@ -41,6 +48,12 @@ def set_settings():
         os.environ["UNRELIABLE_URL"] = "http://opt-buh-dev.sweetland.local/copy_unreliable_mitskevich/hs/outstaffers"
         # os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic 0JHQvtCz0L7QvNGP0LrQvtCy0JU6MTQxODYzMA=='
         os.environ["UNRELIABLE_AUTHORIZATION"] = "Basic T3V0c3RhZmY6MTIzMzIx"
+
+        os.environ["KAFKA_URL"] = "rn-kafka-dev01.samberi.com:9092"
+        os.environ["KAFKA_USER"] = "lkpweb"
+        os.environ["KAFKA_PASSWORD"] = "nBSYRu"
+        os.environ["KAFKA_FORM_STATUS_TOPIC"] = "test-nevada.rn.lkp.reactions"
+        os.environ["KAFKA_WARES_GROUPS_TOPIC"] = "nevada.rn.operative.deferral-plan-sed"
 
     os.environ["IDOC_1C_BASE_URL"] = "http://rn-sed.samberi.com/rn_sed/hs"
 
