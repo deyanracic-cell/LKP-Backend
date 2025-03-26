@@ -24,11 +24,15 @@ class KafkaService(BaseService, AbstractKafka):
     """
     Сервис для работы с шиной Kafka
     """
+
     _consumer: KafkaConsumerService
 
     @logger.catch(reraise=True, onerror=services_pipeline_logger.service.onerror)
     async def get_messages(self):
 
-        self.app_logger.logger.debug('Загружаем данные из Кафки...')
+        await self._consumer.connect()
 
-        return await self._consumer.get_messages()
+        self.app_logger.logger.debug("Загружаем данные из Кафки...")
+
+        async for message in self._consumer.get_messages():
+            yield message

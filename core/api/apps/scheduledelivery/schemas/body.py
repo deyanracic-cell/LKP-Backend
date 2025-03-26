@@ -1,4 +1,5 @@
-from typing import Optional, Union, List
+from typing import List, Optional, Union
+
 from pydantic import BaseModel, Field
 
 
@@ -23,22 +24,24 @@ class ScheduleDeliveryApplicationData(BaseModel):
     date_from: str = Field(description="Дата применения графика, если пусто - сразу", alias="dateFrom")
     date_to: str = Field(description="Дата окончания действия графика, если заполнено - временный", alias="dateTo")
     comment: str = Field(description="Комментарий", alias="comment")
-    delivery_days: Optional[List[ScheduleDeliveryDeliveryDayBody]] = Field(description="дни поставки и кол-во дней до "
-                                                                                       "заказа", alias="deliveryDays")
+    delivery_days: Optional[List[ScheduleDeliveryDeliveryDayBody]] = Field(
+        description="дни поставки и кол-во дней до " "заказа", alias="deliveryDays"
+    )
+    delivery_days_line: Optional[str] = Field(None, description="Дни поставки", alias="deliveryDaysLine")
+    nearest_delivery: Optional[str] = Field(None, description="Ближайшая поставка", alias="nearestDelivery")
 
 
 class ScheduleDeliveryApplicationBody(BaseModel):
-    old_data: Optional[ScheduleDeliveryApplicationData] = Field(description="Текущие условия поставки",
-                                                                alias="oldData")
+    old_data: Optional[ScheduleDeliveryApplicationData] = Field(description="Текущие условия поставки", alias="oldData")
     new_data: ScheduleDeliveryApplicationData = Field(description="Новые условия поставки", alias="newData")
     supplier_code: str = Field(description="Код поставщика", alias="supplierCode")
     sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
     user_uuid: str = Field(description="UUID создателязаявки", alias="userUuid")
     # is_common: bool = Field(description="Общий график / индивидуальный", alias="isCommon")
-    is_temporary_schedule: Optional[bool] = Field(False, description="Признак, заявка на временный графика",
-                                                  alias="isTemporarySchedule")
-    need_send: Optional[bool] = Field(description="Отправить заявку на согласование",
-                                                  alias="needSend")
+    is_temporary_schedule: Optional[bool] = Field(
+        False, description="Признак, заявка на временный графика", alias="isTemporarySchedule"
+    )
+    need_send: Optional[bool] = Field(description="Отправить заявку на согласование", alias="needSend")
 
 
 class ScheduleDeliverySendApplicationBody(BaseModel):
@@ -69,6 +72,6 @@ class ScheduleDeliveryConditionsDeleteBody(BaseModel):
     producers: str = Field(description="Список id производителей", alias="producers")
     temp_modes: str = Field(description="Список id температурных режимов", alias="tempMode")
     comment: str = Field(description="Комментарий", alias="comment")
-    is_temporary_schedule: Optional[bool] = Field(False, description="Признак, заявка на временный графика",
-                                                  alias="isTemporarySchedule")
-
+    is_temporary_schedule: Optional[bool] = Field(
+        False, description="Признак, заявка на временный графика", alias="isTemporarySchedule"
+    )

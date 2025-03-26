@@ -31,5 +31,3 @@
     become: True
     shell:
       cmd: 'docker compose -f /home/dev/www/lkp_fa/docker-compose.yml up -d'
-
-

@@ -1,19 +1,27 @@
 import dataclasses
 import re
-from typing import Tuple, Dict, Any
+from typing import Any, Dict, Tuple
 
 import jwt
 from loguru import logger
 from starlette.requests import Request
 from starlette.responses import Response
 
-from core.srv.config import AUTH_SCHEMA, AUTH_HEADER_NAME
+from core.srv.config import AUTH_HEADER_NAME, AUTH_SCHEMA
 from core.srv.security.token import JWTUtils
 from core.srv.services.core.services import BaseServiceNoLogging
 from core.srv.services.loggers import services_pipeline_logger
-from core.srv.services.security.exceptions import UnsupportedAuthSchemaException, BaseSecurityException, \
-    NoAuthHeaderInRequestException, NoAuthCookieInRequestException, WrongFullTokenException, \
-    TokenIsExpiredException, CriticalTokenSecurityException, NotExpectedTokenTypeException, NoTokenException
+from core.srv.services.security.exceptions import (
+    BaseSecurityException,
+    CriticalTokenSecurityException,
+    NoAuthCookieInRequestException,
+    NoAuthHeaderInRequestException,
+    NotExpectedTokenTypeException,
+    NoTokenException,
+    TokenIsExpiredException,
+    UnsupportedAuthSchemaException,
+    WrongFullTokenException,
+)
 from core.srv.services.security.schemas.token import SecurityTokenData
 
 
@@ -31,8 +39,10 @@ class SecurityService(BaseServiceNoLogging):
 
     def _verify_auth_schema(self, auth_schema: str) -> None:
         if auth_schema.lower() != AUTH_SCHEMA.lower():
-            msg_err = f"Переданная схема аутентификации ({auth_schema}) - не поддерживается. " \
-                      f"Поддерживаются след. схемы: {AUTH_SCHEMA}"
+            msg_err = (
+                f"Переданная схема аутентификации ({auth_schema}) - не поддерживается. "
+                f"Поддерживаются след. схемы: {AUTH_SCHEMA}"
+            )
             self.app_logger.logger.error(msg_err)
             raise UnsupportedAuthSchemaException(msg_err)
 
@@ -82,8 +92,11 @@ class SecurityService(BaseServiceNoLogging):
         """
         self._verify_auth_schema(auth_schema=auth_schema)
 
-    @logger.catch(exclude=(BaseSecurityException, jwt.ExpiredSignatureError), reraise=True,
-                  onerror=services_pipeline_logger.service.onerror)
+    @logger.catch(
+        exclude=(BaseSecurityException, jwt.ExpiredSignatureError),
+        reraise=True,
+        onerror=services_pipeline_logger.service.onerror,
+    )
     def verify_token(self, token: str) -> Dict[str, Any]:
         """
         Проверить токен
@@ -96,8 +109,11 @@ class SecurityService(BaseServiceNoLogging):
         payload = self._decode_token(token=token)
         return payload
 
-    @logger.catch(exclude=(BaseSecurityException, jwt.ExpiredSignatureError), reraise=True,
-                  onerror=services_pipeline_logger.service.onerror)
+    @logger.catch(
+        exclude=(BaseSecurityException, jwt.ExpiredSignatureError),
+        reraise=True,
+        onerror=services_pipeline_logger.service.onerror,
+    )
     def verify_access_token(self, access_token: str) -> Dict[str, Any]:
         """
         Проверить access токен
@@ -117,8 +133,11 @@ class SecurityService(BaseServiceNoLogging):
 
         return payload
 
-    @logger.catch(exclude=(BaseSecurityException, jwt.ExpiredSignatureError), reraise=True,
-                  onerror=services_pipeline_logger.service.onerror)
+    @logger.catch(
+        exclude=(BaseSecurityException, jwt.ExpiredSignatureError),
+        reraise=True,
+        onerror=services_pipeline_logger.service.onerror,
+    )
     def verify_refresh_token(self, refresh_token: str) -> Dict[str, Any]:
         """
         Проверить refresh токен
@@ -149,9 +168,7 @@ class SecurityService(BaseServiceNoLogging):
         access_token, expires_in = JWTUtils.create_access_token(data)
         refresh_token, _ = JWTUtils.create_refresh_token(data)
 
-        token_data = SecurityTokenData(access_token=access_token,
-                                       refresh_token=refresh_token,
-                                       expires_in=expires_in)
+        token_data = SecurityTokenData(access_token=access_token, refresh_token=refresh_token, expires_in=expires_in)
 
         return token_data
 

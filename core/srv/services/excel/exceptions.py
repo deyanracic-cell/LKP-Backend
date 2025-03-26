@@ -4,4 +4,3 @@ class BaseExcelException(Exception):
 
 class UploadExcelException(BaseExcelException):
     """Исключение загрузки файла Excel"""
-

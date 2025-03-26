@@ -1,27 +1,35 @@
 from typing import List
-from fastapi import APIRouter, Response, Depends, status
-from fastapi.params import Security
-from core.base.schemas.responses import ErrorResponseData
+
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Depends, Response, status
+
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.user_managers.exceptions import UserManagersException
-from core.api.apps.user_managers.schemas.responses import NewUserSupplierResponseScheme, NewUserScheme, \
-    UserAccessGroupsOperationsScheme, UserAccessGroupsOperationsResponseScheme, UserUpdateResponseSchema
+from core.api.apps.user_managers.schemas.responses import (
+    NewUserScheme,
+    NewUserSupplierResponseScheme,
+    UserAccessGroupsOperationsResponseScheme,
+    UserAccessGroupsOperationsScheme,
+    UserUpdateResponseSchema,
+)
 from core.api.apps.user_managers.service_v1 import UserManagersService
-from dependency_injector.wiring import inject, Provide
+from core.base.schemas.responses import ErrorResponseData
 
 v1_0 = APIRouter()
 
 
-@v1_0.post("/create_users", response_model=NewUserSupplierResponseScheme, status_code=status.HTTP_201_CREATED,
-           responses={
-               400: {"model": ErrorResponseData, "description": "Api  error"},
-               422: {"model": ErrorResponseData}
-           })
+@v1_0.post(
+    "/create_users",
+    response_model=NewUserSupplierResponseScheme,
+    status_code=status.HTTP_201_CREATED,
+    responses={400: {"model": ErrorResponseData, "description": "Api  error"}, 422: {"model": ErrorResponseData}},
+)
 @inject
-async def create_users(response: Response,
-                       users_data: List[NewUserScheme],
-                       service: UserManagersService = Depends(
-                           Provide[UserManagersContainer.user_managers_service])):
+async def create_users(
+    response: Response,
+    users_data: List[NewUserScheme],
+    service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
+):
     """
     Запрос на создание новых пользователей
     """
@@ -34,17 +42,18 @@ async def create_users(response: Response,
     return NewUserSupplierResponseScheme(data=users_data)
 
 
-@v1_0.post("/update_access_groups", response_model=UserAccessGroupsOperationsResponseScheme,
-           status_code=status.HTTP_201_CREATED,
-           responses={
-               400: {"model": ErrorResponseData, "description": "Api  error"},
-               422: {"model": ErrorResponseData}
-           })
+@v1_0.post(
+    "/update_access_groups",
+    response_model=UserAccessGroupsOperationsResponseScheme,
+    status_code=status.HTTP_201_CREATED,
+    responses={400: {"model": ErrorResponseData, "description": "Api  error"}, 422: {"model": ErrorResponseData}},
+)
 @inject
-async def update_user_access_groups(response: Response,
-                                    access_groups_data: UserAccessGroupsOperationsScheme,
-                                    service: UserManagersService = Depends(
-                                        Provide[UserManagersContainer.user_managers_service])):
+async def update_user_access_groups(
+    response: Response,
+    access_groups_data: UserAccessGroupsOperationsScheme,
+    service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
+):
     """
     Запрос на изменение прав пользователя
     """
@@ -57,18 +66,22 @@ async def update_user_access_groups(response: Response,
     return UserAccessGroupsOperationsResponseScheme(data=access_groups_data)
 
 
-@v1_0.post("/update_user", response_model=UserUpdateResponseSchema, status_code=status.HTTP_201_CREATED,
-           responses={
-               200: {"model": NewUserSupplierResponseScheme,
-                     "description": "OK"},
-               400: {"model": ErrorResponseData, "description": "Api  error"},
-               422: {"model": ErrorResponseData}
-           })
+@v1_0.post(
+    "/update_user",
+    response_model=UserUpdateResponseSchema,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        200: {"model": NewUserSupplierResponseScheme, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api  error"},
+        422: {"model": ErrorResponseData},
+    },
+)
 @inject
-async def update_user(response: Response,
-                      user_data: NewUserScheme,
-                      service: UserManagersService = Depends(
-                          Provide[UserManagersContainer.user_managers_service])):
+async def update_user(
+    response: Response,
+    user_data: NewUserScheme,
+    service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
+):
     """
     Запрос на изменение пользователей(добавления поставщиков)
     """

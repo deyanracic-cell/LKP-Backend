@@ -3,16 +3,17 @@ from typing import Dict
 from dependency_injector import containers
 
 from core.api.apps.auth.containers import AuthContainer
-from core.api.apps.form_supplier.containers import FormSupplierContainer
-from core.api.apps.registration.containers import RegistrationContainer
-from core.api.apps.banners.containers import BannersContainer
+from core.api.apps.banners.containers import BannersContainer, ReportContainer
 from core.api.apps.comm.containers import CommContainer
 from core.api.apps.documents.containers import DocumentsContainer
+from core.api.apps.form_supplier.containers import CacheContainer, FormSupplierContainer
 from core.api.apps.instructions.containers import InstructionsContainer
 from core.api.apps.invoices.containers import InvoiceContainer
+from core.api.apps.notifications.containers import NotificationsContainer
 from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.promo.containers import PromoContainer
+from core.api.apps.registration.containers import RegistrationContainer
 from core.api.apps.scheduledelivery.containers import ScheduleDeliveryContainer
 from core.api.apps.undersupply.containers import UndersupplyContainer
 from core.api.apps.user_managers.containers import UserManagersContainer
@@ -36,7 +37,7 @@ class DIUtils:
         return dict(
             presentation=cls.initialize_presentation_containers(),
             services=cls.initialize_service_containers(),
-            integration = cls.initialize_integration_containers()
+            integration=cls.initialize_integration_containers(),
         )
 
     @classmethod
@@ -66,7 +67,9 @@ class DIUtils:
             price_change=PriceChangeContainer(),
             form_supplier=FormSupplierContainer(),
             outsourcing=OutsourcingContainer(),
-            wares=WaresContainer()
+            wares=WaresContainer(),
+            notifications=NotificationsContainer(),
+            banners_report=ReportContainer(),
         )
 
     @classmethod
@@ -90,4 +93,5 @@ class DIUtils:
         return dict(
             upload_user_to_1c_tasks=UploadUserTo1CTasksContainer(),
             upload_order_history=OrderHistoryTransferAppContainer(),
+            cache_container=CacheContainer(),
         )

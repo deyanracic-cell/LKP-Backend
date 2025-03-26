@@ -1,17 +1,21 @@
-from typing import Optional, List, Union
+from typing import List, Optional, Union
+
 from pydantic import Field
 
 from core.api.apps.auth.models import User
+from core.api.apps.user_managers.models import AccessGroupOperation
 from core.base.schemas.odm.core import BaseModelSchemaODM
 from core.base.schemas.responses import SuccessResponseData
-from core.api.apps.user_managers.models import AccessGroupOperation
 
 
 class NewUserScheme(BaseModelSchemaODM):
     supplier_codes: Union[int, List[Union[int, str]]] = Field(description="Код/коды поставщика")
     email: str = Field(description="Электронная почта")
     password: Optional[str] = Field(None, description="Пароль")
+    phone: Optional[str] = Field(None, description="Номер телефона")
     full_name: Optional[str] = Field(None, description="Полное имя")
+    questionnaire_required: Optional[bool] = Field(False, description="Необходимо заполнить анкету")
+    roles: Optional[List[str]] = []
 
 
 class NewUserFor1CScheme(BaseModelSchemaODM):

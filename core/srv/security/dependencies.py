@@ -6,9 +6,14 @@ from starlette.exceptions import HTTPException
 
 from core.api.apps.auth.models import User
 from core.srv.services.security.containers import SecurityAppContainer
-from core.srv.services.security.exceptions import UnsupportedAuthSchemaException, \
-    WrongFullTokenException, NoAuthHeaderInRequestException, TokenIsExpiredException, CriticalTokenSecurityException, \
-    NotExpectedTokenTypeException
+from core.srv.services.security.exceptions import (
+    CriticalTokenSecurityException,
+    NoAuthHeaderInRequestException,
+    NotExpectedTokenTypeException,
+    TokenIsExpiredException,
+    UnsupportedAuthSchemaException,
+    WrongFullTokenException,
+)
 from core.srv.services.security.services.security import SecurityService
 from core.srv.services.security.services.user_security import UserSecurityService
 from core.srv.services.users.containers import UsersAppContainer
@@ -71,7 +76,7 @@ class RequestVerificationService:
     @classmethod
     async def verify_token_header(cls, request: Request):
         """
-        Проверка доступа по токену в заголовке запроса
+        Проверка доступа по токену в заголовке запроса, проверка прав на ресурс
         """
 
         _, token = await cls._verify_token_header(request=request)
@@ -79,6 +84,16 @@ class RequestVerificationService:
         user = await cls._get_user_by_token(token=token)
 
         await cls._has_access(user=user, request=request)
+
+    @classmethod
+    async def verify_token_auth(cls, request: Request):
+        """
+        Проверка доступа по токену в заголовке запроса
+        """
+
+        _, token = await cls._verify_token_header(request=request)
+
+        await cls._get_user_by_token(token=token)
 
     @classmethod
     async def verify_token_header_with_user_registration(cls, request: Request):

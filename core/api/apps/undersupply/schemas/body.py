@@ -1,4 +1,5 @@
 from typing import Union
+
 from pydantic import BaseModel, Field
 
 
@@ -29,7 +30,7 @@ class PenaltyRegistryConfirm(BaseModel):
     segment_code: int = Field(description="Код сегмента", alias="segmentCode")
     user_uuid: str = Field(description="UUID пользователя", alias="userUuid")
     is_promo: bool = Field(description="Признак промо", alias="isPromo")
-    producer: Union[str, int]  = Field(description="Код производителя", alias="producerCode")
+    producer: Union[str, int] = Field(description="Код производителя", alias="producerCode")
     store_format: str = Field(description="Идентификатор формата", alias="formatId")
 
 

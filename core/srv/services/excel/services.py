@@ -2,40 +2,36 @@ import abc
 import base64
 import dataclasses
 import io
-from typing import List, Optional, Dict, TypeVar, Type
-from openpyxl.worksheet.worksheet import Worksheet
+from typing import Dict, List, Optional, Type, TypeVar
+
 from openpyxl import load_workbook
+from openpyxl.worksheet.worksheet import Worksheet
 from pydantic import BaseModel
 
 from core.srv.services.core.services import BaseService
 from core.srv.services.excel.exceptions import UploadExcelException
 
-T = TypeVar('T', bound=BaseModel)
+T = TypeVar("T", bound=BaseModel)
 
 
 class ExcelReaderService(metaclass=abc.ABCMeta):
     """Сервис для загрузки данных из файла Excel"""
 
     @abc.abstractmethod
-    async def read(self, path: str,
-                   value_type: Type[T],
-                   sheet: Optional[str] = None,
-                   load_images: Optional[bool] = False) -> List[T]:
+    async def read(
+        self, path: str, value_type: Type[T], sheet: Optional[str] = None, load_images: Optional[bool] = False
+    ) -> List[T]:
         """Метод для считывания данных из указанного листа"""
 
     @abc.abstractmethod
-    async def read_base64(self, data: str,
-                          value_type: Type[T],
-                          sheet: Optional[str] = None,
-                          load_images: Optional[bool] = False) -> List[T]:
+    async def read_base64(
+        self, data: str, value_type: Type[T], sheet: Optional[str] = None, load_images: Optional[bool] = False
+    ) -> List[T]:
         """Метод для считывания данных из указанного листа"""
 
 
 @dataclasses.dataclass
-class ExcelReaderServiceImpl(
-    BaseService,
-    ExcelReaderService
-):
+class ExcelReaderServiceImpl(BaseService, ExcelReaderService):
     async def read(self, path, value_type, sheet=0, load_images=False):
         return self._read(path, value_type, sheet, load_images)
 
@@ -52,7 +48,7 @@ class ExcelReaderServiceImpl(
             columns_excel = list(values.__next__())
             columns = list(value_type.model_fields.keys())
             if len(columns) != len(columns_excel):
-                raise UploadExcelException('incorrect column composition')
+                raise UploadExcelException("incorrect column composition")
 
             data = self._to_table(values, columns)
 
@@ -82,7 +78,7 @@ class ExcelReaderServiceImpl(
             row = image.anchor._from.row
             col = image.anchor._from.col
             base64_encoded_data = base64.b64encode(image._data())
-            images[row] = {columns[col]: base64_encoded_data.decode('utf-8')}
+            images[row] = {columns[col]: base64_encoded_data.decode("utf-8")}
 
         return images
 
@@ -92,4 +88,4 @@ class ExcelReaderServiceImpl(
 
     @staticmethod
     def _dict_values(values, columns):
-        return dict([(columns[ind], values[ind] if values[ind] is not None else '') for ind in range(len(columns))])
+        return dict([(columns[ind], values[ind] if values[ind] is not None else "") for ind in range(len(columns))])

@@ -1,6 +1,6 @@
-from typing import Optional, List
+from typing import List, Optional
+
 from pydantic import BaseModel, Field
-import datetime
 
 
 class InvoicesRegisterItem(BaseModel):
@@ -22,4 +22,3 @@ class InvoicesRegisterSendBody(BaseModel):
 
 class DocumentsCheckBody(BaseModel):
     invoices: List[str] = Field(description="ID ПН через запятую")
-

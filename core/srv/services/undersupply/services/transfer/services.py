@@ -1,5 +1,6 @@
 import abc
 import dataclasses
+
 from loguru import logger
 
 from core.srv.db.repositories.order_hystory import OrderHistoryMongoRepository
@@ -28,10 +29,9 @@ class OrderHistoryTransferService(BaseService, AbstractOrderHistoryTransfer):
 
     @logger.catch(reraise=True, onerror=services_pipeline_logger.service.onerror)
     async def import_order_history_in_db(self):
-        self.app_logger.logger.debug('Загружаем данные из Кафки: OrderHistory')
+        self.app_logger.logger.debug("Загружаем данные из Кафки: OrderHistory")
 
         # messages = await self._kafka.get_messages()
         # for mess in messages:
         #     await self._order_history_repository.save(mess)
         # self.app_logger.logger.debug(messages)
-

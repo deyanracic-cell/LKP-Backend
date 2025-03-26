@@ -14,5 +14,5 @@ class ServiceCoreContainer(containers.DeclarativeContainer):
         AppLogger,
         name=app_name.provided,
         # метка, чтоб однозначно определить, что лог-запись относится к сервисному слою
-        is_services=True
+        is_services=True,
     )

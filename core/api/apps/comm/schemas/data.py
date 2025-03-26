@@ -1,5 +1,7 @@
 from typing import List, Optional
-from pydantic import Field, BaseModel
+
+from pydantic import BaseModel, Field
+
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -14,14 +16,14 @@ class SuppliersData(BaseModelSchemaODM):
 
 
 class WaresGroupCommData(BaseModelSchemaODM):
-    group_id: str = Field(alias="groupId")
+    group_id: Optional[str] = Field(alias="groupId")
     group_name: str = Field(alias="groupName")
-    group_code: int = Field(alias="groupCode")
-    payment_deferment: Optional[int] = Field(alias="paymentDeferment")
-    wares_type: str = Field(alias="waresType")
-    group_type_id: int = Field(alias="groupTypeId")
-    group_type_name: str = Field(alias="groupTypeName")
-    mercury: bool = Field()
+    group_code: Optional[int] = Field(alias="groupCode")
+    payment_deferment: Optional[int] = Field(None, alias="paymentDeferment")
+    wares_type: Optional[str] = Field(None, alias="waresType")
+    group_type_id: Optional[int] = Field(None, alias="groupTypeId")
+    group_type_name: Optional[str] = Field(None, alias="groupTypeName")
+    mercury: Optional[bool] = Field(None)
     segments: List[str] = Field()
 
 

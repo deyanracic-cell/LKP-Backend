@@ -1,24 +1,27 @@
-from fastapi import APIRouter, Depends
-from fastapi import Path
-from core.base.schemas.responses import ErrorResponseData
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Depends, Path
+
 from core.api.apps.documents.containers import DocumentsContainer
 from core.api.apps.documents.exceptions import DocumentsException
 from core.api.apps.documents.schemas.responses import DocumentResponseData
 from core.api.apps.documents.service_v1 import DocumentsService
-from dependency_injector.wiring import inject, Provide
+from core.base.schemas.responses import ErrorResponseData
 
 v1_0 = APIRouter()
 
 
-@v1_0.get("/{code}",
-          responses={
-              200: {"model": DocumentResponseData, "description": "Success found document"},
-              400: {"model": ErrorResponseData, "description": "Found document error"}
-          })
+@v1_0.get(
+    "/{code}",
+    responses={
+        200: {"model": DocumentResponseData, "description": "Success found document"},
+        400: {"model": ErrorResponseData, "description": "Found document error"},
+    },
+)
 @inject
-async def api_get_document(code: str = Path(..., description="Код документа"),
-                           service: DocumentsService = Depends(
-                               Provide[DocumentsContainer.documents_service])):
+async def api_get_document(
+    code: str = Path(..., description="Код документа"),
+    service: DocumentsService = Depends(Provide[DocumentsContainer.documents_service]),
+):
     """
     Получает документ
     """

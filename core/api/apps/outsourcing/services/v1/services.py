@@ -1,37 +1,63 @@
 import abc
 from datetime import datetime
-from typing import List, Dict, Iterable
+from typing import Dict, Iterable, List
 
 from core.api.apps.auth.models import User
-from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, \
-    OutsourcingAddPretensionBody, OutsourcingAttachmentsAdd, OutsourcingApplicationAddRowBody, \
-    OutsourcingApplicationAddDayBody
-from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsData, OutsourcingEmployeeData, \
-    ApplicationAttachmentsListData, OutsourcingPretensionData, \
-    OutsourcingPretensionInfoData, OutsourcingStatisticData, OutsourcingApplicationDayEmployeeData, \
-    OutsourcingEmployeeStatusData, OutsourcingStore, OutsourcingTypeWorks, OutsourcingEmployees, \
-    OutsourcingSheetCompletedReportData, OutsourcingEmployeesWorkTypeData, OutsourcingPlanFactDivergenceReport, \
-    OutsourcingCity, OutsourcingDirection
+from core.api.apps.outsourcing.schemas.body import (
+    OutsourcingAddPretensionBody,
+    OutsourcingApplicationAddDayBody,
+    OutsourcingApplicationAddRowBody,
+    OutsourcingApplicationCompleteBody,
+    OutsourcingAttachmentsAdd,
+    OutsourcingEmployee,
+)
+from core.api.apps.outsourcing.schemas.data import (
+    ApplicationAttachmentsListData,
+    OutsourcingApplicationDayEmployeeData,
+    OutsourcingApplicationsData,
+    OutsourcingCity,
+    OutsourcingDirection,
+    OutsourcingEmployeeData,
+    OutsourcingEmployees,
+    OutsourcingEmployeeStatusData,
+    OutsourcingEmployeesWorkTypeData,
+    OutsourcingPlanFactDivergenceReport,
+    OutsourcingPretensionData,
+    OutsourcingPretensionInfoData,
+    OutsourcingQualityReportData,
+    OutsourcingSheetCompletedReportData,
+    OutsourcingStatisticData,
+    OutsourcingStore,
+    OutsourcingTypeWorks,
+)
 
 
 class OutsourcingService(abc.ABC):
     @abc.abstractmethod
-    async def get_applications(self, supplier_id: str,
-                               date_from: str | None = None,
-                               date_to: str | None = None,
-                               stores: str | None = None,
-                               type_work: str | None = None,
-                               direction: str | None = None,
-                               guid_string_task: str | None = None) -> \
-            List[OutsourcingApplicationsData]:
+    async def get_applications(
+        self,
+        supplier_id: str,
+        date_from: str | None = None,
+        date_to: str | None = None,
+        stores: str | None = None,
+        type_work: str | None = None,
+        direction: str | None = None,
+        guid_string_task: str | None = None,
+    ) -> List[OutsourcingApplicationsData]:
         """Метод для получения заявки на аутсорс"""
 
     @abc.abstractmethod
-    async def get_application_day_employees(self, supplier_id: str,
-                                            date_start: str, date_end: str, gender: str,
-                                            store: str, type_work: str,
-                                            direction: str, guid_task: str) -> \
-            List[OutsourcingApplicationDayEmployeeData]:
+    async def get_application_day_employees(
+        self,
+        supplier_id: str,
+        date_start: str,
+        date_end: str,
+        gender: str,
+        store: str,
+        type_work: str,
+        direction: str,
+        guid_task: str,
+    ) -> List[OutsourcingApplicationDayEmployeeData]:
         """Метод для получения сотрудников в заявке на день на аутсорс"""
 
     @abc.abstractmethod
@@ -50,13 +76,23 @@ class OutsourcingService(abc.ABC):
     async def get_employees_work_type(self) -> OutsourcingEmployeesWorkTypeData:
         """Метода для получения списка работ сотрудников"""
 
+    @abc.abstractmethod
+    async def add_application_complete(
+        self, supplier_id: str, body: OutsourcingApplicationCompleteBody, user: User
+    ) -> bool:
+        """Метод для завершения работы с заявкой"""
+
 
 class OutsourcingPretensionService(abc.ABC):
     @abc.abstractmethod
-    async def get_pretensions(self, supplier_id: str,
-                              date_from=None, date_to=None,
-                              stores: str | None = None,
-                              pretension_guid: str | None = None) -> List[OutsourcingPretensionData]:
+    async def get_pretensions(
+        self,
+        supplier_id: str,
+        date_from=None,
+        date_to=None,
+        stores: str | None = None,
+        pretension_guid: str | None = None,
+    ) -> List[OutsourcingPretensionData]:
         """Метод для получения списка претензий"""
 
     @abc.abstractmethod
@@ -72,8 +108,9 @@ class OutsourcingPretensionService(abc.ABC):
         """Метод для отправления претензии на согласование"""
 
     @abc.abstractmethod
-    async def get_pretension_attachments(self, application_id: str, file_id: str = None) \
-            -> List[ApplicationAttachmentsListData]:
+    async def get_pretension_attachments(
+        self, application_id: str, file_id: str = None
+    ) -> List[ApplicationAttachmentsListData]:
         """Метод для получения списка файлов"""
 
     @abc.abstractmethod
@@ -91,8 +128,9 @@ class OutsourcingUnreliableService(abc.ABC):
         """Возвращает статус БНС сотрудника"""
 
     @abc.abstractmethod
-    async def unreliable_employee_statuses(self, employees: Iterable[OutsourcingEmployeeData]) \
-            -> Dict[str, OutsourcingEmployeeStatusData]:
+    async def unreliable_employee_statuses(
+        self, employees: Iterable[OutsourcingEmployeeData]
+    ) -> Dict[str, OutsourcingEmployeeStatusData]:
         """Возвращает статусы БНС сотрудников"""
 
     @abc.abstractmethod
@@ -102,16 +140,15 @@ class OutsourcingUnreliableService(abc.ABC):
 
 class OutsourcingEmployeeService(abc.ABC):
     @abc.abstractmethod
-    async def get_employees(self, supplier_id: str,
-                            stores: str | None = None,
-                            employee_guid: str | None = None,
-                            return_files: bool = True) -> \
-            List[OutsourcingEmployeeData]:
+    async def get_employees(
+        self, supplier_id: str, stores: str | None = None, employee_guid: str | None = None, return_files: bool = True
+    ) -> List[OutsourcingEmployeeData]:
         """Метод для получения сотрудников аутсорс"""
 
     @abc.abstractmethod
-    async def add_employee(self, supplier_id: str, employee: OutsourcingEmployee, user: User) -> \
-            List[OutsourcingEmployeeData]:
+    async def add_employee(
+        self, supplier_id: str, employee: OutsourcingEmployee, user: User
+    ) -> List[OutsourcingEmployeeData]:
         """Метод для добавления сотрудников аутсорс"""
 
     @abc.abstractmethod
@@ -119,8 +156,7 @@ class OutsourcingEmployeeService(abc.ABC):
         """Метод для скачивания шаблона для загрузки сотрудников в формате excel"""
 
     @abc.abstractmethod
-    async def add_employees_excel(self, supplier_id: str, data: str, user: User) -> \
-            List[OutsourcingEmployeeData]:
+    async def add_employees_excel(self, supplier_id: str, data: str, user: User) -> List[OutsourcingEmployeeData]:
         """Метод для добавления сотрудников аутсорс из файла excel"""
 
     @abc.abstractmethod
@@ -132,51 +168,69 @@ class OutsourcingEmployeeService(abc.ABC):
         """Метод для получения статуса сотрудника в базе неблагонадежных сотрудников"""
 
     @abc.abstractmethod
-    async def employee_unreliable_statuses_by_guids(self, supplier_id: str, employee_guids: List[str]) \
-            -> Dict[str, OutsourcingEmployeeStatusData]:
+    async def employee_unreliable_statuses_by_guids(
+        self, supplier_id: str, employee_guids: List[str]
+    ) -> Dict[str, OutsourcingEmployeeStatusData]:
         """Метод для получения статусов сотрудников в базе неблагонадежных сотрудников по гуидам"""
 
     @abc.abstractmethod
-    async def employee_unreliable_statuses_by_employees(self, employees: Iterable[OutsourcingEmployeeData]) \
-            -> Dict[str, OutsourcingEmployeeStatusData]:
+    async def employee_unreliable_statuses_by_employees(
+        self, employees: Iterable[OutsourcingEmployeeData]
+    ) -> Dict[str, OutsourcingEmployeeStatusData]:
         """Метод для получения статусов сотрудников в базе неблагонадежных сотрудников по списку сотрудников"""
 
     @abc.abstractmethod
-    async def get_employees_work_time(self, supplier_id: str,
-                                      date_from=None, date_to=None,
-                                      store: str | None = None,
-                                      pretension_guid: str = None):
+    async def get_employees_work_time(
+        self, supplier_id: str, date_from=None, date_to=None, store: str | None = None, pretension_guid: str = None
+    ):
         """Получает время работы сотрудника"""
 
     @abc.abstractmethod
-    async def update_employee(self, employee_guid: str, employee: OutsourcingEmployee, user: User) \
-            -> List[OutsourcingEmployeeData]:
+    async def update_employee(
+        self, employee_guid: str, employee: OutsourcingEmployee, user: User
+    ) -> List[OutsourcingEmployeeData]:
         """Метод для обновления сотрудников аутсорс"""
 
 
 class SheetCompletedReportService(abc.ABC):
     @abc.abstractmethod
-    async def report(self, supplier_id: str,
-                     separate: int,
-                     date_from: datetime,
-                     date_to: datetime,
-                     stores: List[OutsourcingStore],
-                     type_works: List[OutsourcingTypeWorks],
-                     employees: List[OutsourcingEmployees]
-                     ) -> \
-            OutsourcingSheetCompletedReportData:
+    async def report(
+        self,
+        supplier_id: str,
+        separate: int,
+        date_from: datetime,
+        date_to: datetime,
+        stores: List[OutsourcingStore],
+        type_works: List[OutsourcingTypeWorks],
+        employees: List[OutsourcingEmployees],
+    ) -> OutsourcingSheetCompletedReportData:
         """Метод, получающий данные отчёта 'Лист учета оказанных услуг'"""
 
 
 class PlanFactDivergenceReportService(abc.ABC):
     @abc.abstractmethod
-    async def report(self, supplier_id: str,
-                     date_from: datetime,
-                     date_to: datetime,
-                     stores: List[OutsourcingStore],
-                     type_works: List[OutsourcingTypeWorks],
-                     cities: List[OutsourcingCity],
-                     directions: List[OutsourcingDirection]
-                     ) -> \
-            OutsourcingPlanFactDivergenceReport:
+    async def report(
+        self,
+        supplier_id: str,
+        date_from: datetime,
+        date_to: datetime,
+        stores: List[OutsourcingStore],
+        type_works: List[OutsourcingTypeWorks],
+        cities: List[OutsourcingCity],
+        directions: List[OutsourcingDirection],
+    ) -> OutsourcingPlanFactDivergenceReport:
         """Метод, получающий данные отчёта 'Отчет расхождение план-факт'"""
+
+
+class QualityOfWorkReportService(abc.ABC):
+    @abc.abstractmethod
+    async def report(
+        self,
+        supplier_id: str,
+        date_from: datetime,
+        date_to: datetime,
+        stores: List[str],
+        type_works: List[str],
+        employees: List[str],
+    ) -> OutsourcingQualityReportData:
+        """Метод, получающий данные отчета 'Оценка качества работ'"""

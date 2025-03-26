@@ -1,6 +1,7 @@
-import datetime
 from typing import List, Optional
+
 from pydantic import Field
+
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -30,7 +31,7 @@ class PriceWaresData(BaseModelSchemaODM):
     last_date: Optional[str] = Field(None, description="Дата последнего изменений", alias="lastDate")
     new_price: Optional[float] = Field(None, description="Новая цена", alias="newPrice")
     year_price: Optional[float] = Field(None, description="Цена на начало года", alias="yearPrice")
-    comment: Optional[str] = Field('', description="Комментарий")
+    comment: Optional[str] = Field("", description="Комментарий")
 
 
 class ApprovalData(BaseModelSchemaODM):
@@ -40,7 +41,7 @@ class ApprovalData(BaseModelSchemaODM):
 
 
 class RegionPriceWaresData(PriceWaresData):
-    id: Optional[str] = Field('', description="Регион id. если общие - пустой", alias="id")
+    id: Optional[str] = Field("", description="Регион id. если общие - пустой", alias="id")
     value: str = Field(description="Регион", alias="value")
     approval: Optional[List[ApprovalData]] = Field(False, description="Согласователи. если есть", alias="approval")
 
@@ -62,7 +63,7 @@ class IdData(BaseModelSchemaODM):
 class ApplicationWaresListData(WaresGroupListWaresData):
     changed: bool = Field(description="Было ли изменение цены в текущей заявке", alias="changed")
     warning: bool = Field(default=False, description="Нарушение условий по изменению цены")
-    warning_description: Optional[str] = Field('', description="Текст предупреждения", alias="warningDescription")
+    warning_description: Optional[str] = Field("", description="Текст предупреждения", alias="warningDescription")
 
 
 class ApplicationGetData(BaseModelSchemaODM):
@@ -103,8 +104,10 @@ class WaresRulesData(BaseModelSchemaODM):
 class ApplicationsStatisticsData(BaseModelSchemaODM):
     creating: Optional[int] = Field(description="Кол-во созданных заявок")
     to_be_agreed: Optional[int] = Field(description="Кол-во заявок, требующих согласование", alias="toBeAgreed")
-    to_be_agreed_supplier: Optional[int] = Field(description="Кол-во заявок, требующих согласование поставщика",
-                                                 alias="toBeAgreedSupplier")
-    to_be_agreed_manager: Optional[int] = Field(description="Кол-во заявок, требующих согласование менеджера",
-                                                alias="toBeAgreedManager")
+    to_be_agreed_supplier: Optional[int] = Field(
+        description="Кол-во заявок, требующих согласование поставщика", alias="toBeAgreedSupplier"
+    )
+    to_be_agreed_manager: Optional[int] = Field(
+        description="Кол-во заявок, требующих согласование менеджера", alias="toBeAgreedManager"
+    )
     overdue: Optional[int] = Field(description="Кол-во просроченных заявок")

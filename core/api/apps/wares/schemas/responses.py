@@ -1,6 +1,7 @@
+from typing import List
+
 from core.api.apps.wares.schemas.data import ApplicationsData, Value
 from core.base.schemas.responses import SuccessResponseData
-from typing import List
 
 
 class ExcelSuccessResponseData(SuccessResponseData):

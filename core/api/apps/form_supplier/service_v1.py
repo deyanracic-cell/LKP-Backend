@@ -4,31 +4,83 @@ import json
 import os
 import shutil
 import uuid
-from datetime import datetime
-from typing import List, Optional
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
 
+import aioredis
 from dadata import Dadata
+from loguru import logger
 from odmantic import ObjectId
+from pydantic.v1.json import pydantic_encoder
 from starlette.concurrency import run_in_threadpool
 
-from core.api.apps.form_supplier.entities import OrganizationsTypes, OrganizationsStatusTrademark, CommercialOfferTypes, \
-    MethodOfSendingGoods, ConditionsOfSendingGoods, FreeDeliverySupplier, TempModesCargo, TaxSystemsCargo, Contacts, \
-    TransferOfOwnership
+from core.api.apps.auth.models import User
+from core.api.apps.form_supplier.entities import (
+    CommercialOfferTypes,
+    ConditionsOfSendingGoods,
+    Contacts,
+    FreeDeliverySupplier,
+    MethodOfSendingGoods,
+    OrganizationsStatusTrademark,
+    OrganizationsTypes,
+    TaxSystemsCargo,
+    TempModesCargo,
+    TransferOfOwnership,
+)
 from core.api.apps.form_supplier.exceptions import FormSupplierException
-from core.api.apps.form_supplier.mappers import organizations_types_to_result, organization_status_trademark_to_result, \
-    commercial_offer_types_to_result, method_sending_to_result, conditions_sending_to_result, free_delivery_to_result, \
-    temp_modes_to_result, tax_systems_to_result, contacts_to_result, transfer_of_ownership_to_result
-from core.api.apps.form_supplier.models import CommercialOfferFile, UploadFileFormSupplierHistory, FormSupplier, \
-    CommercialTermsRule, ProviderEDO, StandardFormContract, FormSupplierFourthStep
-from core.api.apps.form_supplier.schemas.body import FormSupplierFileAdd, FormSupplierBody
-from core.api.apps.form_supplier.schemas.data import SupplierByNameData, OrganizationTypeData, ValueLabelData, \
-    FreeDeliveryData, TempModeData, TaxSystemData, FileData, FileUploadData, CityData, ContactData, FormStatusCorportal, \
-    CommercialTermsRuleData, ProviderEDOData, StandardFormContractData
+from core.api.apps.form_supplier.mappers import (
+    commercial_offer_types_to_result,
+    conditions_sending_to_result,
+    contacts_to_result,
+    free_delivery_to_result,
+    method_sending_to_result,
+    organization_status_trademark_to_result,
+    organizations_types_to_result,
+    tax_systems_to_result,
+    temp_modes_to_result,
+    transfer_of_ownership_to_result,
+)
+from core.api.apps.form_supplier.models import (
+    CommercialOfferFile,
+    CommercialTermsRule,
+    DiaDocStatuses,
+    FormSupplier,
+    FormSupplierFourthStep,
+    FormSupplierHistory,
+    FormSupplierStatuses,
+    ProviderEDO,
+    StandardFormContract,
+    UploadFileFormSupplierHistory,
+)
+from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFileAdd
+from core.api.apps.form_supplier.schemas.data import (
+    CityData,
+    CommercialTermsRuleData,
+    ContactData,
+    FileData,
+    FileUploadData,
+    FormStatusCorportal,
+    FreeDeliveryData,
+    OrganizationTypeData,
+    ProviderEDOData,
+    StandardFormContractData,
+    SupplierByNameData,
+    TaxSystemData,
+    TempModeData,
+    ValueLabelData,
+)
+from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
+from core.api.apps.notifications.schemas.body import NotificationCreateBody
+from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
-from core.srv.config import TOKEN_DADATA, DADATA_COUNT_RES, DOCS_URL, DOCS_DIR, LKP_1C_URL, LKP_CORPORTAL_URL
+from core.srv.api.diadoc import Diadoc
+from core.srv.api.idoc_1c import Idoc1C
+from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.core.services import BaseService
+from core.srv.services.kafka.services import AbstractKafka
 
 
 @dataclasses.dataclass
@@ -101,7 +153,7 @@ class AbstractFormSupplier(abc.ABC):
         """Метод для удаления файла, прикрепленного к анкете"""
 
     @abc.abstractmethod
-    async def registration_partner_steps(self, body: FormSupplierBody) -> FormSupplier:
+    async def registration_partner_steps(self, user: User, body: FormSupplierBody) -> FormSupplier:
         """Метод для сохранения анкеты"""
 
     @abc.abstractmethod
@@ -138,18 +190,35 @@ class FormSupplierService(AbstractFormSupplier):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception(f'при получении данных произошла ошибка')
+            raise Exception("при получении данных произошла ошибка")
 
         if not isinstance(content, dict) and content.status_code >= 400:
-            raise FormSupplierException(*json.loads(content.body).get('messages'))
+            raise FormSupplierException(*json.loads(content.body).get("messages"))
 
-        if content.get('error'):
-            raise FormSupplierException(*content.get('messages'))
+        if content.get("error"):
+            raise FormSupplierException(*content.get("messages"))
+
+    def _repair_form(self, form: FormSupplier):
+        # Временный метод, исправить неверно сохраненные старые данные в анкете
+        if form.second_step is not None and form.second_step.contact_of_provider_table is not None:
+            for contact in form.second_step.contact_of_provider_table:
+                if contact.time_range is not None:
+                    # try to replace time range to proper format
+                    values = []
+                    for value in contact.time_range:
+                        for format in ("%H:%M", "%Y-%m-%d %H:%M:%S"):
+                            try:
+                                value = datetime.strptime(value, format).strftime("%H:%M")
+                                continue
+                            except ValueError:
+                                pass
+                        values.append(value)
+                    contact.time_range = values
 
     @staticmethod
     def _path(filename):
         rel_url = "/".join((DOCS_URL, filename))
-        abs_url = os.environ['SERVER_URL'] + rel_url
+        abs_url = os.environ["SERVER_URL"] + rel_url
 
         file_path = os.path.join(DOCS_DIR, filename)
         return {"abs_url": abs_url, "file_path": file_path}
@@ -220,21 +289,22 @@ class FormSupplierService(AbstractFormSupplier):
         return result
 
     async def get_cities(self):
-        url = f'{LKP_1C_URL}core/cities'
+        url = f"{LKP_1C_URL}core/cities"
         content = await self.__client1C.get(url, MethodResult.Data)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_formats(self):
-        url = f'{LKP_1C_URL}core/formats'
+        f"{LKP_1C_URL}core/formats"
         # content = await self.__client1C.get(url, MethodResult.Data)
         # self._validate(content)
         # return content.get('data')
-        return [{'id': 'суперсторы ', 'value': 'суперсторы '},
-                {'id': 'супермаркеты ', 'value': 'супермаркеты '},
-                {'id': 'дискаунтеры ', 'value': 'дискаунтеры '},
-                {'id': 'минимаркеты ', 'value': 'минимаркеты '},
-                ]
+        return [
+            {"id": "суперсторы ", "value": "суперсторы "},
+            {"id": "супермаркеты ", "value": "супермаркеты "},
+            {"id": "дискаунтеры ", "value": "дискаунтеры "},
+            {"id": "минимаркеты ", "value": "минимаркеты "},
+        ]
 
     async def get_files(self):
         data = await engine.find(CommercialOfferFile)
@@ -243,31 +313,38 @@ class FormSupplierService(AbstractFormSupplier):
     async def post_file(self, body):
         file = body.file
         try:
-            data = await engine.find_one(FormSupplier,
-                                         FormSupplier.id == ObjectId(body.form_id))
+            data = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.form_id))
             if data is None:
-                raise FormSupplierException(f'Анкета не найдена')
+                raise FormSupplierException("Анкета не найдена")
             filename_user = file.filename
-            filename = str(uuid.uuid4()) + '.' + file.content_type.split('/')[-1]
+            filename = str(uuid.uuid4()) + "." + file.content_type.split("/")[-1]
             path_user = self._path(filename_user)
             path = self._path(filename)
 
             # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
-            f = await run_in_threadpool(open, path.get('file_path'), 'wb')
-            await run_in_threadpool(shutil.copyfileobj, file.file, f)
-            file_model = UploadFileFormSupplierHistory(code_file=body.code_file, file_user_name=filename_user,
-                                                       path_user=path_user.get('abs_url'),
-                                                       path_abs=path.get('abs_url'), path_real=path.get('file_path'))
+            fd = open(path.get("file_path"), "wb")
+            await run_in_threadpool(shutil.copyfileobj, file.file, fd)
+            file_model = UploadFileFormSupplierHistory(
+                code_file=body.code_file,
+                file_user_name=filename_user,
+                path_user=path_user.get("abs_url"),
+                path_abs=path.get("abs_url"),
+                path_real=path.get("file_path"),
+            )
             if data.fourth_step is None:
-                data.fourth_step = FormSupplierFourthStep(file_list=[file_model])
+                file_list = [file_model]
             else:
-                data.fourth_step.file_list.append(file_model)
+                file_list = data.fourth_step.file_list
+                file_list.append(file_model)
+
+            data.fourth_step = FormSupplierFourthStep(file_list=file_list)
 
             await engine.save(data)
         except Exception:
-            raise FormSupplierException(f'Ошибка при загрузке файла {file.filename}')
+            raise FormSupplierException(f"Ошибка при загрузке файла {file.filename}")
         finally:
-            if 'f' in locals(): await run_in_threadpool(f.close)
+            if "fd" in locals():
+                await run_in_threadpool(fd.close)
             await file.close()
 
         # return FileUploadData(path=file_path)
@@ -275,10 +352,9 @@ class FormSupplierService(AbstractFormSupplier):
 
     async def delete_file(self, form_id, id):
         try:
-            data = await engine.find_one(FormSupplier,
-                                         FormSupplier.id == ObjectId(form_id))
+            data = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(form_id))
             if data is None:
-                raise FormSupplierException(f'Анкета не найдена')
+                raise FormSupplierException("Анкета не найдена")
 
             file = list(filter(lambda x: x.id == ObjectId(id), data.fourth_step.file_list))[0]
 
@@ -286,22 +362,39 @@ class FormSupplierService(AbstractFormSupplier):
             if os.path.isfile(file_path):
                 os.remove(file_path)
             # data.file_list = [item for item in data.file_list if item.id != ObjectId(id)]
-            data.fourth_step.file_list = list(filter(lambda x: x.id != ObjectId(id), data.fourth_step.file_list))
+            data.fourth_step = FormSupplierFourthStep(
+                file_list=list(filter(lambda x: x.id != ObjectId(id), data.fourth_step.file_list))
+            )
             await engine.save(data)
         except Exception as e:
-            raise FormSupplierException(f'Ошибка при удалении файла {e}')
+            raise FormSupplierException(f"Ошибка при удалении файла {e}")
         return True
 
-    async def registration_partner_steps(self, body: FormSupplierBody):
+    def can_edit_form(self, form):
+        if form is None:
+            return False
+        try:
+            return FormSupplierStatuses(form.status).can_edit
+        except ValueError:
+            return False
+
+    async def registration_partner_steps(self, user: User, body: FormSupplierBody):
         try:
             id = body.id
             data = body.dict()
-            data['date'] = datetime.now()
-            del data['id']
+            data["date"] = datetime.now()
+            del data["id"]
             if id:
-                data['id'] = ObjectId(id)
+                data["id"] = ObjectId(id)
                 model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
+                if not model_form.user_login == user.login:
+                    raise FormSupplierException("Нет прав на форму")
+
+                if not self.can_edit_form(model_form):
+                    raise FormSupplierException("Вы не можете редактировать в этом статусе")
+
                 model_form_data = FormSupplier(**data)
+                self._repair_form(model_form_data)
                 model_form.first_step = model_form_data.first_step
                 if model_form_data.second_step:
                     model_form.second_step = model_form_data.second_step
@@ -309,113 +402,78 @@ class FormSupplierService(AbstractFormSupplier):
                     model_form.third_step = model_form_data.third_step
                 if model_form_data.fourth_step:
                     model_form.fourth_step = model_form_data.fourth_step
-
                 # model_form = model_form.dict().update(data)
             else:
+                # отменить предыдущие анкеты
+                # TODO отменить все, не только активные?
                 model_form = FormSupplier(**data)
-            await engine.save(model_form)
+                items = await engine.find(
+                    FormSupplier, {"user_login": model_form.user_login, "status": FormSupplierStatuses.ACTIVE.value}
+                )
+                for item in items:
+                    await engine.delete(item)
+            res = await engine.save(model_form)
+            if not id:
+                # сохранить созданую анкету в историю
+                model_history = FormSupplierHistory(form_id=str(model_form.id), status=model_form.status)
+                await engine.save(model_history)
+
+            if res:
+                data["id"] = model_form.id
+
             # await engine.save(FormSupplier(**body.dict(by_alias=True)))
         except Exception as e:
-            raise FormSupplierException(f'Ошибка при сохранении анкеты {e}')
+            raise FormSupplierException(f"Ошибка при сохранении анкеты {e}")
         return data
 
     async def get_active_form(self, user_login, status):
-        params = {'user_login': user_login}
+        params = {"user_login": user_login}
         if status:
-            params['status'] = status
-        data = await engine.find_one(FormSupplier, params)
+            params["status"] = status
+        data = await engine.find_one(FormSupplier, params, FormSupplier.status != FormSupplierStatuses.DELETED.value)
         return data
 
     async def save_form_corportal(self, body):
-        url = f'{LKP_CORPORTAL_URL}formSupplier.php'
-        data = keys_to_camelcase(body.dict())
+        # TODO убрать тест
+        url = f"{LKP_CORPORTAL_URL}/api/lkp/formSupplier.php"
+        body_dict = body.dict()
+        third_step = body_dict.pop("third_step")
+        data = keys_to_camelcase(body_dict)
+        data["thirdStep"] = third_step
+
+        # diadoc
+        diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
+        data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
+
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
+        if not content.get("error") and body.id:
+            # change status to sent
+            form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.id))
+            offer_id = content.get("offer_id")
+            if isinstance(offer_id, int):
+                offer_id = str(offer_id)
+            form.offer_id = offer_id
+            form.status = FormSupplierStatuses.SENT.value
+            await engine.save(form)
+
         return True
 
     async def check_status_form_corportal(self, email):
-        url = f'{LKP_CORPORTAL_URL}checkForm.php'
-        params = {'email': email}
+        url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
+        params = {"email": email}
         content = await self.__client_corportal.get(url, MethodResult.Data, params=params)
+        if content == "":
+            return
         content = json.loads(content)
         self._validate(content)
-        return content.get('data')
+        return content.get("data")
 
     async def get_commercial_terms_rule(self):
         try:
             data = await engine.find(CommercialTermsRule)
-            if len(data) == 0:
-                data = [
-                    CommercialTermsRule(name='defermentOfPayment', title='Планируемая стартовая отсрочка платежа, дней',
-                                        min=0, max=1000),
-                    CommercialTermsRule(name='underSupplyGoods',
-                                        title='Штраф за недопоставку, % от суммы недопоставленного товара',
-                                        min=0, max=30,
-                                        typical_condition_min=15, typical_condition_max=30),
-                    CommercialTermsRule(name='underSupplyPromo', title='Штраф за недопоставку на промо, %',
-                                        min=0, max=90,
-                                        typical_condition_min=30, typical_condition_max=90),
-                    CommercialTermsRule(name='serviceForOrders', title='Согласованный уровень сервиса по заказам, %». ',
-                                        min=50, max=100,
-                                        typical_condition_min=95, typical_condition_max=100),
-                    CommercialTermsRule(name='penaltyPaymentPremiums',
-                                        title='Штраф за нарушение поставщиком сроков выплаты согласованных Сторонами премий и услуг, %». ',
-                                        # min=0, max=0,
-                                        initial_value=0.1,
-                                        typical_condition_min=0.1, typical_condition_max=0.1),
-                    CommercialTermsRule(name='penaltyPaymentGoods',
-                                        title='Штраф за нарушение Покупателем сроков оплаты за товар, %',
-                                        # min=0, max=0,
-                                        initial_value=0.1,
-                                        typical_condition_min=0.1, typical_condition_max=0.1),
-                    CommercialTermsRule(name='penaltyShipmentAlco',
-                                        title='Штраф за не уведомление Покупателя об отгрузке алкогольной продукции',
-                                        min=0, max=30,
-                                        typical_condition_min=0, typical_condition_max=30),
-                    CommercialTermsRule(name='penaltyAlcoWarehouse',
-                                        title='Штраф за не уведомление или просрочку уведомления о складе алкогольной продукции',
-                                        min=0, max=30,
-                                        typical_condition_min=0, typical_condition_max=30),
-                    CommercialTermsRule(name='penaltyLoadedPallet',
-                                        title='Штраф в случае нарушения условий поставлять товары, загруженными на поддон, руб',
-                                        # min=0, max=0,
-                                        initial_value=10000,
-                                        typical_condition_min=10000, typical_condition_max=10000),
-                    CommercialTermsRule(name='penaltyWrongDataSupplier',
-                                        title='Штраф за недостоверные данные в карточке Поставщика, руб',
-                                        # min=0, max=0,
-                                        initial_value=10000,
-                                        typical_condition_min=10000, typical_condition_max=10000),
-                    CommercialTermsRule(name='penaltyWrongDataGoods',
-                                        title='Штраф за недостоверные данные в карточке товара, руб',
-                                        # min=0, max=0,
-                                        initial_value=10000,
-                                        typical_condition_min=10000, typical_condition_max=10000),
-                    CommercialTermsRule(name='penaltyForgeryGoods', title='Штраф за подлог товара, руб',
-                                        # min=0, max=0,
-                                        initial_value=10000,
-                                        typical_condition_min=10000, typical_condition_max=10000),
-                    CommercialTermsRule(name='priceFixingPeriod',
-                                        title='Сроки по договору поставки. Период фиксирования цен, календ.дней',
-                                        min=0, max=90,
-                                        typical_condition_min=30, typical_condition_max=90),
-                    CommercialTermsRule(name='periodChangesGoodsFood',
-                                        title='Период уведомления об изменении ассортимента поставляемой продукции FOOD, календ.дней',
-                                        min=0, max=90,
-                                        typical_condition_min=30, typical_condition_max=90),
-                    CommercialTermsRule(name='periodChangesGoodsNonFood',
-                                        title='Период уведомления об изменении ассортимента поставляемой продукции NONFOOD, календ.дней',
-                                        min=0, max=90,
-                                        typical_condition_min=60, typical_condition_max=90),
-                    CommercialTermsRule(name='periodTerminationContract',
-                                        title='Период уведомления о расторжении договора Поставщиком, календ.дней',
-                                        min=0, max=90,
-                                        typical_condition_min=30, typical_condition_max=90),
-                ]
-                await engine.save_all(data)
         except Exception as e:
-            raise FormSupplierException(f'Ошибка при получении правил коммерческих условий {e}')
-
+            raise FormSupplierException(f"Ошибка при получении правил коммерческих условий {e}")
         return CommercialTermsRuleData.many_from_odm(data)
 
     async def get_providers_edo(self):
@@ -423,41 +481,46 @@ class FormSupplierService(AbstractFormSupplier):
             data = await engine.find(ProviderEDO)
             if len(data) == 0:
                 data = [
-                    ProviderEDO(name='Бифит (Бифит ЭДО)', code='Бифит (Бифит ЭДО)'),
-                    ProviderEDO(name='ДИРЕКТУМ (Synerdocs)', code='ДИРЕКТУМ (Synerdocs)'),
-                    ProviderEDO(name='ИнфоТеКС Интернет Траст (ViPNet)', code='ИнфоТеКС Интернет Траст (ViPNet)'),
-                    ProviderEDO(name='Калуга-Астрал (Астрал Отчет)', code='Калуга-Астрал (Астрал Отчет)'),
-                    ProviderEDO(name='Контур.Диадок', code='Контур.Диадок'),
-                    ProviderEDO(name='КРИПТЭКС (Signatura)', code='КРИПТЭКС (Signatura)'),
-                    ProviderEDO(name='Национальный удостоверяющий центр (СТЭК)',
-                                code='Национальный удостоверяющий центр (СТЭК)'),
-                    ProviderEDO(name='НИИАС(НИИАС)', code='НИИАС(НИИАС)'),
-                    ProviderEDO(name='НТЦ СТЭК (СТЭК)', code='НТЦ СТЭК (СТЭК)'),
-                    ProviderEDO(name='Оператор-ЦРПТ (ЭДО Лайт)', code='Оператор-ЦРПТ (ЭДО Лайт)'),
-                    ProviderEDO(name='Петер-Сервис Спецтехнологии (ЭДО.ПОТОК)',
-                                code='Петер-Сервис Спецтехнологии (ЭДО.ПОТОК)'),
-                    ProviderEDO(name='Платформа ЭДО (Эвотор ОФД)', code='Платформа ЭДО (Эвотор ОФД)'),
-                    ProviderEDO(name='Русь-Телеком (Фельдъегерь: ЭДО)', code='Русь-Телеком (Фельдъегерь: ЭДО)'),
-                    ProviderEDO(name='СберКорус (Сферакурьер (ранее КОРУС Консалтинг)',
-                                code='СберКорус (Сферакурьер (ранее КОРУС Консалтинг)'),
-                    ProviderEDO(name='Сервионика (i-Конто)', code='Сервионика (i-Конто)'),
-                    ProviderEDO(name='СИСЛИНК (DOCLINK)', code='СИСЛИНК (DOCLINK)'),
-                    ProviderEDO(name='Такском (Файлер)', code='Такском (Файлер)'),
-                    ProviderEDO(name='ТаксНет (Транскрипт)', code='ТаксНет (Транскрипт)'),
-                    ProviderEDO(name='Тензор (СБИС)', code='Тензор (СБИС)'),
-                    ProviderEDO(name='ТЭК-Торг (ЭДО ТЭК-Торг)', code='ТЭК-Торг (ЭДО ТЭК-Торг)'),
-                    ProviderEDO(name='УЦ ГИС (Транскрипт)', code='УЦ ГИС (Транскрипт)'),
-                    ProviderEDO(name='Финтендер-Крипто (Fintender-EDS)', code='Финтендер-Крипто (Fintender-EDS)'),
-                    ProviderEDO(name='ФораПром (LeraData)', code='ФораПром (LeraData)'),
-                    ProviderEDO(name='Эдисофт (Edisoft)', code='Эдисофт (Edisoft)'),
-                    ProviderEDO(name='Э-Ком (Docrobot)', code='Э-Ком (Docrobot)'),
-                    ProviderEDO(name='Электронный Экспресс (Гарант) (ЭДО ЭП)',
-                                code='Электронный Экспресс (Гарант) (ЭДО ЭП)'),
-                    ProviderEDO(name='ЭТП ГПБ (Система ЭДО ЭТП ГПБ)', code='ЭТП ГПБ (Система ЭДО ЭТП ГПБ)'),
+                    ProviderEDO(name="Бифит (Бифит ЭДО)", code="Бифит (Бифит ЭДО)"),
+                    ProviderEDO(name="ДИРЕКТУМ (Synerdocs)", code="ДИРЕКТУМ (Synerdocs)"),
+                    ProviderEDO(name="ИнфоТеКС Интернет Траст (ViPNet)", code="ИнфоТеКС Интернет Траст (ViPNet)"),
+                    ProviderEDO(name="Калуга-Астрал (Астрал Отчет)", code="Калуга-Астрал (Астрал Отчет)"),
+                    ProviderEDO(name="Контур.Диадок", code="Контур.Диадок"),
+                    ProviderEDO(name="КРИПТЭКС (Signatura)", code="КРИПТЭКС (Signatura)"),
+                    ProviderEDO(
+                        name="Национальный удостоверяющий центр (СТЭК)", code="Национальный удостоверяющий центр (СТЭК)"
+                    ),
+                    ProviderEDO(name="НИИАС(НИИАС)", code="НИИАС(НИИАС)"),
+                    ProviderEDO(name="НТЦ СТЭК (СТЭК)", code="НТЦ СТЭК (СТЭК)"),
+                    ProviderEDO(name="Оператор-ЦРПТ (ЭДО Лайт)", code="Оператор-ЦРПТ (ЭДО Лайт)"),
+                    ProviderEDO(
+                        name="Петер-Сервис Спецтехнологии (ЭДО.ПОТОК)", code="Петер-Сервис Спецтехнологии (ЭДО.ПОТОК)"
+                    ),
+                    ProviderEDO(name="Платформа ЭДО (Эвотор ОФД)", code="Платформа ЭДО (Эвотор ОФД)"),
+                    ProviderEDO(name="Русь-Телеком (Фельдъегерь: ЭДО)", code="Русь-Телеком (Фельдъегерь: ЭДО)"),
+                    ProviderEDO(
+                        name="СберКорус (Сферакурьер (ранее КОРУС Консалтинг)",
+                        code="СберКорус (Сферакурьер (ранее КОРУС Консалтинг)",
+                    ),
+                    ProviderEDO(name="Сервионика (i-Конто)", code="Сервионика (i-Конто)"),
+                    ProviderEDO(name="СИСЛИНК (DOCLINK)", code="СИСЛИНК (DOCLINK)"),
+                    ProviderEDO(name="Такском (Файлер)", code="Такском (Файлер)"),
+                    ProviderEDO(name="ТаксНет (Транскрипт)", code="ТаксНет (Транскрипт)"),
+                    ProviderEDO(name="Тензор (СБИС)", code="Тензор (СБИС)"),
+                    ProviderEDO(name="ТЭК-Торг (ЭДО ТЭК-Торг)", code="ТЭК-Торг (ЭДО ТЭК-Торг)"),
+                    ProviderEDO(name="УЦ ГИС (Транскрипт)", code="УЦ ГИС (Транскрипт)"),
+                    ProviderEDO(name="Финтендер-Крипто (Fintender-EDS)", code="Финтендер-Крипто (Fintender-EDS)"),
+                    ProviderEDO(name="ФораПром (LeraData)", code="ФораПром (LeraData)"),
+                    ProviderEDO(name="Эдисофт (Edisoft)", code="Эдисофт (Edisoft)"),
+                    ProviderEDO(name="Э-Ком (Docrobot)", code="Э-Ком (Docrobot)"),
+                    ProviderEDO(
+                        name="Электронный Экспресс (Гарант) (ЭДО ЭП)", code="Электронный Экспресс (Гарант) (ЭДО ЭП)"
+                    ),
+                    ProviderEDO(name="ЭТП ГПБ (Система ЭДО ЭТП ГПБ)", code="ЭТП ГПБ (Система ЭДО ЭТП ГПБ)"),
                 ]
                 await engine.save_all(data)
         except Exception as e:
-            raise FormSupplierException(f'Ошибка при получении провайдеров ЭДО {e}')
+            raise FormSupplierException(f"Ошибка при получении провайдеров ЭДО {e}")
 
         return ProviderEDOData.many_from_odm(data)
 
@@ -465,3 +528,198 @@ class FormSupplierService(AbstractFormSupplier):
         data = await engine.find(StandardFormContract)
 
         return StandardFormContractData.many_from_odm(data) if data else []
+
+    async def diadoc_get_counteragents(self, query):
+        diadoc = Diadoc()
+
+        data = diadoc.get_my_counteragents(query)
+
+        results = []
+        for contr in data.get("Counteragents", []):
+            if "Organization" not in contr:
+                continue
+
+            org = contr["Organization"]
+
+            if "Boxes" not in org or len(org["Boxes"]) == 0:
+                continue
+
+            try:
+                status = DiaDocStatuses(contr["CurrentStatus"])
+            except ValueError:
+                status = DiaDocStatuses.UNKNOWN
+
+            box = org["Boxes"][0]
+            results.append(
+                {
+                    "box_id": box["BoxId"],
+                    "title": box["Title"],
+                    "fns_participant_id": org["FnsParticipantId"],
+                    "status": contr["CurrentStatus"],
+                    "message": status.message,
+                    "error": status.error,
+                }
+            )
+        return results
+
+    async def get_transport_cities(self):
+        idoc = Idoc1C()
+        data = idoc.get_transport_cities()
+        return data
+
+
+@dataclasses.dataclass
+class AbstractUpdateFormStatusService(abc.ABC):
+    kafka: AbstractKafka
+    notifications: AbstractNotifications
+
+    @abc.abstractmethod
+    async def update_status_from_kafka(self):
+        """
+        Импортировать историю заказов из ЛКП
+        """
+
+    @abc.abstractmethod
+    async def update_form_status(self, message: FormStatusKafkaMessageData):
+        """
+        Импортировать историю заказов из ЛКП
+        """
+
+
+@dataclasses.dataclass
+class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
+    """
+    Сервис для импорта статуса анкет из Kafka
+    """
+
+    async def update_status_from_kafka(self):
+
+        async for message in self.kafka.get_messages():
+
+            try:
+                await self.update_form_status(message)
+            except FormSupplierException as e:
+                self.app_logger.logger.error(e)
+
+    async def update_form_status(self, message: FormStatusKafkaMessageData):
+        form = await engine.find_one(FormSupplier, FormSupplier.offer_id == str(message.Offer_id))
+        if form is None:
+            raise FormSupplierException(f"Анкета не найдена по offer_id={message.Offer_id}")
+
+        if message.Status == form.status:
+            self.app_logger.logger.info("Статус анкеты совпадает, пропускаю")
+            return
+
+        error = None
+        if message.Error is not None:
+            error = ".\n".join(message.Error)
+
+        # обновляем статус
+        # он должен быть в списке статусов
+        status_name = FormSupplierStatuses(message.Status).status_name
+
+        form.status = message.Status
+        await engine.save(form)
+
+        # запись истории
+        model_history = FormSupplierHistory(form_id=str(form.id), status=form.status, message=error)
+        await engine.save(model_history)
+
+        # уведомление
+        msg = f'Анкета в статусе "{status_name}".'
+        if error is not None and error != "":
+            msg = f"{msg}\n{error}"
+        notification = NotificationCreateBody(message=msg, title="Анкета поставщика", url="/questionnaire")
+        await self.notifications.create_notification(form.user_login, notification)
+
+
+@dataclasses.dataclass
+class AbstractRemoveOldFormsService(abc.ABC):
+    notifications: AbstractNotifications
+
+    @abc.abstractmethod
+    async def remove_outdated_forms(self):
+        """
+        Удаление старых анкет
+        """
+
+
+@dataclasses.dataclass
+class RemoveOldFormsService(BaseService, AbstractRemoveOldFormsService):
+    """
+    Сервис для очистки старых анкет
+    """
+
+    async def remove_outdated_forms(self):
+
+        for form in await engine.find(
+            FormSupplier,
+            FormSupplier.status.in_([FormSupplierStatuses.REJECTED.value, FormSupplierStatuses.REVIEW_FAILED.value]),
+        ):
+            form_history = await engine.find_one(
+                FormSupplierHistory,
+                FormSupplierHistory.form_id == str(form.id),
+                sort=FormSupplierHistory.created_at.desc(),
+            )
+            # не старше 90 дней
+            if form_history.created_at > datetime.now() - timedelta(days=90):
+                continue
+
+            # удаляем историю статусов анкеты
+            for form_history in await engine.find(FormSupplierHistory, FormSupplierHistory.form_id == str(form.id)):
+                await engine.delete(form_history)
+
+            # создаем уведомление пользователю
+            notification = NotificationCreateBody(
+                message="Прошел период 90 дней, мы можете повторно заполнить анкету",
+                title="Анкета поставщика",
+                url="/questionnaire",
+            )
+            await self.notifications.create_notification(form.user_login, notification)
+
+            # удаляем анкету
+            await engine.delete(form)
+
+
+@dataclasses.dataclass
+class AbstractRedisCacheService(abc.ABC):
+
+    @abc.abstractmethod
+    async def get_transport_cities(self) -> List[Dict] | None:
+        pass
+
+    @abc.abstractmethod
+    async def set_transport_cities(self, transport_cities: List[Dict]):
+        pass
+
+
+@dataclasses.dataclass
+class RedisCacheService(AbstractRedisCacheService):
+    """Класс redis кэша"""
+
+    def __init__(self, cache, expires_in: int):
+        self.cache = cache
+        self.expires_in = expires_in
+        self._key = "lkp:transport_cities"
+
+    async def get_transport_cities(self) -> List[Dict] | None:
+        try:
+            transport_cities_raw = await self.cache.redis.get(self._key)
+        except aioredis.exceptions.ConnectionError as e:
+            logger.error(f"Ошибка при подключении к Redis при получении доступов: {e}")
+            return None
+        except Exception as e:
+            logger.error(f"Ошибка при получении доступов из Redis: {e}")
+            return None
+        return json.loads(transport_cities_raw) if transport_cities_raw else None
+
+    async def set_transport_cities(self, transport_cities: List[Dict]):
+        try:
+            data = json.dumps(transport_cities, default=pydantic_encoder)
+            await self.cache.redis.setex(self._key, self.expires_in, data)
+        except aioredis.exceptions.ConnectionError as e:
+            logger.error(f"Ошибка при подключении к Redis при записи доступов: {e}")
+            return
+        except Exception as e:
+            logger.error(f"Ошибка при записи доступов в Redis: {e}")
+            return

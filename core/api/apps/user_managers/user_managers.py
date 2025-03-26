@@ -1,23 +1,33 @@
 from dataclasses import dataclass
 from typing import List, Optional, Union
+
 from odmantic import query
 from starlette.exceptions import HTTPException
 
-from core.api.apps.auth.models import User
+from core.api.apps.auth.models import Role, User
+from core.api.apps.user_managers.models import AccessGroupOperation, Supplier
+from core.api.apps.user_managers.schemas.responses import (
+    AccessGroupOperationScheme,
+    NewUserEmailScheme,
+    NewUserFor1CScheme,
+    NewUserScheme,
+    UserAccessGroupsOperations1CScheme,
+    UserAccessGroupsOperationsScheme,
+)
+from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
-from core.api.apps.user_managers.models import Supplier, AccessGroupOperation
-from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme, UserAccessGroupsOperationsScheme, \
-    UserAccessGroupsOperations1CScheme, NewUserFor1CScheme, NewUserScheme
-from core.srv.config import LKP_1C_URL
 
 # ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
-from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer, UpdateUserIn1CTasksContainer, \
-    UpdateAccessGroupsIn1CTasksContainer
+from core.srv.services.tasks.containers import (
+    UpdateAccessGroupsIn1CTasksContainer,
+    UpdateUserIn1CTasksContainer,
+    UploadUserTo1CTasksContainer,
+)
 from core.srv.services.tasks.exceptions import OutdatedTaskException
-from core.srv.services.tasks.models import UploadUserTo1CTaskData, UpdateAccessGroupIn1CTaskData
+from core.srv.services.tasks.models import UpdateAccessGroupIn1CTaskData, UploadUserTo1CTaskData
 from core.srv.services.tasks.services import TasksService
 
 client1c = Client1cContainer().service()
@@ -27,6 +37,7 @@ class UserDBManagerForApi:
     """
     Класс для сохранения пользователей через API
     """
+
     _upload_user_tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
     _update_user_tasks_service: TasksService = UpdateUserIn1CTasksContainer().service()
 
@@ -54,8 +65,9 @@ class UserDBManagerForApi:
         """
         Найти пользователя по почте
         """
-        return await engine.find_one(User, query.or_(User.login == self._user_data.email.lower(),
-                                                     User.email == self._user_data.email))
+        return await engine.find_one(
+            User, query.or_(User.login == self._user_data.email.lower(), User.email == self._user_data.email)
+        )
 
     def add_suppliers(self, user):
         """
@@ -63,24 +75,26 @@ class UserDBManagerForApi:
         """
         sup_ids = [sup.get("supplier_code") for sup in user.suppliers]
         if self._user_data.supplier_codes not in sup_ids:
-            user.suppliers.append(
-                Supplier(supplier_code=self._user_data.supplier_codes))
+            user.suppliers.append(Supplier(supplier_code=self._user_data.supplier_codes))
         return user
 
     @staticmethod
-    def check_for_user(user):
+    async def check_for_user(user):
         """
         Проверка наличия пользователя
         """
-        if user:
+
+        db_user = await engine.find_one(User, User.email == user.email)
+        if db_user:
             raise ValueError("Пользователь с таким email уже существует")
 
     @staticmethod
-    def check_missing_user(user):
+    async def check_missing_user(user):
         """
         Проверка отсутствия пользователя
         """
-        if not user:
+        db_user = await engine.find_one(User, User.email == user.email)
+        if not db_user:
             raise ValueError("Пользователя с таким email не существует")
 
     async def update_user(self):
@@ -88,7 +102,7 @@ class UserDBManagerForApi:
         Метод для изменения пользователя
         """
         user = await self.find_user_by_email()
-        self.check_missing_user(user)
+        await self.check_missing_user(user)
         user.hashed_password = self._user_data.password
         user.name = self._user_data.full_name
         user = self.add_suppliers(user)
@@ -105,20 +119,38 @@ class UserDBManagerForApi:
         """
         users_list = []
         for user_data in self._users_data:
+            suppliers = [Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else []
+            roles = []
+            if user_data.roles:
+                for role_name in user_data.roles:
+                    role = await engine.find_one(Role, Role.name == role_name)
+                    if role:
+                        roles.append(role.id)
+
             self._user_data = user_data
             user = await self.find_user_by_email()
-            self.check_for_user(user)
+            if user:
+                # уже существует
+                if user.suppliers:
+                    raise ValueError("Пользователь с таким email уже существует")
 
-            login = user_data.email.lower()
-            users_list.append(
-                User(
+                # обновим поставщиков
+                user.suppliers = suppliers
+            else:
+                # create
+                login = user_data.email.lower()
+
+                user = User(
                     login=login,
                     name=user_data.full_name,
-                    suppliers=[Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else [],
+                    suppliers=suppliers,
                     hashed_password=user_data.password,
-                    email=user_data.email
+                    email=user_data.email.lower(),
+                    phone=user_data.phone,
+                    questionnaire_required=user_data.questionnaire_required,
+                    roles=roles,
                 )
-            )
+            users_list.append(user)
 
         result = await engine.save_all(users_list)
         if result:
@@ -134,6 +166,7 @@ class RolesUserManager:
     """
     Класс работы с ролями
     """
+
     user_data: Optional[UserAccessGroupsOperationsScheme] = None
     _update_access_groups_tasks_service: TasksService = UpdateAccessGroupsIn1CTasksContainer().service()
 
@@ -142,8 +175,7 @@ class RolesUserManager:
         """
         Найти пользователя по почте
         """
-        return await engine.find_one(User, query.or_(User.login == email.lower(),
-                                                     User.email == email))
+        return await engine.find_one(User, query.or_(User.login == email.lower(), User.email == email))
 
     @staticmethod
     def check_missing_user(user):
@@ -159,8 +191,9 @@ class RolesUserManager:
 
         access_groups_data = UpdateAccessGroupIn1CTaskData(user_login=user.login)
         for operation in self.user_data.operations:
-            access_groups_data.access_group.append(AccessGroupOperation(type=operation.type,
-                                                                        access_group=operation.access_group))
+            access_groups_data.access_group.append(
+                AccessGroupOperation(type=operation.type, access_group=operation.access_group)
+            )
 
         await self._update_access_groups_tasks_service.add(access_groups_data)
 
@@ -174,6 +207,7 @@ class User1CApiManager:
     """
     Класс для работы с пользователями в 1с
     """
+
     _upload_user_tasks_service: TasksService = UploadUserTo1CTasksContainer().service()
     _update_user_tasks_service: TasksService = UpdateUserIn1CTasksContainer().service()
     _update_access_groups_tasks_service: TasksService = UpdateAccessGroupsIn1CTasksContainer().service()
@@ -181,7 +215,7 @@ class User1CApiManager:
     def __init__(self):
         self.async_api_client = AsyncBaseApi()
         self.messages_log = MessagesLog()
-        self.base_url = f'{LKP_1C_URL}core/'
+        self.base_url = f"{LKP_1C_URL}core/"
 
     @staticmethod
     async def _set_guid_in_user(res: dict, user):
@@ -208,7 +242,7 @@ class User1CApiManager:
                 if code:
                     supplier_codes.append(code)
                 else:
-                    raise User1CApiManagerException(f'Отсутствует код поставщика для {user.login}: {user.suppliers}')
+                    raise User1CApiManagerException(f"Отсутствует код поставщика для {user.login}: {user.suppliers}")
 
         return supplier_codes
 
@@ -222,7 +256,8 @@ class User1CApiManager:
             supplier_codes=supplier_codes,
             password=user.hashed_password,
             full_name=user.name,
-            email=user.email or user.login)
+            email=user.email or user.login,
+        )
 
     @staticmethod
     def _generate_data_to_send_on_update(user: User) -> NewUserFor1CScheme:
@@ -230,11 +265,7 @@ class User1CApiManager:
         Формирование данных для отправки в 1с при обновлении ролей
         """
         supplier_codes = User1CApiManager._generate_supplier_codes(user)
-        return NewUserFor1CScheme(
-            supplier_codes=supplier_codes,
-            password=user.hashed_password,
-            full_name=user.name
-        )
+        return NewUserFor1CScheme(supplier_codes=supplier_codes, password=user.hashed_password, full_name=user.name)
 
     @staticmethod
     async def _get_user_by_task(task) -> User:
@@ -256,18 +287,16 @@ class User1CApiManager:
                 if not new_user.supplier_codes:
                     raise User1CApiManagerException("Отсутствуют поставщики")
 
-                res = await client1c.post(f'{self.base_url}user/', new_user.dict(by_alias=True))
+                res = await client1c.post(f"{self.base_url}user/", new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._set_guid_in_user(res=res, user=user)
                 await self._upload_user_tasks_service.delete(task)
-            except OutdatedTaskException as e:
+            except OutdatedTaskException:
                 await self._upload_user_tasks_service.delete(task)
             except User1CApiManagerException as e:
-                self.messages_log.error(message=f'{e.txt}',
-                                        definition='create_users_in_1c')
+                self.messages_log.error(message=f"{e.txt}", definition="create_users_in_1c")
             except HTTPException as e:
-                self.messages_log.error(message=f'{e.detail}',
-                                        definition='client1c.post')
+                self.messages_log.error(message=f"{e.detail}", definition="client1c.post")
 
     async def update_users_in_1c(self):
         """
@@ -278,20 +307,16 @@ class User1CApiManager:
             try:
                 user = await self._get_user_by_task(task)
                 new_user = self._generate_data_to_send_on_update(user)
-                res = await client1c.put(f'{self.base_url}user/', new_user.dict(by_alias=True),
-                                         {"guid": user.UUID})
+                res = await client1c.put(f"{self.base_url}user/", new_user.dict(by_alias=True), {"guid": user.UUID})
                 self._error_handler(res)
                 await self._update_user_tasks_service.delete(task)
             except OutdatedTaskException as e:
                 # await self._upload_user_tasks_service.delete(task)
-                self.messages_log.error(message=f'{e.args}',
-                                        definition='update_users_in_1c')
+                self.messages_log.error(message=f"{e.args}", definition="update_users_in_1c")
             except User1CApiManagerException as e:
-                self.messages_log.error(message=f'{e.txt}',
-                                        definition='update_users_in_1c')
+                self.messages_log.error(message=f"{e.txt}", definition="update_users_in_1c")
             except HTTPException as e:
-                self.messages_log.error(message=f'{e.detail}',
-                                        definition='client1c.put')
+                self.messages_log.error(message=f"{e.detail}", definition="client1c.put")
 
     async def update_access_group_user_in_1c(self):
         """
@@ -301,21 +326,26 @@ class User1CApiManager:
         for task in access_groups_in_1c_tasks:
             try:
                 user = await self._get_user_by_task(task)
-                res = await client1c.put(f'{self.base_url}user/{user.UUID}/accessGroups',
-                                         UserAccessGroupsOperations1CScheme(
-                                             operation=task.data.access_group).dict(by_alias=True))
+
+                operations = []
+                for op in task.data.access_group:
+                    operation = AccessGroupOperationScheme(type=op.type, access_group=op.access_group)
+                    operations.append(operation)
+
+                user_access_groups_operations = UserAccessGroupsOperations1CScheme(operation=operations)
+
+                res = await client1c.put(
+                    f"{self.base_url}user/{user.UUID}/accessGroups", user_access_groups_operations.dict(by_alias=True)
+                )
                 self._error_handler(res)
                 await self._update_user_tasks_service.delete(task)
             except OutdatedTaskException as e:
                 # await self._upload_user_tasks_service.delete(task)
-                self.messages_log.error(message=f'{e.args}',
-                                        method='update_access_group_user_in_1c')
+                self.messages_log.error(message=f"{e.args}", method="update_access_group_user_in_1c")
             except User1CApiManagerException as e:
-                self.messages_log.error(message=f'{e.txt}',
-                                        method='update_access_group_user_in_1c')
+                self.messages_log.error(message=f"{e.txt}", method="update_access_group_user_in_1c")
             except HTTPException as e:
-                self.messages_log.error(message=f'{e.detail}',
-                                        method='update_access_group_user_in_1c')
+                self.messages_log.error(message=f"{e.detail}", method="update_access_group_user_in_1c")
 
     async def start_work_cycle(self):
         """

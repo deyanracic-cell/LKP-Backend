@@ -1,5 +1,5 @@
 import dataclasses
-from typing import Optional, Union, Iterable
+from typing import Iterable, Optional, Union
 
 from celery import shared_task
 from loguru import logger

@@ -3,8 +3,13 @@ from typing import Iterable, List
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.exceptions import OutsourcingException
-from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee, OutsourcingAddExcelEmployeeBody, \
-    OutsourcingAddPretensionBody, OutsourcingApplicationAddRowBody, OutsourcingApplicationAddDayBody
+from core.api.apps.outsourcing.schemas.body import (
+    OutsourcingAddExcelEmployeeBody,
+    OutsourcingAddPretensionBody,
+    OutsourcingApplicationAddDayBody,
+    OutsourcingApplicationAddRowBody,
+    OutsourcingEmployee,
+)
 from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatusData
 from core.api.apps.outsourcing.services.v1.services import OutsourcingService
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
@@ -16,8 +21,9 @@ class OutsourcingServiceTEST(OutsourcingService):
     _client_unreliable: AbstractClient1c
     _client_excel: ExcelReaderService
 
-    async def employee_unreliable_statuses(self, supplier_id: str, employee_guids: Iterable[str]) \
-            -> List[OutsourcingEmployeeStatusData]:
+    async def employee_unreliable_statuses(
+        self, supplier_id: str, employee_guids: Iterable[str]
+    ) -> List[OutsourcingEmployeeStatusData]:
         pass
 
     async def employee_unreliable_status(self, supplier_id: str, employee_guid: str) -> OutsourcingEmployeeStatusData:
@@ -26,16 +32,24 @@ class OutsourcingServiceTEST(OutsourcingService):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception(f'при получении данных произошла ошибка')
+            raise Exception("при получении данных произошла ошибка")
 
         if not isinstance(content, dict) and content.status_code == 400:
-            raise OutsourcingException(*json.loads(content.body).get('messages'))
+            raise OutsourcingException(*json.loads(content.body).get("messages"))
 
-        if content.get('error'):
-            raise OutsourcingException(*content.get('messages'))
+        if content.get("error"):
+            raise OutsourcingException(*content.get("messages"))
 
-    async def get_applications(self, supplier_id=None, date_from=None, date_to=None, stores=None, type_work=None,
-                               direction=None, guid_string_task=None):
+    async def get_applications(
+        self,
+        supplier_id=None,
+        date_from=None,
+        date_to=None,
+        stores=None,
+        type_work=None,
+        direction=None,
+        guid_string_task=None,
+    ):
         if type_work:
             return [
                 {
@@ -61,10 +75,10 @@ class OutsourcingServiceTEST(OutsourcingService):
                             "countFact": 1,
                             "countPlan": 2,
                             "guidTask": "12ferf-e34erferf-56erferf-err84erf",
-                        }
-                    ]
-
-                }]
+                        },
+                    ],
+                }
+            ]
         return [
             {
                 "shop": {"id": "0", "value": "Самбери 01 (ул.Шкотова, 15А, г. Хабаровск)"},
@@ -81,8 +95,7 @@ class OutsourcingServiceTEST(OutsourcingService):
                         "countPlan": 2,
                         "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
-                ]
-
+                ],
             },
             {
                 "shop": {"id": "0", "value": "Самбери 02 (ул.Шкотова, 15А, г. Хабаровск)"},
@@ -99,8 +112,7 @@ class OutsourcingServiceTEST(OutsourcingService):
                         "countPlan": 2,
                         "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
-                ]
-
+                ],
             },
             {
                 "shop": {"id": "0", "value": "Самбери 03 (ул.Шкотова, 15А, г. Хабаровск)"},
@@ -117,8 +129,7 @@ class OutsourcingServiceTEST(OutsourcingService):
                         "countPlan": 2,
                         "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
-                ]
-
+                ],
             },
             {
                 "shop": {"id": "0", "value": "Самбери 04 (ул.Шкотова, 15А, г. Хабаровск)"},
@@ -135,8 +146,7 @@ class OutsourcingServiceTEST(OutsourcingService):
                         "countPlan": 2,
                         "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
-                ]
-
+                ],
             },
             {
                 "shop": {"id": "0", "value": "Самбери 05 (ул.Шкотова, 15А, г. Хабаровск)"},
@@ -153,8 +163,7 @@ class OutsourcingServiceTEST(OutsourcingService):
                         "countPlan": 2,
                         "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
-                ]
-
+                ],
             },
             {
                 "shop": {"id": "0", "value": "Самбери 06 (ул.Шкотова, 15А, г. Хабаровск)"},
@@ -171,8 +180,7 @@ class OutsourcingServiceTEST(OutsourcingService):
                         "countPlan": 2,
                         "guidTask": "12ferf-e34erferf-56erferf-err84erf",
                     }
-                ]
-
+                ],
             },
             {
                 "shop": {"id": "0", "value": "Самбери 07 (ул.Шкотова, 15А, г. Хабаровск)"},
@@ -189,20 +197,20 @@ class OutsourcingServiceTEST(OutsourcingService):
                         "countFact": 0,
                         "countPlan": 2,
                     }
-                ]
-
+                ],
             },
         ]
 
-    async def get_application_day_employees(self, supplier_id: str,
-                                            date: str, store: str, type_work: str,
-                                            direction: str, guid_task):
-        return [{
-            "employee": {"id": "454выvbzdbvамы5", "value": "Петров Иван Иванович"},
-            "timeStart": '12:00:00',
-            "timeEnd": "14:00:00"
-
-        }]
+    async def get_application_day_employees(
+        self, supplier_id: str, date: str, store: str, type_work: str, direction: str, guid_task
+    ):
+        return [
+            {
+                "employee": {"id": "454выvbzdbvамы5", "value": "Петров Иван Иванович"},
+                "timeStart": "12:00:00",
+                "timeEnd": "14:00:00",
+            }
+        ]
 
     async def add_application_row(self, supplier_id, body: OutsourcingApplicationAddRowBody, user: User):
         return True
@@ -212,218 +220,253 @@ class OutsourcingServiceTEST(OutsourcingService):
 
     async def add_employee(self, supplier_id, employee: OutsourcingEmployee, user: User):
 
-        return [{
-            "employee": employee.name,
-            "employeeGuid": employee.name,
-            "city": employee.city,
-            "cityGuid": employee.city,
-            "date": '2023-01-01',
-        }]
+        return [
+            {
+                "employee": employee.name,
+                "employeeGuid": employee.name,
+                "city": employee.city,
+                "cityGuid": employee.city,
+                "date": "2023-01-01",
+            }
+        ]
 
     async def get_employees(self, supplier_id=None, stores=None, employee_guid=None):
         if employee_guid:
-            return [{
-                "employee": 'Эксель 1 ',
-                "employeeGuid": '4545аипавипл',
-                "city": 'Хабаровск',
-                "cityGuid": '458485',
-                "date": '2023-01-01',
-            }, {
-                "employee": 'Эксель 2',
-                "employeeGuid": '454выапыпимыамы5',
-                "city": 'Хабаровск',
-                "cityGuid": '458485',
-                "date": '2023-01-01',
-            }]
+            return [
+                {
+                    "employee": "Эксель 1 ",
+                    "employeeGuid": "4545аипавипл",
+                    "city": "Хабаровск",
+                    "cityGuid": "458485",
+                    "date": "2023-01-01",
+                },
+                {
+                    "employee": "Эксель 2",
+                    "employeeGuid": "454выапыпимыамы5",
+                    "city": "Хабаровск",
+                    "cityGuid": "458485",
+                    "date": "2023-01-01",
+                },
+            ]
 
-        return [{
-            "employee": 'Иванов Иван Иванович',
-            "employeeGuid": '4545',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Петров Иван Иванович',
-            "employeeGuid": '454выvbzdbvамы5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывzcvамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454fывамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывfdhамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ыjarвамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывjsrамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывsdefамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывertghамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывsthkамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывstkmамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ыol;.вамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываaethмв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывамiylв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываyfilмв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывrwyамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывeyaaамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываerhмв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454wryывамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ыва;ui;мв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывrhyareамв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываjklмв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываew3мв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ывry6oаew3мв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываroeew3мв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываyweuew3мв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иваjrн Иванович',
-            "employeeGuid": '454ываhjedew3мв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываeietiw3мв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        }, {
-            "employee": 'Сидоров Иван Иванович',
-            "employeeGuid": '454ываewet3мв5',
-            "city": 'Хабаровск',
-            "cityGuid": '458485',
-            "date": '2023-01-01',
-        },
+        return [
+            {
+                "employee": "Иванов Иван Иванович",
+                "employeeGuid": "4545",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Петров Иван Иванович",
+                "employeeGuid": "454выvbzdbvамы5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывzcvамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454fывамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывfdhамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ыjarвамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывjsrамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывsdefамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывertghамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывsthkамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывstkmамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ыol;.вамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываaethмв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывамiylв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываyfilмв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывrwyамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывeyaaамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываerhмв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454wryывамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ыва;ui;мв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывrhyareамв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываjklмв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываew3мв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ывry6oаew3мв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываroeew3мв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываyweuew3мв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иваjrн Иванович",
+                "employeeGuid": "454ываhjedew3мв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываeietiw3мв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
+            {
+                "employee": "Сидоров Иван Иванович",
+                "employeeGuid": "454ываewet3мв5",
+                "city": "Хабаровск",
+                "cityGuid": "458485",
+                "date": "2023-01-01",
+            },
         ]
 
     async def add_employee_excel(self, supplier_id, body: OutsourcingAddExcelEmployeeBody, user: User):
-        return ['employeeGuid']
+        return ["employeeGuid"]
 
     async def delete_employee(self, supplier_id: str, employee_guid: str, user: User):
         return True
 
     async def add_pretension(self, supplier_id: str, body: OutsourcingAddPretensionBody, user: User):
-        return 'pretensionGuid'
+        return "pretensionGuid"
 
-    async def get_pretensions(self, supplier_id: str, date_from=None, date_to=None, stores: str = None,
-                              pretension_guid: str = None):
+    async def get_pretensions(
+        self, supplier_id: str, date_from=None, date_to=None, stores: str = None, pretension_guid: str = None
+    ):
         if pretension_guid:
             return [
                 {
@@ -435,7 +478,6 @@ class OutsourcingServiceTEST(OutsourcingService):
                     "status": "Статус",
                     "responsible": "Иванов Иван",
                 },
-
             ]
         return [
             {
@@ -692,8 +734,8 @@ class OutsourcingServiceTEST(OutsourcingService):
             "number": "0000005151",
             "status": "Статус",
             "responsible": "Иванов Иван",
-            'dateFrom': "2023-07-01",
-            'dateTo': "2023-07-11",
+            "dateFrom": "2023-07-01",
+            "dateTo": "2023-07-11",
             "comment": "test",
             "canEdit": True,
             "canSendToApprove": True,
@@ -702,130 +744,160 @@ class OutsourcingServiceTEST(OutsourcingService):
                     "date": "2023-07-13",
                     "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                     "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                    "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                                 "value": "Выполнение отдельных кухонных работ"},
+                    "typeWork": {
+                        "id": "Выполнение отдельных кухонных работ",
+                        "value": "Выполнение отдельных кухонных работ",
+                    },
                     "countFact": 8,
-                    "countPretension": 10
+                    "countPretension": 10,
                 },
                 {
                     "date": "2023-07-13",
                     "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                     "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                    "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                                 "value": "Выполнение отдельных кухонных работ"},
+                    "typeWork": {
+                        "id": "Выполнение отдельных кухонных работ",
+                        "value": "Выполнение отдельных кухонных работ",
+                    },
                     "countFact": 8,
-                    "countPretension": 11
+                    "countPretension": 11,
                 },
                 {
                     "date": "2023-07-13",
                     "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                     "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                    "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                                 "value": "Выполнение отдельных кухонных работ"},
+                    "typeWork": {
+                        "id": "Выполнение отдельных кухонных работ",
+                        "value": "Выполнение отдельных кухонных работ",
+                    },
                     "countFact": 8,
-                    "countPretension": 12
+                    "countPretension": 12,
                 },
-
-            ]
+            ],
         }
 
-    async def get_employees_work_time(self, supplier_id: str, date_from=None, date_to=None, store: str = None,
-                                      pretension_guid: str = None):
+    async def get_employees_work_time(
+        self, supplier_id: str, date_from=None, date_to=None, store: str = None, pretension_guid: str = None
+    ):
         return [
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
             {
                 "date": "2023-07-13",
                 "employee": {"id": "Иванов Иван", "value": "Иванов Иван"},
                 "direction": {"id": "Направление бакалея", "value": "Направление бакалея"},
-                "typeWork": {"id": "Выполнение отдельных кухонных работ",
-                             "value": "Выполнение отдельных кухонных работ"},
+                "typeWork": {
+                    "id": "Выполнение отдельных кухонных работ",
+                    "value": "Выполнение отдельных кухонных работ",
+                },
                 "countFact": 8,
             },
         ]
@@ -850,7 +922,7 @@ class OutsourcingServiceTEST(OutsourcingService):
         ]
 
     async def post_pretension_attachment(self, application_id, body):
-        return 'attachment_id'
+        return "attachment_id"
 
     async def del_pretension_attachment(self, application_id, file_id, user: User):
         return True
@@ -859,4 +931,4 @@ class OutsourcingServiceTEST(OutsourcingService):
         print("1")
 
     async def get_outsourcing_statistic(self, supplier_id: str):
-        return {'creating': 2, 'toBeAgreed': 1}
+        return {"creating": 2, "toBeAgreed": 1}

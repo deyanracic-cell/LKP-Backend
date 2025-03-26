@@ -1,8 +1,3 @@
-import dataclasses
-from typing import List
-
-from pydantic import BaseModel, Field
-
 from core.srv.services.kafka.schemas.messages import KafkaMessageData
 
 

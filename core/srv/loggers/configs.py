@@ -2,7 +2,7 @@ from typing import Dict
 
 import yaml
 from loguru import logger
-from pydantic import BaseModel, root_validator, field_validator
+from pydantic import BaseModel, field_validator, root_validator
 from yaml import SafeLoader
 
 
@@ -10,7 +10,7 @@ class LoggerConfigItem(BaseModel):
     active: bool = True
     level: str
 
-    @field_validator("level", mode='before')
+    @field_validator("level", mode="before")
     def check_level(cls, value):
         if value not in ("TRACE", "DEBUG", "INFO", "SUCCESS", "WARNING", "ERROR", "CRITICAL"):
             raise ValueError(f"level имеет недопустимое значение {value}")

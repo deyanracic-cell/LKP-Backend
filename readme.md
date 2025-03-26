@@ -83,3 +83,69 @@ class User(Model):
     roles: Optional[List[ObjectId]]
 ```
 dfg
+
+**Для разработки**
+
+- Необходимо установить дополнительные зависимости
+```commandline
+pip install -r requirements-dev.txt
+```
+
+- И включить pre-commit хуки для проверки стилей (black, mypy, flake8, isort)
+```commandline
+pre-commit install
+```
+
+
+## Миграции
+
+(https://github.com/DoubleCiti/mongodb-migrations)
+
+### 1. В каталоге **`./migrations`** создать файлы миграций по образцу: 
+
+- 1-ая миграция и следующие миграции:
+
+    ```python
+    #migrations/20160320180710.py
+    from mongodb_migrations.base import BaseMigration
+    
+    
+    class Migration(BaseMigration):
+        def upgrade(self):
+            self.db.test_collection.insert_one({"new_column": "value"})
+    
+        def downgrade(self):
+            self.db.test_collection.drop()
+    ```
+
+### 2. Применение миграций
+
+  - запуск с текущими настройками проекта:
+  
+    ```bash
+    python3 ./migrate_db.py
+    ```
+  
+  - типовой вариант запуска миграций:
+  
+    ```bash
+    mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi
+    ```
+
+### 3. Отмена миграций
+
+```bash
+mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi --downgrade
+```
+
+или 
+
+```bash
+mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi --downgrade --to_datetime 20250221101541
+```
+
+### 4. Создание пустой миграции для добавления данных
+
+```bash
+mongodb-migrate-create --description commercial_terms_rules
+```

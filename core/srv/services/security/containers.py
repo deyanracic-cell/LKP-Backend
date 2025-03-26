@@ -10,18 +10,17 @@ from core.srv.services.security.services.user_security import UserSecurityServic
 class SecurityAppContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения"""
 
-    wiring_config = containers.WiringConfiguration(modules=(
-        "core.api.apps.auth.routes",
-        "core.admin_panel.start",
-        "core.srv.security.dependencies",
-        "core.srv.login_redirect",
-        "core.srv.func.func",
-    ))
-
-    _core = providers.Container(
-        ServiceCoreContainer,
-        app_name=providers.Object("Security")
+    wiring_config = containers.WiringConfiguration(
+        modules=(
+            "core.api.apps.auth.routes",
+            "core.admin_panel.start",
+            "core.srv.security.dependencies",
+            "core.srv.login_redirect",
+            "core.srv.func.func",
+        )
     )
+
+    _core = providers.Container(ServiceCoreContainer, app_name=providers.Object("Security"))
 
     security_service = providers.Factory(
         SecurityService,
@@ -33,5 +32,5 @@ class SecurityAppContainer(containers.DeclarativeContainer):
         app_logger=_core.app_logger,
         _user_repository=providers.Singleton(UserMongoRepository),
         _security_service=security_service,
-        _user_permissions_service=SecurityContainer.service
+        _user_permissions_service=SecurityContainer.service,
     )

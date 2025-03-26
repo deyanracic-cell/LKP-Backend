@@ -6,6 +6,7 @@ from core.api.apps.outsourcing.services.v1.employee import OutsourcingEmployeeSe
 from core.api.apps.outsourcing.services.v1.outsourcing import OutsourcingServiceImpl
 from core.api.apps.outsourcing.services.v1.pretension import OutsourcingPretensionServiceImpl
 from core.api.apps.outsourcing.services.v1.reports.plan_fact_divergence import PlanFactDivergenceReportServiceImpl
+from core.api.apps.outsourcing.services.v1.reports.quality_of_work import QualityOfWorkReportServiceImpl
 from core.api.apps.outsourcing.services.v1.reports.sheet_completed import SheetCompletedReportServiceImpl
 from core.api.apps.outsourcing.services.v1.unreliable import OutsourcingUnreliableServiceImpl
 from core.srv.config import UNRELIABLE_AUTHORIZATION, UNRELIABLE_URL
@@ -26,13 +27,10 @@ class OutsourcingContainer(containers.DeclarativeContainer):
         authorization=UNRELIABLE_AUTHORIZATION,
         base_url=UNRELIABLE_URL,
         api_client=AsyncBaseApi(),
-        logger=MessagesLog()
+        logger=MessagesLog(),
     )
 
-    unreliable_service = providers.Singleton(
-        OutsourcingUnreliableServiceImpl,
-        _client_unreliable=_client_unreliable
-    )
+    unreliable_service = providers.Singleton(OutsourcingUnreliableServiceImpl, _client_unreliable=_client_unreliable)
 
     employee_service = providers.Singleton(
         OutsourcingEmployeeServiceImpl,
@@ -40,13 +38,11 @@ class OutsourcingContainer(containers.DeclarativeContainer):
         _unreliable_service=unreliable_service,
         _client_excel=ExcelAppContainer.service,
         _comm_service=CommContainer.comm_service,
-        _cities=None
+        _cities=None,
     )
 
     outsourcing_service = providers.Singleton(
-        OutsourcingServiceImpl,
-        _client1C=Client1cContainer.service,
-        _employee_service=employee_service
+        OutsourcingServiceImpl, _client1C=Client1cContainer.service, _employee_service=employee_service
     )
 
     pretension_service = providers.Singleton(
@@ -59,7 +55,7 @@ class OutsourcingContainer(containers.DeclarativeContainer):
         _client1C=Client1cContainer.service,
         _client_excel=ExcelAppContainer.service,
         _comm_service=CommContainer.comm_service,
-        _cities=None
+        _cities=None,
     )
 
     sheet_completed_report = providers.Singleton(
@@ -69,5 +65,10 @@ class OutsourcingContainer(containers.DeclarativeContainer):
 
     plan_fact_divergence_report = providers.Singleton(
         PlanFactDivergenceReportServiceImpl,
+        _client1C=Client1cContainer.service,
+    )
+
+    quality_of_work_report = providers.Singleton(
+        QualityOfWorkReportServiceImpl,
         _client1C=Client1cContainer.service,
     )

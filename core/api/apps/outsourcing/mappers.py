@@ -1,7 +1,5 @@
-import uuid
-
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee
-from core.api.apps.outsourcing.schemas.data import OutsourcingUnreliableEmployee, OutsourcingEmployeeExcelData
+from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeExcelData, OutsourcingUnreliableEmployee
 
 
 def add_employee_to_unreliable_employee(employee: OutsourcingEmployee, email: str):
@@ -19,14 +17,14 @@ def add_employee_to_unreliable_employee(employee: OutsourcingEmployee, email: st
         fileData=employee.file_data,
         checkID=employee.check_id,
         old_surname=employee.old_surname,
-        document_date=employee.passport_issue_date
+        document_date=employee.passport_issue_date,
     )
 
 
 def upload_data_to_employee(employee: OutsourcingEmployeeExcelData, city_id: str):
     return OutsourcingEmployee(
         inn=employee.inn,
-        name=f'{employee.surname} {employee.firstname} {employee.patronymic}',
+        name=f"{employee.surname} {employee.firstname} {employee.patronymic}",
         firstname=employee.firstname,
         surname=employee.surname,
         patronymic=employee.patronymic,
@@ -37,8 +35,8 @@ def upload_data_to_employee(employee: OutsourcingEmployeeExcelData, city_id: str
         phone=employee.phone,
         fileData=employee.file_data,
         city=city_id,
-        guidUnreliable='',
+        guidUnreliable="",
         oldSurname=employee.old_surname,
         passportIssueDate=str(employee.passport_issue_date),
-        checkID=''
+        checkID="",
     )
