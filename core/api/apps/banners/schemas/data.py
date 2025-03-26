@@ -21,7 +21,7 @@ class BannerData(BaseModelSchema):
 class TradeTurnoverItemData(BaseModelSchema):
     id: str = Field(title="Идентификатор записи")
     month: str = Field(title="Месяц")
-    turnover: int = Field(title="Товарооборот")
+    turnover: float = Field(title="Товарооборот")
     year: str = Field(title="Год")
 
 
