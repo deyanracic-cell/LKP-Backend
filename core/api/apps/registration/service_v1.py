@@ -116,7 +116,7 @@ class RegistrationService(AbstractRegistration):
     async def get_wares_groups(self) -> List[Dict]:
         # TODO не тесте метод не работает
         # url = f'{LKP_CORPORTAL_URL}api/lkp/wares_groups.php'
-        url = "https://corportal.samberi.com/api/lkp/wares_groups.php"
+        url = "https://corportal.samberi.com/api/lkp/waresGroups.php"
 
         mongo_service = UploadWaresGroupsAppContainer.service()
         data = await self.__client_corportal.get(url, MethodResult.Data)
