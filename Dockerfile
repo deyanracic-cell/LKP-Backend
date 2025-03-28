@@ -1,12 +1,14 @@
 FROM python:3.10
 
+ARG REQUIREMENTS_FILE=requirements.txt
+
 RUN apt-get update && apt-get install -y supervisor
 
 WORKDIR /app
 
 COPY ./ /app
 
-RUN pip install -r requirements.txt
+RUN pip install -r ${REQUIREMENTS_FILE}
 
 RUN pip install gunicorn
 
