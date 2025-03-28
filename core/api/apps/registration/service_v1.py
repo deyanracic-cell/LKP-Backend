@@ -43,6 +43,10 @@ class AbstractRegistration(abc.ABC):
     async def get_bank_info(self, bic: str = None, inn: str = None) -> Dict[str, Any]:
         """Метод для получения информации о банке по БИК или ИНН"""
 
+    @abc.abstractmethod
+    async def check_supplier_exists(self, inn: str = None, email: str = None, phone: str = None) -> Dict[str, bool]:
+        """Метод для проверки существования поставщика по email или по ИНН и телефону"""
+
 
 class RegistrationService(AbstractRegistration):
 
@@ -143,3 +147,30 @@ class RegistrationService(AbstractRegistration):
             return None
         bank_info = result[0]
         return bank_info
+
+    async def check_supplier_exists(self, inn: str = None, email: str = None, phone: str = None) -> Dict[str, bool]:
+        """
+        Проверяет существование поставщика по email или по ИНН и телефону
+        """
+        if not email and not (inn and phone):
+            raise RegistrationException("Необходимо указать email или ИНН и телефон поставщика")
+
+        url = f"{LKP_CORPORTAL_URL}api/lkp/checkSupplier.php"
+        params = {}
+
+        if email:
+            params["email"] = email
+        elif inn and phone:
+            params["inn"] = inn
+            params["phone"] = phone
+
+        try:
+            response = await self.__client_corportal.get(url, MethodResult.Data, params=params)
+
+            data = json.loads(response)
+            if not data:
+                return {"status": False}
+
+            return data
+        except Exception as e:
+            raise RegistrationException(f"Ошибка при проверке существования поставщика: {str(e)}")
