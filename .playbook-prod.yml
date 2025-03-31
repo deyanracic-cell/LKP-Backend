@@ -29,6 +29,14 @@
     args:
       chdir: "/home/dev/www/lkp_fa"
 
+  - name: Run entrypoint-web.sh
+    become_user: dev
+    shell: |
+      chmod +x ./entrypoint-web.sh
+      ./entrypoint-web.sh
+    args:
+      chdir: /home/dev/www/lkp_fa
+
   - name: Restart service celery
     systemd:
       state: restarted
