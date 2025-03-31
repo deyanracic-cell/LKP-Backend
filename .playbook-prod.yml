@@ -29,11 +29,11 @@
     args:
       chdir: "/home/dev/www/lkp_fa"
 
-  - name: Run entrypoint-web.sh
+  - name: Run migrations
     become_user: dev
     shell: |
-      chmod +x ./entrypoint-web.sh
-      ./entrypoint-web.sh
+      source env/bin/activate
+      python3 ./migrate_db.py
     args:
       chdir: /home/dev/www/lkp_fa
 
