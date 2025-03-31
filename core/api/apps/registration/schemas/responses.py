@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from core.api.apps.auth.schemas.data import TokenData
 from core.api.apps.comm.schemas.data import WaresGroupCommData
@@ -28,3 +28,9 @@ class BankInfoSuccessResponseData(SuccessResponseData):
 
 class RegistrationResponseData(SuccessResponseData):
     tokens: Optional[TokenData]
+
+
+class CheckSupplierExistsResponseData(SuccessResponseData):
+    """Ответ на запрос проверки существования поставщика"""
+
+    data: Dict[str, bool]

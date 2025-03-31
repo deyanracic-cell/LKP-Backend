@@ -8,6 +8,7 @@ from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.responses import (
     BankInfoSuccessResponseData,
+    CheckSupplierExistsResponseData,
     PartnerByInnSuccessResponseData,
     PartnerTypeSuccessResponseData,
     RegistrationResponseData,
@@ -180,3 +181,33 @@ async def api_get_bank_info(
         return ErrorResponseData(messages=[str(e)])
 
     return BankInfoSuccessResponseData(data={"data": bank_info})
+
+
+@v1_0.get(
+    "/check_supplier",
+    responses={
+        200: {"model": CheckSupplierExistsResponseData, "description": "Успешно проверено существование поставщика"},
+        400: {"model": ErrorResponseData, "description": "Ошибка при проверке существования поставщика"},
+    },
+)
+@inject
+async def api_check_supplier_exists(
+    inn: str = Query(None, description="ИНН поставщика"),
+    email: str = Query(None, description="Email поставщика"),
+    phone: str = Query(None, description="Телефон поставщика"),
+    service: RegistrationService = Depends(Provide[RegistrationContainer.registration_service]),
+):
+    """
+    Проверяет существование поставщика по email или по ИНН и телефону
+    """
+    if not email and not (inn and phone):
+        return ErrorResponseData(messages=["Необходимо указать email или ИНН и телефон поставщика"])
+
+    try:
+        result = await service.check_supplier_exists(inn=inn, email=email, phone=phone)
+    except RegistrationException as e:
+        return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        return ErrorResponseData(messages=[str(e)])
+
+    return CheckSupplierExistsResponseData(data=result)

@@ -16,7 +16,7 @@
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
   - pip:
-      requirements: /home/dev/www/lkp_fa/requirements.txt
+      requirements: /home/dev/www/lkp_fa/requirements-prod.txt
       virtualenv: /home/dev/www/lkp_fa/env
 
   - name: Delete old static file
