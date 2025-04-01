@@ -29,6 +29,14 @@
     args:
       chdir: "/home/dev/www/lkp_fa"
 
+  - name: Run migrations
+    become_user: dev
+    shell: |
+      source env/bin/activate
+      python3 ./migrate_db.py
+    args:
+      chdir: /home/dev/www/lkp_fa
+
   - name: Restart service celery
     systemd:
       state: restarted
