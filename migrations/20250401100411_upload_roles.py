@@ -1,0 +1,501 @@
+from mongodb_migrations.base import BaseMigration
+
+
+class Migration(BaseMigration):
+    # Данные из role.json 
+    roles_data = [
+        {
+            "_id": "60ae393db957c8c10489c406",
+            "access": [
+                "61f9f65c35df545fcc9e3a8d",
+                "61f9f66d35df545fcc9e3a8e",
+                "6232aa86db04889814742104",
+                "6232aa8ddb04889814742105",
+                "60ae38b0b957c8c10489c3fe",
+                "60ae38c2b957c8c10489c3ff",
+                "60ae38cdb957c8c10489c400",
+                "60ae38d7b957c8c10489c401",
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "60ae3c0eb957c8c10489c409",
+                "60ae3c12b957c8c10489c40a",
+                "60ae3c18b957c8c10489c40b",
+                "60ae3c1cb957c8c10489c40c",
+                "611c7389d97deeada3b56291",
+                "611c738ed97deeada3b56292",
+                "611c7394d97deeada3b56293",
+                "611c7399d97deeada3b56294",
+                "62049e299a7906652285bcfe",
+                "62049e2f9a7906652285bcff",
+                "620aed0bc3e4d5d2204fdedc",
+                "620aed10f279ccb398fe6175",
+                "620aed14a3cec7ef3627401d",
+                "620aed18f279ccb398fe6176",
+                "6294b9bfe51e3ee42fe9d39b",
+                "6294b9c5e51e3ee42fe9d39c",
+                "6294b9cae51e3ee42fe9d39d",
+                "6294b9cee51e3ee42fe9d39e",
+                "6385cb1d1a822d8c21fad9ef",
+                "6385cb241a822d8c21fad9f0",
+                "6385cb2b1a822d8c21fad9f1",
+                "6385cb331a822d8c21fad9f2",
+                "648833581c0af6a7e22cb428",
+                "6488336a0a354c6993e8d4d9",
+                "648833731c0af6a7e22cb429",
+                "6488337c1c0af6a7e22cb42a",
+                "653b5eed685d5f08c0c40cac",
+                "653b5efd685d5f08c0c40cad",
+                "653b5f02685d5f08c0c40cae",
+                "6551d478bd04174dc7bcadc2",
+                "676924a146c39a6df6ea7f06",
+                "676924b5d8474d2c2dee3f51",
+                "676924bc9e8520f9b9d41705"
+            ],
+            "disabled": False,
+            "name": "admin",
+            "excluded": True
+        },
+        {
+            "_id": "60ae394ab957c8c10489c407",
+            "access": [
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405"
+            ],
+            "disabled": False,
+            "name": "comm",
+            "excluded": True
+        },
+        {
+            "_id": "60aeff7e9efb72d55bce4a47",
+            "access": [
+                "60ae3c0eb957c8c10489c409",
+                "60ae3c12b957c8c10489c40a",
+                "60ae3c18b957c8c10489c40b",
+                "60ae3c1cb957c8c10489c40c",
+                "676924a146c39a6df6ea7f06",
+                "676924b5d8474d2c2dee3f51",
+                "676924bc9e8520f9b9d41705"
+            ],
+            "disabled": False,
+            "name": "promo"
+        },
+        {
+            "_id": "611c73bad97deeada3b56295",
+            "access": [
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "611c7389d97deeada3b56291",
+                "611c738ed97deeada3b56292",
+                "611c7394d97deeada3b56293",
+                "611c7399d97deeada3b56294"
+            ],
+            "disabled": False,
+            "name": "undersupply"
+        },
+        {
+            "_id": "620af037a3cec7ef3627401e",
+            "access": [
+                "61f9f65c35df545fcc9e3a8d",
+                "61f9f66d35df545fcc9e3a8e",
+                "6232aa86db04889814742104",
+                "6232aa8ddb04889814742105"
+            ],
+            "disabled": False,
+            "name": "invoices"
+        },
+        {
+            "_id": "620b0450315c624f312794b4",
+            "access": [
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "620aed0bc3e4d5d2204fdedc",
+                "620aed10f279ccb398fe6175",
+                "620aed14a3cec7ef3627401d",
+                "620aed18f279ccb398fe6176"
+            ],
+            "disabled": False,
+            "name": "schedule_delivery"
+        },
+        {
+            "_id": "6294b85072204eee4eab4fc3",
+            "access": [
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "6294b9bfe51e3ee42fe9d39b",
+                "6294b9c5e51e3ee42fe9d39c",
+                "6294b9cae51e3ee42fe9d39d",
+                "6294b9cee51e3ee42fe9d39e"
+            ],
+            "disabled": False,
+            "name": "price_change"
+        },
+        {
+            "_id": "6374667c19f14f2d133c7285",
+            "access": [
+                "6374665e19f14f2d133c7284",
+                "637466647a1bc644afd68968",
+                "637466707a1bc644afd68969"
+            ],
+            "disabled": False,
+            "name": "merchandisers"
+        },
+        {
+            "_id": "6385cb561a822d8c21fad9f3",
+            "access": [
+                "6385cb1d1a822d8c21fad9ef",
+                "6385cb241a822d8c21fad9f0",
+                "6385cb2b1a822d8c21fad9f1",
+                "6385cb331a822d8c21fad9f2"
+            ],
+            "disabled": False,
+            "name": "wares"
+        },
+        {
+            "_id": "644108505d206462133668ae",
+            "access": [
+                "61e611e1e88fb173c5eaa374",
+                "62049e299a7906652285bcfe",
+                "62049e2f9a7906652285bcff"
+            ],
+            "disabled": False,
+            "name": "user_handlers",
+            "excluded": True
+        },
+        {
+            "_id": "6488338e0a354c6993e8d4da",
+            "access": [
+                "648833581c0af6a7e22cb428",
+                "6488336a0a354c6993e8d4d9",
+                "648833731c0af6a7e22cb429",
+                "6488337c1c0af6a7e22cb42a",
+                "66ecf5bb64ec057327bf9198"
+            ],
+            "disabled": False,
+            "excluded": False,
+            "name": "outsourcing"
+        },
+        {
+            "_id": "653b5f20685d5f08c0c40caf",
+            "access": [
+                "653b5eed685d5f08c0c40cac",
+                "653b5efd685d5f08c0c40cad",
+                "653b5f02685d5f08c0c40cae",
+                "6551d478bd04174dc7bcadc2",
+                "676924a146c39a6df6ea7f06",
+                "676924b5d8474d2c2dee3f51",
+                "676924bc9e8520f9b9d41705"
+            ],
+            "disabled": False,
+            "excluded": False,
+            "name": "supplier_form"
+        },
+        {
+            "_id": "6678f33021736a85eb8817dc",
+            "access": [
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "6678f33021736a85eb8817d7",
+                "6678f33021736a85eb8817d8",
+                "6678f33021736a85eb8817d9",
+                "6678f33021736a85eb8817da"
+            ],
+            "disabled": False,
+            "excluded": False,
+            "name": "common"
+        },
+        {
+            "_id": "6678f33021736a85eb8817db",
+            "access": [
+                "61e611e1e88fb173c5eaa374",
+                "61f9f65c35df545fcc9e3a8d",
+                "61f9f66d35df545fcc9e3a8e",
+                "61fb83706ba71495d8536413",
+                "61fb83796ba71495d8536414",
+                "6203329dec1308ef0dc8f21e",
+                "6232aa86db04889814742104",
+                "6232aa8ddb04889814742105",
+                "60ae38b0b957c8c10489c3fe",
+                "60ae38c2b957c8c10489c3ff",
+                "60ae38cdb957c8c10489c400",
+                "60ae38d7b957c8c10489c401",
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "60ae3c0eb957c8c10489c409",
+                "60ae3c12b957c8c10489c40a",
+                "60ae3c18b957c8c10489c40b",
+                "60ae3c1cb957c8c10489c40c",
+                "611c7389d97deeada3b56291",
+                "611c738ed97deeada3b56292",
+                "611c7394d97deeada3b56293",
+                "611c7399d97deeada3b56294",
+                "62049e299a7906652285bcfe",
+                "62049e2f9a7906652285bcff",
+                "620aed0bc3e4d5d2204fdedc",
+                "620aed10f279ccb398fe6175",
+                "620aed14a3cec7ef3627401d",
+                "620aed18f279ccb398fe6176",
+                "6294b9bfe51e3ee42fe9d39b",
+                "6294b9c5e51e3ee42fe9d39c",
+                "6294b9cae51e3ee42fe9d39d",
+                "6294b9cee51e3ee42fe9d39e",
+                "6374665e19f14f2d133c7284",
+                "637466647a1bc644afd68968",
+                "637466707a1bc644afd68969",
+                "6385cb1d1a822d8c21fad9ef",
+                "6385cb241a822d8c21fad9f0",
+                "6385cb2b1a822d8c21fad9f1",
+                "6385cb331a822d8c21fad9f2",
+                "648833581c0af6a7e22cb428",
+                "6488336a0a354c6993e8d4d9",
+                "648833731c0af6a7e22cb429",
+                "6488337c1c0af6a7e22cb42a",
+                "653b5eed685d5f08c0c40cac",
+                "653b5efd685d5f08c0c40cad",
+                "653b5f02685d5f08c0c40cae",
+                "6551d478bd04174dc7bcadc2",
+                "6678f33021736a85eb8817d3",
+                "6678f33021736a85eb8817d4",
+                "6678f33021736a85eb8817d5",
+                "6678f33021736a85eb8817d6",
+                "6678f33021736a85eb8817d7",
+                "6678f33021736a85eb8817d8",
+                "6678f33021736a85eb8817d9",
+                "6678f33021736a85eb8817da"
+            ],
+            "disabled": False,
+            "excluded": False,
+            "name": "admin"
+        },
+        {
+            "_id": "667b4e7781a4d35cf5c753b6",
+            "access": [
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "6678f33021736a85eb8817d7",
+                "6678f33021736a85eb8817d8",
+                "6678f33021736a85eb8817d9",
+                "6678f33021736a85eb8817da",
+                "667b4e7781a4d35cf5c753b1",
+                "667b4e7781a4d35cf5c753b2",
+                "667b4e7781a4d35cf5c753b3",
+                "667b4e7781a4d35cf5c753b4"
+            ],
+            "disabled": False,
+            "excluded": False,
+            "name": "common"
+        },
+        {
+            "_id": "667b4e7781a4d35cf5c753b5",
+            "access": [
+                "61e611e1e88fb173c5eaa374",
+                "61f9f65c35df545fcc9e3a8d",
+                "61f9f66d35df545fcc9e3a8e",
+                "61fb83706ba71495d8536413",
+                "61fb83796ba71495d8536414",
+                "6203329dec1308ef0dc8f21e",
+                "6232aa86db04889814742104",
+                "6232aa8ddb04889814742105",
+                "60ae38b0b957c8c10489c3fe",
+                "60ae38c2b957c8c10489c3ff",
+                "60ae38cdb957c8c10489c400",
+                "60ae38d7b957c8c10489c401",
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "60ae3c0eb957c8c10489c409",
+                "60ae3c12b957c8c10489c40a",
+                "60ae3c18b957c8c10489c40b",
+                "60ae3c1cb957c8c10489c40c",
+                "611c7389d97deeada3b56291",
+                "611c738ed97deeada3b56292",
+                "611c7394d97deeada3b56293",
+                "611c7399d97deeada3b56294",
+                "62049e299a7906652285bcfe",
+                "62049e2f9a7906652285bcff",
+                "620aed0bc3e4d5d2204fdedc",
+                "620aed10f279ccb398fe6175",
+                "620aed14a3cec7ef3627401d",
+                "620aed18f279ccb398fe6176",
+                "6294b9bfe51e3ee42fe9d39b",
+                "6294b9c5e51e3ee42fe9d39c",
+                "6294b9cae51e3ee42fe9d39d",
+                "6294b9cee51e3ee42fe9d39e",
+                "6374665e19f14f2d133c7284",
+                "637466647a1bc644afd68968",
+                "637466707a1bc644afd68969",
+                "6385cb1d1a822d8c21fad9ef",
+                "6385cb241a822d8c21fad9f0",
+                "6385cb2b1a822d8c21fad9f1",
+                "6385cb331a822d8c21fad9f2",
+                "648833581c0af6a7e22cb428",
+                "6488336a0a354c6993e8d4d9",
+                "648833731c0af6a7e22cb429",
+                "6488337c1c0af6a7e22cb42a",
+                "653b5eed685d5f08c0c40cac",
+                "653b5efd685d5f08c0c40cad",
+                "653b5f02685d5f08c0c40cae",
+                "6551d478bd04174dc7bcadc2",
+                "6678f33021736a85eb8817d3",
+                "6678f33021736a85eb8817d4",
+                "6678f33021736a85eb8817d5",
+                "6678f33021736a85eb8817d6",
+                "6678f33021736a85eb8817d7",
+                "6678f33021736a85eb8817d8",
+                "6678f33021736a85eb8817d9",
+                "6678f33021736a85eb8817da",
+                "667b4e7781a4d35cf5c753ad",
+                "667b4e7781a4d35cf5c753ae",
+                "667b4e7781a4d35cf5c753af",
+                "667b4e7781a4d35cf5c753b0",
+                "667b4e7781a4d35cf5c753b1",
+                "667b4e7781a4d35cf5c753b2",
+                "667b4e7781a4d35cf5c753b3",
+                "667b4e7781a4d35cf5c753b4"
+            ],
+            "disabled": False,
+            "excluded": False,
+            "name": "admin"
+        },
+        {
+            "_id": "66eb88c09675d79e1e4640cf",
+            "access": [
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "6678f33021736a85eb8817d7",
+                "6678f33021736a85eb8817d8",
+                "6678f33021736a85eb8817d9",
+                "6678f33021736a85eb8817da",
+                "667b4e7781a4d35cf5c753b1",
+                "667b4e7781a4d35cf5c753b2",
+                "667b4e7781a4d35cf5c753b3",
+                "667b4e7781a4d35cf5c753b4",
+                "66eb88b59675d79e1e4640ca",
+                "66eb88b59675d79e1e4640cb",
+                "66eb88b59675d79e1e4640cc",
+                "66eb88b59675d79e1e4640cd"
+            ],
+            "disabled": False,
+            "excluded": False,
+            "name": "common"
+        },
+        {
+            "_id": "66eb88c09675d79e1e4640ce",
+            "access": [
+                "61e611e1e88fb173c5eaa374",
+                "61f9f65c35df545fcc9e3a8d",
+                "61f9f66d35df545fcc9e3a8e",
+                "61fb83706ba71495d8536413",
+                "61fb83796ba71495d8536414",
+                "6203329dec1308ef0dc8f21e",
+                "6232aa86db04889814742104",
+                "6232aa8ddb04889814742105",
+                "60ae38b0b957c8c10489c3fe",
+                "60ae38c2b957c8c10489c3ff",
+                "60ae38cdb957c8c10489c400",
+                "60ae38d7b957c8c10489c401",
+                "60ae38e5b957c8c10489c402",
+                "60ae38ebb957c8c10489c403",
+                "60ae38f4b957c8c10489c404",
+                "60ae38feb957c8c10489c405",
+                "60ae3c0eb957c8c10489c409",
+                "60ae3c12b957c8c10489c40a",
+                "60ae3c18b957c8c10489c40b",
+                "60ae3c1cb957c8c10489c40c",
+                "611c7389d97deeada3b56291",
+                "611c738ed97deeada3b56292",
+                "611c7394d97deeada3b56293",
+                "611c7399d97deeada3b56294",
+                "62049e299a7906652285bcfe",
+                "62049e2f9a7906652285bcff",
+                "620aed0bc3e4d5d2204fdedc",
+                "620aed10f279ccb398fe6175",
+                "620aed14a3cec7ef3627401d",
+                "620aed18f279ccb398fe6176",
+                "6294b9bfe51e3ee42fe9d39b",
+                "6294b9c5e51e3ee42fe9d39c",
+                "6294b9cae51e3ee42fe9d39d",
+                "6294b9cee51e3ee42fe9d39e",
+                "6374665e19f14f2d133c7284",
+                "637466647a1bc644afd68968",
+                "637466707a1bc644afd68969",
+                "6385cb1d1a822d8c21fad9ef",
+                "6385cb241a822d8c21fad9f0",
+                "6385cb2b1a822d8c21fad9f1",
+                "6385cb331a822d8c21fad9f2",
+                "648833581c0af6a7e22cb428",
+                "6488336a0a354c6993e8d4d9",
+                "648833731c0af6a7e22cb429",
+                "6488337c1c0af6a7e22cb42a",
+                "653b5eed685d5f08c0c40cac",
+                "653b5efd685d5f08c0c40cad",
+                "653b5f02685d5f08c0c40cae",
+                "6551d478bd04174dc7bcadc2",
+                "6678f33021736a85eb8817d3",
+                "6678f33021736a85eb8817d4",
+                "6678f33021736a85eb8817d5",
+                "6678f33021736a85eb8817d6",
+                "6678f33021736a85eb8817d7",
+                "6678f33021736a85eb8817d8",
+                "6678f33021736a85eb8817d9",
+                "6678f33021736a85eb8817da",
+                "667b4e7781a4d35cf5c753ad",
+                "667b4e7781a4d35cf5c753ae",
+                "667b4e7781a4d35cf5c753af",
+                "667b4e7781a4d35cf5c753b0",
+                "667b4e7781a4d35cf5c753b1",
+                "667b4e7781a4d35cf5c753b2",
+                "667b4e7781a4d35cf5c753b3",
+                "667b4e7781a4d35cf5c753b4",
+                "66eb88b59675d79e1e4640c6",
+                "66eb88b59675d79e1e4640c7",
+                "66eb88b59675d79e1e4640c8",
+                "66eb88b59675d79e1e4640c9",
+                "66eb88b59675d79e1e4640ca",
+                "66eb88b59675d79e1e4640cb",
+                "66eb88b59675d79e1e4640cc",
+                "66eb88b59675d79e1e4640cd"
+            ],
+            "disabled": False,
+            "excluded": False,
+            "name": "admin"
+        }
+    ]
+
+    def upgrade(self):
+        if "role" not in self.db.list_collection_names():
+            self.db.create_collection("role")
+        
+        for role in self.roles_data:
+            existing = self.db.role.find_one({"_id": role["_id"]})
+            
+            if existing:
+                self.db.role.update_one(
+                    {"_id": role["_id"]},
+                    {"$set": role}
+                )
+            else:
+                self.db.role.insert_one(role)
+
+    def downgrade(self):
+        if "role" in self.db.list_collection_names():
+            role_ids = [role["_id"] for role in self.roles_data]
+            self.db.role.delete_many({"_id": {"$in": role_ids}})
