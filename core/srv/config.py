@@ -110,9 +110,9 @@ TOKEN_DADATA = "a07374580840256a23e73fe1c131fff48ae009c6"
 DADATA_COUNT_RES = 10
 
 # kafka
-KAFKA_URL = "rn-kafka-dev01.samberi.com:9092"
-KAFKA_USER = "lkpweb"
-KAFKA_PASSWORD = "nBSYRu"
+KAFKA_URL = os.getenv("KAFKA_URL", "rn-kafka-dev01.samberi.com:9092")
+KAFKA_USER = os.getenv("KAFKA_USER", "lkpweb")
+KAFKA_PASSWORD = os.getenv("KAFKA_PASSWORD", "nBSYRu")
 KAFKA_FORM_STATUS_TOPIC = os.getenv("KAFKA_FORM_STATUS_TOPIC", "test-nevada.rn.lkp.reactions")
 KAFKA_WARES_GROUPS_TOPIC = os.getenv("KAFKA_WARES_GROUPS_TOPIC", "nevada.rn.operative.deferral-plan-sed")
 

@@ -16,7 +16,7 @@
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
   - pip:
-      requirements: /home/dev/www/lkp_fa/requirements.txt
+      requirements: /home/dev/www/lkp_fa/requirements-prod.txt
       virtualenv: /home/dev/www/lkp_fa/env
 
   - name: Delete old static file
@@ -28,6 +28,14 @@
     command: cp -Rv static /var/www/lkp_fa/
     args:
       chdir: "/home/dev/www/lkp_fa"
+
+  - name: Run migrations
+    become_user: dev
+    shell: |
+      source env/bin/activate
+      python3 ./migrate_db.py
+    args:
+      chdir: /home/dev/www/lkp_fa
 
   - name: Restart service celery
     systemd:

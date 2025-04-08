@@ -239,6 +239,7 @@ class AuthService(AbstractAuth):
         await self._user_repository.save_user(user)
 
         data = ProfileData.create_from_user(user=user, token=token)
+        data.lkp_1c_url = LKP_1C_URL
 
         return data
 
