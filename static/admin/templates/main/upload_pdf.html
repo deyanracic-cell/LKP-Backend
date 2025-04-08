@@ -9,6 +9,17 @@
     <link href="{{ url_for('static', path='common/css/icofont/icofont.css') }}" rel="stylesheet">
     <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
     <script src="{{ url_for('static', path='admin/js/components/file-uploader.js') }}"></script>
+    <style>
+        .custom-file-container {
+            width: 100%;
+        }
+        .file-name-display {
+            background-color: #f8f9fa;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
 </head>
 <body>
 <div style="margin: 0;padding: 1px;">
@@ -20,7 +31,7 @@
                     <div class="custom-file-container">
                         <div class="input-group">
                             <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать PDF файл</button>
-                            <span class="form-control file-name-display" style="background-color: #f8f9fa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Выберите файл</span>
+                            <span class="form-control file-name-display">Выберите файл</span>
                             <input class="form-control d-none" name="files" accept=".pdf,application/pdf" type="file">
                             <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
                         </div>
@@ -31,7 +42,7 @@
     </div>
 </div>
 <script>
-    $(document).ready(function() {
+    document.addEventListener('DOMContentLoaded', function() {
         initFileUploader({
             selector: '.file-upload-container',
             acceptTypes: '.pdf,application/pdf',

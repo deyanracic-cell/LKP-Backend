@@ -12,7 +12,8 @@
  * @param {Function} options.onSuccess - колбэк при успешной загрузке
  */
 function initFileUploader(options) {
-    const defaults = {
+    // Слияние настроек по умолчанию и переданных пользователем
+    const settings = Object.assign({
         selector: '.file-upload-container',
         acceptTypes: '*/*',
         uploadUrl: '/admin/upload_files/upload',
@@ -21,49 +22,73 @@ function initFileUploader(options) {
         autoUpload: false,
         buttonClass: '.save_file_button',
         fileType: 'file',
-        onSuccess: null
-    };
+        onSuccess: null,
+        showProgress: true,
+        maxFileSize: 10 * 1024 * 1024, // 10MB
+    }, options);
+    
+    // DOM-элементы
+    const container = document.querySelector(settings.selector);
+    if (!container) return;
+    
+    const fileInput = container.querySelector('input[type="file"]');
+    const fileNameDisplay = container.querySelector('.file-name-display');
+    const selectButton = container.querySelector('.file-select-btn');
+    const clearButton = container.querySelector('.clear-form-btn');
 
-    // Слияние настроек по умолчанию и переданных пользователем
-    const settings = Object.assign({}, defaults, options);
+    console.log("Начали загрузку файла...")
+
+    // Создаем элемент прогресса, если нужно показывать прогресс
+    let progressBar = null;
+    if (settings.showProgress) {
+        progressBar = document.createElement('div');
+        progressBar.className = 'progress mt-2 d-none';
+        progressBar.innerHTML = `<div class="progress-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>`;
+        container.querySelector('.input-group').insertAdjacentElement('afterend', progressBar);
+    }
     
-    // Получаем контейнер
-    const container = $(settings.selector);
-    if (!container.length) return;
+    // Хранилище для выбранного файла
+    let selectedFile = null;
     
-    // Настраиваем обработчики событий
+    // Обработчики событий
     
     // Клик по кнопке выбора файла
-    container.find('.file-select-btn').on('click', function() {
-        $(this).closest('.custom-file-container').find('input[type="file"]').click();
+    selectButton.addEventListener('click', () => {
+        fileInput.click();
     });
     
     // Изменение файла
-    container.find('input[type="file"]').on('change', function() {
-        const file = this.files[0];
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
         if (!file) return;
         
+        // Проверка размера файла
+        if (file.size > settings.maxFileSize) {
+            alert(`Размер файла превышает максимально допустимый (${Math.round(settings.maxFileSize / 1024 / 1024)}МБ)`);
+            fileInput.value = '';
+            return;
+        }
+        
         // Обновляем отображение имени файла
-        const fileDisplay = $(this).closest('.custom-file-container').find('.file-name-display');
-        if (fileDisplay.length) {
-            fileDisplay.text(file.name);
+        if (fileNameDisplay) {
+            fileNameDisplay.textContent = file.name;
         }
         
         // Обновляем информацию о выбранном файле в родительском окне
-        const instructionFilename = $(window.top.document).find('.instruction_filename');
-        if (instructionFilename.length) {
-            instructionFilename.text('Выбран файл: ' + file.name)
-                               .removeClass('text-muted')
-                               .addClass('text-primary');
-        }
+        updateParentWindow(file.name);
         
         // Сохраняем файл для последующей загрузки
-        container.data('selectedFile', file);
+        selectedFile = file;
         
         // Сбрасываем значение скрытого поля
-        if (settings.fileIdField) {
-            const fileIdInput = parent.document.querySelector(`input[name="${settings.fileIdField}"]`);
-            if (fileIdInput) fileIdInput.value = "";
+        resetFileIdField();
+        
+        // Если есть прогресс-бар, скрываем его
+        if (progressBar) {
+            progressBar.classList.add('d-none');
+            const bar = progressBar.querySelector('.progress-bar');
+            bar.style.width = '0%';
+            bar.textContent = '0%';
         }
         
         // Автоматическая загрузка, если включена
@@ -73,51 +98,63 @@ function initFileUploader(options) {
     });
     
     // Обработчик очистки формы
-    container.find('.clear-form-btn').on('click', function() {
-        const formElem = container.find('form')[0];
-        if (formElem) formElem.reset();
+    clearButton.addEventListener('click', () => {
+        // Сбрасываем форму
+        if (container.querySelector('form')) {
+            container.querySelector('form').reset();
+        } else {
+            fileInput.value = '';
+        }
         
         // Очищаем отображение имени файла
-        const fileDisplay = container.find('.file-name-display');
-        if (fileDisplay.length) {
-            fileDisplay.text('Выберите файл');
+        if (fileNameDisplay) {
+            fileNameDisplay.textContent = 'Выберите файл';
         }
         
         // Очищаем информацию о файле в родительском окне
-        const instructionFilename = $(window.top.document).find('.instruction_filename');
-        if (instructionFilename.length) {
-            instructionFilename.text('Файл не выбран')
-                               .removeClass('text-primary')
-                               .addClass('text-muted');
-        }
+        updateParentWindow(null);
         
         // Сбрасываем данные
-        container.removeData('selectedFile');
+        selectedFile = null;
         
         // Очищаем поля в родительском окне
-        if (settings.fileIdField) {
-            const fileIdInput = parent.document.querySelector(`input[name="${settings.fileIdField}"]`);
-            if (fileIdInput) fileIdInput.value = "";
+        resetFileIdField();
+        
+        // Если есть прогресс-бар, скрываем его
+        if (progressBar) {
+            progressBar.classList.add('d-none');
+            const bar = progressBar.querySelector('.progress-bar');
+            bar.style.width = '0%';
+            bar.textContent = '0%';
         }
         
+        // Для изображений очищаем превью
         if (settings.fileType === 'image' && settings.variableName) {
-            const imgSelector = `.${settings.variableName}_img`;
-            const linkSelector = `.${settings.variableName}_a`;
-            
-            $(window.top.document).find(`[name="${settings.variableName}"]`).val('');
-            $(window.top.document).find(linkSelector).attr('href', '/static/common/images/image-not-found.png');
-            $(window.top.document).find(imgSelector).attr('src', '/static/common/images/image-not-found.png');
+            clearImagePreview();
         }
     });
     
     // Ручная загрузка по кнопке
     if (!settings.autoUpload && settings.buttonClass) {
-        $(window.top.document).on('click', settings.buttonClass, function() {
-            const file = container.data('selectedFile');
-            if (file) {
-                uploadFile(file);
+        // Так как кнопка может быть в родительском окне, используем делегирование событий
+        document.addEventListener('click', (e) => {
+            if (window.top === window) {
+                // Если мы в главном окне
+                const saveButton = e.target.closest(settings.buttonClass);
+                if (saveButton) {
+                    handleSaveButtonClick();
+                }
             } else {
-                alert(`Пожалуйста, выберите ${getFileTypeText(settings.fileType)} перед сохранением.`);
+                // Если мы в iframe
+                const parentWindow = window.top;
+                if (parentWindow) {
+                    parentWindow.document.addEventListener('click', (e) => {
+                        const saveButton = e.target.closest(settings.buttonClass);
+                        if (saveButton) {
+                            handleSaveButtonClick();
+                        }
+                    });
+                }
             }
         });
     }
@@ -136,48 +173,123 @@ function initFileUploader(options) {
             formData.append('variable_name', settings.variableName);
         }
         
-        // AJAX запрос для загрузки файла
-        $.ajax({
-            url: settings.uploadUrl,
-            type: 'POST',
-            data: formData,
-            contentType: false,
-            processData: false,
-            success: function(data) {
-                handleSuccessResponse(data);
-            },
-            error: function(jqXHR) {
-                if ('status' in jqXHR && jqXHR.status == 413) {
-                    alert('Слишком большой файл!');
-                } else {
-                    alert('Произошла ошибка при загрузке файла. Пожалуйста, попробуйте еще раз.');
-                }
+        // Если есть прогресс-бар, показываем его
+        if (progressBar) {
+            progressBar.classList.remove('d-none');
+        }
+        
+        // Отключаем кнопки на время загрузки
+        toggleButtons(false);
+        
+        // Fetch запрос для загрузки файла
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', settings.uploadUrl, true);
+        
+        xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable && progressBar) {
+                const percentComplete = Math.round((e.loaded / e.total) * 100);
+                const bar = progressBar.querySelector('.progress-bar');
+                bar.style.width = percentComplete + '%';
+                bar.textContent = percentComplete + '%';
             }
-        });
+        };
+        
+        xhr.onload = function() {
+            // Включаем кнопки обратно
+            toggleButtons(true);
+            
+            if (xhr.status === 200) {
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    handleSuccessResponse(data);
+                } catch (e) {
+                    showError('Ошибка обработки ответа сервера');
+                }
+            } else if (xhr.status === 413) {
+                showError('Слишком большой файл!');
+            } else {
+                showError('Ошибка при загрузке файла. Код: ' + xhr.status);
+            }
+        };
+        
+        xhr.onerror = function() {
+            toggleButtons(true);
+            showError('Ошибка соединения с сервером');
+        };
+        
+        xhr.send(formData);
+    }
+    
+    // Включение/отключение кнопок
+    function toggleButtons(enable) {
+        selectButton.disabled = !enable;
+        clearButton.disabled = !enable;
+        
+        // Если есть кнопка сохранения в родительском окне
+        if (settings.buttonClass) {
+            const parentWindow = window.top || window;
+            const saveButtons = parentWindow.document.querySelectorAll(settings.buttonClass);
+            saveButtons.forEach(btn => btn.disabled = !enable);
+        }
+    }
+    
+    // Показ ошибки
+    function showError(message) {
+        if (progressBar) {
+            progressBar.classList.add('d-none');
+        }
+        alert(message);
     }
     
     // Обработка успешного ответа
     function handleSuccessResponse(data) {
+        // Скрываем прогресс-бар
+        if (progressBar) {
+            progressBar.classList.add('d-none');
+        }
+        
         // Для Excel файлов
         if (settings.fileType === 'excel') {
             if (data.status === 'success') {
-                const fileIdInput = parent.document.querySelector(`input[name="${settings.fileIdField}"]`);
+                const parentWindow = window.top || window;
+                const fileIdInput = parentWindow.document.querySelector(`input[name="${settings.fileIdField}"]`);
                 if (fileIdInput) fileIdInput.value = data.path;
-                if (typeof parent.loadInstruction === 'function') {
-                    parent.loadInstruction(data.path);
+                if (typeof parentWindow.loadInstruction === 'function') {
+                    parentWindow.loadInstruction(data.path);
                 }
             } else {
-                alert(data.message || 'Ошибка при загрузке файла.');
+                showError(data.message || 'Ошибка при загрузке файла.');
             }
-        }
+        } 
         // Для изображений
         else if (settings.fileType === 'image') {
             if (data.resultCode === 0 && settings.variableName) {
-                $(window.top.document).find(`[name="${settings.variableName}"]`).val(data.url);
-                $(window.top.document).find(`.${settings.variableName}_a`).attr('href', data.url);
-                $(window.top.document).find(`.${settings.variableName}_img`).attr('src', data.url);
+                const parentWindow = window.top || window;
+                const inputElem = parentWindow.document.querySelector(`[name="${settings.variableName}"]`);
+                const linkElem = parentWindow.document.querySelector(`.${settings.variableName}_a`);
+                const imgElem = parentWindow.document.querySelector(`.${settings.variableName}_img`);
+                
+                if (inputElem) inputElem.value = data.url;
+                if (linkElem) linkElem.href = data.url;
+                if (imgElem) imgElem.src = data.url;
             } else {
-                $(window.top.document).find(`.${settings.variableName}_err`).text(data.messages || 'Ошибка при загрузке файла.');
+                const parentWindow = window.top || window;
+                const errorElem = parentWindow.document.querySelector(`.${settings.variableName}_err`);
+                if (errorElem) {
+                    errorElem.textContent = data.messages || 'Ошибка при загрузке файла.';
+                } else {
+                    showError(data.messages || 'Ошибка при загрузке файла.');
+                }
+            }
+        }
+        // Для PDF-файлов и других типов
+        else if (settings.fileType === 'pdf') {
+            if (data.resultCode === 0 && settings.variableName) {
+                const parentWindow = window.top || window;
+                const inputElem = parentWindow.document.querySelector(`[name="${settings.variableName}"]`);
+                if (inputElem) inputElem.value = data.url;
+            } else {
+                showError(data.messages || 'Ошибка при загрузке файла.');
             }
         }
         // Другие типы файлов
@@ -188,7 +300,61 @@ function initFileUploader(options) {
         }
     }
     
-    // Вспомогательная функция для получения текста типа файла
+    // Вспомогательные функции
+    
+    // Обновление информации в родительском окне
+    function updateParentWindow(fileName) {
+        const parentWindow = window.top || window;
+        const instructionFilename = parentWindow.document.querySelector('.instruction_filename');
+        
+        if (instructionFilename) {
+            if (fileName) {
+                instructionFilename.textContent = 'Выбран файл: ' + fileName;
+                instructionFilename.classList.remove('text-muted');
+                instructionFilename.classList.add('text-primary');
+            } else {
+                instructionFilename.textContent = 'Файл не выбран';
+                instructionFilename.classList.remove('text-primary');
+                instructionFilename.classList.add('text-muted');
+            }
+        }
+    }
+    
+    // Сброс поля ID файла
+    function resetFileIdField() {
+        if (settings.fileIdField) {
+            const parentWindow = window.top || window;
+            const fileIdInput = parentWindow.document.querySelector(`input[name="${settings.fileIdField}"]`);
+            if (fileIdInput) fileIdInput.value = "";
+        }
+    }
+    
+    // Очистка превью изображения
+    function clearImagePreview() {
+        const parentWindow = window.top || window;
+        const imgSelector = `.${settings.variableName}_img`;
+        const linkSelector = `.${settings.variableName}_a`;
+        
+        const inputElem = parentWindow.document.querySelector(`[name="${settings.variableName}"]`);
+        const linkElem = parentWindow.document.querySelector(linkSelector);
+        const imgElem = parentWindow.document.querySelector(imgSelector);
+        
+        if (inputElem) inputElem.value = '';
+        if (linkElem) linkElem.href = '/static/common/images/image-not-found.png';
+        if (imgElem) imgElem.src = '/static/common/images/image-not-found.png';
+    }
+    
+    // Обработка клика по кнопке сохранения
+    function handleSaveButtonClick() {
+        if (selectedFile) {
+            uploadFile(selectedFile);
+        } else {
+            const fileTypeText = getFileTypeText(settings.fileType);
+            alert(`Пожалуйста, выберите ${fileTypeText} перед сохранением.`);
+        }
+    }
+    
+    // Получение текста типа файла
     function getFileTypeText(fileType) {
         switch (fileType) {
             case 'excel': return 'Excel файл';

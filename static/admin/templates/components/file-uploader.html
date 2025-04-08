@@ -10,6 +10,17 @@
     <link href="{{ url_for('static', path='common/css/icofont/icofont.css') }}" rel="stylesheet">
     <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
     <script src="{{ url_for('static', path='admin/js/components/file-uploader.js') }}"></script>
+    <style>
+        .custom-file-container {
+            width: 100%;
+        }
+        .file-name-display {
+            background-color: #f8f9fa;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
 </head>
 <body>
 <div style="margin: 0;padding: 1px;">
@@ -17,13 +28,17 @@
         <div class="col-12">
             <form id="upload_form" class="file-upload-container" enctype="multipart/form-data">
                 <div class="input-group mb-3">
-                    <input type="hidden" name="file_id" value="{{ file_id if file_id is defined else '' }}">
-                    <input type="hidden" name="variable_name" value="{{ variable_name if variable_name is defined else '' }}">
+                    {% if file_id is defined %}
+                    <input type="hidden" name="file_id" value="{{ file_id }}">
+                    {% endif %}
+                    {% if variable_name is defined %}
+                    <input type="hidden" name="variable_name" value="{{ variable_name }}">
+                    {% endif %}
                     
                     <div class="custom-file-container">
                         <div class="input-group">
                             <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать {{ file_label }}</button>
-                            <span class="form-control file-name-display" style="background-color: #f8f9fa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Выберите файл</span>
+                            <span class="form-control file-name-display">Выберите файл</span>
                             <input class="form-control d-none" name="files" accept="{{ accept_types }}" type="file">
                             <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
                         </div>
@@ -35,7 +50,7 @@
 </div>
 
 <script>
-    $(document).ready(function() {
+    document.addEventListener('DOMContentLoaded', function() {
         initFileUploader({
             selector: '.file-upload-container',
             acceptTypes: '{{ accept_types }}',
