@@ -15,7 +15,6 @@ def add_employee_to_unreliable_employee(employee: OutsourcingEmployee, email: st
         regAddress=employee.address,
         phone_number=employee.phone,
         fileData=employee.file_data,
-        checkID=employee.check_id,
         old_surname=employee.old_surname,
         document_date=employee.passport_issue_date,
     )
@@ -38,5 +37,4 @@ def upload_data_to_employee(employee: OutsourcingEmployeeExcelData, city_id: str
         guidUnreliable="",
         oldSurname=employee.old_surname,
         passportIssueDate=str(employee.passport_issue_date),
-        checkID="",
     )
