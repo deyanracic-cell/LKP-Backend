@@ -21,7 +21,7 @@ async def permissions_report(
     """
     Отчет по правам пользователей в разрезе ролей/сервисов
     """
-    users = await engine.find(User, limit=100)
+    users = await engine.find(User)
     permissions = await engine.find(Permission)
     roles = await engine.find(Role)
     services = await engine.find(Service)
@@ -50,9 +50,13 @@ async def permissions_report(
         }
         
         # Получаем все права пользователя через его роли
+        all_roles = await engine.find(Role)
+        role_map = {str(role.id): role for role in all_roles}
+        
+        # Получаем все права пользователя через его роли
         user_permission_ids = set()
         for role_id in user.roles:
-            role = await engine.find_one(Role, Role.id == role_id)
+            role = role_map.get(str(role_id))
             if role:
                 user_permission_ids.update(role.access)
         
