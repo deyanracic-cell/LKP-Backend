@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set active_nav = 'permissions_report' %}
+{% include 'includes/navbar.html' %}
+
+<!-- Подключение необходимых стилей и скриптов для DataTables -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css"/>
+<script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+
+<style>
+    .vertical-header {
+        height: 140px;
+        white-space: nowrap;
+        padding: 0 !important;
+    }
+    
+    .vertical-text {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        height: 140px;
+        display: inline-block;
+        overflow: hidden;
+        padding: 5px;
+    }
+    
+    /* Стили для DataTables */
+    .dataTables_wrapper .dataTables_paginate .paginate_button {
+        padding: 0.25em 0.5em;
+    }
+    
+    /* Скрываем стандартные элементы DataTables */
+    .dataTables_filter {
+        display: none;
+    }
+</style>
+
+<main class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h3 class="mb-4">User Permissions Report</h3>
+        </div>
+    </div>
+
+    <!-- Фильтры перемещены над основной таблицей -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="form-inline">
+                        <div class="mb-3">
+                            <label for="userFilter" class="form-label">User search:</label>
+                            <input type="text" class="form-control" id="userFilter">
+                        </div>
+                        <form method="GET" action="{{ SRV_PREFIX }}/admin/permissions_report" class="row g-3">
+                            <div class="col-md-4">
+                                <label for="role_id" class="form-label">Filter by role:</label>
+                                <select name="role_id" id="role_id" class="form-select">
+                                    <option value="">All roles</option>
+                                    {% for role in roles %}
+                                    <option value="{{ role.id }}" {% if selected_role_id == role.id|string %}selected{% endif %}>
+                                        {{ role.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="service_name" class="form-label">Filter by service:</label>
+                                <select name="service_name" id="service_name" class="form-select">
+                                    <option value="">All services</option>
+                                    {% for service in services %}
+                                    <option value="{{ service.name }}" {% if selected_service_name == service.name %}selected{% endif %}>
+                                        {{ service.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary">Apply filters</button>
+                                <a href="{{ SRV_PREFIX }}/admin/permissions_report" class="btn btn-secondary ms-2">Reset</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="permissionsTable" class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    {% set grouped_permissions = {} %}
+                                    {% for permission in permissions %}
+                                        {% if permission.method not in grouped_permissions %}
+                                            {% set _ = grouped_permissions.update({permission.method: []}) %}
+                                        {% endif %}
+                                        {% set _ = grouped_permissions[permission.method].append(permission) %}
+                                    {% endfor %}
+                                    
+                                    {% for method, method_permissions in grouped_permissions.items() %}
+                                    <th colspan="{{ method_permissions|length }}" class="text-center bg-light">{{ method }}</th>
+                                    {% endfor %}
+                                </tr>
+                                <tr>
+                                    <th></th>
+                                    {% for permission in permissions %}
+                                    <th class="vertical-header" title="{{ permission.method }} {{ permission.endpoint }}">
+                                        <div class="vertical-text">{{ permission.endpoint | truncate(30) }}</div>
+                                    </th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user_data in user_permissions_data %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ SRV_PREFIX }}/admin/users/{{ user_data.user.login }}">
+                                            {{ user_data.user.login }}
+                                            {% if user_data.user.name %}
+                                            ({{ user_data.user.name }})
+                                            {% endif %}
+                                        </a>
+                                    </td>
+                                    {% for permission in permissions %}
+                                    <td class="text-center">
+                                        {% if user_data.permissions[permission.id|string] %}
+                                        <i class="icofont-check text-success"></i>
+                                        {% endif %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    $(document).ready(function() {
+        // Инициализация DataTable с пагинацией
+        var table = $('#permissionsTable').DataTable({
+            "paging": true,
+            "searching": false, // Отключаем встроенный поиск, так как у нас есть свой
+            "ordering": true,
+            "info": true,
+            "pageLength": 10,
+            "lengthMenu": [10, 25, 50, 100],
+            "lengthChange": true,
+            "language": {
+                "lengthMenu": "Show _MENU_ entries",
+                "zeroRecords": "No records found",
+                "info": "Page _PAGE_ of _PAGES_",
+                "infoEmpty": "No entries available",
+                "infoFiltered": "(filtered from _MAX_ total entries)",
+                "paginate": {
+                    "first": "First",
+                    "last": "Last",
+                    "next": "Next",
+                    "previous": "Previous"
+                }
+            }
+        });
+        
+        // Добавляем функцию поиска для кастомного фильтра
+        $('#userFilter').keyup(function() {
+            table.search(this.value).draw();
+        });
+    });
+</script>
+
+{% endblock %} 
