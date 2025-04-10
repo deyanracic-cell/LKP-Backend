@@ -1,6 +1,5 @@
 import asyncio
 import dataclasses
-import uuid
 from typing import Dict, List, Optional
 
 from pydantic import ValidationError
@@ -54,8 +53,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
         employees_1c = await self._add_employee_to_1c(supplier_id, data)
 
-        unreliable_data = await self._check_employee(OutsourcingEmployeeUnreliableData.model_validate(data))
-        employee.check_id = unreliable_data.check_id if unreliable_data.check_id else str(uuid.uuid4())
+        await self._check_employee(OutsourcingEmployeeUnreliableData.model_validate(data))
 
         check_result = await self._unreliable_service.run_check_unreliable(user, employee)
         employee.guid_unreliable = check_result.guid_unreliable
@@ -94,7 +92,6 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
 
         for employee in check_results:
             t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee["inn"], employees))
-            t[0].check_id = employee.check_id if employee.check_id else str(uuid.uuid4())
 
         tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
         check_results = await asyncio.gather(*tasks)
@@ -105,7 +102,6 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             employee["status"] = check_result.status.value.value
             t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee["inn"], employees))
             t[0].guid_unreliable = employee["guidUnreliable"]
-            t[0].check_id = employee["checkID"] if employee["checkID"] else str(uuid.uuid4())
 
         data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
 
@@ -173,7 +169,6 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             cityGuid=employee.city,
             guidUnreliable=employee.guid_unreliable,
             passportIssueDate=employee.passport_issue_date,
-            checkID=employee.check_id,
             employeeGuid=employee.employee_guid,
             date=employee.date,
         )
@@ -292,7 +287,6 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         params = add_parameter("passportNumber", employee_data.passport_number, params)
         params = add_parameter("inn", employee_data.inn, params)
         params = add_parameter("guidUnreliable", employee_data.guid_unreliable, params)
-        params = add_parameter("checkID", employee_data.check_id, params)
 
         url = f"{LKP_1C_URL}outsourcing/employees/check"
         content = await self._client1C.get(url, MethodResult.Data, params=params)
