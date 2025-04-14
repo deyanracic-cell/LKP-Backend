@@ -15,6 +15,7 @@ class FormSupplierFileAdd(BaseModel):
     code_file: str = (Form(..., alias="codeFile"),)
     form_id: str = (Form(..., alias="formId"),)
     supplier_id: Optional[str] = (Form(..., alias="supplierId"),)
+    hash: str = (Form(..., alias="hash"),)
 
 
 class AlcoTable(BaseModelSchemaODM):
