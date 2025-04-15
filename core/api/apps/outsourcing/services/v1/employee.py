@@ -76,10 +76,6 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         except ValidationError:
             raise OutsourcingExcelValidateException
 
-        for employee in employees_data:
-            if not employee.file_data:
-                raise OutsourcingExcelValidateException
-
         cities = await self._get_cities(user.current_supplier["id"])
 
         employees: List[OutsourcingEmployee] = [self._get_upload_data_to_employee(d, cities) for d in employees_data]
@@ -91,7 +87,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         check_results = await asyncio.gather(*tasks)
 
         for employee in check_results:
-            t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee["inn"], employees))
+            t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee.inn, employees))
 
         tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
         check_results = await asyncio.gather(*tasks)
