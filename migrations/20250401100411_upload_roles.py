@@ -2,7 +2,6 @@ from mongodb_migrations.base import BaseMigration
 
 
 class Migration(BaseMigration):
-    # Данные из role.json 
     roles_data = [
         {
             "_id": "60ae393db957c8c10489c406",
@@ -483,10 +482,9 @@ class Migration(BaseMigration):
     def upgrade(self):
         if "role" not in self.db.list_collection_names():
             self.db.create_collection("role")
-        
+
         for role in self.roles_data:
             existing = self.db.role.find_one({"_id": role["_id"]})
-            
             if existing:
                 self.db.role.update_one(
                     {"_id": role["_id"]},
