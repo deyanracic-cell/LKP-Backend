@@ -54,11 +54,14 @@ function initFileUploader(options) {
     
     // Клик по кнопке выбора файла
     selectButton.addEventListener('click', () => {
+        console.log("Клик по кнопке выбора файла")
         fileInput.click();
     });
     
     // Изменение файла
     fileInput.addEventListener('change', () => {
+        console.log("Изменение файла")
+
         const file = fileInput.files[0];
         if (!file) return;
         
@@ -68,7 +71,6 @@ function initFileUploader(options) {
             fileInput.value = '';
             return;
         }
-        
         // Обновляем отображение имени файла
         if (fileNameDisplay) {
             fileNameDisplay.textContent = file.name;
@@ -82,7 +84,7 @@ function initFileUploader(options) {
         
         // Сбрасываем значение скрытого поля
         resetFileIdField();
-        
+
         // Если есть прогресс-бар, скрываем его
         if (progressBar) {
             progressBar.classList.add('d-none');
@@ -133,9 +135,10 @@ function initFileUploader(options) {
             clearImagePreview();
         }
     });
-    
+
     // Ручная загрузка по кнопке
     if (!settings.autoUpload && settings.buttonClass) {
+
         // Так как кнопка может быть в родительском окне, используем делегирование событий
         document.addEventListener('click', (e) => {
             if (window.top === window) {
@@ -161,16 +164,71 @@ function initFileUploader(options) {
     
     // Функция загрузки файла
     function uploadFile(file) {
+        console.log("=== Начало загрузки файла");
+        console.log("Тип файла:", settings.fileType);
+        console.log("URL загрузки:", settings.uploadUrl);
+        console.log("fileIdField:", settings.fileIdField);
+        console.log("variableName:", settings.variableName);
+
         // Подготовка данных для отправки
         const formData = new FormData();
-        formData.append('files', file);
+        formData.append('file', file);
         
-        // Добавляем дополнительные параметры в зависимости от типа файла
-        if (settings.fileType === 'excel' && settings.fileIdField) {
-            formData.append('block_field', settings.fileIdField);
+        // Определяем ID инструкции
+        let instruction_id = '';
+        
+        // Получаем ID из variableName (для PDF и Image)
+        if (settings.variableName && settings.variableName !== 'instruction' && settings.variableName !== 'undefined') {
+            instruction_id = settings.variableName;
+            console.log(`ID инструкции из variableName: "${instruction_id}"`);
         }
-        if (settings.fileType === 'image' && settings.variableName) {
-            formData.append('variable_name', settings.variableName);
+        // Для Excel используем fileIdField
+        else if (settings.fileIdField && settings.fileIdField !== 'instruction' && settings.fileIdField !== 'undefined') {
+            instruction_id = settings.fileIdField;
+            console.log(`ID инструкции из fileIdField: "${instruction_id}"`);
+        }
+        
+        // Если ID по-прежнему не определен, пытаемся получить его из URL
+        if (!instruction_id || instruction_id === 'instruction' || instruction_id === 'undefined') {
+            try {
+                // Получаем ID из URL параметра
+                const urlParams = new URLSearchParams(window.location.search);
+                const idFromUrl = urlParams.get('id');
+                if (idFromUrl) {
+                    instruction_id = idFromUrl;
+                    console.log(`ID получен из URL параметра: "${instruction_id}"`);
+                }
+                // Пытаемся получить из родительского окна
+                else {
+                    const parentWindow = window.top || window;
+                    const parentUrlParams = new URLSearchParams(parentWindow.location.search);
+                    const parentIdFromUrl = parentUrlParams.get('id');
+                    
+                    if (parentIdFromUrl) {
+                        instruction_id = parentIdFromUrl;
+                        console.log(`ID получен из URL параметра родителя: "${instruction_id}"`);
+                    }
+                    // Пытаемся извлечь из пути
+                    else if (parentWindow.location.pathname.includes('/instructions/')) {
+                        const pathParts = parentWindow.location.pathname.split('/');
+                        const potentialId = pathParts[pathParts.length - 1];
+                        if (potentialId && potentialId !== 'new') {
+                            instruction_id = potentialId;
+                            console.log(`ID получен из пути: "${instruction_id}"`);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error("Ошибка при получении ID из URL:", e);
+            }
+        }
+        
+        // Добавляем ID инструкции в FormData
+        if (instruction_id && instruction_id !== 'instruction' && instruction_id !== 'undefined' && instruction_id !== 'new') {
+            formData.append('instruction_id', instruction_id);
+            console.log(`Добавлен instruction_id в FormData: "${instruction_id}"`);
+        } else {
+            console.warn("ID инструкции не определен или некорректен:", instruction_id);
         }
         
         // Если есть прогресс-бар, показываем его
@@ -191,32 +249,41 @@ function initFileUploader(options) {
                 const bar = progressBar.querySelector('.progress-bar');
                 bar.style.width = percentComplete + '%';
                 bar.textContent = percentComplete + '%';
+                console.log("Прогресс загрузки:", percentComplete + "%");
             }
         };
         
         xhr.onload = function() {
             // Включаем кнопки обратно
             toggleButtons(true);
+            console.log("Ответ сервера, статус:", xhr.status);
             
             if (xhr.status === 200) {
                 try {
                     const data = JSON.parse(xhr.responseText);
+                    console.log("Данные ответа:", data);
                     handleSuccessResponse(data);
                 } catch (e) {
+                    console.error("Ошибка обработки ответа:", e);
                     showError('Ошибка обработки ответа сервера');
                 }
             } else if (xhr.status === 413) {
                 showError('Слишком большой файл!');
             } else {
+                console.error("Ошибка загрузки, ответ:", xhr.responseText);
                 showError('Ошибка при загрузке файла. Код: ' + xhr.status);
             }
         };
         
-        xhr.onerror = function() {
+        xhr.onerror = function(e) {
             toggleButtons(true);
+            console.error("Ошибка соединения:", e);
             showError('Ошибка соединения с сервером');
         };
         
+        for (const [key, value] of formData.entries()) {
+            console.log(`Отправляемые данные: ${key} = ${value}`);
+        }
         xhr.send(formData);
     }
     
@@ -248,22 +315,33 @@ function initFileUploader(options) {
             progressBar.classList.add('d-none');
         }
         
+        console.log("Получен ответ от сервера:", data);
+        
         // Для Excel файлов
         if (settings.fileType === 'excel') {
             if (data.status === 'success') {
+                console.log("Успешная загрузка Excel файла, путь:", data.path);
                 const parentWindow = window.top || window;
                 const fileIdInput = parentWindow.document.querySelector(`input[name="${settings.fileIdField}"]`);
-                if (fileIdInput) fileIdInput.value = data.path;
+                if (fileIdInput) {
+                    fileIdInput.value = data.path;
+                    console.log("Установлено значение в поле:", fileIdInput.name, "=", data.path);
+                } else {
+                    console.error("Не найдено поле для установки пути к файлу:", settings.fileIdField);
+                }
                 if (typeof parentWindow.loadInstruction === 'function') {
                     parentWindow.loadInstruction(data.path);
+                } else {
+                    console.warn("В родительском окне нет функции loadInstruction");
                 }
             } else {
-                showError(data.message || 'Ошибка при загрузке файла.');
+                showError(data.message || data.messages || 'Ошибка при загрузке файла.');
             }
         } 
         // Для изображений
         else if (settings.fileType === 'image') {
-            if (data.resultCode === 0 && settings.variableName) {
+            if ((data.resultCode === 0 || data.status === 'success') && settings.variableName) {
+                console.log("Успешная загрузка изображения, URL:", data.url);
                 const parentWindow = window.top || window;
                 const inputElem = parentWindow.document.querySelector(`[name="${settings.variableName}"]`);
                 const linkElem = parentWindow.document.querySelector(`.${settings.variableName}_a`);
@@ -272,24 +350,35 @@ function initFileUploader(options) {
                 if (inputElem) inputElem.value = data.url;
                 if (linkElem) linkElem.href = data.url;
                 if (imgElem) imgElem.src = data.url;
+                console.log("Обновлены элементы DOM с URL изображения");
             } else {
+                const errorMsg = data.message || data.messages || 'Ошибка при загрузке файла.';
                 const parentWindow = window.top || window;
                 const errorElem = parentWindow.document.querySelector(`.${settings.variableName}_err`);
                 if (errorElem) {
-                    errorElem.textContent = data.messages || 'Ошибка при загрузке файла.';
+                    errorElem.textContent = errorMsg;
                 } else {
-                    showError(data.messages || 'Ошибка при загрузке файла.');
+                    showError(errorMsg);
                 }
             }
         }
         // Для PDF-файлов и других типов
         else if (settings.fileType === 'pdf') {
-            if (data.resultCode === 0 && settings.variableName) {
+            if ((data.resultCode === 0 || data.status === 'success') && settings.variableName) {
+                console.log("Успешная загрузка PDF, URL:", data.url);
                 const parentWindow = window.top || window;
                 const inputElem = parentWindow.document.querySelector(`[name="${settings.variableName}"]`);
-                if (inputElem) inputElem.value = data.url;
+                if (inputElem) {
+                    inputElem.value = data.url;
+                    console.log("Установлено значение в поле:", inputElem.name, "=", data.url);
+                } else {
+                    console.error("Не найдено поле для установки пути к файлу:", settings.variableName);
+                }
+                if (typeof parentWindow.loadInstruction === 'function') {
+                    parentWindow.loadInstruction(data.url);
+                }
             } else {
-                showError(data.messages || 'Ошибка при загрузке файла.');
+                showError(data.message || data.messages || 'Ошибка при загрузке файла.');
             }
         }
         // Другие типы файлов

@@ -48,9 +48,9 @@
         initFileUploader({
             selector: '.file-upload-container',
             acceptTypes: '.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            uploadUrl: '/admin/upload_files/upload_excel',
+            uploadUrl: '/admin/upload_files/upload',
             fileIdField: '{{ file_id }}',
-            autoUpload: false,
+            autoUpload: true,
             buttonClass: '.save_excel_button',
             fileType: 'excel'
         });

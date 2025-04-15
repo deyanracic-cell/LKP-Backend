@@ -17,7 +17,7 @@
     <h3 class="page-header col-md-6">
         {% if data != None %}
         Edit Instruction
-        {% else %}
+        104{% else %}
         Add Instruction
         {% endif %}
     </h3>
@@ -58,18 +58,19 @@
                 {% endif %}
                 </label>
                 <input id="instruction" class="form-control" type="hidden" name="instruction"
-                       value="">
+                       value="{% if data.path %}{{data.path}}{% endif %}">
                 <iframe data-var="instruction" id="upload_frame" src="/admin/upload_files/iframe_upload_pdf/instruction" class="w-100" style="height: 50px;"
                     scrolling="no" align="left"></iframe>
                 
                 <!-- Информация о выбранном файле -->
                 <div class="instruction_filename mt-1 text-primary"></div>
 
-                <div class="col-12 text-danger soc_image_err"></div>
+                <div class="col-12 text-danger instruction_err"></div>
             </div>
             <div class="col-md-3 text-center">
                 <a data-fancybox="instruction_gallery" class="instruction_a" href="">
-                    <iframe class="rounded mx-auto instruction_pdf" src="" style="width:200px; height:200px;" frameborder="0"></iframe>
+                    <iframe class="rounded mx-auto instruction_pdf instruction_pdf_frame" src="" style="width:200px; height:200px; display:none;" frameborder="0"></iframe>
+                    <img class="rounded mx-auto instruction_img" src="" style="max-width:200px; max-height:200px; display:none;" alt="Preview">
                 </a>
             </div>
             <script>
@@ -90,13 +91,17 @@
                     var uploadLabel = $('#upload_label');
                     var uploadFrame = $('#upload_frame');
                     
+                    // Получаем ID инструкции из URL
+                    var instructionId = {% if data and data.id %}'{{data.id}}'{% else %}'new'{% endif %};
+                    console.log("ID инструкции: " + instructionId);
+                    
                     // Устанавливаем начальные значения на основе выбранного router
                     if(initialRouter === 'priceList'){
                         uploadLabel.text('Загрузить прайс-лист (XLSX, XLS)');
-                        uploadFrame.attr('src', '/admin/upload_files/iframe_upload_excel/instruction');
+                        uploadFrame.attr('src', '/admin/upload_files/iframe_upload_excel/instruction?id=' + instructionId);
                     } else {
                         uploadLabel.text('Загрузить инструкцию (PDF)');
-                        uploadFrame.attr('src', '/admin/upload_files/iframe_upload_pdf/instruction');
+                        uploadFrame.attr('src', '/admin/upload_files/iframe_upload_pdf/instruction?id=' + instructionId);
                     }
                     
                     // Обработка изменения значения в routerSelect
@@ -105,10 +110,10 @@
                         
                         if(selectedRouter === 'priceList'){
                             uploadLabel.text('Загрузить прайс-лист (XLSX, XLS)');
-                            uploadFrame.attr('src', '/admin/upload_files/iframe_upload_excel/instruction');
+                            uploadFrame.attr('src', '/admin/upload_files/iframe_upload_excel/instruction?id=' + instructionId);
                         } else {
                             uploadLabel.text('Загрузить инструкцию (PDF)');
-                            uploadFrame.attr('src', '/admin/upload_files/iframe_upload_pdf/instruction');
+                            uploadFrame.attr('src', '/admin/upload_files/iframe_upload_pdf/instruction?id=' + instructionId);
                         }
                     });
                 });

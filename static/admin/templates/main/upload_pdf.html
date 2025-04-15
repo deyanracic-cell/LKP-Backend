@@ -46,9 +46,9 @@
         initFileUploader({
             selector: '.file-upload-container',
             acceptTypes: '.pdf,application/pdf',
-            uploadUrl: '/admin/upload_files/upload_pdf',
+            uploadUrl: '/admin/upload_files/upload',
             variableName: '{{ variable_name }}',
-            autoUpload: false,
+            autoUpload: true,
             buttonClass: '.save_pdf_button',
             fileType: 'pdf'
         });
