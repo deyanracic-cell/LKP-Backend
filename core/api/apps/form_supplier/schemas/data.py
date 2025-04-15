@@ -111,6 +111,7 @@ class FileUploadData(BaseModelSchema):
     path_user: str = Field(title="Подменная Ссылка с пользовательским названием", alias="pathUser")
     code_file: str = Field(title="", alias="codeFile")
     file_user_name: str = Field(title="", alias="fileUserName")
+    hash: str = Field(title="", alias="hash")
 
 
 class FormStatusCorportal(BaseModelSchema):
