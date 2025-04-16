@@ -62,8 +62,9 @@ class UserServiceManager:
         if not self._user.roles:
             return []
 
-        roles = await engine.find_many(
-            Role, Role.id.in_(self._user.roles) & Role.excluded == True, projection=["id"]  # noqa: E712
+        roles = await engine.find(
+            Role,
+            Role.id.in_(self._user.roles) & Role.excluded == True,  # noqa: E712
         )
         return [role.id for role in roles]
 
