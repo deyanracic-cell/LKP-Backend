@@ -1,5 +1,7 @@
 from typing import List
 
+from bson import ObjectId
+
 from core.api.apps.auth.models import Role, Service, User
 from core.api.apps.user_managers.pipelines import get_user_roles_pipeline
 from core.srv.db.mongodb import engine
@@ -56,15 +58,14 @@ class UserServiceManager:
                 new_services.append(Service(name=new_serv))
         await engine.save_all(new_services)
 
-    async def _get_excluded_roles(self):
-        excluded_roles = []
-        if self._user.roles:
-            for role in self._user.roles:
-                role = await engine.find_one(Role, Role.id == role)
-                if role.excluded:
-                    # if role.name == "admin" or role.name == "comm" or role.name == 'user_handlers':
-                    excluded_roles.append(role.id)
-        return excluded_roles
+    async def _get_excluded_roles(self) -> List[ObjectId]:
+        if not self._user.roles:
+            return []
+
+        roles = await engine.find_many(
+            Role, Role.id.in_(self._user.roles) & Role.excluded == True, projection=["id"]  # noqa: E712
+        )
+        return [role.id for role in roles]
 
     async def _set_roles_by_services(self):
         """

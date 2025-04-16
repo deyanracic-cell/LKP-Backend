@@ -27,7 +27,9 @@ def set_settings():
         os.environ["REDIS_PORT"] = "6379"
         os.environ["REDIS_HOST"] = "localhost"
 
-        os.environ["KAFKA_URL"] = "rn-kafka11.samberi.com, rn-kafka12.samberi.com, rn-kafka13.samberi.com, rn-kafka14.samberi.com, rn-kafka15.samberi.com"
+        kafka_urls = "rn-kafka11.samberi.com, rn-kafka12.samberi.com, rn-kafka13.samberi.com, "
+        kafka_urls = kafka_urls + "rn-kafka14.samberi.com, rn-kafka15.samberi.com"
+        os.environ["KAFKA_URL"] = kafka_urls
         os.environ["KAFKA_USER"] = "lkpweb"
         os.environ["KAFKA_PASSWORD"] = "nBSYRu"
         os.environ["KAFKA_FORM_STATUS_TOPIC"] = "nevada.rn.lkp.reactions"
