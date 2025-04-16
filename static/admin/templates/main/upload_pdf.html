@@ -2,57 +2,33 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Загрузка PDF файла</title>
+    <title>Загрузка файла на сервер</title>
+<!--    <link rel="icon" href="/static/common/images/favicon.ico">-->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-+0n0xVW2eSR5OomGNYDnhzAbDsOXxcvSN1TPprVMTNDbiYZCxYbOOl7+AMvyTG2x" crossorigin="anonymous">
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Roboto|Material+Icons"/>
     <link href="{{ url_for('static', path='common/css/icofont/icofont.css') }}" rel="stylesheet">
+    <script>
+      variable_name = "{{ variable_name }}";
+    </script>
     <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
-    <script src="{{ url_for('static', path='admin/js/components/file-uploader.js') }}"></script>
-    <style>
-        .custom-file-container {
-            width: 100%;
-        }
-        .file-name-display {
-            background-color: #f8f9fa;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-    </style>
+    <script src="{{ url_for('static', path='admin/js/upload.js') }}"></script>
 </head>
 <body>
 <div style="margin: 0;padding: 1px;">
     <div class="row">
         <div class="col-12">
-            <form name="{{ variable_name }}_upload_pdf" class="file-upload-container" enctype="multipart/form-data">
+            <form name="{{ variable_name }}_upload_img" enctype="multipart/form-data">
                 <div class="input-group mb-3">
                     <input type="hidden" name="variable_name" value="{{ variable_name }}">
-                    <div class="custom-file-container">
-                        <div class="input-group">
-                            <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать PDF файл</button>
-                            <span class="form-control file-name-display">Выберите файл</span>
-                            <input class="form-control d-none" name="files" accept=".pdf,application/pdf" type="file">
-                            <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
-                        </div>
-                    </div>
+                    <input class="form-control" name="files" accept="image/png, image/jpeg, application/pdf" type="file">
+                    <input type="submit" value="Загрузить" style="display: none"  name="submit" class="btn btn-outline-primary">
+                    <a href="javascript:void(0)" class="btn btn-outline-danger clear_form" title="Очистить"><i
+                            class="icofont-close-circled"></i></a>
                 </div>
             </form>
         </div>
     </div>
 </div>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        initFileUploader({
-            selector: '.file-upload-container',
-            acceptTypes: '.pdf,application/pdf',
-            uploadUrl: '/admin/upload_files/upload',
-            variableName: '{{ variable_name }}',
-            autoUpload: true,
-            buttonClass: '.save_pdf_button',
-            fileType: 'pdf'
-        });
-    });
-</script>
 </body>
 </html>

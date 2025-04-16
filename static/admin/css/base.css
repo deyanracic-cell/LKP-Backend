@@ -13,11 +13,3 @@
 .dropdown-menu{
     z-index: 100000;
 }
-
-/* Стили для кнопок формы */
-.form-buttons .btn {
-    height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
