@@ -109,10 +109,10 @@ class Migration(BaseMigration):
     def upgrade(self):
         if "permission" not in self.db.list_collection_names():
             self.db.create_collection("permission")
-        
+
         for permission in self.permissions_data:
             existing = self.db.permission.find_one({"_id": permission["_id"]})
-            
+
             if existing:
                 self.db.permission.update_one(
                     {"_id": permission["_id"]},
