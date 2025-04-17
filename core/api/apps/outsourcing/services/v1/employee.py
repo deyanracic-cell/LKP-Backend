@@ -309,11 +309,11 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
     @staticmethod
     def _employee_inn_validation(inn):
         """
-            Валидатор ИНН (10 или 12 цифр) с проверкой контрольных цифр по алгоритму ФНС.
+        Валидатор ИНН (10 или 12 цифр) с проверкой контрольных цифр по алгоритму ФНС.
 
-            :param value: строка с ИНН для проверки
-            :raises OutsourcingNotValidExcelException: при ошибках валидации
-            """
+        :param value: строка с ИНН для проверки
+        :raises OutsourcingNotValidExcelException: при ошибках валидации
+        """
 
         if not inn.isdigit():
             raise OutsourcingNotValidExcelException(f"ИНН может состоять только из цифр. Неверный ИНН: {inn}")
@@ -333,16 +333,21 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             if n11 != int(inn[10]) or n12 != int(inn[11]):
                 raise OutsourcingNotValidExcelException(f"Неправильное контрольное число. Неверный ИНН: {inn}")
         else:
-            raise OutsourcingNotValidExcelException(f"ИНН может состоять только из 10 (юр. лицо) "
-                                                    f"или 12 (физ. лицо) цифр. Неверный ИНН: {inn}")
+            raise OutsourcingNotValidExcelException(
+                f"ИНН может состоять только из 10 (юр. лицо) " f"или 12 (физ. лицо) цифр. Неверный ИНН: {inn}"
+            )
 
     @staticmethod
     def _employee_phone_validation(phone):
         if len(phone) != 11:
-            raise OutsourcingNotValidExcelException(f"Номер может состоять только из 11 символов. Неверный номер: {phone}")
+            raise OutsourcingNotValidExcelException(
+                f"Номер может состоять только из 11 символов. Неверный номер: {phone}"
+            )
 
         if not phone.isdigit():
             raise OutsourcingNotValidExcelException(f"Номер может состоять только из цифр. Неверный номер: {phone}")
 
-        if phone[0] != '7':
-            raise OutsourcingNotValidExcelException(f"Номер телефона должен начинаться с цифры 7. Неверный номер: {phone}")
+        if phone[0] != "7":
+            raise OutsourcingNotValidExcelException(
+                f"Номер телефона должен начинаться с цифры 7. Неверный номер: {phone}"
+            )
