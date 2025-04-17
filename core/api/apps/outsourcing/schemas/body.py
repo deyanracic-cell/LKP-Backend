@@ -113,13 +113,13 @@ class OutsourcingQualityReportBody(BaseModel):
     date_to: datetime.datetime = Field(description="Конец периода отчета", alias="dateTo")
     supplier_id: str = Field(description="Идентификатор поставщика", alias="supplierId")
     employees: Optional[List[str]] = Field(
-        description="Идентификаторы сотрудников, по которым будет происходить отбор", alias="employees"
+        [], description="Идентификаторы сотрудников, по которым будет происходить отбор", alias="employees"
     )
     stores: Optional[List[str]] = Field(
-        description="Идентификаторы магазинов, по которым будет происходить отбор", alias="stores"
+        [], description="Идентификаторы магазинов, по которым будет происходить отбор", alias="stores"
     )
     type_works: Optional[List[str]] = Field(
-        description="Идентификаторы видов работ, по которым будет происходить отбор", alias="typeWorks"
+        [], description="Идентификаторы видов работ, по которым будет происходить отбор", alias="typeWorks"
     )
 
 
