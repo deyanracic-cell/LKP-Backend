@@ -17,7 +17,7 @@
     <h3 class="page-header col-md-6">
         {% if data != None %}
         Edit Instruction
-        104{% else %}
+        {% else %}
         Add Instruction
         {% endif %}
     </h3>
@@ -50,73 +50,25 @@
 
         <div class="row col-md-12">
             <div class="col-md-9">
-                <label for="instruction" class="form-label" id="upload_label">
                 {% if data.router=='priceList' %}
-                    Загрузить прайс-лист (XLSX, XLS)
+                    <label for="instruction" class="form-label">Загрузить прайс-лист (XLSX, XLS)</label>
                 {% else %}
-                    Загрузить инструкцию (PDF)
+                    <label for="instruction" class="form-label">Загрузить инструкцию (PDF)</label>
                 {% endif %}
-                </label>
                 <input id="instruction" class="form-control" type="hidden" name="instruction"
-                       value="{% if data.path %}{{data.path}}{% endif %}">
-                <iframe data-var="instruction" id="upload_frame" src="/admin/upload_files/iframe_upload_pdf/instruction" class="w-100" style="height: 50px;"
+                       value="">
+                <iframe data-var="instruction" src="/admin/upload_files/iframe_upload_pdf/instruction" class="w-100" style="height: 50px;"
                     scrolling="no" align="left"></iframe>
-                
-                <!-- Информация о выбранном файле -->
-                <div class="instruction_filename mt-1 text-primary"></div>
 
-                <div class="col-12 text-danger instruction_err"></div>
+                <div class="col-12 text-danger soc_image_err"></div>
             </div>
             <div class="col-md-3 text-center">
                 <a data-fancybox="instruction_gallery" class="instruction_a" href="">
-                    <iframe class="rounded mx-auto instruction_pdf instruction_pdf_frame" src="" style="width:200px; height:200px; display:none;" frameborder="0"></iframe>
-                    <img class="rounded mx-auto instruction_img" src="" style="max-width:200px; max-height:200px; display:none;" alt="Preview">
+                    <iframe class="rounded mx-auto instruction_pdf" src="" style="width:200px; height:200px;" frameborder="0"></iframe>
                 </a>
             </div>
             <script>
-                // Запускаем функцию загрузки инструкции только если data.path существует и не пустой
-                {% if data != None and data.path != None and data.path != '' %}
-                    loadInstruction('{{data.path}}');
-                {% else %}
-                    // Если путь к файлу не задан, инициализируем без пути
-                    loadInstruction('');
-                    // Добавляем информацию о том, что файл не выбран
-                    $('.instruction_filename').text('Файл не выбран').addClass('text-muted');
-                {% endif %}
-                
-                // Скрипт для изменения заголовка при выборе значения в routerSelect
-                $(document).ready(function(){
-                    // Проверяем начальное значение при загрузке страницы
-                    var initialRouter = $('#routerSelect').val();
-                    var uploadLabel = $('#upload_label');
-                    var uploadFrame = $('#upload_frame');
-                    
-                    // Получаем ID инструкции из URL
-                    var instructionId = {% if data and data.id %}'{{data.id}}'{% else %}'new'{% endif %};
-                    console.log("ID инструкции: " + instructionId);
-                    
-                    // Устанавливаем начальные значения на основе выбранного router
-                    if(initialRouter === 'priceList'){
-                        uploadLabel.text('Загрузить прайс-лист (XLSX, XLS)');
-                        uploadFrame.attr('src', '/admin/upload_files/iframe_upload_excel/instruction?id=' + instructionId);
-                    } else {
-                        uploadLabel.text('Загрузить инструкцию (PDF)');
-                        uploadFrame.attr('src', '/admin/upload_files/iframe_upload_pdf/instruction?id=' + instructionId);
-                    }
-                    
-                    // Обработка изменения значения в routerSelect
-                    $('#routerSelect').on('change', function(){
-                        var selectedRouter = $(this).val();
-                        
-                        if(selectedRouter === 'priceList'){
-                            uploadLabel.text('Загрузить прайс-лист (XLSX, XLS)');
-                            uploadFrame.attr('src', '/admin/upload_files/iframe_upload_excel/instruction?id=' + instructionId);
-                        } else {
-                            uploadLabel.text('Загрузить инструкцию (PDF)');
-                            uploadFrame.attr('src', '/admin/upload_files/iframe_upload_pdf/instruction?id=' + instructionId);
-                        }
-                    });
-                });
+                loadInstruction('{% if data != None and data.path !='' %}{{data.path}}{% else %}{% endif %}');
             </script>
         </div>
 
@@ -130,12 +82,7 @@
         </div>
         <br>
         <div class="col-12">
-            <div class="col-12 form-buttons">
-                <div class="d-flex">
-                    <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
-                    <a href="/admin/instructions" class="btn btn-small btn-secondary">Back</a>
-                </div>
-            </div>
+            <button class="btn btn-small btn-primary" type="submit">Save</button>
         </div>
     </form>
 </div>

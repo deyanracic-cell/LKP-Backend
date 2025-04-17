@@ -421,7 +421,6 @@ async def post_file(
     code_file: str = Form(..., alias="codeFile"),
     form_id: str = Form(..., alias="formId"),
     supplier_id: Optional[str] = Form(..., alias="supplierId"),
-    hash: str = Form(..., alias="hash"),
     service: FormSupplierService = Depends(Provide[FormSupplierContainer.form_supplier_service]),
 ):
     """
@@ -430,12 +429,7 @@ async def post_file(
     try:
         data = await service.post_file(
             FormSupplierFileAdd(
-                user_id=user.login,
-                code_file=code_file,
-                form_id=form_id,
-                supplier_id=supplier_id,
-                file=file,
-                hash=hash,
+                user_id=user.login, code_file=code_file, form_id=form_id, supplier_id=supplier_id, file=file
             )
         )
     except FormSupplierException as e:
