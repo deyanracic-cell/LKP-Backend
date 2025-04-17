@@ -137,6 +137,10 @@ class OutsourcingUnreliableService(abc.ABC):
     async def run_check_unreliable(self, user: User, employee: OutsourcingEmployee) -> OutsourcingEmployeeStatusData:
         """Запускает проверку сотрудника в СБ через базу БНС"""
 
+    @abc.abstractmethod
+    async def unreliable_employee_update_photo(self, photo: str, guid: str):
+        """Обновляет фото сотрудника в базе БНС"""
+
 
 class OutsourcingEmployeeService(abc.ABC):
     @abc.abstractmethod

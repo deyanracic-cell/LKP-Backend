@@ -190,10 +190,10 @@ class OutsourcingUnreliableEmployee(BaseModel):
     surname: str
     patronymic: str
     birthdate: str
-    series: str
-    number: str
-    regAddress: Optional[str] = ""
-    phone_number: str = ""
+    passportSeries: str
+    passportNumber: str
+    address: Optional[str] = ""
+    phone: str = ""
     fileData: Optional[str] = ""
     guid_unreliable: str = ""
     checkID: str = ""
