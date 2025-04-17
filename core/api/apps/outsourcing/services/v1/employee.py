@@ -12,6 +12,7 @@ from core.api.apps.outsourcing.exceptions import (
     OutsourcingErrorCheckBNSException,
     OutsourcingExcelValidateException,
     OutsourcingManyPassportException,
+    OutsourcingNotValidExcelException,
 )
 from core.api.apps.outsourcing.mappers import upload_data_to_employee
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee
@@ -81,7 +82,12 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         cities = await self._get_cities(user.current_supplier["id"])
 
         employees: List[OutsourcingEmployee] = [self._get_upload_data_to_employee(d, cities) for d in employees_data]
-        data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
+        data = []
+        for employee in employees:
+            self._employee_inn_validation(employee.inn)
+            self._employee_phone_validation(employee.phone)
+            item = keys_to_camelcase(utils.add_user_body(employee, user))
+            data.append(item)
 
         employees_1c = await self._add_employees_to_1c(supplier_id, data)
 
@@ -299,3 +305,44 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)
         return OutsourcingEmployeeUnreliableData.model_validate(content.get("data"))
+
+    @staticmethod
+    def _employee_inn_validation(inn):
+        """
+            Валидатор ИНН (10 или 12 цифр) с проверкой контрольных цифр по алгоритму ФНС.
+
+            :param value: строка с ИНН для проверки
+            :raises OutsourcingNotValidExcelException: при ошибках валидации
+            """
+
+        if not inn.isdigit():
+            raise OutsourcingNotValidExcelException(f"ИНН может состоять только из цифр. Неверный ИНН: {inn}")
+
+        def check_digit(inn: str, coefficients: list[int]) -> int:
+            s = sum(coef * int(digit) for coef, digit in zip(coefficients, inn))
+            return (s % 11) % 10
+
+        length = len(inn)
+        if length == 10:
+            n10 = check_digit(inn, [2, 4, 10, 3, 5, 9, 4, 6, 8])
+            if n10 != int(inn[9]):
+                raise OutsourcingNotValidExcelException(f"Неправильное контрольное число. Неверный ИНН: {inn}")
+        elif length == 12:
+            n11 = check_digit(inn, [7, 2, 4, 10, 3, 5, 9, 4, 6, 8])
+            n12 = check_digit(inn, [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8])
+            if n11 != int(inn[10]) or n12 != int(inn[11]):
+                raise OutsourcingNotValidExcelException(f"Неправильное контрольное число. Неверный ИНН: {inn}")
+        else:
+            raise OutsourcingNotValidExcelException(f"ИНН может состоять только из 10 (юр. лицо) "
+                                                    f"или 12 (физ. лицо) цифр. Неверный ИНН: {inn}")
+
+    @staticmethod
+    def _employee_phone_validation(phone):
+        if len(phone) != 11:
+            raise OutsourcingNotValidExcelException(f"Номер может состоять только из 11 символов. Неверный номер: {phone}")
+
+        if not phone.isdigit():
+            raise OutsourcingNotValidExcelException(f"Номер может состоять только из цифр. Неверный номер: {phone}")
+
+        if phone[0] != '7':
+            raise OutsourcingNotValidExcelException(f"Номер телефона должен начинаться с цифры 7. Неверный номер: {phone}")
