@@ -1,9 +1,12 @@
 import os
 
-from fastapi import APIRouter, File, Request
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.templating import Jinja2Templates
+from loguru import logger
 
+from core.api.apps.instructions.models import Instructions
 from core.srv.config import DOCS_DIR, DOCS_URL, STATIC_DIR
+from core.srv.db.mongodb import engine
 
 templates = Jinja2Templates(directory=STATIC_DIR)
 router = APIRouter()
@@ -11,49 +14,246 @@ router = APIRouter()
 
 # iframe загрузка изображения
 @router.get("/iframe_upload_img/{variable_name}")
-async def upload_img(request: Request, variable_name):
+async def upload_img(request: Request, variable_name, id: str = None):
     return templates.TemplateResponse(
-        "/admin/templates/main/upload_img.html", {"request": request, "variable_name": variable_name}
+        "/admin/templates/main/upload_img.html",
+        {"request": request, "variable_name": id or variable_name},
     )
 
 
 # iframe загрузка документа
 @router.get("/iframe_upload_pdf/{variable_name}")
-async def upload_pdf(request: Request, variable_name):
+async def upload_pdf(request: Request, variable_name, id: str = None):
     return templates.TemplateResponse(
-        "/admin/templates/main/upload_pdf.html", {"request": request, "variable_name": variable_name}
+        "/admin/templates/main/upload_pdf.html",
+        {"request": request, "variable_name": id or variable_name},
+    )
+
+
+# iframe загрузка Excel-файла
+@router.get("/iframe_upload_excel/{variable_name}")
+async def upload_excel(request: Request, variable_name, id: str = None):
+    return templates.TemplateResponse(
+        "/admin/templates/main/upload_excel.html",
+        {"request": request, "file_id": id or variable_name},
     )
 
 
 @router.post("/upload_img/")
-async def create_upload_files(request: Request, files: bytes = File(...)):
-    current_file = request._form.get("files")
-    file_name_list = current_file.content_type.split("/")
-    if len(file_name_list) < 2:
-        return {"resultCode": 1, "messages": "Неверное название файла. Не удалось получить тип файла."}
+async def create_upload_files(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    try:
+        logger.info(f"[UPLOAD_IMG] Получен файл: {file.filename}, ID инструкции: {instruction_id}")
 
-    file_type = file_name_list[-1]
+        content_type = file.content_type
+        file_type = content_type.split("/")[-1] if "/" in content_type else ""
 
-    filename = current_file.filename
-    filename_parts = filename.split(".")
-    extension = filename_parts[-1]
+        filename = file.filename
+        extension = filename.split(".")[-1].lower()
 
-    if file_type == "jpeg":
-        type_ = ".jpg"
-    elif file_type == "png":
-        type_ = ".png"
-    elif file_type == "pdf":
-        type_ = ".pdf"
-    elif extension in ("xlsx", "xls", "XLS", "XLSX"):
-        type_ = f".{extension}"
-    else:
-        return {"resultCode": 1, "messages": "Неверный тип файла!"}
+        if file_type == "jpeg" or extension in ("jpg", "jpeg"):
+            type_ = ".jpg"
+        elif file_type == "png" or extension == "png":
+            type_ = ".png"
+        else:
+            return {"resultCode": 1, "messages": "Неверный тип файла! Принимаются только JPG, JPEG и PNG."}
 
-    rel_url = "/".join((DOCS_URL, filename))
-    abs_url = os.environ["SERVER_URL"] + rel_url
+        rel_url = "/".join((DOCS_URL, filename))
+        # Использовать URL из запроса
+        base_url = str(request.base_url).rstrip("/")
+        abs_url = f"{base_url}{rel_url}"
 
-    file_path = os.path.join(DOCS_DIR, filename)
-    with open(file_path, "wb") as image:
-        image.write(files)
+        # Проверяем существование директории
+        if not os.path.exists(DOCS_DIR):
+            os.makedirs(DOCS_DIR, exist_ok=True)
+            logger.info(f"[UPLOAD_IMG] Создана директория: {DOCS_DIR}")
 
-    return {"resultCode": 0, "messages": [], "url": abs_url, "type": type_}
+        file_path = os.path.join(DOCS_DIR, filename)
+        with open(file_path, "wb") as image:
+            content = await file.read()
+            image.write(content)
+            logger.info(f"[UPLOAD_IMG] Файл сохранён в: {file_path}, размер: {len(content)} байт")
+
+        # Если передан ID инструкции, обновляем запись в MongoDB
+        if instruction_id:
+            doc = await engine.find_one(Instructions, Instructions.id == instruction_id)
+            if doc:
+                doc.path = abs_url
+                await engine.save(doc)
+                logger.success(f"[UPLOAD_IMG] MongoDB обновлена: {instruction_id} → {abs_url}")
+            else:
+                logger.warning(f"[UPLOAD_IMG] Инструкция с id={instruction_id} не найдена")
+
+        return {"resultCode": 0, "messages": [], "url": abs_url, "type": type_}
+    except Exception as e:
+        logger.error(f"[UPLOAD_IMG] Ошибка при загрузке: {str(e)}")
+        return {"resultCode": 1, "messages": f"Ошибка при загрузке: {str(e)}"}
+
+
+@router.post("/upload_excel")
+async def upload_excel_file(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    try:
+        logger.info(f"[UPLOAD_EXCEL] Получен файл: {file.filename}, ID инструкции: {instruction_id}")
+
+        filename = file.filename
+        extension = filename.split(".")[-1].lower()
+
+        # Проверка расширения файла
+        if extension not in ("xlsx", "xls"):
+            return {
+                "status": "error",
+                "message": "Неверный тип файла! Принимаются только файлы Excel (.xlsx, .xls)",
+            }
+
+        # Проверяем существование директории
+        if not os.path.exists(DOCS_DIR):
+            os.makedirs(DOCS_DIR, exist_ok=True)
+            logger.info(f"[UPLOAD_EXCEL] Создана директория: {DOCS_DIR}")
+
+        # Сохранение файла
+        rel_url = "/".join((DOCS_URL, filename))
+        base_url = str(request.base_url).rstrip("/")
+        abs_url = f"{base_url}{rel_url}"
+
+        file_path = os.path.join(DOCS_DIR, filename)
+        with open(file_path, "wb") as excel_file:
+            content = await file.read()
+            excel_file.write(content)
+            logger.info(f"[UPLOAD_EXCEL] Файл сохранён в: {file_path}, размер: {len(content)} байт")
+
+        # Если передан ID инструкции, обновляем запись в MongoDB
+        if instruction_id:
+            doc = await engine.find_one(Instructions, Instructions.id == instruction_id)
+            if doc:
+                doc.path = abs_url
+                await engine.save(doc)
+                logger.success(f"[UPLOAD_EXCEL] MongoDB обновлена: {instruction_id} → {abs_url}")
+            else:
+                logger.warning(f"[UPLOAD_EXCEL] Инструкция с id={instruction_id} не найдена")
+
+        return {"status": "success", "path": abs_url, "type": f".{extension}"}
+    except Exception as e:
+        logger.error(f"[UPLOAD_EXCEL] Ошибка при загрузке файла: {str(e)}")
+        return {"status": "error", "message": f"Ошибка при загрузке файла: {str(e)}"}
+
+
+@router.post("/upload_pdf")
+async def upload_pdf_file(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    try:
+        logger.info(f"[UPLOAD_PDF] Получен файл: {file.filename}, ID инструкции: {instruction_id}")
+
+        filename = file.filename
+        extension = filename.split(".")[-1].lower()
+
+        # Проверка расширения файла
+        if extension != "pdf":
+            return {"resultCode": 1, "messages": "Неверный тип файла! Принимаются только PDF файлы."}
+
+        # Проверяем существование директории
+        if not os.path.exists(DOCS_DIR):
+            os.makedirs(DOCS_DIR, exist_ok=True)
+            logger.info(f"[UPLOAD_PDF] Создана директория: {DOCS_DIR}")
+
+        # Сохранение файла
+        rel_url = "/".join((DOCS_URL, filename))
+        base_url = str(request.base_url).rstrip("/")
+        abs_url = f"{base_url}{rel_url}"
+
+        file_path = os.path.join(DOCS_DIR, filename)
+        with open(file_path, "wb") as pdf_file:
+            content = await file.read()
+            pdf_file.write(content)
+            logger.info(f"[UPLOAD_PDF] Файл сохранён в: {file_path}, размер: {len(content)} байт")
+
+        # Если передан ID инструкции, обновляем запись в MongoDB
+        if instruction_id:
+            doc = await engine.find_one(Instructions, Instructions.id == instruction_id)
+            if doc:
+                doc.path = abs_url
+                await engine.save(doc)
+                logger.success(f"[UPLOAD_PDF] MongoDB обновлена: {instruction_id} → {abs_url}")
+            else:
+                logger.warning(f"[UPLOAD_PDF] Инструкция с id={instruction_id} не найдена")
+
+        return {"resultCode": 0, "messages": [], "url": abs_url, "type": ".pdf"}
+    except Exception as e:
+        logger.error(f"[UPLOAD_PDF] Ошибка при загрузке PDF файла: {str(e)}")
+        return {"resultCode": 1, "messages": f"Ошибка при загрузке файла: {str(e)}"}
+
+
+@router.post("/upload")
+async def upload_file(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    """
+    Универсальный обработчик загрузки файлов
+    Поддерживает различные типы файлов (изображения, PDF, Excel)
+    """
+    try:
+        logger.info(f"[UPLOAD] Получен файл: {file.filename}, ID инструкции: {instruction_id}")
+
+        if not instruction_id:
+            logger.warning("[UPLOAD] Не указан ID инструкции")
+            return {"resultCode": 1, "messages": "Не указан ID инструкции"}
+
+        filename = file.filename
+        extension = filename.split(".")[-1].lower()
+        content_type = file.content_type
+
+        # Определение типа файла на основе расширения или MIME-типа
+        file_type = None
+        if extension in ("jpg", "jpeg", "png") or content_type.startswith("image/"):
+            file_type = "image"
+        elif extension == "pdf" or content_type == "application/pdf":
+            file_type = "pdf"
+        elif extension in ("xlsx", "xls") or content_type.startswith("application/vnd."):
+            file_type = "excel"
+        else:
+            logger.warning(f"[UPLOAD] Неподдерживаемый тип файла: {extension}, content-type: {content_type}")
+            return {"resultCode": 1, "messages": f"Неподдерживаемый тип файла: {extension}"}
+
+        logger.info(f"[UPLOAD] Определен тип файла: {file_type}")
+
+        # Проверяем существование директории
+        if not os.path.exists(DOCS_DIR):
+            os.makedirs(DOCS_DIR, exist_ok=True)
+            logger.info(f"[UPLOAD] Создана директория: {DOCS_DIR}")
+
+        save_path = os.path.join(DOCS_DIR, filename)
+        with open(save_path, "wb") as f:
+            content = await file.read()
+            f.write(content)
+            logger.info(f"[UPLOAD] Файл сохранён в: {save_path}, размер: {len(content)} байт")
+
+        rel_url = "/".join((DOCS_URL, filename))
+        base_url = str(request.base_url).rstrip("/")
+        abs_url = f"{base_url}{rel_url}"
+
+        logger.info(f"[UPLOAD] Полный URL файла: {abs_url}")
+
+        # Обновляем запись в MongoDB
+        doc = await engine.find_one(Instructions, Instructions.id == instruction_id)
+        if not doc:
+            logger.warning(f"[UPLOAD] Документ с id={instruction_id} не найден.")
+            return {"resultCode": 1, "messages": f"Инструкция с ID {instruction_id} не найдена."}
+
+        logger.info(f"[UPLOAD] Найдена инструкция: {doc.title}, текущий путь: {doc.path}")
+
+        # Обновляем путь к файлу
+        doc.path = abs_url
+        await engine.save(doc)
+        logger.success(f"[UPLOAD] MongoDB обновлена: {instruction_id} → {abs_url}")
+
+        # Формируем ответ в зависимости от типа файла
+        if file_type == "image":
+            return {"resultCode": 0, "messages": [], "url": abs_url, "type": f".{extension}"}
+        elif file_type == "excel":
+            return {"status": "success", "path": abs_url, "type": f".{extension}"}
+        elif file_type == "pdf":
+            return {"resultCode": 0, "messages": [], "url": abs_url, "type": ".pdf"}
+        else:
+            return {"resultCode": 0, "messages": [], "url": abs_url, "type": f".{extension}"}
+
+    except Exception as e:
+        logger.error(f"[UPLOAD] Ошибка при загрузке: {str(e)}")
+        import traceback
+
+        logger.error(traceback.format_exc())
+        return {"resultCode": 1, "messages": f"Ошибка: {str(e)}"}
