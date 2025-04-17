@@ -7,9 +7,10 @@ function loadInstruction(path) {
     
     if (!path) {
         console.log("Path is empty, can't load instruction");
-        // Если путь не указан, скрываем элементы предпросмотра
+        // Если путь не указан, скрываем элементы предпросмотра и кнопку скачивания
         $('.instruction_pdf_frame').hide();
         $('.instruction_img').hide();
+        $('.instruction_download').hide();
         $('.instruction_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted');
         return;
     }
@@ -33,6 +34,9 @@ function loadInstruction(path) {
     
     // Базовое имя файла
     const filename = path.split('/').pop();
+    
+    // Настраиваем ссылку для скачивания
+    $('.instruction_download').attr('href', path).show();
     
     // Обновляем отображение в зависимости от типа файла
     if (fileType === 'pdf') {

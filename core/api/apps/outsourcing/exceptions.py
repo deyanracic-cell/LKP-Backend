@@ -21,10 +21,12 @@ class OutsourcingErrorCheckBNSException(OutsourcingException):
 
     pass
 
+
 class OutsourcingNotValidExcelException(OutsourcingException):
     """Ошибка не валидных данных сотрудника"""
 
     pass
+
 
 class OutsourcingExcelValidateException(OutsourcingException):
     """Не заполнены обязательные поля"""

@@ -381,6 +381,49 @@ function initFileUploader(options) {
                 showError(data.message || data.messages || 'Ошибка при загрузке файла.');
             }
         }
+        // Для файлов любого типа (обобщенный обработчик)
+        else if (settings.fileType === 'file') {
+            if ((data.resultCode === 0 || data.status === 'success') && settings.variableName) {
+                console.log("Успешная загрузка файла, URL:", data.url || data.path);
+                const fileUrl = data.url || data.path;
+                const parentWindow = window.top || window;
+                
+                // Обновляем поле с путем к файлу
+                const inputElem = parentWindow.document.querySelector(`[name="${settings.variableName}"]`);
+                if (inputElem) {
+                    inputElem.value = fileUrl;
+                    console.log("Установлено значение в поле:", inputElem.name, "=", fileUrl);
+                } else {
+                    console.error("Не найдено поле для установки пути к файлу:", settings.variableName);
+                }
+                
+                // Вызываем функцию загрузки документа, если она определена
+                if (typeof parentWindow.loadDocument === 'function') {
+                    parentWindow.loadDocument(fileUrl);
+                    console.log("Вызвана функция loadDocument");
+                } else {
+                    console.warn("В родительском окне не определена функция loadDocument");
+                    
+                    // Если функция не определена, пробуем обновить UI вручную
+                    const filenameElem = parentWindow.document.querySelector(`.${settings.variableName}_filename`);
+                    const downloadElem = parentWindow.document.querySelector(`.${settings.variableName}_download`);
+                    
+                    if (filenameElem) {
+                        const filename = fileUrl.split('/').pop();
+                        filenameElem.textContent = 'Файл: ' + filename;
+                        filenameElem.classList.remove('text-muted');
+                        filenameElem.classList.add('text-primary');
+                    }
+                    
+                    if (downloadElem) {
+                        downloadElem.href = fileUrl;
+                        downloadElem.style.display = 'inline-block';
+                    }
+                }
+            } else {
+                showError(data.message || data.messages || 'Ошибка при загрузке файла.');
+            }
+        }
         // Другие типы файлов
         else {
             if (typeof settings.onSuccess === 'function') {

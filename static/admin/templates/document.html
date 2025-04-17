@@ -6,6 +6,7 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
 <script src="{{ url_for('static', path='admin/js/banner.js') }}"></script>
+<script src="{{ url_for('static', path='admin/js/document.js') }}"></script>
 <style>
     .input-group-text {
         width: 5rem;
@@ -40,6 +41,27 @@
             <div class="input-group">
                 <span  class="input-group-text">Title:</span>
                 <input type="text" name="title" class="form-control" value="{{data.title}}" required>
+            </div>
+        </div>
+        <br>
+
+        <!-- Добавляем блок загрузки документа -->
+        <div class="row col-md-12">
+            <div class="col-md-9">
+                <label for="document_file" class="form-label">Загрузить файл документа</label>
+                <input id="document_file" class="form-control" type="hidden" name="document_file"
+                       value="{% if data.file_path %}{{data.file_path}}{% endif %}">
+                <iframe data-var="document" id="upload_frame" src="/admin/upload_files/iframe_upload_file/document{% if data.id %}?id={{data.id}}{% endif %}" class="w-100" style="height: 50px;"
+                    scrolling="no" align="left"></iframe>
+                
+                <!-- Информация о выбранном файле -->
+                <div class="document_filename mt-1 text-muted">Файл не выбран</div>
+                <div class="col-12 text-danger document_err"></div>
+            </div>
+            <div class="col-md-3 text-center">
+                <a href="{% if data.file_path %}{{data.file_path}}{% else %}#{% endif %}" class="btn btn-primary mt-2 document_download" download style="display: {% if data.file_path %}block{% else %}none{% endif %};">
+                    <i class="icofont-download"></i> Скачать файл
+                </a>
             </div>
         </div>
         <br>

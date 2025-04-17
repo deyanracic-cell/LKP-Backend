@@ -39,6 +39,15 @@ async def upload_excel(request: Request, variable_name, id: str = None):
     )
 
 
+# iframe загрузка файла любого типа
+@router.get("/iframe_upload_file/{variable_name}")
+async def upload_file_iframe(request: Request, variable_name, id: str = None):
+    return templates.TemplateResponse(
+        "/admin/templates/main/upload_file.html",
+        {"request": request, "variable_name": id or variable_name},
+    )
+
+
 @router.post("/upload_img/")
 async def create_upload_files(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
     try:
