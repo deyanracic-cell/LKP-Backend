@@ -107,7 +107,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             employee["status"] = check_result.status.value.value
             t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee["inn"], employees))
             t[0].guid_unreliable = employee["guidUnreliable"]
-            t[0].check_id = employee["checkID"] if employee["checkID"] else str(uuid.uuid4())
+            # t[0].check_id = employee["checkID"] if employee["checkID"] else str(uuid.uuid4())
 
         data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
 
