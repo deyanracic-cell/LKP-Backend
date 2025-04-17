@@ -19,7 +19,7 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
     _client_unreliable: AbstractClient1c
 
     async def unreliable_employee_status(self, employee: OutsourcingEmployeeData) -> OutsourcingEmployeeStatusData:
-        status_data = await self._unreliable_employee_status_data(employee.guid_unreliable)
+        status_data = await self._unreliable_employee_status_data(employee.guid_unreliable, employee.check_id)
         # status_data = {'guid': employee.guid_unreliable, 'checkID': employee.check_id}
 
         # Получаем статус и причины
@@ -37,7 +37,7 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
     async def unreliable_employee_statuses(
         self, employees: Iterable[OutsourcingEmployeeData]
     ) -> Dict[str, OutsourcingEmployeeStatusData]:
-        data = [{"guid": employee.guid_unreliable} for employee in employees]
+        data = [{"guid": employee.guid_unreliable, "checkID": employee.check_id} for employee in employees]
         statuses_data = await self._unreliable_employee_statuses_data_by_checkid(data)
 
         # Создаем словарь для статусов
@@ -118,8 +118,8 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
         else:
             return OutsourcingEmployeeStatus.UNKNOWN
 
-    async def _unreliable_employee_status_data(self, guid: str):
-        content = await self._client_unreliable.post("stafinfo", {"uuid": guid})
+    async def _unreliable_employee_status_data(self, guid: str, checkid: str):
+        content = await self._client_unreliable.post("stafinfo", {"uuid": guid, "CheckID": checkid})
         utils.validate(content)
 
         return content
@@ -132,7 +132,9 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
         return content.get("data")
 
     async def _unreliable_employee_statuses_data_by_checkid(self, data: List[Dict]) -> List[Dict]:
-        body = {"data": [{"uuid": item.get("guid")} for item in data if item.get("guid")]}
+        body = {
+            "data": [{"uuid": item.get("guid"), "CheckID": item.get("checkID")} for item in data if item.get("guid")]
+        }
         content = await self._client_unreliable.post("stafinfolist", body)
         utils.validate(content)
 
