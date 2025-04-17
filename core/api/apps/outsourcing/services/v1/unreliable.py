@@ -133,7 +133,7 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
 
     async def _unreliable_employee_statuses_data_by_checkid(self, data: List[Dict]) -> List[Dict]:
         body = {
-            "data": [{"uuid": item.get("guid"), "CheckID": item.get("checkID")} for item in data if item.get("guid")]
+            "data": [{"uuid": item.get("guid")} for item in data if item.get("guid")]
         }
         content = await self._client_unreliable.post("stafinfolist", body)
         utils.validate(content)
