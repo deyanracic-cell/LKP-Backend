@@ -15,3 +15,4 @@ class Documents(Model):
     title: str
     enabled: Optional[bool] = True
     innerHTML: str = ""
+    file_path: Optional[str] = ""

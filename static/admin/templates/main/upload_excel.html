@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Загрузка Excel файлов</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-+0n0xVW2eSR5OomGNYDnhzAbDsOXxcvSN1TPprVMTNDbiYZCxYbOOl7+AMvyTG2x" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Roboto|Material+Icons"/>
+    <link href="{{ url_for('static', path='common/css/icofont/icofont.css') }}" rel="stylesheet">
+    <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
+    <script src="{{ url_for('static', path='admin/js/components/file-uploader.js') }}"></script>
+    <style>
+        .custom-file-container {
+            width: 100%;
+        }
+        .file-name-display {
+            background-color: #f8f9fa;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+<div style="margin: 0;padding: 1px;">
+    <div class="row">
+        <div class="col-12">
+            <form id="upload_form" class="file-upload-container" enctype="multipart/form-data">
+                <div class="input-group mb-3">
+                    <input type="hidden" name="file_id" value="{{ file_id }}">
+                    <div class="custom-file-container">
+                        <div class="input-group">
+                            <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать Excel файл</button>
+                            <span class="form-control file-name-display">Выберите файл</span>
+                            <input class="form-control d-none" name="files" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" type="file">
+                            <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        initFileUploader({
+            selector: '.file-upload-container',
+            acceptTypes: '.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            uploadUrl: '/admin/upload_files/upload',
+            fileIdField: '{{ file_id }}',
+            autoUpload: false,
+            buttonClass: '.btn-primary[type="submit"]',
+            fileType: 'excel'
+        });
+    });
+</script>
+</body>
+</html> 

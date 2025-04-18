@@ -1,59 +1,155 @@
-import os
-
-from fastapi import APIRouter, File, Request
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.templating import Jinja2Templates
 
-from core.srv.config import DOCS_DIR, DOCS_URL, STATIC_DIR
+from core.admin_panel.upload_files_helper import FileUploadHandler
+from core.srv.config import STATIC_DIR
 
 templates = Jinja2Templates(directory=STATIC_DIR)
 router = APIRouter()
 
 
-# iframe загрузка изображения
+# Единый эндпоинт для загрузки файлов
+@router.post("/upload")
+async def universal_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    entity_type: str = Form(None),
+    entity_id: str = Form(None),
+    variable_name: str = Form(None),
+    instruction_id: str = Form(None),
+    document_id: str = Form(None),
+):
+    """
+    Универсальный эндпоинт для загрузки файлов любого типа
+
+    Args:
+        request: Запрос
+        file: Загружаемый файл
+        entity_type: Тип сущности ('instruction' или 'document')
+        entity_id: ID сущности
+        variable_name: Имя переменной (для обратной совместимости)
+        instruction_id: ID инструкции (для обратной совместимости)
+        document_id: ID документа (для обратной совместимости)
+
+    Returns:
+        Dict: Результат загрузки файла
+    """
+    # Определяем фактический ID сущности
+    actual_entity_id = entity_id or instruction_id or document_id or variable_name
+
+    # Определяем фактический тип сущности
+    actual_entity_type = entity_type
+    if not actual_entity_type:
+        if document_id:
+            actual_entity_type = "document"
+        elif instruction_id:
+            actual_entity_type = "instruction"
+
+    # Создаем обработчик и обрабатываем загрузку
+    handler = FileUploadHandler(request)
+    return await handler.process_upload(file, actual_entity_type, actual_entity_id, variable_name)
+
+
+# Для обратной совместимости
+@router.post("/upload_img")
+async def upload_img(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    handler = FileUploadHandler(request)
+    return await handler.process_upload(file, "instruction", instruction_id)
+
+
+@router.post("/upload_excel")
+async def upload_excel(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    handler = FileUploadHandler(request)
+    return await handler.process_upload(file, "instruction", instruction_id)
+
+
+@router.post("/upload_pdf")
+async def upload_pdf(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    handler = FileUploadHandler(request)
+    return await handler.process_upload(file, "instruction", instruction_id)
+
+
+@router.post("/upload_document")
+async def upload_document(request: Request, file: UploadFile = File(...), document_id: str = Form(None)):
+    handler = FileUploadHandler(request)
+    return await handler.process_upload(file, "document", document_id)
+
+
+# iframe для загрузки файлов
+@router.get("/iframe_upload/{entity_type}/{variable_name}")
+async def iframe_upload(request: Request, entity_type: str, variable_name: str, id: str = None):
+    """
+    Универсальный эндпоинт для отображения iframe загрузки файлов
+
+    Args:
+        request: Запрос
+        entity_type: Тип сущности ('instruction' или 'document')
+        variable_name: Имя переменной
+        id: ID сущности
+
+    Returns:
+        TemplateResponse: iframe для загрузки файлов
+    """
+    accept_types = "*/*"
+    file_label = "файл"
+    file_type = "file"
+
+    # Настраиваем параметры в зависимости от типа сущности
+    if entity_type == "pdf":
+        accept_types = "application/pdf"
+        file_label = "PDF"
+        file_type = "pdf"
+    elif entity_type == "excel":
+        accept_types = ".xlsx,.xls"
+        file_label = "Excel файл"
+        file_type = "excel"
+    elif entity_type == "img" or entity_type == "image":
+        accept_types = "image/jpeg,image/png,image/jpg"
+        file_label = "изображение"
+        file_type = "image"
+
+    # Определяем ID сущности
+    entity_id = id or variable_name
+
+    # Определяем родительское поле для обновления
+    parent_field_id = f"{entity_type}_file"
+    if entity_type == "instruction":
+        parent_field_id = "instruction"
+    elif entity_type == "document":
+        parent_field_id = "document_file"
+
+    return templates.TemplateResponse(
+        "/admin/templates/main/upload_file.html",
+        {
+            "request": request,
+            "entity_type": entity_type,
+            "entity_id": entity_id,
+            "variable_name": variable_name,
+            "file_label": file_label,
+            "file_type": file_type,
+            "accept_types": accept_types,
+            "parent_field_id": parent_field_id,
+            "upload_url": "/admin/upload_files/upload",
+        },
+    )
+
+
+# Маршруты для обратной совместимости
 @router.get("/iframe_upload_img/{variable_name}")
-async def upload_img(request: Request, variable_name):
-    return templates.TemplateResponse(
-        "/admin/templates/main/upload_img.html", {"request": request, "variable_name": variable_name}
-    )
+async def upload_img_iframe(request: Request, variable_name: str, id: str = None):
+    return await iframe_upload(request, "image", variable_name, id)
 
 
-# iframe загрузка документа
 @router.get("/iframe_upload_pdf/{variable_name}")
-async def upload_pdf(request: Request, variable_name):
-    return templates.TemplateResponse(
-        "/admin/templates/main/upload_pdf.html", {"request": request, "variable_name": variable_name}
-    )
+async def upload_pdf_iframe(request: Request, variable_name: str, id: str = None):
+    return await iframe_upload(request, "pdf", variable_name, id)
 
 
-@router.post("/upload_img/")
-async def create_upload_files(request: Request, files: bytes = File(...)):
-    current_file = request._form.get("files")
-    file_name_list = current_file.content_type.split("/")
-    if len(file_name_list) < 2:
-        return {"resultCode": 1, "messages": "Неверное название файла. Не удалось получить тип файла."}
+@router.get("/iframe_upload_excel/{variable_name}")
+async def upload_excel_iframe(request: Request, variable_name: str, id: str = None):
+    return await iframe_upload(request, "excel", variable_name, id)
 
-    file_type = file_name_list[-1]
 
-    filename = current_file.filename
-    filename_parts = filename.split(".")
-    extension = filename_parts[-1]
-
-    if file_type == "jpeg":
-        type_ = ".jpg"
-    elif file_type == "png":
-        type_ = ".png"
-    elif file_type == "pdf":
-        type_ = ".pdf"
-    elif extension in ("xlsx", "xls", "XLS", "XLSX"):
-        type_ = f".{extension}"
-    else:
-        return {"resultCode": 1, "messages": "Неверный тип файла!"}
-
-    rel_url = "/".join((DOCS_URL, filename))
-    abs_url = os.environ["SERVER_URL"] + rel_url
-
-    file_path = os.path.join(DOCS_DIR, filename)
-    with open(file_path, "wb") as image:
-        image.write(files)
-
-    return {"resultCode": 0, "messages": [], "url": abs_url, "type": type_}
+@router.get("/iframe_upload_file/{variable_name}")
+async def upload_file_iframe(request: Request, variable_name: str, id: str = None):
+    return await iframe_upload(request, "file", variable_name, id)
