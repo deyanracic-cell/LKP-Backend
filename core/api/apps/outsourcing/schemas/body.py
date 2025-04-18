@@ -28,6 +28,7 @@ class OutsourcingEmployee(BaseModel):
 
     old_surname: str = Field("", description="Предыдущая фамилия", alias="oldSurname")
     passport_issue_date: str = Field(description="Дата выдачи паспорта", alias="passportIssueDate")
+    check_id: str = Field("", description="Идентификатор проверки в базе НБС", alias="checkID")
     edit_more_columns: bool = Field(
         default=True, description="Флаг для определения нужна ли проверка", alias="editMoreColumns"
     )
@@ -112,13 +113,13 @@ class OutsourcingQualityReportBody(BaseModel):
     date_to: datetime.datetime = Field(description="Конец периода отчета", alias="dateTo")
     supplier_id: str = Field(description="Идентификатор поставщика", alias="supplierId")
     employees: Optional[List[str]] = Field(
-        description="Идентификаторы сотрудников, по которым будет происходить отбор", alias="employees"
+        [], description="Идентификаторы сотрудников, по которым будет происходить отбор", alias="employees"
     )
     stores: Optional[List[str]] = Field(
-        description="Идентификаторы магазинов, по которым будет происходить отбор", alias="stores"
+        [], description="Идентификаторы магазинов, по которым будет происходить отбор", alias="stores"
     )
     type_works: Optional[List[str]] = Field(
-        description="Идентификаторы видов работ, по которым будет происходить отбор", alias="typeWorks"
+        [], description="Идентификаторы видов работ, по которым будет происходить отбор", alias="typeWorks"
     )
 
 

@@ -51,7 +51,6 @@ class UploadFileFormSupplierHistory(Model):
     path_real: str
     # user_id: str
     # supplier_id: Optional[str]
-    hash: str
 
 
 class FormSupplierStatuses(AttributedEnum):

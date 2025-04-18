@@ -485,6 +485,7 @@ class Migration(BaseMigration):
 
         for role in self.roles_data:
             existing = self.db.role.find_one({"_id": role["_id"]})
+
             if existing:
                 self.db.role.update_one(
                     {"_id": role["_id"]},

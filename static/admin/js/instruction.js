@@ -13,14 +13,14 @@ function loadInstruction(path) {
         $('.instruction_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted').attr('href', '').css('pointer-events', 'none');
         return;
     }
-    
+
     // Записываем путь в скрытое поле формы
     $("#instruction").val(path);
-    
+
     // Расширение файла и его тип
     let extension = path.split('.').pop().toLowerCase();
     let fileType = '';
-    
+
     if (extension === 'pdf') {
         fileType = 'pdf';
     } else if (['xlsx', 'xls'].includes(extension)) {
@@ -28,12 +28,12 @@ function loadInstruction(path) {
     } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
         fileType = 'image';
     }
-    
+
     console.log("Determined file type:", fileType, "for extension:", extension);
-    
+
     // Базовое имя файла
     const filename = path.split('/').pop();
-    
+
     // Настраиваем ссылку для скачивания
     $('.instruction_filename').attr('href', path).css('pointer-events', 'auto');
     

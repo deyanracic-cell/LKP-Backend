@@ -109,7 +109,7 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
                     return OutsourcingEmployeeStatus.REJECTION
                 case "одобрен" | "критический" | "благонадежный":
                     return OutsourcingEmployeeStatus.VERIFICATION_PASSED
-                case "ожидает проверки" | "ожидает проверки более 3-х дней":
+                case "ожидает проверки":
                     return OutsourcingEmployeeStatus.WAITING_CHECKING
                 case "отправлено на доработку":
                     return OutsourcingEmployeeStatus.REVISION

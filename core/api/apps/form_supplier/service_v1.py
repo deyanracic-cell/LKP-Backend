@@ -330,7 +330,6 @@ class FormSupplierService(AbstractFormSupplier):
                 path_user=path_user.get("abs_url"),
                 path_abs=path.get("abs_url"),
                 path_real=path.get("file_path"),
-                hash=body.hash,
             )
             if data.fourth_step is None:
                 file_list = [file_model]
