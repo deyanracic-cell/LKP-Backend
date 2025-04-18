@@ -16,14 +16,6 @@
     <h3 class="page-header col-md-12">Document</h3>
     <form action="" method="POST" >
 
-<!--        <div class="row col-md-4">-->
-<!--            <div class="input-group">-->
-<!--                <span  class="input-group-text">Name:</span>-->
-<!--                <input type="text" name="name" class="form-control" value="{{data.name}}" required>-->
-<!--            </div>-->
-<!--        </div>-->
-<!--        <br>-->
-
         <div class="row col-md-12">
             <div class="input-group">
                 <span  class="input-group-text">Code:</span>
@@ -50,8 +42,12 @@
                 <label for="document_file" class="form-label">Загрузить файл документа</label>
                 <input id="document_file" class="form-control" type="hidden" name="document_file"
                        value="{% if data.file_path %}{{data.file_path}}{% endif %}">
-                <iframe data-var="document" id="upload_frame" src="/admin/upload_files/iframe_upload_file/{% if data.id and data.id != 'new' %}{{data.id}}?id={{data.id}}{% else %}document{% endif %}" class="w-100" style="height: 50px;"
-                    scrolling="no" align="left"></iframe>
+                
+                {% set document_id = data.id if data and data.id else 'new' %}
+                
+                <iframe data-var="document" id="upload_frame" 
+                        src="/admin/upload_files/iframe_upload/file/document?id={{ document_id }}" 
+                        class="w-100" style="height: 50px;" scrolling="no" align="left"></iframe>
                 
                 <a href="{% if data.file_path %}{{data.file_path}}{% else %}#{% endif %}" class="document_filename mt-1 text-{% if data.file_path %}primary{% else %}muted{% endif %}" download style="display: block; text-decoration: none;">{% if data.file_path %}Файл: {{ data.file_path.split('/')[-1] }}{% else %}Файл не выбран{% endif %}</a>
                 <div class="col-12 text-danger document_err"></div>

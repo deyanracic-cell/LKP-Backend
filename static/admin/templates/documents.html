@@ -21,6 +21,7 @@
             <th width="50">№</th>
             <th>Code</th>
             <th>Title</th>
+            <th>File</th>
             <th>Enabled</th>
             <th width="100">Actions</th>
         </tr>
@@ -29,6 +30,16 @@
             <td>{{ document.id }}</td>
             <td>{{ document.code }}</td>
             <td>{{ document.title }}</td>
+            <td>
+                {% if document.file_path %}
+                <a href="{{ document.file_path }}" target="_blank" title="Скачать файл">
+                    <i class="icofont-file-alt"></i> 
+                    {{ document.file_path.split('/')[-1] }}
+                </a>
+                {% else %}
+                <span class="text-muted">Файл не загружен</span>
+                {% endif %}
+            </td>
             <td width="50">{% if document.enabled == True %} Yes {% else %} No {% endif %}</td>
 
             <td><a href="/admin/documents/{{ document.id }}" class="btn btn-primary btn-sm"><i class="icofont-edit-alt"></i></a>
