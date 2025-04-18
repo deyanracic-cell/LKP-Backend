@@ -20,7 +20,7 @@
         <tr class="table-success">
             <th>Router</th>
             <th>Title</th>
-            <th>Path</th>
+            <th>File</th>
             <th>Enabled</th>
             <th width="100">Actions</th>
         </tr>
@@ -28,7 +28,16 @@
         <tr>
             <td>{{ instruction.router }}</td>
             <td>{{ instruction.title }}</td>
-            <td>{{ instruction.path }}</td>
+            <td>
+                {% if instruction.path %}
+                <a href="{{ instruction.path }}" target="_blank" title="Скачать файл">
+                    <i class="icofont-file-alt"></i> 
+                    {{ instruction.path.split('/')[-1] }}
+                </a>
+                {% else %}
+                <span class="text-muted">Файл не загружен</span>
+                {% endif %}
+            </td>
             <td width="50">{% if instruction.enabled == True %} Yes {% else %} No {% endif %}</td>
 
             <td><a href="/admin/instructions/{{ instruction.id }}" class="btn btn-primary btn-sm"><i class="icofont-edit-alt"></i></a>

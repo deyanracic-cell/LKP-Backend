@@ -38,6 +38,7 @@ async def document_post(request: Request, id: str):
     code = form.get("code")
     innerHTML = form.get("innerHTML")
     disabled = form.get("disabled")
+    document_file = form.get("document_file")
     try:
         if document is None:
             if id == "new":
@@ -50,6 +51,11 @@ async def document_post(request: Request, id: str):
         document.code = code
         document.innerHTML = innerHTML
         document.enabled = not disabled
+
+        # Сохраняем путь к файлу, если он указан
+        if document_file:
+            document.file_path = document_file
+
         await engine.save(document)
 
         return RedirectResponse(f"{PREFIX_ADMIN}/documents", status_code=303)
