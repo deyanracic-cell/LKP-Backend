@@ -50,8 +50,8 @@
             acceptTypes: '.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             uploadUrl: '/admin/upload_files/upload',
             fileIdField: '{{ file_id }}',
-            autoUpload: true,
-            buttonClass: '.save_excel_button',
+            autoUpload: false,
+            buttonClass: '.btn-primary[type="submit"]',
             fileType: 'excel'
         });
     });

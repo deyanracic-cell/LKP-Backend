@@ -45,23 +45,18 @@
         </div>
         <br>
 
-        <!-- Добавляем блок загрузки документа -->
         <div class="row col-md-12">
             <div class="col-md-9">
                 <label for="document_file" class="form-label">Загрузить файл документа</label>
                 <input id="document_file" class="form-control" type="hidden" name="document_file"
                        value="{% if data.file_path %}{{data.file_path}}{% endif %}">
-                <iframe data-var="document" id="upload_frame" src="/admin/upload_files/iframe_upload_file/document{% if data.id %}?id={{data.id}}{% endif %}" class="w-100" style="height: 50px;"
+                <iframe data-var="document" id="upload_frame" src="/admin/upload_files/iframe_upload_file/{% if data.id and data.id != 'new' %}{{data.id}}?id={{data.id}}{% else %}document{% endif %}" class="w-100" style="height: 50px;"
                     scrolling="no" align="left"></iframe>
                 
-                <!-- Информация о выбранном файле -->
-                <div class="document_filename mt-1 text-muted">Файл не выбран</div>
+                <a href="{% if data.file_path %}{{data.file_path}}{% else %}#{% endif %}" class="document_filename mt-1 text-{% if data.file_path %}primary{% else %}muted{% endif %}" download style="display: block; text-decoration: none;">{% if data.file_path %}Файл: {{ data.file_path.split('/')[-1] }}{% else %}Файл не выбран{% endif %}</a>
                 <div class="col-12 text-danger document_err"></div>
             </div>
             <div class="col-md-3 text-center">
-                <a href="{% if data.file_path %}{{data.file_path}}{% else %}#{% endif %}" class="btn btn-primary mt-2 document_download" download style="display: {% if data.file_path %}block{% else %}none{% endif %};">
-                    <i class="icofont-download"></i> Скачать файл
-                </a>
             </div>
         </div>
         <br>

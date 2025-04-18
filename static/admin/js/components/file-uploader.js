@@ -138,28 +138,69 @@ function initFileUploader(options) {
 
     // Ручная загрузка по кнопке
     if (!settings.autoUpload && settings.buttonClass) {
-
-        // Так как кнопка может быть в родительском окне, используем делегирование событий
-        document.addEventListener('click', (e) => {
-            if (window.top === window) {
-                // Если мы в главном окне
-                const saveButton = e.target.closest(settings.buttonClass);
-                if (saveButton) {
-                    handleSaveButtonClick();
-                }
-            } else {
-                // Если мы в iframe
-                const parentWindow = window.top;
-                if (parentWindow) {
-                    parentWindow.document.addEventListener('click', (e) => {
-                        const saveButton = e.target.closest(settings.buttonClass);
-                        if (saveButton) {
-                            handleSaveButtonClick();
-                        }
-                    });
+        console.log("Настройка обработчика для кнопки:", settings.buttonClass);
+        
+        // Для iframe обрабатываем событие submit в родительском окне
+        if (window.top !== window) {
+            const parentWindow = window.top;
+            if (parentWindow) {
+                try {
+                    // Находим форму родительского окна (содержащую iframe)
+                    const parentForm = parentWindow.document.querySelector('form');
+                    if (parentForm) {
+                        // Перехватываем событие отправки родительской формы
+                        parentForm.addEventListener('submit', function(e) {
+                            if (selectedFile) {
+                                // Если есть выбранный файл, отменяем отправку формы
+                                e.preventDefault();
+                                
+                                // Флаг для отслеживания завершения загрузки
+                                let uploadComplete = false;
+                                
+                                // Сохраняем ссылку на форму
+                                const form = this;
+                                
+                                // Устанавливаем обработчик для отслеживания успешной загрузки
+                                const originalSuccessHandler = handleSuccessResponse;
+                                handleSuccessResponse = function(data) {
+                                    // Вызываем оригинальный обработчик
+                                    originalSuccessHandler(data);
+                                    
+                                    // Восстанавливаем обработчик
+                                    handleSuccessResponse = originalSuccessHandler;
+                                    
+                                    // Отмечаем, что загрузка завершена успешно
+                                    uploadComplete = true;
+                                    
+                                    // После успешной загрузки отправляем форму
+                                    console.log("Файл успешно загружен, отправляем форму");
+                                    setTimeout(function() {
+                                        form.submit();
+                                    }, 100);
+                                };
+                                
+                                // Запускаем загрузку
+                                console.log("Загружаем файл перед отправкой формы");
+                                uploadFile(selectedFile);
+                                
+                                return false;
+                            }
+                        });
+                    }
+                } catch (err) {
+                    console.error("Ошибка при настройке обработчиков событий в родительском окне:", err);
                 }
             }
-        });
+        } else {
+            // Для основного окна (не iframe)
+            document.addEventListener('click', (e) => {
+                const saveButton = e.target.closest(settings.buttonClass);
+                if (saveButton) {
+                    console.log("Клик по кнопке Save в основном окне");
+                    handleSaveButtonClick();
+                }
+            });
+        }
     }
     
     // Функция загрузки файла
@@ -176,27 +217,50 @@ function initFileUploader(options) {
         
         // Определяем ID инструкции
         let instruction_id = '';
+        let document_id = '';
         
-        // Получаем ID из variableName (для PDF и Image)
-        if (settings.variableName && settings.variableName !== 'instruction' && settings.variableName !== 'undefined') {
-            instruction_id = settings.variableName;
-            console.log(`ID инструкции из variableName: "${instruction_id}"`);
+        // Проверяем URL загрузки для определения типа ID
+        const isDocumentUpload = settings.uploadUrl.includes('upload_document');
+        
+        // Получаем ID из variableName
+        if (settings.variableName) {
+            if (isDocumentUpload) {
+                // Для документов не фильтруем специальные значения
+                document_id = settings.variableName;
+                console.log(`ID документа из variableName: "${document_id}"`);
+            } else if (settings.variableName !== 'instruction' && settings.variableName !== 'undefined') {
+                // Для инструкций фильтруем значения "instruction" и "undefined"
+                instruction_id = settings.variableName;
+                console.log(`ID инструкции из variableName: "${instruction_id}"`);
+            }
         }
         // Для Excel используем fileIdField
-        else if (settings.fileIdField && settings.fileIdField !== 'instruction' && settings.fileIdField !== 'undefined') {
-            instruction_id = settings.fileIdField;
-            console.log(`ID инструкции из fileIdField: "${instruction_id}"`);
+        else if (settings.fileIdField) {
+            if (isDocumentUpload) {
+                // Для документов не фильтруем специальные значения
+                document_id = settings.fileIdField;
+                console.log(`ID документа из fileIdField: "${document_id}"`);
+            } else if (settings.fileIdField !== 'instruction' && settings.fileIdField !== 'undefined') {
+                // Для инструкций фильтруем значения "instruction" и "undefined"
+                instruction_id = settings.fileIdField;
+                console.log(`ID инструкции из fileIdField: "${instruction_id}"`);
+            }
         }
         
         // Если ID по-прежнему не определен, пытаемся получить его из URL
-        if (!instruction_id || instruction_id === 'instruction' || instruction_id === 'undefined') {
+        if ((!instruction_id && !isDocumentUpload) || (!document_id && isDocumentUpload)) {
             try {
                 // Получаем ID из URL параметра
                 const urlParams = new URLSearchParams(window.location.search);
                 const idFromUrl = urlParams.get('id');
                 if (idFromUrl) {
-                    instruction_id = idFromUrl;
-                    console.log(`ID получен из URL параметра: "${instruction_id}"`);
+                    if (isDocumentUpload) {
+                        document_id = idFromUrl;
+                        console.log(`ID документа получен из URL параметра: "${document_id}"`);
+                    } else {
+                        instruction_id = idFromUrl;
+                        console.log(`ID инструкции получен из URL параметра: "${instruction_id}"`);
+                    }
                 }
                 // Пытаемся получить из родительского окна
                 else {
@@ -205,16 +269,28 @@ function initFileUploader(options) {
                     const parentIdFromUrl = parentUrlParams.get('id');
                     
                     if (parentIdFromUrl) {
-                        instruction_id = parentIdFromUrl;
-                        console.log(`ID получен из URL параметра родителя: "${instruction_id}"`);
+                        if (isDocumentUpload) {
+                            document_id = parentIdFromUrl;
+                            console.log(`ID документа получен из URL параметра родителя: "${document_id}"`);
+                        } else {
+                            instruction_id = parentIdFromUrl;
+                            console.log(`ID инструкции получен из URL параметра родителя: "${instruction_id}"`);
+                        }
                     }
                     // Пытаемся извлечь из пути
-                    else if (parentWindow.location.pathname.includes('/instructions/')) {
-                        const pathParts = parentWindow.location.pathname.split('/');
+                    else {
+                        const path = parentWindow.location.pathname;
+                        const pathParts = path.split('/');
                         const potentialId = pathParts[pathParts.length - 1];
+                        
                         if (potentialId && potentialId !== 'new') {
-                            instruction_id = potentialId;
-                            console.log(`ID получен из пути: "${instruction_id}"`);
+                            if (isDocumentUpload || path.includes('/documents/')) {
+                                document_id = potentialId;
+                                console.log(`ID документа получен из пути: "${document_id}"`);
+                            } else if (path.includes('/instructions/')) {
+                                instruction_id = potentialId;
+                                console.log(`ID инструкции получен из пути: "${instruction_id}"`);
+                            }
                         }
                     }
                 }
@@ -223,12 +299,22 @@ function initFileUploader(options) {
             }
         }
         
-        // Добавляем ID инструкции в FormData
-        if (instruction_id && instruction_id !== 'instruction' && instruction_id !== 'undefined' && instruction_id !== 'new') {
-            formData.append('instruction_id', instruction_id);
-            console.log(`Добавлен instruction_id в FormData: "${instruction_id}"`);
+        // Добавляем ID в FormData в зависимости от типа загрузки
+        if (isDocumentUpload) {
+            // Для документов не проверяем на ключевые слова
+            if (document_id) {
+                formData.append('document_id', document_id);
+                console.log(`Добавлен document_id в FormData: "${document_id}"`);
+            } else {
+                console.warn("ID документа не определен:", document_id);
+            }
         } else {
-            console.warn("ID инструкции не определен или некорректен:", instruction_id);
+            if (instruction_id && instruction_id !== 'instruction' && instruction_id !== 'undefined' && instruction_id !== 'new') {
+                formData.append('instruction_id', instruction_id);
+                console.log(`Добавлен instruction_id в FormData: "${instruction_id}"`);
+            } else {
+                console.warn("ID инструкции не определен или некорректен:", instruction_id);
+            }
         }
         
         // Если есть прогресс-бар, показываем его
@@ -383,18 +469,18 @@ function initFileUploader(options) {
         }
         // Для файлов любого типа (обобщенный обработчик)
         else if (settings.fileType === 'file') {
-            if ((data.resultCode === 0 || data.status === 'success') && settings.variableName) {
+            if ((data.resultCode === 0 || data.status === 'success')) {
                 console.log("Успешная загрузка файла, URL:", data.url || data.path);
                 const fileUrl = data.url || data.path;
                 const parentWindow = window.top || window;
                 
-                // Обновляем поле с путем к файлу
-                const inputElem = parentWindow.document.querySelector(`[name="${settings.variableName}"]`);
+                // Обновляем поле с путем к файлу - ищем по ID, а не по переменной
+                const inputElem = parentWindow.document.querySelector('#document_file');
                 if (inputElem) {
                     inputElem.value = fileUrl;
-                    console.log("Установлено значение в поле:", inputElem.name, "=", fileUrl);
+                    console.log("Установлено значение в поле document_file =", fileUrl);
                 } else {
-                    console.error("Не найдено поле для установки пути к файлу:", settings.variableName);
+                    console.warn("Не найдено поле document_file для установки пути к файлу");
                 }
                 
                 // Вызываем функцию загрузки документа, если она определена
@@ -405,19 +491,14 @@ function initFileUploader(options) {
                     console.warn("В родительском окне не определена функция loadDocument");
                     
                     // Если функция не определена, пробуем обновить UI вручную
-                    const filenameElem = parentWindow.document.querySelector(`.${settings.variableName}_filename`);
-                    const downloadElem = parentWindow.document.querySelector(`.${settings.variableName}_download`);
+                    const filenameElem = parentWindow.document.querySelector('.document_filename');
                     
                     if (filenameElem) {
                         const filename = fileUrl.split('/').pop();
                         filenameElem.textContent = 'Файл: ' + filename;
                         filenameElem.classList.remove('text-muted');
                         filenameElem.classList.add('text-primary');
-                    }
-                    
-                    if (downloadElem) {
-                        downloadElem.href = fileUrl;
-                        downloadElem.style.display = 'inline-block';
+                        filenameElem.href = fileUrl;
                     }
                 }
             } else {
@@ -495,4 +576,44 @@ function initFileUploader(options) {
             default: return 'файл';
         }
     }
+    
+    // Экспортируем функции для доступа из родительского окна
+    
+    // Функция проверки наличия выбранного файла
+    window.hasSelectedFile = function() {
+        return selectedFile !== null;
+    };
+    
+    // Функция загрузки выбранного файла с колбэком после завершения
+    window.uploadSelectedFileAndThen = function(callback) {
+        if (!selectedFile) {
+            console.warn("Нет выбранного файла для загрузки");
+            if (typeof callback === 'function') {
+                callback();
+            }
+            return;
+        }
+        
+        // Создаем копию оригинального обработчика успеха
+        const originalSuccessHandler = handleSuccessResponse;
+        
+        // Переопределяем обработчик успеха, чтобы вызвать колбэк после успешной загрузки
+        handleSuccessResponse = function(data) {
+            // Вызываем оригинальный обработчик
+            originalSuccessHandler(data);
+            
+            // Восстанавливаем оригинальный обработчик
+            handleSuccessResponse = originalSuccessHandler;
+            
+            // Вызываем колбэк
+            if (typeof callback === 'function') {
+                console.log("Загрузка файла завершена, вызываем колбэк");
+                callback();
+            }
+        };
+        
+        // Запускаем загрузку файла
+        console.log("Запуск отложенной загрузки файла");
+        uploadFile(selectedFile);
+    };
 } 

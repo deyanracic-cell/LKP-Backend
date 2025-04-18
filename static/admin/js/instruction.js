@@ -10,8 +10,7 @@ function loadInstruction(path) {
         // Если путь не указан, скрываем элементы предпросмотра и кнопку скачивания
         $('.instruction_pdf_frame').hide();
         $('.instruction_img').hide();
-        $('.instruction_download').hide();
-        $('.instruction_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted');
+        $('.instruction_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted').attr('href', '').css('pointer-events', 'none');
         return;
     }
     
@@ -36,7 +35,7 @@ function loadInstruction(path) {
     const filename = path.split('/').pop();
     
     // Настраиваем ссылку для скачивания
-    $('.instruction_download').attr('href', path).show();
+    $('.instruction_filename').attr('href', path).css('pointer-events', 'auto');
     
     // Обновляем отображение в зависимости от типа файла
     if (fileType === 'pdf') {

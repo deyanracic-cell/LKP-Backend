@@ -7,16 +7,13 @@ function loadDocument(path) {
     
     if (!path) {
         console.log("Path is empty, can't load document");
-        // Если путь не указан, скрываем кнопку скачивания
-        $('.document_download').hide();
-        $('.document_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted');
+        // Если путь не указан, скрываем информацию о файле
+        $('.document_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted').attr('href', '').css('pointer-events', 'none');
         return;
     }
     
     // Записываем путь в скрытое поле формы
     $("#document_file").val(path);
-    
-    // Расширение файла и его тип
     let extension = path.split('.').pop().toLowerCase();
     let fileType = '';
     
@@ -34,11 +31,10 @@ function loadDocument(path) {
     
     console.log("Determined file type:", fileType, "for extension:", extension);
     
-    // Базовое имя файла
     const filename = path.split('/').pop();
     
-    // Настраиваем ссылку для скачивания
-    $('.document_download').attr('href', path).show();
+    // Настраиваем ссылку для скачивания в тексте информации о файле
+    $('.document_filename').attr('href', path).css('pointer-events', 'auto');
     
     // Обновляем текст информации о файле
     if (fileType === 'pdf') {
@@ -55,6 +51,6 @@ function loadDocument(path) {
         $('.document_filename').text('Файл: ' + filename);
     }
     
-    // Делаем текст синим, чтобы пользователь видел, что файл загружен
+    // Сделаем текст синим, чтобы пользователь видел, что файл загружен
     $('.document_filename').removeClass('text-muted').addClass('text-primary');
 } 

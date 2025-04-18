@@ -44,12 +44,22 @@
 </div>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        // Получаем ID документа из URL
+        let documentId = '';
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('id')) {
+            documentId = urlParams.get('id');
+        }
+        
+        console.log("ID документа из URL параметра:", documentId);
+        
         initFileUploader({
             selector: '.file-upload-container',
             acceptTypes: '*/*',
-            uploadUrl: '/admin/upload_files/upload',
-            variableName: '{{ variable_name }}',
-            autoUpload: true,
+            uploadUrl: '/admin/upload_files/upload_document',
+            variableName: documentId || '{{ variable_name }}',
+            autoUpload: false,
+            buttonClass: '.btn-primary[type="submit"]',
             fileType: 'file'
         });
     });

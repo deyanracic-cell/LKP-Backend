@@ -62,8 +62,7 @@
                 <iframe data-var="instruction" id="upload_frame" src="/admin/upload_files/iframe_upload_pdf/instruction" class="w-100" style="height: 50px;"
                     scrolling="no" align="left"></iframe>
                 
-                <!-- Информация о выбранном файле -->
-                <div class="instruction_filename mt-1 text-primary"></div>
+                <a href="" class="instruction_filename mt-1 text-primary" download style="display: block; text-decoration: none;"></a>
 
                 <div class="col-12 text-danger instruction_err"></div>
             </div>
@@ -71,9 +70,6 @@
                 <a data-fancybox="instruction_gallery" class="instruction_a" href="">
                     <iframe class="rounded mx-auto instruction_pdf instruction_pdf_frame" src="" style="width:200px; height:200px; display:none;" frameborder="0"></iframe>
                     <img class="rounded mx-auto instruction_img" src="" style="max-width:200px; max-height:200px; display:none;" alt="Preview">
-                </a>
-                <a href="" class="btn btn-primary mt-2 instruction_download" download style="display:none;">
-                    <i class="icofont-download"></i> Скачать файл
                 </a>
             </div>
             <script>
