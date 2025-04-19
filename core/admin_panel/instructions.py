@@ -23,11 +23,15 @@ async def instructions_get(request: Request):
 
 
 async def new_id():
-    last_instructions = await engine.find_one(Instructions, sort=Instructions.id.desc())
+    logger.debug("Генерация нового ID для инструкции")
+    last_instructions = await engine.find_one(Instructions, sort=[("id", -1)])
     if last_instructions is None:
+        logger.info("Инструкции не найдены, возвращаем ID=1")
         return "1"
     else:
-        return str(int(last_instructions.id) + 1)
+        new_id = str(int(last_instructions.id) + 1)
+        logger.info(f"Сгенерирован новый ID: {new_id}")
+        return new_id
 
 
 @router.post("/{id}")

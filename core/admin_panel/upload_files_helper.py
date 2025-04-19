@@ -16,18 +16,27 @@ class FileUploadHandler:
     """Класс для обработки загрузки файлов различных типов"""
 
     def __init__(self, request: Request):
+        """
+        Инициализация обработчика загрузки файлов
+
+        Args:
+            request: Объект запроса FastAPI
+        """
         self.request = request
         self.base_url = str(request.base_url).rstrip("/")
+        logger.debug(f"[UPLOAD] Инициализирован FileUploadHandler, base_url: {self.base_url}")
 
     async def ensure_upload_dir_exists(self) -> None:
         """Проверяет и создает директорию для загрузки файлов, если она не существует"""
         if not os.path.exists(DOCS_DIR):
             os.makedirs(DOCS_DIR, exist_ok=True)
-            logger.info(f"[UPLOAD] Создана директория: {DOCS_DIR}")
+            logger.info(f"[UPLOAD] Создана директория для загрузки файлов: {DOCS_DIR}")
+        else:
+            logger.debug(f"[UPLOAD] Директория для загрузки файлов существует: {DOCS_DIR}")
 
     async def save_file(self, file: UploadFile) -> Tuple[str, str]:
         """
-        Сохраняет файл на диск
+        Сохраняет файл на диск с оригинальным именем
 
         Args:
             file: Загружаемый файл
@@ -38,15 +47,21 @@ class FileUploadHandler:
         filename = file.filename
         extension = filename.split(".")[-1].lower() if "." in filename else ""
 
+        logger.debug(f"[UPLOAD] Сохранение файла: {filename}")
+
         # Создаем директорию для загрузки, если она не существует
         await self.ensure_upload_dir_exists()
 
         # Сохраняем файл
         file_path = os.path.join(DOCS_DIR, filename)
-        with open(file_path, "wb") as f:
-            content = await file.read()
-            f.write(content)
-            logger.info(f"[UPLOAD] Файл сохранён: {file_path}, размер: {len(content)} байт")
+        try:
+            with open(file_path, "wb") as f:
+                content = await file.read()
+                f.write(content)
+                logger.info(f"[UPLOAD] Файл сохранён: {file_path}, размер: {len(content)} байт")
+        except Exception as e:
+            logger.error(f"[UPLOAD] Ошибка при сохранении файла {filename}: {str(e)}")
+            raise
 
         # Формируем URL файла
         rel_url = "/".join((DOCS_URL, filename))
@@ -63,22 +78,27 @@ class FileUploadHandler:
             file: Загружаемый файл
 
         Returns:
-            str: Тип файла ('pdf', 'excel', 'image' или 'other')
+            str: Тип файла ('pdf', 'excel', 'image', 'word' или 'other')
         """
         filename = file.filename
         extension = filename.split(".")[-1].lower() if "." in filename else ""
         content_type = file.content_type
 
+        logger.debug(f"[UPLOAD] Определение типа файла: {filename}, content-type: {content_type}")
+
         if extension == "pdf" or content_type == "application/pdf":
-            return "pdf"
+            file_type = "pdf"
         elif extension in ("xlsx", "xls") or content_type.startswith("application/vnd."):
-            return "excel"
+            file_type = "excel"
         elif extension in ("jpg", "jpeg", "png") or content_type.startswith("image/"):
-            return "image"
+            file_type = "image"
         elif extension in ("doc", "docx") or content_type.startswith("application/msword"):
-            return "word"
+            file_type = "word"
         else:
-            return "other"
+            file_type = "other"
+
+        logger.debug(f"[UPLOAD] Определен тип файла: {file_type}")
+        return file_type
 
     def format_response(self, url: str, file_type: str, status: str = "success", message: str = "") -> Dict:
         """
@@ -93,7 +113,7 @@ class FileUploadHandler:
         Returns:
             Dict: Унифицированный ответ для клиента
         """
-        return {
+        response = {
             "status": status,
             "resultCode": 0 if status == "success" else 1,
             "message": message,
@@ -102,6 +122,8 @@ class FileUploadHandler:
             "path": url,
             "type": f".{file_type}" if file_type != "other" else "",
         }
+        logger.debug(f"[UPLOAD] Формирование ответа: status={status}, url={url}")
+        return response
 
     async def update_entity_file_path(self, entity_type: str, entity_id: str, file_url: str) -> bool:
         """
@@ -118,6 +140,8 @@ class FileUploadHandler:
         if not entity_id or entity_id in ("new", "undefined"):
             logger.info(f"[UPLOAD] Пропуск обновления сущности: ID '{entity_id}' некорректен")
             return False
+
+        logger.info(f"[UPLOAD] Обновление сущности: тип={entity_type}, id={entity_id}, url={file_url}")
 
         try:
             if entity_type == "instruction":
@@ -195,6 +219,11 @@ class FileUploadHandler:
         Returns:
             Dict: Результат загрузки файла
         """
+        logger.info(f"[UPLOAD] Начало обработки загрузки файла: {file.filename}")
+        logger.debug(
+            f"[UPLOAD] Параметры: entity_type={entity_type}, entity_id={entity_id}, variable_name={variable_name}"
+        )
+
         try:
             # Определяем ID и тип сущности
             actual_entity_id = entity_id or variable_name
@@ -206,31 +235,33 @@ class FileUploadHandler:
                     actual_entity_type = "document"
                 else:
                     actual_entity_type = "instruction"
+                logger.debug(f"[UPLOAD] Определен тип сущности по variable_name: {actual_entity_type}")
 
             # Определяем тип файла
             file_type = self.get_file_type(file)
             logger.info(f"[UPLOAD] Тип файла: {file_type}, сущность: {actual_entity_type}, ID: {actual_entity_id}")
 
-            # Проверяем валидность типа файла
-            if file_type == "pdf" and actual_entity_type == "instruction":
-                pass  # PDF для инструкций - допустимо
-            elif file_type == "excel" and actual_entity_type == "instruction":
-                pass  # Excel для инструкций (прайс-листов) - допустимо
-            elif file_type == "image" and actual_entity_type == "instruction":
-                pass  # Изображения для инструкций - допустимо
-            elif actual_entity_type == "document":
-                pass  # Для документов любой тип файла - допустимо
-            elif actual_entity_type in ["commercial_offer", "standard_form"] and file_type == "pdf":
-                pass  # PDF файлы для шаблонов - допустимо
-            else:
+            # Проверяем валидность типа файла для сущности
+            is_valid = self.validate_file_type(file_type, actual_entity_type)
+            if not is_valid:
                 logger.warning(f"[UPLOAD] Неподдерживаемый тип файла: {file_type} для {actual_entity_type}")
+                # Но продолжаем обработку, так как у нас мягкая валидация
 
             # Сохраняем файл
-            file_url, extension = await self.save_file(file)
+            try:
+                file_url, extension = await self.save_file(file)
+                logger.info(f"[UPLOAD] Файл успешно сохранен: {file_url}")
+            except Exception as e:
+                logger.error(f"[UPLOAD] Ошибка при сохранении файла: {str(e)}")
+                return self.format_response("", "", "error", f"Ошибка при сохранении файла: {str(e)}")
 
             # Обновляем сущность, если указан ID
             if actual_entity_id and actual_entity_type:
-                await self.update_entity_file_path(actual_entity_type, actual_entity_id, file_url)
+                success = await self.update_entity_file_path(actual_entity_type, actual_entity_id, file_url)
+                if success:
+                    logger.info(f"[UPLOAD] Сущность успешно обновлена: {actual_entity_type}/{actual_entity_id}")
+                else:
+                    logger.warning(f"[UPLOAD] Не удалось обновить сущность: {actual_entity_type}/{actual_entity_id}")
 
             # Возвращаем унифицированный ответ
             return self.format_response(file_url, extension)
@@ -241,3 +272,31 @@ class FileUploadHandler:
 
             logger.error(traceback.format_exc())
             return self.format_response("", "", "error", f"Ошибка при загрузке: {str(e)}")
+
+    def validate_file_type(self, file_type: str, entity_type: str) -> bool:
+        """
+        Проверяет соответствие типа файла типу сущности
+
+        Args:
+            file_type: Тип файла ('pdf', 'excel', 'image', 'word', 'other')
+            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
+
+        Returns:
+            bool: True если тип файла подходит для данной сущности
+        """
+        logger.debug(f"[UPLOAD] Проверка совместимости: файл типа {file_type} для сущности {entity_type}")
+
+        # Для документов любой тип файла допустим
+        if entity_type == "document":
+            return True
+
+        # Для инструкций допустимы PDF, Excel и изображения
+        if entity_type == "instruction" and file_type in ("pdf", "excel", "image"):
+            return True
+
+        # Для шаблонов допустимы только PDF
+        if entity_type in ("commercial_offer", "standard_form") and file_type == "pdf":
+            return True
+
+        logger.warning(f"[UPLOAD] Тип файла {file_type} не рекомендуется для сущности {entity_type}")
+        return False
