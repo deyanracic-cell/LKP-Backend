@@ -1,10 +1,12 @@
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from loguru import logger
 from odmantic import ObjectId
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
 
+from core.admin_panel.upload_files_helper import FileUploadHandler
 from core.api.apps.comm.containers import CommContainer
 from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.form_supplier.models import CommercialOfferFile, StandardFormContract
@@ -14,6 +16,67 @@ from core.srv.func.func import get_item_user
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
+
+
+@router.post("/upload_file")
+async def upload_file(
+    request: Request,
+    file: UploadFile = File(...),
+    file_type: str = Form(None),
+    entity_id: str = Form(None),
+):
+    """
+    Эндпоинт для загрузки файлов в разделе registration
+
+    Args:
+        request: Запрос
+        file: Загружаемый файл
+        file_type: Тип файла ('commercial_offer' или 'standard_form')
+        entity_id: ID сущности
+
+    Returns:
+        Dict: Результат загрузки файла
+    """
+    handler = FileUploadHandler(request)
+    return await handler.process_upload(file, file_type, entity_id)
+
+
+@router.get("/iframe_upload/{file_type}/{id}")
+async def iframe_upload(request: Request, file_type: str, id: str):
+    """
+    Эндпоинт для отображения iframe загрузки файлов в разделе registration
+
+    Args:
+        request: Запрос
+        file_type: Тип файла ('commercial_offer' или 'standard_form')
+        id: ID сущности
+
+    Returns:
+        TemplateResponse: iframe для загрузки файлов
+    """
+    accept_types = "application/pdf"  # По умолчанию принимаем только PDF
+    file_label = "PDF файл"
+
+    # Определяем родительское поле для обновления
+    parent_field_id = "file_template"
+
+    # Выводим отладочную информацию
+    logger.info(f"Iframe upload: file_type={file_type}, id={id}")
+
+    return templates.TemplateResponse(
+        "main/upload_file.html",
+        {
+            "request": request,
+            "entity_type": file_type,
+            "entity_id": id,
+            "variable_name": "file_template",
+            "file_label": file_label,
+            "file_type": "pdf",
+            "accept_types": accept_types,
+            "parent_field_id": parent_field_id,
+            "upload_url": "/admin/registration/upload_file",
+        },
+    )
 
 
 @router.get("/file_list")
@@ -85,7 +148,7 @@ async def file_list(request: Request, id: str):
     title = form.get("title")
     title_template = form.get("title_template")
     link_template = form.get("file_template")
-    required = form.get("required")
+    required = bool(form.get("required"))
     try:
         param = {"code": code}
         if id != "new":
@@ -151,7 +214,7 @@ async def standard_forms_get(request: Request):
 
 
 @router.post("/standard_forms/{id}")
-async def file_post(request: Request, id: str):
+async def standard_form_post(request: Request, id: str):
     form = await request.form()
     title = form.get("title")
     link_template = form.get("file_template")

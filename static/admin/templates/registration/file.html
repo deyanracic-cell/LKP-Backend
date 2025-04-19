@@ -7,7 +7,7 @@
     {% include "includes/navbar.html" %}
 
     <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
-    <script src="{{ url_for('static', path='admin/js/registration.js') }}"></script>
+    <script src="{{ url_for('static', path='admin/js/file.js') }}"></script>
     <style>
         .input-group-text {
             width: 5rem;
@@ -66,27 +66,77 @@
                 <div class="col-md-9">
                     <label for="file_template" class="form-label">Загрузить шаблон файла (PDF)</label>
                     <input id="file_template" class="form-control" type="hidden" name="file_template"
-                           value="">
-                    <iframe data-var="file_template" src="/admin/upload_files/iframe_upload_pdf/file_template"
+                           value="{% if data != None and data.link_template %}{{ data.link_template }}{% endif %}">
+                    
+                    {% set file_id = data.id if data and data.id else 'new' %}
+                    
+                    <iframe data-var="file_template" id="upload_frame"
+                            src="/admin/registration/iframe_upload/commercial_offer/{{ file_id }}"
                             class="w-100" style="height: 50px;"
                             scrolling="no" align="left"></iframe>
+                    
+                    <a href="{% if data.link_template %}{{ data.link_template }}{% else %}#{% endif %}" 
+                       class="file_template_filename mt-1 text-{% if data.link_template %}primary{% else %}muted{% endif %}" 
+                       download style="display: block; text-decoration: none;">
+                       {% if data.link_template %}Файл: {{ data.link_template.split('/')[-1] }}{% else %}Файл не выбран{% endif %}
+                    </a>
 
-                    <div class="col-12 text-danger soc_image_err"></div>
+                    <div class="col-12 text-danger file_template_err"></div>
                 </div>
                 <div class="col-md-3 text-center">
-                    <a data-fancybox="file_template_gallery" class="file_template_a" href="">
-                        <iframe class="rounded mx-auto file_template_pdf" src="" style="width:200px; height:200px;"
+                    <a data-fancybox="file_template_gallery" class="file_template_a" 
+                       href="{% if data.link_template %}{{ data.link_template }}{% endif %}">
+                        <iframe class="rounded mx-auto file_template_pdf file_template_pdf_frame" 
+                                src="{% if data.link_template %}{{ data.link_template }}{% endif %}" 
+                                style="width:200px; height:200px; {% if not data.link_template %}display:none;{% endif %}"
                                 frameborder="0"></iframe>
+                        <img class="rounded mx-auto file_template_img" src="" 
+                             style="max-width:200px; max-height:200px; display:none;" alt="Preview">
                     </a>
                 </div>
+            </div>
+
+            <div class="mt-3">
                 <script>
-                    loadFileTemplate('{% if data != None and data.path !='' %}{{data.path}}{% else %}{% endif %}');
+                    // Проверяем, что функция loadFileTemplate существует
+                    $(document).ready(function() {
+                        console.log('DOM готов, проверяем наличие функции loadFileTemplate:', typeof loadFileTemplate === 'function');
+                        
+                        if (typeof loadFileTemplate !== 'function') {
+                            console.error('Функция loadFileTemplate не найдена! Подключаем файл file.js напрямую.');
+                            // Если функция не найдена, подключаем скрипт напрямую
+                            var script = document.createElement('script');
+                            script.src = '{{ url_for('static', path='admin/js/file.js') }}';
+                            script.onload = function() {
+                                console.log('Скрипт file.js успешно загружен, проверяем наличие функции:', typeof loadFileTemplate === 'function');
+                                initLoadFileTemplate();
+                            };
+                            document.head.appendChild(script);
+                        } else {
+                            initLoadFileTemplate();
+                        }
+                        
+                        function initLoadFileTemplate() {
+                            {% if data != None and data.link_template != None and data.link_template != '' %}
+                                console.log('Вызываем loadFileTemplate с путем:', '{{ data.link_template }}');
+                                loadFileTemplate('{{ data.link_template }}');
+                            {% else %}
+                                console.log('Вызываем loadFileTemplate с пустым путем');
+                                loadFileTemplate('');
+                                // Добавляем информацию о том, что файл не выбран
+                                $('.file_template_filename').text('Файл не выбран').addClass('text-muted');
+                            {% endif %}
+                        }
+                    });
                 </script>
             </div>
 
             <br>
             <div class="col-12">
-                <button class="btn btn-small btn-primary" type="submit">Save</button>
+                <div class="d-flex">
+                    <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                    <a href="/admin/registration/file_list" class="btn btn-small btn-secondary">Back</a>
+                </div>
             </div>
         </form>
     </div>

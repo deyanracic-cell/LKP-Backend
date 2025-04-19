@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Roboto|Material+Icons"/>
     <link href="{{ url_for('static', path='common/css/icofont/icofont.css') }}" rel="stylesheet">
     <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
-    <script src="{{ url_for('static', path='admin/js/file-uploader.js') }}"></script>
+    <script src="{{ url_for('static', path='admin/js/components/file-uploader.js') }}"></script>
     <style>
         .custom-file-container {
             width: 100%;
@@ -47,17 +47,52 @@
 </div>
 
 <script>
+    console.log("Iframe загружен, проверяем параметры:");
+    console.log("entity_id:", "{{ entity_id if entity_id else 'не задан' }}");
+    console.log("entity_type:", "{{ entity_type if entity_type else 'не задан' }}");
+    console.log("variable_name:", "{{ variable_name if variable_name else 'не задан' }}");
+    console.log("file_type:", "{{ file_type }}");
+    console.log("upload_url:", "{{ upload_url }}");
+
     document.addEventListener('DOMContentLoaded', function() {
-        initFileUploader({
-            selector: '.file-upload-container',
-            acceptTypes: '{{ accept_types }}',
-            uploadUrl: '{{ upload_url }}',
-            entityId: '{{ entity_id if entity_id else "" }}',
-            entityType: '{{ entity_type if entity_type else "" }}',
-            variableName: '{{ variable_name if variable_name else "" }}',
-            fileType: '{{ file_type }}',
-            parentFieldId: '{{ parent_field_id if parent_field_id else "" }}'
-        });
+        try {
+            console.log("Инициализация FileUploader...");
+            
+            // Проверяем наличие функции
+            if (typeof initFileUploader !== 'function') {
+                console.error("Функция initFileUploader не найдена!");
+                return;
+            }
+            
+            initFileUploader({
+                selector: '.file-upload-container',
+                acceptTypes: '{{ accept_types }}',
+                uploadUrl: '{{ upload_url }}',
+                entityId: '{{ entity_id if entity_id else "" }}',
+                entityType: '{{ entity_type if entity_type else "" }}',
+                variableName: '{{ variable_name if variable_name else "" }}',
+                fileType: '{{ file_type }}',
+                parentFieldId: '{{ parent_field_id if parent_field_id else "" }}'
+            });
+            
+            console.log("FileUploader успешно инициализирован");
+            
+            // Проверяем отображение родительских элементов
+            try {
+                if (window.top !== window) {
+                    console.log("Проверка элементов родительского окна:");
+                    const parentWindow = window.top;
+                    const pdfFrame = parentWindow.document.querySelector('.file_template_pdf_frame');
+                    const imgElement = parentWindow.document.querySelector('.file_template_img');
+                    console.log("PDF frame найден:", !!pdfFrame);
+                    console.log("Image element найден:", !!imgElement);
+                }
+            } catch (e) {
+                console.error("Ошибка при проверке родительского окна:", e);
+            }
+        } catch (e) {
+            console.error("Ошибка при инициализации FileUploader:", e);
+        }
     });
 </script>
 </body>

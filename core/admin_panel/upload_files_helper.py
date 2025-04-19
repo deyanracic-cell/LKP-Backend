@@ -3,8 +3,10 @@ from typing import Dict, Optional, Tuple
 
 from fastapi import Request, UploadFile
 from loguru import logger
+from odmantic import ObjectId
 
 from core.api.apps.documents.models import Documents
+from core.api.apps.form_supplier.models import CommercialOfferFile, StandardFormContract
 from core.api.apps.instructions.models import Instructions
 from core.srv.config import DOCS_DIR, DOCS_URL
 from core.srv.db.mongodb import engine
@@ -103,10 +105,10 @@ class FileUploadHandler:
 
     async def update_entity_file_path(self, entity_type: str, entity_id: str, file_url: str) -> bool:
         """
-        Обновляет путь к файлу в сущности (Instruction или Document)
+        Обновляет путь к файлу в сущности (Instruction, Document, CommercialOfferFile, StandardFormContract)
 
         Args:
-            entity_type: Тип сущности ('instruction' или 'document')
+            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
             entity_id: ID сущности
             file_url: URL загруженного файла
 
@@ -138,6 +140,34 @@ class FileUploadHandler:
                     return True
                 else:
                     logger.warning(f"[UPLOAD] Документ с id={entity_id} не найден")
+            elif entity_type == "commercial_offer":
+                try:
+                    # Обновляем CommercialOfferFile
+                    doc = await engine.find_one(CommercialOfferFile, CommercialOfferFile.id == ObjectId(entity_id))
+                    if doc:
+                        doc.link_template = file_url
+                        await engine.save(doc)
+                        logger.success(f"[UPLOAD] CommercialOfferFile обновлен: {entity_id} → {file_url}")
+                        return True
+                    else:
+                        logger.warning(f"[UPLOAD] CommercialOfferFile с id={entity_id} не найден")
+                except Exception as e:
+                    logger.error(f"[UPLOAD] Ошибка при обновлении CommercialOfferFile: {str(e)}")
+                    return False
+            elif entity_type == "standard_form":
+                try:
+                    # Обновляем StandardFormContract
+                    doc = await engine.find_one(StandardFormContract, StandardFormContract.id == ObjectId(entity_id))
+                    if doc:
+                        doc.link = file_url
+                        await engine.save(doc)
+                        logger.success(f"[UPLOAD] StandardFormContract обновлен: {entity_id} → {file_url}")
+                        return True
+                    else:
+                        logger.warning(f"[UPLOAD] StandardFormContract с id={entity_id} не найден")
+                except Exception as e:
+                    logger.error(f"[UPLOAD] Ошибка при обновлении StandardFormContract: {str(e)}")
+                    return False
             else:
                 logger.warning(f"[UPLOAD] Неизвестный тип сущности: {entity_type}")
 
@@ -158,7 +188,7 @@ class FileUploadHandler:
 
         Args:
             file: Загружаемый файл
-            entity_type: Тип сущности ('instruction' или 'document')
+            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
             entity_id: ID сущности
             variable_name: Имя переменной (для обратной совместимости)
 
@@ -190,6 +220,8 @@ class FileUploadHandler:
                 pass  # Изображения для инструкций - допустимо
             elif actual_entity_type == "document":
                 pass  # Для документов любой тип файла - допустимо
+            elif actual_entity_type in ["commercial_offer", "standard_form"] and file_type == "pdf":
+                pass  # PDF файлы для шаблонов - допустимо
             else:
                 logger.warning(f"[UPLOAD] Неподдерживаемый тип файла: {file_type} для {actual_entity_type}")
 
