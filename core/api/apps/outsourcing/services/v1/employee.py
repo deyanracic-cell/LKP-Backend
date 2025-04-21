@@ -145,6 +145,11 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         employees_1c = await self._update_employee_in_1c(employee_guid, data)
         employees: OutsourcingEmployeeData = self.create_outsourcing_employee_data(employee)
 
+        if employee.file_data:
+            await self._unreliable_service.unreliable_employee_update_photo(
+                employee.file_data, employee.guid_unreliable
+            )
+
         if employee.edit_more_columns:
             delattr(employee, "edit_more_columns")
             check_result = await self._unreliable_service.run_check_unreliable(user, employee)
