@@ -218,9 +218,12 @@ function initFileUploader(options) {
         // Определяем ID инструкции
         let instruction_id = '';
         let document_id = '';
+        let entity_id = '';
+        let entity_type = '';
         
         // Проверяем URL загрузки для определения типа ID
         const isDocumentUpload = settings.uploadUrl.includes('upload_document');
+        const isRegistrationUpload = settings.uploadUrl.includes('registration/upload_file');
         
         // Получаем ID из variableName
         if (settings.variableName) {
@@ -228,6 +231,11 @@ function initFileUploader(options) {
                 // Для документов не фильтруем специальные значения
                 document_id = settings.variableName;
                 console.log(`ID документа из variableName: "${document_id}"`);
+            } else if (isRegistrationUpload) {
+                // Для файлов регистрации используем entity_id и entity_type
+                entity_id = settings.entityId || '';
+                entity_type = settings.entityType || 'commercial_offer';
+                console.log(`ID сущности из variableName: "${entity_id}", тип: "${entity_type}"`);
             } else if (settings.variableName !== 'instruction' && settings.variableName !== 'undefined') {
                 // Для инструкций фильтруем значения "instruction" и "undefined"
                 instruction_id = settings.variableName;
@@ -240,6 +248,11 @@ function initFileUploader(options) {
                 // Для документов не фильтруем специальные значения
                 document_id = settings.fileIdField;
                 console.log(`ID документа из fileIdField: "${document_id}"`);
+            } else if (isRegistrationUpload) {
+                // Для файлов регистрации используем entity_id и entity_type
+                entity_id = settings.entityId || settings.fileIdField;
+                entity_type = settings.entityType || 'commercial_offer';
+                console.log(`ID сущности из fileIdField: "${entity_id}", тип: "${entity_type}"`);
             } else if (settings.fileIdField !== 'instruction' && settings.fileIdField !== 'undefined') {
                 // Для инструкций фильтруем значения "instruction" и "undefined"
                 instruction_id = settings.fileIdField;
@@ -248,7 +261,9 @@ function initFileUploader(options) {
         }
         
         // Если ID по-прежнему не определен, пытаемся получить его из URL
-        if ((!instruction_id && !isDocumentUpload) || (!document_id && isDocumentUpload)) {
+        if ((!instruction_id && !isDocumentUpload && !isRegistrationUpload) || 
+            (!document_id && isDocumentUpload) || 
+            (!entity_id && isRegistrationUpload)) {
             try {
                 // Получаем ID из URL параметра
                 const urlParams = new URLSearchParams(window.location.search);
@@ -257,6 +272,9 @@ function initFileUploader(options) {
                     if (isDocumentUpload) {
                         document_id = idFromUrl;
                         console.log(`ID документа получен из URL параметра: "${document_id}"`);
+                    } else if (isRegistrationUpload) {
+                        entity_id = idFromUrl;
+                        console.log(`ID сущности получен из URL параметра: "${entity_id}"`);
                     } else {
                         instruction_id = idFromUrl;
                         console.log(`ID инструкции получен из URL параметра: "${instruction_id}"`);
@@ -272,6 +290,9 @@ function initFileUploader(options) {
                         if (isDocumentUpload) {
                             document_id = parentIdFromUrl;
                             console.log(`ID документа получен из URL параметра родителя: "${document_id}"`);
+                        } else if (isRegistrationUpload) {
+                            entity_id = parentIdFromUrl;
+                            console.log(`ID сущности получен из URL параметра родителя: "${entity_id}"`);
                         } else {
                             instruction_id = parentIdFromUrl;
                             console.log(`ID инструкции получен из URL параметра родителя: "${instruction_id}"`);
@@ -287,6 +308,10 @@ function initFileUploader(options) {
                             if (isDocumentUpload || path.includes('/documents/')) {
                                 document_id = potentialId;
                                 console.log(`ID документа получен из пути: "${document_id}"`);
+                            } else if (isRegistrationUpload || path.includes('/registration/')) {
+                                entity_id = potentialId;
+                                entity_type = 'commercial_offer';
+                                console.log(`ID сущности получен из пути: "${entity_id}", тип: "${entity_type}"`);
                             } else if (path.includes('/instructions/')) {
                                 instruction_id = potentialId;
                                 console.log(`ID инструкции получен из пути: "${instruction_id}"`);
@@ -307,6 +332,16 @@ function initFileUploader(options) {
                 console.log(`Добавлен document_id в FormData: "${document_id}"`);
             } else {
                 console.warn("ID документа не определен:", document_id);
+            }
+        } else if (isRegistrationUpload) {
+            // Для файлов регистрации
+            if (entity_id) {
+                formData.append('entity_id', entity_id);
+                console.log(`Добавлен entity_id в FormData: "${entity_id}"`);
+            }
+            if (entity_type) {
+                formData.append('file_type', entity_type);
+                console.log(`Добавлен file_type в FormData: "${entity_type}"`);
             }
         } else {
             if (instruction_id && instruction_id !== 'instruction' && instruction_id !== 'undefined' && instruction_id !== 'new') {
@@ -462,6 +497,11 @@ function initFileUploader(options) {
                 }
                 if (typeof parentWindow.loadInstruction === 'function') {
                     parentWindow.loadInstruction(data.url);
+                } else if (typeof parentWindow.loadFileTemplate === 'function') {
+                    // Для шаблонов файлов в registration
+                    parentWindow.loadFileTemplate(data.url);
+                } else {
+                    console.warn("В родительском окне нет функции загрузки файла");
                 }
             } else {
                 showError(data.message || data.messages || 'Ошибка при загрузке файла.');
@@ -473,6 +513,13 @@ function initFileUploader(options) {
                 console.log("Успешная загрузка файла, URL:", data.url || data.path);
                 const fileUrl = data.url || data.path;
                 const parentWindow = window.top || window;
+                
+                // Сначала проверяем, доступна ли функция loadFileTemplate
+                if (typeof parentWindow.loadFileTemplate === 'function') {
+                    parentWindow.loadFileTemplate(fileUrl);
+                    console.log("Вызвана функция loadFileTemplate");
+                    return;
+                }
                 
                 // Обновляем поле с путем к файлу - ищем по ID, а не по переменной
                 const inputElem = parentWindow.document.querySelector('#document_file');
@@ -519,6 +566,7 @@ function initFileUploader(options) {
     function updateParentWindow(fileName) {
         const parentWindow = window.top || window;
         const instructionFilename = parentWindow.document.querySelector('.instruction_filename');
+        const fileTemplateFilename = parentWindow.document.querySelector('.file_template_filename');
         
         if (instructionFilename) {
             if (fileName) {
@@ -529,6 +577,16 @@ function initFileUploader(options) {
                 instructionFilename.textContent = 'Файл не выбран';
                 instructionFilename.classList.remove('text-primary');
                 instructionFilename.classList.add('text-muted');
+            }
+        } else if (fileTemplateFilename) {
+            if (fileName) {
+                fileTemplateFilename.textContent = 'Выбран файл: ' + fileName;
+                fileTemplateFilename.classList.remove('text-muted');
+                fileTemplateFilename.classList.add('text-primary');
+            } else {
+                fileTemplateFilename.textContent = 'Файл не выбран';
+                fileTemplateFilename.classList.remove('text-primary');
+                fileTemplateFilename.classList.add('text-muted');
             }
         }
     }

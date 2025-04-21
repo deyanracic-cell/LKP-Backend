@@ -1,5 +1,6 @@
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.templating import Jinja2Templates
+from loguru import logger
 
 from core.admin_panel.upload_files_helper import FileUploadHandler
 from core.srv.config import STATIC_DIR
@@ -34,6 +35,8 @@ async def universal_upload(
     Returns:
         Dict: Результат загрузки файла
     """
+    logger.info(f"[UPLOAD_API] Получен запрос на загрузку файла: {file.filename}")
+
     # Определяем фактический ID сущности
     actual_entity_id = entity_id or instruction_id or document_id or variable_name
 
@@ -45,32 +48,46 @@ async def universal_upload(
         elif instruction_id:
             actual_entity_type = "instruction"
 
+    logger.info(f"[UPLOAD_API] Определены параметры: entity_type={actual_entity_type}, entity_id={actual_entity_id}")
+
     # Создаем обработчик и обрабатываем загрузку
     handler = FileUploadHandler(request)
-    return await handler.process_upload(file, actual_entity_type, actual_entity_id, variable_name)
+    result = await handler.process_upload(file, actual_entity_type, actual_entity_id, variable_name)
+
+    # Логируем результат операции
+    if result.get("status") == "success":
+        logger.success(f"[UPLOAD_API] Файл успешно загружен: {result.get('url')}")
+    else:
+        logger.error(f"[UPLOAD_API] Ошибка при загрузке файла: {result.get('message')}")
+
+    return result
 
 
 # Для обратной совместимости
 @router.post("/upload_img")
 async def upload_img(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    logger.info(f"[UPLOAD_API] Запрос на загрузку изображения: {file.filename}, instruction_id={instruction_id}")
     handler = FileUploadHandler(request)
     return await handler.process_upload(file, "instruction", instruction_id)
 
 
 @router.post("/upload_excel")
 async def upload_excel(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    logger.info(f"[UPLOAD_API] Запрос на загрузку Excel: {file.filename}, instruction_id={instruction_id}")
     handler = FileUploadHandler(request)
     return await handler.process_upload(file, "instruction", instruction_id)
 
 
 @router.post("/upload_pdf")
 async def upload_pdf(request: Request, file: UploadFile = File(...), instruction_id: str = Form(None)):
+    logger.info(f"[UPLOAD_API] Запрос на загрузку PDF: {file.filename}, instruction_id={instruction_id}")
     handler = FileUploadHandler(request)
     return await handler.process_upload(file, "instruction", instruction_id)
 
 
 @router.post("/upload_document")
 async def upload_document(request: Request, file: UploadFile = File(...), document_id: str = Form(None)):
+    logger.info(f"[UPLOAD_API] Запрос на загрузку документа: {file.filename}, document_id={document_id}")
     handler = FileUploadHandler(request)
     return await handler.process_upload(file, "document", document_id)
 
@@ -90,6 +107,10 @@ async def iframe_upload(request: Request, entity_type: str, variable_name: str, 
     Returns:
         TemplateResponse: iframe для загрузки файлов
     """
+    logger.info(
+        f"[UPLOAD_API] Запрос iframe для загрузки: entity_type={entity_type}, variable_name={variable_name}, id={id}"
+    )
+
     accept_types = "*/*"
     file_label = "файл"
     file_type = "file"
@@ -137,19 +158,23 @@ async def iframe_upload(request: Request, entity_type: str, variable_name: str, 
 # Маршруты для обратной совместимости
 @router.get("/iframe_upload_img/{variable_name}")
 async def upload_img_iframe(request: Request, variable_name: str, id: str = None):
+    logger.info(f"[UPLOAD_API] Запрос iframe для загрузки изображения: variable_name={variable_name}, id={id}")
     return await iframe_upload(request, "image", variable_name, id)
 
 
 @router.get("/iframe_upload_pdf/{variable_name}")
 async def upload_pdf_iframe(request: Request, variable_name: str, id: str = None):
+    logger.info(f"[UPLOAD_API] Запрос iframe для загрузки PDF: variable_name={variable_name}, id={id}")
     return await iframe_upload(request, "pdf", variable_name, id)
 
 
 @router.get("/iframe_upload_excel/{variable_name}")
 async def upload_excel_iframe(request: Request, variable_name: str, id: str = None):
+    logger.info(f"[UPLOAD_API] Запрос iframe для загрузки Excel: variable_name={variable_name}, id={id}")
     return await iframe_upload(request, "excel", variable_name, id)
 
 
 @router.get("/iframe_upload_file/{variable_name}")
 async def upload_file_iframe(request: Request, variable_name: str, id: str = None):
+    logger.info(f"[UPLOAD_API] Запрос iframe для загрузки файла: variable_name={variable_name}, id={id}")
     return await iframe_upload(request, "file", variable_name, id)
