@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request
+from loguru import logger
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
@@ -22,11 +23,15 @@ async def instructions_get(request: Request):
 
 
 async def new_id():
-    last_instructions = await engine.find_one(Instructions, sort=Instructions.id.desc())
+    logger.debug("Генерация нового ID для инструкции")
+    last_instructions = await engine.find_one(Instructions, sort=[("id", -1)])
     if last_instructions is None:
+        logger.info("Инструкции не найдены, возвращаем ID=1")
         return "1"
     else:
-        return str(int(last_instructions.id) + 1)
+        new_id = str(int(last_instructions.id) + 1)
+        logger.info(f"Сгенерирован новый ID: {new_id}")
+        return new_id
 
 
 @router.post("/{id}")
@@ -42,6 +47,7 @@ async def instruction_post(request: Request, id: str):
             param["_id"] = {"$ne": id}
         instruction_old = await engine.find_one(Instructions, param)
         if instruction_old:
+            logger.error(f"Instruction {router_name} already exist")
             raise HTTPException(400, detail=f"Instruction {router_name} already exist")
         if id == "new":
             instruction = Instructions(

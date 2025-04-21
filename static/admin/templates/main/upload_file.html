@@ -47,17 +47,27 @@
 </div>
 
 <script>
+    console.log("Iframe загружен, инициализация загрузчика файлов");
+    console.log("Параметры: entity_id={{ entity_id if entity_id else 'не задан' }}, entity_type={{ entity_type if entity_type else 'не задан' }}, variable_name={{ variable_name if variable_name else 'не задан' }}");
+
     document.addEventListener('DOMContentLoaded', function() {
-        initFileUploader({
-            selector: '.file-upload-container',
-            acceptTypes: '{{ accept_types }}',
-            uploadUrl: '{{ upload_url }}',
-            entityId: '{{ entity_id if entity_id else "" }}',
-            entityType: '{{ entity_type if entity_type else "" }}',
-            variableName: '{{ variable_name if variable_name else "" }}',
-            fileType: '{{ file_type }}',
-            parentFieldId: '{{ parent_field_id if parent_field_id else "" }}'
-        });
+        try {
+            // Инициализируем класс FileUploader с заданными параметрами
+            initFileUploader({
+                selector: '.file-upload-container',
+                acceptTypes: '{{ accept_types }}',
+                uploadUrl: '{{ upload_url }}',
+                entityId: '{{ entity_id if entity_id else "" }}',
+                entityType: '{{ entity_type if entity_type else "" }}',
+                variableName: '{{ variable_name if variable_name else "" }}',
+                fileType: '{{ file_type }}',
+                parentFieldId: '{{ parent_field_id if parent_field_id else "" }}'
+            });
+            
+            console.log("FileUploader успешно инициализирован для", '{{ file_type }}');
+        } catch (e) {
+            console.error("Ошибка при инициализации FileUploader:", e);
+        }
     });
 </script>
 </body>

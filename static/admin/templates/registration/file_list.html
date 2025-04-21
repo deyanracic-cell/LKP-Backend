@@ -19,7 +19,7 @@
                 <th>Corportal code</th>
                 <th>Title</th>
                 <th>Title template file</th>
-                <th>Link template file</th>
+                <th>File</th>
                 <th>Required</th>
                 <th width="100">Actions</th>
             </tr>
@@ -28,7 +28,16 @@
                     <td>{{ file.code }}</td>
                     <td>{{ file.title }}</td>
                     <td>{{ file.title_template }}</td>
-                    <td>{{ file.link_template }}</td>
+                    <td>
+                        {% if file.link_template %}
+                        <a href="{{ file.link_template }}" target="_blank" title="Скачать файл">
+                            <i class="icofont-file-alt"></i> 
+                            {{ file.link_template.split('/')[-1] }}
+                        </a>
+                        {% else %}
+                        <span class="text-muted">Файл не загружен</span>
+                        {% endif %}
+                    </td>
                     <td class="text-center"><label>
                         <input class="form-check-input" disabled type="checkbox"
                                {% if file.required == True %}checked="checked"{% endif %}>

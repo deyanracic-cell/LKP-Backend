@@ -18,15 +18,23 @@
             <tr class="table-success">
                 <th>Title</th>
                 <th>Segments</th>
-                <th>Link</th>
+                <th>File</th>
                 <th width="100">Actions</th>
             </tr>
             {% for form in forms %}
                 <tr>
                     <td>{{ form.title }}</td>
                     <td>{{ form.segments }}</td>
-                    <td>{{ form.link}}</td>
-
+                    <td>
+                        {% if form.link %}
+                        <a href="{{ form.link }}" target="_blank" title="Скачать файл">
+                            <i class="icofont-file-alt"></i> 
+                            {{ form.link.split('/')[-1] }}
+                        </a>
+                        {% else %}
+                        <span class="text-muted">Файл не загружен</span>
+                        {% endif %}
+                    </td>
                     <td><a href="/admin/registration/standard_forms/{{ form.id }}" class="btn btn-primary btn-sm"><i
                             class="icofont-edit-alt"></i></a>
                         <a href="standard-form-delete/{{ form.id }}"
