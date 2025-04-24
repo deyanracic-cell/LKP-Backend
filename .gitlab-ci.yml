@@ -1,5 +1,5 @@
 variables:
-  IMAGE_TAG: ${CI_COMMIT_REF_SLUG}_${CI_COMMIT_SHORT_SHA}
+  IMAGE_TAG: ${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}
 
 stages:
  - buildImage
@@ -40,7 +40,7 @@ buildImage:
         tag=""
         echo "Running on default branch '$CI_DEFAULT_BRANCH': tag = 'latest'"
       else
-        tag=:$image_tag
+        tag=:$IMAGE_TAG
         echo "Running on branch '$CI_COMMIT_BRANCH': tag = $tag"
       fi
 
