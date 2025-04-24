@@ -1,3 +1,7 @@
+default:
+  environment:
+    image_tag: $CI_COMMIT_REF_SLUG_$CI_COMMIT_SHORT_SHA
+
 stages:
  - buildImage
  - deployProd
@@ -23,9 +27,6 @@ before_script:
  # В config отключаем строгую проверку ключа на хосте для текущего пользователя
  - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
  - chmod 644 ~/.ssh/known_hosts
-
-environment:
-  image_tag: $CI_COMMIT_REF_SLUG_$CI_COMMIT_SHORT_SHA
 
 buildImage:
   stage: buildImage
