@@ -1,12 +1,10 @@
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from loguru import logger
+from fastapi import APIRouter, Depends, Request
 from odmantic import ObjectId
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
 
-from core.admin_panel.upload_files_helper import FileUploadHandler
 from core.api.apps.comm.containers import CommContainer
 from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.form_supplier.models import CommercialOfferFile, StandardFormContract
@@ -18,123 +16,9 @@ templates = Jinja2Templates(directory=TEMPLATES_DIR)
 router = APIRouter()
 
 
-@router.post("/upload_file")
-async def upload_file(
-    request: Request,
-    file: UploadFile = File(...),
-    file_type: str = Form(None),
-    entity_id: str = Form(None),
-):
-    """
-    Эндпоинт для загрузки файлов в разделе registration
-
-    Args:
-        request: Запрос
-        file: Загружаемый файл
-        file_type: Тип файла ('commercial_offer' или 'standard_form')
-        entity_id: ID сущности
-
-    Returns:
-        Dict: Результат загрузки файла
-    """
-    handler = FileUploadHandler(request)
-    return await handler.process_upload(file, file_type, entity_id)
-
-
-@router.get("/iframe_upload/{file_type}/{id}")
-async def iframe_upload(request: Request, file_type: str, id: str):
-    """
-    Эндпоинт для отображения iframe загрузки файлов в разделе registration
-
-    Args:
-        request: Запрос
-        file_type: Тип файла ('commercial_offer' или 'standard_form')
-        id: ID сущности
-
-    Returns:
-        TemplateResponse: iframe для загрузки файлов
-    """
-    accept_types = "application/pdf"  # По умолчанию принимаем только PDF
-    file_label = "PDF файл"
-
-    # Определяем родительское поле для обновления
-    parent_field_id = "file_template"
-
-    # Выводим отладочную информацию
-    logger.info(f"Iframe upload: file_type={file_type}, id={id}")
-
-    return templates.TemplateResponse(
-        "main/upload_file.html",
-        {
-            "request": request,
-            "entity_type": file_type,
-            "entity_id": id,
-            "variable_name": "file_template",
-            "file_label": file_label,
-            "file_type": "pdf",
-            "accept_types": accept_types,
-            "parent_field_id": parent_field_id,
-            "upload_url": "/admin/registration/upload_file",
-        },
-    )
-
-
 @router.get("/file_list")
 async def files_get(request: Request):
     items = await engine.find(CommercialOfferFile)
-    if len(items) == 0:
-        items = [
-            CommercialOfferFile(code="0", title="Прайс-лист", required=True),
-            CommercialOfferFile(
-                code="1",
-                title="Свидетельство о государственной регистрации физического лица в качестве "
-                "индивидуального предпринимателя (ОГРНИП)",
-                required=True,
-            ),
-            CommercialOfferFile(
-                code="2", title="Свидетельство о постановке на учёт в налоговом органе (ИНН)", required=True
-            ),
-            CommercialOfferFile(
-                code="3", title="Паспорт индивидуального предпринимателя (2,3 и 5 страницы)", required=True
-            ),
-            CommercialOfferFile(
-                code="4",
-                title="Действующий договор аренды нежилого помещения / свидетельство о праве собственности на "
-                "нежилое помещение (на офис, стоимость по договору можно ретушировать)",
-                required=True,
-            ),
-            CommercialOfferFile(code="5", title="Банковские реквизиты поставщика по форме банка", required=True),
-            CommercialOfferFile(
-                code="6",
-                title="Действующая лицензия на продажу алкогольной продукции (обязателен к предоставлению, "
-                "если стоит галка в поле «Наличие алкогольной лицензии» - да)",
-                required=False,
-            ),
-            CommercialOfferFile(
-                code="7",
-                title="Документы, подтверждающие статус официального дистрибьютора от производителя, "
-                "если поставщик не является производителем",
-                required=True,
-            ),
-            CommercialOfferFile(
-                code="8",
-                title="Доверенность на лицо, подписывающее договор (если договор подписывает не Директор юр.лица)",
-                required=True,
-            ),
-            CommercialOfferFile(
-                code="9",
-                title="Декларация по НДС за последний период / Письмо-подтверждение о системе налогообложения "
-                "Поставщика от ФНС",
-                required=True,
-            ),
-            CommercialOfferFile(
-                code="10",
-                title="Действующий договор аренды нежилого помещения / свидетельство о праве собственности на нежилое "
-                "помещение (на складские / производственные помещения, стоимость по договору можно ретушировать)",
-                required=False,
-            ),
-        ]
-        await engine.save_all(items)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse(
         "registration/file_list.html", {"request": request, "files": items, "user_auth": user_auth}
