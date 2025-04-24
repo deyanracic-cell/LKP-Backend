@@ -24,6 +24,9 @@ before_script:
  - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
  - chmod 644 ~/.ssh/known_hosts
 
+environment:
+  image_tag: $CI_COMMIT_REF_SLUG_$CI_COMMIT_SHORT_SHA
+
 buildImage:
   stage: buildImage
   before_script:
@@ -36,7 +39,7 @@ buildImage:
         tag=""
         echo "Running on default branch '$CI_DEFAULT_BRANCH': tag = 'latest'"
       else
-        tag=":$CI_COMMIT_REF_SLUG"
+        tag=:$image_tag
         echo "Running on branch '$CI_COMMIT_BRANCH': tag = $tag"
       fi
 
@@ -57,9 +60,10 @@ deploy-prod:
   GIT_STRATEGY: clone
  script:
   - ansible prod -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev
-  - ansible-playbook --private-key "$PROD_SSH_KEY" --user dev --inventory .inventory .playbook-prod.yml
+  - sed -i "s/SOME_TAG/$image_tag/g" docker-compose.yml
+  - ansible-playbook -i .inventory .playbook-prod.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
  rules:
-  - if: '$CI_COMMIT_BRANCH == "master"'
+  - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "CICD_prod_to_docker"'
     when: manual
     allow_failure: true
 

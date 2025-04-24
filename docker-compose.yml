@@ -2,7 +2,7 @@ version: '3.9'
 
 services:
   lkp_fa_docker:
-    build: .
+    image: registry.samberi.com/samberi/rn-lkp02/rn-lkp02:SOME_TAG
     depends_on:
       - redis
       - mongodb

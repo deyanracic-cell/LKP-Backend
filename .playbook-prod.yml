@@ -1,6 +1,6 @@
 ---
-- name: DeployProd
-  hosts: prod
+- name: DeployDev
+  hosts: dev
   gather_facts: no
   become: yes
   tasks:
@@ -9,40 +9,20 @@
     synchronize:
       mode: push
       src: ./
-      dest: /home/dev/www/lkp_fa
+      dest: /var/lkp_fa
       delete: yes
       recursive: yes
       rsync_opts:
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
-  - pip:
-      requirements: /home/dev/www/lkp_fa/requirements-prod.txt
-      virtualenv: /home/dev/www/lkp_fa/env
+      #- "--chmod=F777,D777"
 
-  - name: Delete old static file
-    file:
-      state: absent
-      path: /var/www/lkp_fa/static
+  - name: Down current docker image
+    become: True
+    shell:
+      cmd: "docker compose -f /var/lkp_fa/docker-compose.yml down"
 
-  - name: Copy static file
-    command: cp -Rv static /var/www/lkp_fa/
-    args:
-      chdir: "/home/dev/www/lkp_fa"
-
-  - name: Run migrations
-    become_user: dev
-    shell: |
-      source env/bin/activate
-      python3 ./migrate_db.py
-    args:
-      chdir: /home/dev/www/lkp_fa
-
-  - name: Restart service celery
-    systemd:
-      state: restarted
-      name: celery
-
-  - name: Restart service gunicorn
-    systemd:
-      state: restarted
-      name: gunicorn
+  - name: Up new image
+    become: True
+    shell:
+      cmd: 'docker compose -f /var/lkp_fa/docker-compose.yml up -d'
