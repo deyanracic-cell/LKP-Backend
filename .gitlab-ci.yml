@@ -1,5 +1,5 @@
 variables:
-  image_tag: $CI_COMMIT_REF_SLUG_$CI_COMMIT_SHORT_SHA
+  IMAGE_TAG: $CI_COMMIT_REF_SLUG_$CI_COMMIT_SHORT_SHA
 
 stages:
  - buildImage
