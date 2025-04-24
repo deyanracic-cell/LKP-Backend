@@ -1,6 +1,6 @@
 ---
 - name: DeployProd
-  hosts: dev
+  hosts: prod
   gather_facts: no
   become: yes
   tasks:
