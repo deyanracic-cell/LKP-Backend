@@ -1,5 +1,5 @@
 variables:
-  IMAGE_TAG: $CI_COMMIT_REF_SLUG_$CI_COMMIT_SHORT_SHA
+  IMAGE_TAG: "$CI_COMMIT_REF_SLUG_$CI_COMMIT_SHORT_SHA"
 
 stages:
  - buildImage
@@ -34,7 +34,7 @@ buildImage:
   # Default branch leaves tag empty (= latest tag)
   # All other branches are tagged with the escaped branch name (commit ref slug)
   script:
-    - echo $IMAGE_TAG
+    - echo "$IMAGE_TAG"
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
         tag=""
