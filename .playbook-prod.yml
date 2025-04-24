@@ -1,5 +1,5 @@
 ---
-- name: DeployDev
+- name: DeployProd
   hosts: dev
   gather_facts: no
   become: yes

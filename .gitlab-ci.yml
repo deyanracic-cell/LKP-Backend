@@ -62,7 +62,7 @@ deploy-prod:
  script:
   - ansible prod -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev
   - sed -i "s/SOME_TAG/$image_tag/g" docker-compose.yml
-  - ansible-playbook -i .inventory .playbook-prod.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
+  - ansible-playbook -vv -i .inventory .playbook-prod.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
  rules:
   - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "CICD_prod_to_docker"'
     when: manual
