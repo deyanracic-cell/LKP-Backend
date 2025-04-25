@@ -43,7 +43,7 @@ services:
   mongodb:
     restart: always
     volumes:
-      - /home/dev/data:/data/db
+      - /var/lkp_fa/data:/data/db
     image: mongo:6.0.9
     ports:
       - "27017:27017"
