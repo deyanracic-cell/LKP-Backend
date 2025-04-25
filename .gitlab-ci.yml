@@ -43,12 +43,11 @@ buildImage:
         tag=:$IMAGE_TAG
         echo "Running on branch '$CI_COMMIT_BRANCH': tag = $tag"
       fi
-#ПРОВЕРИТЬ ТУТ
-    - docker build -t "$CI_REGISTRY/samberi/rn-lkp02/rn-lkp02${tag}" -f Dockerfile .
-    - docker push "$CI_REGISTRY/samberi/rn-lkp02/rn-lkp02${tag}"
+    - docker build -t "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}" -f Dockerfile .
+    - docker push "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}"
 
   rules:
-    - if: $CI_COMMIT_BRANCH
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "CICD_prod_to_docker"'
       exists:
         - Dockerfile
   tags: 
