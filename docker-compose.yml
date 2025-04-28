@@ -3,6 +3,7 @@ version: '3.9'
 services:
   lkp_fa_docker:
     image: registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG
+    restart: unless-stopped
     depends_on:
       - redis
       - mongodb
