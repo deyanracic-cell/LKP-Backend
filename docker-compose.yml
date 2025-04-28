@@ -68,6 +68,8 @@ services:
       - /var/share/lkp_fa/admin_banners/:/admin_banners
 #      - /etc/nginx/ssl/public.crt:/ssl/public.crt
 #      - /etc/nginx/ssl/private.key:/ssl/private.key
+    depends_on:
+      - lkp_fa_docker
     networks:
       - local-net
 
