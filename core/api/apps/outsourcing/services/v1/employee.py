@@ -359,14 +359,14 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         """Вычислить SHA256 хеш строки."""
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
+    @staticmethod
     def _validate_duplicate_employees(self, employees: List[OutsourcingEmployee]) -> None:
         """
         Проверяет дублирование сотрудников по:
          1) ИНН
          2) Паспорт (серия + номер)
-         3) Телефон
-         4) ФИО + ИНН
-         5) Фото (file_data)
+         3) ФИО + ИНН
+         4) Фото (file_data)
         """
 
         duplicates = defaultdict(list)
@@ -378,7 +378,6 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
                     emp.passport_series.strip().upper() if emp.passport_series else None,
                     emp.passport_number.strip() if emp.passport_number else None,
                 ),
-                "phone": emp.phone.strip() if emp.phone else None,
                 "fio": (
                     emp.surname.strip().lower() if emp.surname else "",
                     emp.firstname.strip().lower() if emp.firstname else "",
@@ -393,16 +392,14 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         keys = {
             "ИНН": defaultdict(list),
             "Паспорт (серия + номер)": defaultdict(list),
-            "Телефон": defaultdict(list),
             "ФИО + ИНН": defaultdict(list),
             "Фото": defaultdict(list),
         }
 
         for data in employee_data:
-            inn, passport, phone, fio, photo_hash, idx = (
+            inn, passport, fio, photo_hash, idx = (
                 data["inn"],
                 data["passport"],
-                data["phone"],
                 data["fio"],
                 data["photo_hash"],
                 data["index"],
@@ -412,8 +409,6 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
                 keys["ИНН"][inn].append(idx)
             if passport[0] and passport[1]:
                 keys["Паспорт (серия + номер)"][passport].append(idx)
-            if phone:
-                keys["Телефон"][phone].append(idx)
             if inn and any(fio):
                 keys["ФИО + ИНН"][(fio, inn)].append(idx)
             if photo_hash:
