@@ -359,7 +359,6 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         """Вычислить SHA256 хеш строки."""
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
-    @staticmethod
     def _validate_duplicate_employees(self, employees: List[OutsourcingEmployee]) -> None:
         """
         Проверяет дублирование сотрудников по:
