@@ -1,59 +1,58 @@
-import os
+from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi.responses import JSONResponse
+from loguru import logger
 
-from fastapi import APIRouter, File, Request
-from fastapi.templating import Jinja2Templates
+from core.admin_panel.upload_files_helper import FileUploadHandler
 
-from core.srv.config import DOCS_DIR, DOCS_URL, STATIC_DIR
-
-templates = Jinja2Templates(directory=STATIC_DIR)
 router = APIRouter()
 
 
-# iframe загрузка изображения
-@router.get("/iframe_upload_img/{variable_name}")
-async def upload_img(request: Request, variable_name):
-    return templates.TemplateResponse(
-        "/admin/templates/main/upload_img.html", {"request": request, "variable_name": variable_name}
+@router.post("/upload")
+async def universal_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    entity_type: str = Form(None),
+    entity_id: str = Form(None),
+):
+    """
+    Универсальный эндпоинт для загрузки файлов, инициируемой JS-компонентом.
+
+    Принимает файл и метаданные (тип и ID сущности) из FormData.
+    Сохраняет файл и обновляет соответствующую сущность в БД.
+
+    Args:
+        request: Запрос FastAPI
+        file: Загружаемый файл (из FormData)
+        entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
+        entity_id: ID сущности (может быть 'new' или отсутствовать при создании)
+
+    Returns:
+        JSONResponse: Результат загрузки файла (status, url, message)
+    """
+    logger.info(
+        f"[UPLOAD_API] Получен запрос на загрузку файла: {file.filename} [{file.content_type}], "
+        f"размер: {file.size if hasattr(file, 'size') else 'Н/Д'}"
     )
+    logger.debug(f"[UPLOAD_API] Параметры: entity_type='{entity_type}', entity_id='{entity_id}'")
 
+    # Проверяем наличие обязательных параметров
+    if not entity_type:
+        logger.error("[UPLOAD_API] Ошибка: не указан 'entity_type' в запросе.")
+        return JSONResponse(
+            status_code=400,
+            content={"status": "error", "message": "Не указан тип сущности (entity_type)."},
+        )
 
-# iframe загрузка документа
-@router.get("/iframe_upload_pdf/{variable_name}")
-async def upload_pdf(request: Request, variable_name):
-    return templates.TemplateResponse(
-        "/admin/templates/main/upload_pdf.html", {"request": request, "variable_name": variable_name}
-    )
+    # Создаем обработчик и обрабатываем загрузку
+    handler = FileUploadHandler(request)
+    result = await handler.process_upload(file, entity_type, entity_id)
 
-
-@router.post("/upload_img/")
-async def create_upload_files(request: Request, files: bytes = File(...)):
-    current_file = request._form.get("files")
-    file_name_list = current_file.content_type.split("/")
-    if len(file_name_list) < 2:
-        return {"resultCode": 1, "messages": "Неверное название файла. Не удалось получить тип файла."}
-
-    file_type = file_name_list[-1]
-
-    filename = current_file.filename
-    filename_parts = filename.split(".")
-    extension = filename_parts[-1]
-
-    if file_type == "jpeg":
-        type_ = ".jpg"
-    elif file_type == "png":
-        type_ = ".png"
-    elif file_type == "pdf":
-        type_ = ".pdf"
-    elif extension in ("xlsx", "xls", "XLS", "XLSX"):
-        type_ = f".{extension}"
+    if result.get("status") == "success":
+        logger.success(f"[UPLOAD_API] Файл успешно загружен и обработан: {result.get('url')}")
+        return JSONResponse(content=result)
     else:
-        return {"resultCode": 1, "messages": "Неверный тип файла!"}
-
-    rel_url = "/".join((DOCS_URL, filename))
-    abs_url = os.environ["SERVER_URL"] + rel_url
-
-    file_path = os.path.join(DOCS_DIR, filename)
-    with open(file_path, "wb") as image:
-        image.write(files)
-
-    return {"resultCode": 0, "messages": [], "url": abs_url, "type": type_}
+        logger.error(f"[UPLOAD_API] Ошибка при обработке файла: {result.get('message')}")
+        return JSONResponse(
+            status_code=400,
+            content=result,
+        )

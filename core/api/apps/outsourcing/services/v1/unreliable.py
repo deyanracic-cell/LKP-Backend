@@ -139,3 +139,11 @@ class OutsourcingUnreliableServiceImpl(OutsourcingUnreliableService):
         utils.validate(content)
 
         return content.get("data")
+
+    async def unreliable_employee_update_photo(self, photo: str, guid: str):
+        body = {"uuid": guid, "foto": photo}
+        content = await self._client_unreliable.post("updatephoto", body)
+        if content:
+            utils.validate(content)
+
+        return

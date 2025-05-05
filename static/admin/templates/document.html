@@ -5,64 +5,169 @@
 {% set active_nav = 'documents' %}
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
-<script src="{{ url_for('static', path='admin/js/banner.js') }}"></script>
+
+<script src="{{ url_for('static', path='admin/js/file-uploader.js') }}"></script>
 <style>
     .input-group-text {
         width: 5rem;
     }
+    .file-preview-container {
+        /* Стили по умолчанию */
+    }
 </style>
 <div class="block1 row mb-3">
     <h3 class="page-header col-md-12">Document</h3>
-    <form action="" method="POST" >
+    <form action="" method="POST" id="document-form">
 
-<!--        <div class="row col-md-4">-->
-<!--            <div class="input-group">-->
-<!--                <span  class="input-group-text">Name:</span>-->
-<!--                <input type="text" name="name" class="form-control" value="{{data.name}}" required>-->
-<!--            </div>-->
-<!--        </div>-->
-<!--        <br>-->
-
-        <div class="row col-md-12">
+        <div class="row col-md-12 mb-3">
             <div class="input-group">
-                <span  class="input-group-text">Code:</span>
-                    <select id="routerSelect" class="form-select" aria-label="Code" name="code" required>
-                        <option value="">Не выбрано</option>
-                        <option value="confidentiality" {% if data.code=='confidentiality' %} selected {% endif %}>Соглашение о конфиденциальности</option>
-                        <option value="commercialSecret" {% if data.code=='commercialSecret' %} selected {% endif %}>Коммерческая тайна</option>
-                        <option value="documentsSupplier" {% if data.code=='documentsSupplier' %} selected {% endif %}>Документы для контрагента</option>
-                    </select>
+                <span class="input-group-text">Code:</span>
+                <select id="codeSelect" class="form-select" aria-label="Code" name="code" required>
+                    <option value="">Не выбрано</option>
+                    <option value="confidentiality" {% if data.code=='confidentiality' %} selected {% endif %}>Соглашение о конфиденциальности</option>
+                    <option value="commercialSecret" {% if data.code=='commercialSecret' %} selected {% endif %}>Коммерческая тайна</option>
+                    <option value="documentsSupplier" {% if data.code=='documentsSupplier' %} selected {% endif %}>Документы для контрагента</option>
+                </select>
             </div>
         </div>
-        <br>
 
-        <div class="row col-md-12">
+        <div class="row col-md-12 mb-3">
             <div class="input-group">
-                <span  class="input-group-text">Title:</span>
-                <input type="text" name="title" class="form-control" value="{{data.title}}" required>
+                <span class="input-group-text">Title:</span>
+                <input type="text" name="title" class="form-control" value="{{data.title if data else ''}}" required>
             </div>
         </div>
-        <br>
 
-        <div class="row col-md-12">
+        <div class="row col-md-12 mb-3">
+            <div class="col-md-9">
+                <label for="document-file-input" class="form-label">Загрузить файл документа</label>
+                {# Скрытое поле для URL #}
+                <input id="document_file" class="form-control" type="hidden" name="document_file"
+                       value="{% if data and data.file_path %}{{data.file_path}}{% endif %}">
+
+                {# HTML загрузчика #}
+                <div class="file-upload-container" id="document-uploader">
+                    <div class="input-group">
+                        <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать файл</button>
+                        <span class="form-control file-name-display">Файл не выбран</span>
+                        <input class="form-control d-none" name="file_input_ignore" type="file" accept="*/*"> {# Принимаем любые файлы #}
+                        <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
+                    </div>
+                    {# Прогресс-бар добавится сюда #}
+                </div>
+                 {# Ссылка на существующий файл #}
+                 <a href="#" class="existing-file-link mt-1 text-muted" download style="display: block; text-decoration: none; pointer-events: none;">Файл не выбран</a>
+                 {# Сообщение об ошибке от компонента #}
+                 <div class="col-12 text-danger file-upload-component-error"></div>
+            </div>
+            {# контейнер для предпросмотра #}
+            <div class="col-md-3 text-center file-preview-container">
+                <a data-fancybox="document_gallery" class="file-preview-link" href="#">
+                    <iframe class="rounded mx-auto file-preview-pdf" src="#" style="width:200px; height:200px; display:none;" frameborder="0"></iframe>
+                    <img class="rounded mx-auto file-preview-img" src="#" style="max-width:200px; max-height:200px; display:none;" alt="Preview">
+                </a>
+            </div>
+        </div>
+
+        <div class="row col-md-12 mb-3">
             <div>
-                <textarea id="input" name="innerHTML">{{data.innerHTML}}</textarea>
+                <label for="input" class="form-label">innerHTML:</label>
+                <textarea id="input" name="innerHTML" class="form-control" rows="5">{{data.innerHTML if data else ''}}</textarea>
             </div>
         </div>
 
-        <br>
-
-        <div class="form-check" style="margin-top: 5">
-            <input class="form-check-input" name="disabled" type="checkbox"  value="{{data.enabled}}"
-                   {% if data.enabled == False %}checked="checked"{% endif %}
+        <div class="form-check mb-3">
+            <input class="form-check-input" name="disabled" type="checkbox" value="true"
+                   {% if data and data.enabled == False %}checked{% endif %}
                    id="disabledInput">
             <label class="form-check-label" for="disabledInput">Disabled</label>
         </div>
-        <br>
+
         <div class="col-12">
-            <button class="btn btn-small btn-primary" type="submit">Save</button>
+            <div class="d-flex">
+                <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                <a href="/admin/documents" class="btn btn-small btn-secondary">Back</a>
+            </div>
         </div>
     </form>
 </div>
+
+<script>
+    $(document).ready(function() {
+        const documentId = '{{ data.id if data and data.id else "new" }}';
+        const initialPath = '{{ data.file_path if data and data.file_path else "" }}';
+
+        const $existingFileLink = $('.existing-file-link');
+        const $fileNameDisplay = $('#document-uploader .file-name-display');
+        const $previewContainer = $('.file-preview-container');
+        const $previewLink = $('.file-preview-link');
+        const $previewPdf = $('.file-preview-pdf');
+        const $previewImg = $('.file-preview-img');
+
+        function updateDocumentUI(filePath) {
+            console.log('Updating Document UI for path:', filePath);
+            if (!filePath) {
+                $existingFileLink.text('Файл не выбран').addClass('text-muted').removeClass('text-primary').attr('href', '#').css('pointer-events', 'none');
+                $previewPdf.hide().attr('src', '');
+                $previewImg.hide().attr('src', '');
+                $previewLink.attr('href', '#');
+                $previewContainer.hide();
+                return;
+            }
+            const filename = filePath.split('/').pop();
+            const extension = filename.split('.').pop().toLowerCase();
+
+            $existingFileLink.text('Файл: ' + filename)
+                             .removeClass('text-muted').addClass('text-primary')
+                             .attr('href', filePath).css('pointer-events', 'auto');
+            $previewLink.attr('href', filePath);
+            $previewContainer.show();
+
+            if (extension === 'pdf') {
+                $previewPdf.attr('src', filePath).show();
+                $previewImg.hide();
+            } else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) {
+                $previewImg.attr('src', filePath).show();
+                $previewPdf.hide();
+            } else {
+                $previewPdf.hide();
+                $previewImg.hide();
+                $previewContainer.hide();
+            }
+        }
+
+        try {
+            window.documentUploader = new FileUploader({
+                selector: '#document-uploader',
+                uploadUrl: '/admin/upload_files/upload',
+                entityId: documentId,
+                entityType: 'document',
+                fileType: 'file',
+                acceptTypes: '*/*',
+                parentFieldSelector: '#document_file',
+                onFileSelected: (file) => {
+                    updateDocumentUI(''); // Скрываем ссылку на старый файл
+                },
+                onFileCleared: () => {
+                    updateDocumentUI(initialPath); // Показываем ссылку на исходный файл
+                    $fileNameDisplay.text('Файл не выбран');
+                }
+            });
+            console.log('Document FileUploader initialized.');
+
+            // Отображаем начальный файл
+            if (initialPath) {
+                updateDocumentUI(initialPath);
+                $fileNameDisplay.text(initialPath.split('/').pop());
+            } else {
+                 $fileNameDisplay.text('Файл не выбран');
+            }
+
+        } catch (e) {
+            console.error("Ошибка инициализации FileUploader:", e);
+            $('.file-upload-component-error').text('Ошибка инициализации компонента загрузки.');
+        }
+    });
+</script>
 
 {% endblock %}

@@ -6,41 +6,39 @@
     {% set username = user_auth.name %}
     {% include "includes/navbar.html" %}
 
-    <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
-    <script src="{{ url_for('static', path='admin/js/registration.js') }}"></script>
+    <script src="{{ url_for('static', path='admin/js/file-uploader.js') }}"></script>
     <style>
         .input-group-text {
             width: 5rem;
+        }
+         .w-25 {
+             width: 8rem !important;
         }
     </style>
     <div class="block1 row mb-3">
         <h3 class="page-header col-md-6">
             {% if data != None %}
-                Edit File
+                Edit Standard Form
             {% else %}
-                Add File
+                Add Standard Form
             {% endif %}
         </h3>
-        <form action="" method="POST">
+        <form action="" method="POST" id="stdform-form">
 
             <div class="row">
-
                 <div class="col-md-9">
-
                     <div class="row mb-3">
                         <div class="input-group">
                             <span class="input-group-text w-25">Title:</span>
-                            <input type="text" name="title" class="form-control" required value="{{ data.title }}">
+                            <input type="text" name="title" class="form-control" required value="{{ data.title if data else '' }}">
                         </div>
                     </div>
-
                     <div class="row mb-3">
                         <div class="input-group">
                             <span class="input-group-text w-25">Segments:</span>
-                            <select multiple name="segments" class="form-control">
+                            <select multiple name="segments" class="form-control" size="5"> {# Добавил size для удобства #}
                                 {% for segment in segments %}
-                                    <option value="{{ segment }}"{% if data and segment in data.segments %}
-                                            selected {% endif %}>{{ segment }}</option>
+                                    <option value="{{ segment }}"{% if data and segment in data.segments %} selected {% endif %}>{{ segment }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -48,34 +46,110 @@
                 </div>
             </div>
 
-
-            <div class="row col-md-12">
+            <div class="row col-md-12 mb-3">
                 <div class="col-md-9">
-                    <label for="file_template" class="form-label">Загрузить шаблон файла (PDF)</label>
+                    <label for="file-template-input" class="form-label">Загрузить шаблон файла (PDF)</label>
+                    {# Скрытое поле для URL, используем name="file_template" как и раньше? Или name="link"? Судя по POST - file_template #}
                     <input id="file_template" class="form-control" type="hidden" name="file_template"
-                           value="">
-                    <iframe data-var="file_template" src="/admin/upload_files/iframe_upload_pdf/file_template"
-                            class="w-100" style="height: 50px;"
-                            scrolling="no" align="left"></iframe>
+                           value="{% if data and data.link %}{{ data.link }}{% endif %}">
 
-                    <div class="col-12 text-danger soc_image_err"></div>
+                    {# Встраиваем HTML загрузчика #}
+                    <div class="file-upload-container" id="stdform-uploader">
+                        <div class="input-group">
+                            <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать PDF</button>
+                            <span class="form-control file-name-display">Файл не выбран</span>
+                            <input class="form-control d-none" name="file_input_ignore" type="file" accept="application/pdf">
+                            <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
+                        </div>
+                        {# Прогресс-бар добавится сюда #}
+                    </div>
+                     {# Ссылка на существующий файл #}
+                     <a href="#" class="existing-file-link mt-1 text-muted" download style="display: block; text-decoration: none; pointer-events: none;">Файл не выбран</a>
+                     {# Сообщение об ошибке от компонента #}
+                     <div class="col-12 text-danger file-upload-component-error"></div>
                 </div>
-                <div class="col-md-3 text-center">
-                    <a data-fancybox="file_template_gallery" class="file_template_a" href="">
-                        <iframe class="rounded mx-auto file_template_pdf" src="" style="width:200px; height:200px;"
-                                frameborder="0"></iframe>
-                    </a>
+                {# Контейнер для превью PDF #}
+                <div class="col-md-3 text-center file-preview-container">
+                     <a data-fancybox="file_template_gallery" class="file-preview-link" href="#">
+                         <iframe class="rounded mx-auto file-preview-pdf" src="#" style="width:200px; height:200px; display:none;" frameborder="0"></iframe>
+                     </a>
                 </div>
-                <script>
-                    loadFileTemplate('{% if data != None and data.path !='' %}{{data.path}}{% else %}{% endif %}');
-                </script>
             </div>
 
-            <br>
             <div class="col-12">
-                <button class="btn btn-small btn-primary" type="submit">Save</button>
+                <div class="d-flex">
+                    <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                    <a href="/admin/registration/standard_forms" class="btn btn-small btn-secondary">Back</a>
+                </div>
             </div>
         </form>
     </div>
+
+<script>
+    // Используем ту же функцию обновления UI, что и в file.html
+    function updateFileTemplateUI(filePath) {
+        const $existingLink = $('.existing-file-link');
+        const $previewContainer = $('.file-preview-container');
+        const $previewLink = $('.file-preview-link');
+        const $previewPdf = $('.file-preview-pdf');
+
+        console.log('Updating Standard Form UI for path:', filePath);
+        if (!filePath) {
+            $existingLink.text('Файл не выбран').addClass('text-muted').removeClass('text-primary').attr('href', '#').css('pointer-events', 'none');
+            $previewPdf.hide().attr('src', '');
+            $previewLink.attr('href', '#');
+            $previewContainer.hide();
+            return;
+        }
+
+        const filename = filePath.split('/').pop();
+        $existingLink.text('Файл: ' + filename)
+                     .removeClass('text-muted').addClass('text-primary')
+                     .attr('href', filePath).css('pointer-events', 'auto');
+        $previewLink.attr('href', filePath);
+        $previewContainer.show();
+        $previewPdf.attr('src', filePath).show();
+    }
+
+
+    $(document).ready(function() {
+        const formId = '{{ data.id if data and data.id else "new" }}';
+        // Используем data.link для начального пути
+        const initialPath = '{{ data.link if data and data.link else "" }}';
+        const $fileNameDisplay = $('#stdform-uploader .file-name-display');
+
+        try {
+            window.stdFormUploader = new FileUploader({
+                selector: '#stdform-uploader',
+                uploadUrl: '/admin/upload_files/upload',
+                entityId: formId,
+                entityType: 'standard_form', // Тип сущности для бэкенда
+                fileType: 'pdf',
+                acceptTypes: 'application/pdf',
+                parentFieldSelector: '#file_template', // Селектор скрытого поля
+                onFileSelected: (file) => {
+                    updateFileTemplateUI('');
+                },
+                onFileCleared: () => {
+                    updateFileTemplateUI(initialPath);
+                    $fileNameDisplay.text('Файл не выбран');
+                }
+            });
+            console.log('Standard Form FileUploader initialized.');
+
+            // Отображаем начальный файл
+            if (initialPath) {
+                updateFileTemplateUI(initialPath);
+                $fileNameDisplay.text(initialPath.split('/').pop());
+            } else {
+                 $fileNameDisplay.text('Файл не выбран');
+            }
+
+        } catch (e) {
+            console.error("Ошибка инициализации FileUploader:", e);
+            $('.file-upload-component-error').text('Ошибка инициализации компонента загрузки.');
+        }
+    });
+</script>
 
 {% endblock %}

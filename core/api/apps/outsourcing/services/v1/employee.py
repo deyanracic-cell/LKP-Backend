@@ -1,6 +1,8 @@
 import asyncio
 import dataclasses
+import hashlib
 import uuid
+from collections import defaultdict
 from typing import Dict, List, Optional
 
 from pydantic import ValidationError
@@ -12,6 +14,7 @@ from core.api.apps.outsourcing.exceptions import (
     OutsourcingErrorCheckBNSException,
     OutsourcingExcelValidateException,
     OutsourcingManyPassportException,
+    OutsourcingNotValidExcelException,
 )
 from core.api.apps.outsourcing.mappers import upload_data_to_employee
 from core.api.apps.outsourcing.schemas.body import OutsourcingEmployee
@@ -78,14 +81,16 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         except ValidationError:
             raise OutsourcingExcelValidateException
 
-        for employee in employees_data:
-            if not employee.file_data:
-                raise OutsourcingExcelValidateException
-
         cities = await self._get_cities(user.current_supplier["id"])
 
         employees: List[OutsourcingEmployee] = [self._get_upload_data_to_employee(d, cities) for d in employees_data]
-        data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
+        self._validate_duplicate_employees(employees)
+        data = []
+        for employee in employees:
+            self._employee_inn_validation(employee.inn)
+            self._employee_phone_validation(employee.phone)
+            item = keys_to_camelcase(utils.add_user_body(employee, user))
+            data.append(item)
 
         employees_1c = await self._add_employees_to_1c(supplier_id, data)
 
@@ -93,7 +98,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         check_results = await asyncio.gather(*tasks)
 
         for employee in check_results:
-            t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee["inn"], employees))
+            t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee.inn, employees))
             t[0].check_id = employee.check_id if employee.check_id else str(uuid.uuid4())
 
         tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
@@ -105,7 +110,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             employee["status"] = check_result.status.value.value
             t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee["inn"], employees))
             t[0].guid_unreliable = employee["guidUnreliable"]
-            t[0].check_id = employee["checkID"] if employee["checkID"] else str(uuid.uuid4())
+            # t[0].check_id = employee["checkID"] if employee["checkID"] else str(uuid.uuid4())
 
         data = [keys_to_camelcase(utils.add_user_body(employee, user)) for employee in employees]
 
@@ -142,6 +147,11 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         data: Dict = keys_to_camelcase(utils.add_user_body(employee, user))
         employees_1c = await self._update_employee_in_1c(employee_guid, data)
         employees: OutsourcingEmployeeData = self.create_outsourcing_employee_data(employee)
+
+        if employee.file_data:
+            await self._unreliable_service.unreliable_employee_update_photo(
+                employee.file_data, employee.guid_unreliable
+            )
 
         if employee.edit_more_columns:
             delattr(employee, "edit_more_columns")
@@ -298,3 +308,125 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)
         return OutsourcingEmployeeUnreliableData.model_validate(content.get("data"))
+
+    @staticmethod
+    def _employee_inn_validation(inn):
+        """
+        Валидатор ИНН (10 или 12 цифр) с проверкой контрольных цифр по алгоритму ФНС.
+
+        :param value: строка с ИНН для проверки
+        :raises OutsourcingNotValidExcelException: при ошибках валидации
+        """
+
+        if not inn.isdigit():
+            raise OutsourcingNotValidExcelException(f"ИНН может состоять только из цифр. Неверный ИНН: {inn}")
+
+        def check_digit(inn: str, coefficients: list[int]) -> int:
+            s = sum(coef * int(digit) for coef, digit in zip(coefficients, inn))
+            return (s % 11) % 10
+
+        length = len(inn)
+        if length == 10:
+            n10 = check_digit(inn, [2, 4, 10, 3, 5, 9, 4, 6, 8])
+            if n10 != int(inn[9]):
+                raise OutsourcingNotValidExcelException(f"Неправильное контрольное число. Неверный ИНН: {inn}")
+        elif length == 12:
+            n11 = check_digit(inn, [7, 2, 4, 10, 3, 5, 9, 4, 6, 8])
+            n12 = check_digit(inn, [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8])
+            if n11 != int(inn[10]) or n12 != int(inn[11]):
+                raise OutsourcingNotValidExcelException(f"Неправильное контрольное число. Неверный ИНН: {inn}")
+        else:
+            raise OutsourcingNotValidExcelException(
+                f"ИНН может состоять только из 10 (юр. лицо) " f"или 12 (физ. лицо) цифр. Неверный ИНН: {inn}"
+            )
+
+    @staticmethod
+    def _employee_phone_validation(phone):
+        if len(phone) != 11:
+            raise OutsourcingNotValidExcelException(
+                f"Номер может состоять только из 11 символов. Неверный номер: {phone}"
+            )
+
+        if not phone.isdigit():
+            raise OutsourcingNotValidExcelException(f"Номер может состоять только из цифр. Неверный номер: {phone}")
+
+        if phone[0] != "7":
+            raise OutsourcingNotValidExcelException(
+                f"Номер телефона должен начинаться с цифры 7. Неверный номер: {phone}"
+            )
+
+    def _hash_data(self, data: str) -> str:
+        """Вычислить SHA256 хеш строки."""
+        return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+    def _validate_duplicate_employees(self, employees: List[OutsourcingEmployee]) -> None:
+        """
+        Проверяет дублирование сотрудников по:
+         1) ИНН
+         2) Паспорт (серия + номер)
+         3) ФИО + ИНН
+         4) Фото (file_data)
+        """
+
+        duplicates = defaultdict(list)
+
+        employee_data = [
+            {
+                "inn": emp.inn.strip() if emp.inn else None,
+                "passport": (
+                    emp.passport_series.strip().upper() if emp.passport_series else None,
+                    emp.passport_number.strip() if emp.passport_number else None,
+                ),
+                "fio": (
+                    emp.surname.strip().lower() if emp.surname else "",
+                    emp.firstname.strip().lower() if emp.firstname else "",
+                    emp.patronymic.strip().lower() if emp.patronymic else "",
+                ),
+                "photo_hash": self._hash_data(emp.file_data) if emp.file_data else None,
+                "index": idx,
+            }
+            for idx, emp in enumerate(employees)
+        ]
+
+        keys = {
+            "ИНН": defaultdict(list),
+            "Паспорт (серия + номер)": defaultdict(list),
+            "ФИО + ИНН": defaultdict(list),
+            "Фото": defaultdict(list),
+        }
+
+        for data in employee_data:
+            inn, passport, fio, photo_hash, idx = (
+                data["inn"],
+                data["passport"],
+                data["fio"],
+                data["photo_hash"],
+                data["index"],
+            )
+
+            if inn:
+                keys["ИНН"][inn].append(idx)
+            if passport[0] and passport[1]:
+                keys["Паспорт (серия + номер)"][passport].append(idx)
+            if inn and any(fio):
+                keys["ФИО + ИНН"][(fio, inn)].append(idx)
+            if photo_hash:
+                keys["Фото"][photo_hash].append(idx)
+
+        def add_duplicates(check_name, mapping):
+            for key, indices in mapping.items():
+                if len(indices) > 1:
+                    duplicates[check_name].append([employees[i] for i in indices])
+
+        for check in keys.keys():
+            add_duplicates(check, keys[check])
+
+        if duplicates:
+            messages = [
+                f"Дубликаты по {check}: "
+                + ", ".join(f"{emp.surname} {emp.firstname} {emp.patronymic} (ИНН: {emp.inn})" for emp in group)
+                for check, groups in duplicates.items()
+                for group in groups
+            ]
+            error_message = "\n".join(messages)
+            raise OutsourcingExcelValidateException(f"Найдены дубликаты сотрудников:\n{error_message}")
