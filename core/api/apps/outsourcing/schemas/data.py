@@ -142,7 +142,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
 
     @field_validator("birthdate", "passport_issue_date", mode="before")
     def check_date_not_empty_and_type(cls, v, info: ValidationInfo):
-        if v is None:
+        if v is None or not v:
             raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' обязательно для заполнения")
         if not isinstance(v, (datetime.date, datetime.datetime)):
             raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' должно быть датой")
