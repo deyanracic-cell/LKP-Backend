@@ -2,7 +2,7 @@ import datetime
 import enum
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
@@ -106,6 +106,47 @@ class OutsourcingEmployeeExcelData(BaseModel):
     @field_validator("passport_series", "passport_number", "phone", "inn", mode="before")
     def validate_str(cls, value):
         return str(value)
+
+    @field_validator(
+        "surname",
+        "firstname",
+        "patronymic",
+        "passport_series",
+        "passport_number",
+        "inn",
+        "phone",
+        "address",
+        "city",
+        mode="before",
+    )
+    def not_empty_string(cls, v, info):
+        if isinstance(v, str) and not v.strip():
+            raise ValueError(f"Поле '{info.field_name}' не может быть пустой строкой")
+        return v
+
+    @field_validator("birthdate", "passport_issue_date", mode="before")
+    def check_date_not_empty_and_type(cls, v, info: ValidationInfo):
+        if v is None:
+            raise ValueError(f"Поле '{info.field_name}' обязательно для заполнения")
+        if not isinstance(v, (datetime.date, datetime.datetime)):
+            raise ValueError(f"Поле '{info.field_name}' должно быть датой")
+        if isinstance(v, datetime.datetime):
+            return v.date()
+        return v
+
+    def clean_spaces(self):
+        # Убираем все пробелы в полях: серия паспорта, номер паспорта, телефон, город
+        self.passport_series = self.passport_series.replace(" ", "")
+        self.passport_number = self.passport_number.replace(" ", "")
+        self.inn = self.inn.replace(" ", "")
+        self.phone = self.phone.replace(" ", "")
+        # Убираем пробелы только в начале и конце в полях: фамилия, старая фамилия, имя, отчество
+        self.surname = self.surname.strip()
+        self.old_surname = self.old_surname.strip()
+        self.firstname = self.firstname.strip()
+        self.patronymic = self.patronymic.strip()
+        self.address = self.address.strip()
+        self.city = self.city.strip()
 
 
 class OutsourcingPretensionData(BaseModelSchemaODM):

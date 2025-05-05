@@ -30,6 +30,7 @@ from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.excel.exceptions import UploadExcelException
 from core.srv.services.excel.services import ExcelReaderService
 
 
@@ -77,13 +78,26 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
 
     async def add_employees_excel(self, supplier_id, data, user: User):
         try:
-            employees_data = await self._client_excel.read_base64(data, OutsourcingEmployeeExcelData, "employees", True)
-        except ValidationError:
-            raise OutsourcingExcelValidateException
+            employees_data = await self._client_excel.read_base64(
+                data, OutsourcingEmployeeExcelData, sheet="employees", load_images=True
+            )
+        except ValidationError as ve:
+            errors = ve.errors()
+            error_messages = []
+            for err in errors:
+                loc = ".".join(str(loc_part) for loc_part in err.get("loc", []))
+                msg = err.get("msg", "")
+                error_messages.append(f"Поле '{loc}': {msg}")
+            error_text = "; ".join(error_messages)
+            raise OutsourcingExcelValidateException(f"Ошибка валидации: {error_text}")
+        except UploadExcelException as ue:
+            raise OutsourcingExcelValidateException(f"Ошибка загрузки Excel: {ue}")
 
         cities = await self._get_cities(user.current_supplier["id"])
 
-        employees: List[OutsourcingEmployee] = [self._get_upload_data_to_employee(d, cities) for d in employees_data]
+        employees: List[OutsourcingEmployee] = [
+            self._get_upload_data_to_employee(self._prepare_employee(d), cities) for d in employees_data
+        ]
         self._validate_duplicate_employees(employees)
         data = []
         for employee in employees:
@@ -354,6 +368,10 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             raise OutsourcingNotValidExcelException(
                 f"Номер телефона должен начинаться с цифры 7. Неверный номер: {phone}"
             )
+
+    def _prepare_employee(self, employee: OutsourcingEmployeeExcelData):
+        employee.clean_spaces()
+        return employee
 
     def _hash_data(self, data: str) -> str:
         """Вычислить SHA256 хеш строки."""
