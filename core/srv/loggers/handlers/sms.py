@@ -6,7 +6,7 @@ from loguru import logger
 
 from core.srv.api import sms
 from core.srv.loggers.handlers.core.handler import BaseHandler
-from core.srv.utils.server import is_production
+from core.srv.settings import settings
 
 
 @dataclasses.dataclass
@@ -28,7 +28,7 @@ class SmsNotificationHandler(BaseHandler):
     def send_sms_on_error(self, message: Union[BaseException, str]):
         self.app_logger.logger.info("Начало отправки смс сообщений об ошибке")
 
-        if not is_production():
+        if not settings.is_production:
             self.app_logger.logger.warning("Отправка смс сообщений отменена, т.к. это не production сервер")
             return
 
