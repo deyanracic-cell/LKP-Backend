@@ -87,7 +87,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             for err in errors:
                 loc = ".".join(str(loc_part) for loc_part in err.get("loc", []))
                 msg = err.get("msg", "")
-                error_messages.append(f"Поле '{loc}': {msg}")
+                error_messages.append(f"Поле '{OutsourcingEmployeeExcelData.field_translations[loc]}': {msg}")
             error_text = "; ".join(error_messages)
             raise OutsourcingExcelValidateException(f"Ошибка валидации: {error_text}")
         except UploadExcelException as ue:

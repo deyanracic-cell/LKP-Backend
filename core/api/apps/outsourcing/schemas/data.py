@@ -1,6 +1,6 @@
 import datetime
 import enum
-from typing import List, Optional
+from typing import ClassVar, Dict, List, Optional
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
@@ -107,6 +107,22 @@ class OutsourcingEmployeeExcelData(BaseModel):
     def validate_str(cls, value):
         return str(value)
 
+    field_translations: ClassVar[Dict[str, str]] = {
+        "surname": "Фамилия",
+        "old_surname": "Старая фамилия",
+        "firstname": "Имя",
+        "patronymic": "Отчество",
+        "birthdate": "Дата рождения",
+        "passport_series": "Серия паспорта",
+        "passport_number": "Номер паспорта",
+        "passport_issue_date": "Дата выдачи паспорта",
+        "inn": "ИНН",
+        "phone": "Телефон",
+        "address": "Адрес",
+        "city": "Город",
+        "file_data": "Данные файла",
+    }
+
     @field_validator(
         "surname",
         "firstname",
@@ -121,15 +137,15 @@ class OutsourcingEmployeeExcelData(BaseModel):
     )
     def not_empty_string(cls, v, info):
         if isinstance(v, str) and not v.strip():
-            raise ValueError(f"Поле '{info.field_name}' не может быть пустой строкой")
+            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' не может быть пустой строкой")
         return v
 
     @field_validator("birthdate", "passport_issue_date", mode="before")
     def check_date_not_empty_and_type(cls, v, info: ValidationInfo):
         if v is None:
-            raise ValueError(f"Поле '{info.field_name}' обязательно для заполнения")
+            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' обязательно для заполнения")
         if not isinstance(v, (datetime.date, datetime.datetime)):
-            raise ValueError(f"Поле '{info.field_name}' должно быть датой")
+            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' должно быть датой")
         if isinstance(v, datetime.datetime):
             return v.date()
         return v
