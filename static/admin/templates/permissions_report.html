@@ -8,6 +8,11 @@
 <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css"/>
 <script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
 <script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+<script>
+    // Определяем переменную с префиксом сервера для использования в JS
+    window.SRV_PREFIX = "{{ SRV_PREFIX }}";
+</script>
+<script src="{{ url_for('static', path='admin/js/permissions_report.js') }}"></script>
 
 <style>
     .vertical-header {
@@ -34,6 +39,37 @@
     .dataTables_filter {
         display: none;
     }
+    
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 20px;
+        margin-top: 15px;
+        gap: 15px;
+        width: 100%;
+    }
+    
+    .filter-item {
+        display: flex;
+        align-items: center;
+    }
+    
+    .filter-label {
+        min-width: 60px;
+        margin-right: 10px;
+        font-weight: normal;
+    }
+    
+    .filter-input {
+        width: 210px;
+    }
+    
+    .filter-buttons {
+        margin-left: auto;
+        display: flex;
+        gap: 5px;
+    }
 </style>
 
 <main class="container-fluid">
@@ -43,45 +79,83 @@
         </div>
     </div>
 
-    <!-- Фильтры перемещены над основной таблицей -->
-    <div class="row mb-3">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-body">
-                    <div class="form-inline">
-                        <div class="mb-3">
-                            <label for="userFilter" class="form-label">User search:</label>
-                            <input type="text" class="form-control" id="userFilter">
-                        </div>
-                        <form method="GET" action="{{ SRV_PREFIX }}/admin/permissions_report" class="row g-3">
-                            <div class="col-md-4">
-                                <label for="role_id" class="form-label">Filter by role:</label>
-                                <select name="role_id" id="role_id" class="form-select">
-                                    <option value="">All roles</option>
-                                    {% for role in roles %}
-                                    <option value="{{ role.id }}" {% if selected_role_id == role.id|string %}selected{% endif %}>
-                                        {{ role.name }}
-                                    </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="service_name" class="form-label">Filter by service:</label>
-                                <select name="service_name" id="service_name" class="form-select">
-                                    <option value="">All services</option>
-                                    {% for service in services %}
-                                    <option value="{{ service.name }}" {% if selected_service_name == service.name %}selected{% endif %}>
-                                        {{ service.name }}
-                                    </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-4 d-flex align-items-end">
-                                <button type="submit" class="btn btn-primary">Apply filters</button>
-                                <a href="{{ SRV_PREFIX }}/admin/permissions_report" class="btn btn-secondary ms-2">Reset</a>
-                            </div>
-                        </form>
+    <!-- Форма фильтрации -->
+    <form method="get" action="{{ SRV_PREFIX }}/admin/permissions_report" class="needs-validation" novalidate>
+        <div class="filter-row">
+            <div class="filter-item">
+                <label for="login" class="filter-label">Login:</label>
+                <input type="text" class="form-control filter-input" id="login" name="login" value="{{ filters.login }}" placeholder="Введите логины через запятую">
+            </div>
+            
+            <div class="filter-item">
+                <label for="name" class="filter-label">Name:</label>
+                <input type="text" class="form-control filter-input" id="name" name="name" value="{{ filters.name }}">
+            </div>
+            
+            <div class="filter-item">
+                <label for="role_id" class="filter-label">Role:</label>
+                <select name="role_id" id="role_id" class="form-select filter-input">
+                    <option value="">All roles</option>
+                    {% for role in roles %}
+                    <option value="{{ role.id }}" {% if selected_role_id == role.id|string %}selected{% endif %}>
+                        {{ role.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="filter-item">
+                <label for="service_name" class="filter-label">Service:</label>
+                <select name="service_name" id="service_name" class="form-select filter-input">
+                    <option value="">All services</option>
+                    {% for service in services %}
+                    <option value="{{ service.name }}" {% if selected_service_name == service.name %}selected{% endif %}>
+                        {{ service.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="filter-item">
+                <label for="display_type" class="filter-label">Display:</label>
+                <select name="display_type" id="display_type" class="form-select filter-input">
+                    <option value="permissions" {% if selected_display_type == 'permissions' %}selected{% endif %}>Permissions</option>
+                    <option value="roles" {% if selected_display_type == 'roles' %}selected{% endif %}>Roles</option>
+                    <option value="services" {% if selected_display_type == 'services' %}selected{% endif %}>Services</option>
+                </select>
+            </div>
+            
+            <div class="filter-buttons">
+                <a href="{{ SRV_PREFIX }}/admin/permissions_report" class="btn btn-primary">Очистить</a>
+                <button type="submit" class="btn btn-success"><i class="icofont-search"></i> Поиск</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Форма копирования сервисов и ролей -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row">
+                <!-- Копирование сервисов -->
+                <div class="col-md-6" id="services_copy_block" {% if selected_display_type != 'services' %}style="display: none;"{% endif %}>
+                    <div class="input-group">
+                        <span class="input-group-text">Login of donor</span>
+                        <input type="text" id="donor_login" class="form-control" placeholder="Enter the login of the donor user">
+                        <button id="copy_services_btn" class="btn btn-warning" type="button">Copy services</button>
                     </div>
+                </div>
+                
+                <!-- Копирование ролей -->
+                <div class="col-md-6" id="roles_copy_block" {% if selected_display_type != 'roles' %}style="display: none;"{% endif %}>
+                    <div class="input-group">
+                        <span class="input-group-text">Login of donor</span>
+                        <input type="text" id="donor_login_roles" class="form-control" placeholder="Enter the login of the donor user">
+                        <button id="copy_roles_btn" class="btn btn-warning" type="button">Copy roles</button>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div id="copy_status" class="alert d-none mt-md-0 mt-2"></div>
                 </div>
             </div>
         </div>
@@ -96,25 +170,45 @@
                             <thead>
                                 <tr>
                                     <th>User</th>
-                                    {% set grouped_permissions = {} %}
-                                    {% for permission in permissions %}
-                                        {% if permission.method not in grouped_permissions %}
-                                            {% set _ = grouped_permissions.update({permission.method: []}) %}
-                                        {% endif %}
-                                        {% set _ = grouped_permissions[permission.method].append(permission) %}
-                                    {% endfor %}
-                                    
-                                    {% for method, method_permissions in grouped_permissions.items() %}
-                                    <th colspan="{{ method_permissions|length }}" class="text-center bg-light">{{ method }}</th>
-                                    {% endfor %}
+                                    {% if selected_display_type == 'permissions' or not selected_display_type %}
+                                        {% set grouped_permissions = {} %}
+                                        {% for permission in permissions %}
+                                            {% if permission.method not in grouped_permissions %}
+                                                {% set _ = grouped_permissions.update({permission.method: []}) %}
+                                            {% endif %}
+                                            {% set _ = grouped_permissions[permission.method].append(permission) %}
+                                        {% endfor %}
+                                        
+                                        {% for method, method_permissions in grouped_permissions.items() %}
+                                        <th colspan="{{ method_permissions|length }}" class="text-center bg-light">{{ method }}</th>
+                                        {% endfor %}
+                                    {% elif selected_display_type == 'roles' %}
+                                        <th colspan="{{ roles|length }}" class="text-center bg-light">Roles</th>
+                                    {% elif selected_display_type == 'services' %}
+                                        <th colspan="{{ services|length }}" class="text-center bg-light">Services</th>
+                                    {% endif %}
                                 </tr>
                                 <tr>
                                     <th></th>
-                                    {% for permission in permissions %}
-                                    <th class="vertical-header" title="{{ permission.method }} {{ permission.endpoint }}">
-                                        <div class="vertical-text">{{ permission.endpoint | truncate(30) }}</div>
-                                    </th>
-                                    {% endfor %}
+                                    {% if selected_display_type == 'permissions' or not selected_display_type %}
+                                        {% for permission in permissions %}
+                                        <th class="vertical-header" title="{{ permission.method }} {{ permission.endpoint }}">
+                                            <div class="vertical-text">{{ permission.endpoint | truncate(30) }}</div>
+                                        </th>
+                                        {% endfor %}
+                                    {% elif selected_display_type == 'roles' %}
+                                        {% for role in roles %}
+                                        <th class="vertical-header" title="{{ role.name }}">
+                                            <div class="vertical-text">{{ role.name | truncate(30) }}</div>
+                                        </th>
+                                        {% endfor %}
+                                    {% elif selected_display_type == 'services' %}
+                                        {% for service in services %}
+                                        <th class="vertical-header" title="{{ service.name }}">
+                                            <div class="vertical-text">{{ service.name | truncate(30) }}</div>
+                                        </th>
+                                        {% endfor %}
+                                    {% endif %}
                                 </tr>
                             </thead>
                             <tbody>
@@ -128,13 +222,31 @@
                                             {% endif %}
                                         </a>
                                     </td>
-                                    {% for permission in permissions %}
-                                    <td class="text-center">
-                                        {% if user_data.permissions[permission.id|string] %}
-                                        <i class="icofont-check text-success"></i>
-                                        {% endif %}
-                                    </td>
-                                    {% endfor %}
+                                    {% if selected_display_type == 'permissions' or not selected_display_type %}
+                                        {% for permission in permissions %}
+                                        <td class="text-center">
+                                            {% if user_data.permissions[permission.id|string] %}
+                                            <i class="icofont-check text-success"></i>
+                                            {% endif %}
+                                        </td>
+                                        {% endfor %}
+                                    {% elif selected_display_type == 'roles' %}
+                                        {% for role in roles %}
+                                        <td class="text-center">
+                                            {% if role.id|string in user_data.roles %}
+                                            <i class="icofont-check text-success"></i>
+                                            {% endif %}
+                                        </td>
+                                        {% endfor %}
+                                    {% elif selected_display_type == 'services' %}
+                                        {% for service in services %}
+                                        <td class="text-center">
+                                            {% if user_data.services and service.name in user_data.services %}
+                                            <i class="icofont-check text-success"></i>
+                                            {% endif %}
+                                        </td>
+                                        {% endfor %}
+                                    {% endif %}
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -144,39 +256,59 @@
             </div>
         </div>
     </div>
+    
+    <!-- Пагинация -->
+    {% if total_pages > 1 %}
+    <div class="row">
+        <div class="col-sm-12 d-flex justify-content-center mt-4">
+            <nav aria-label="Page navigation">
+                <ul class="pagination">
+                    {% if current_page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page=1&page_size={{ page_size }}" aria-label="First">
+                            <span aria-hidden="true">&laquo;&laquo;</span>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ current_page - 1 }}&page_size={{ page_size }}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% set start_page = [current_page - 2, 1] | max %}
+                    {% set end_page = [start_page + 4, total_pages] | min %}
+                    {% set start_page = [end_page - 4, 1] | max %}
+                    
+                    {% for p in range(start_page, end_page + 1) %}
+                    <li class="page-item {% if p == current_page %}active{% endif %}">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ p }}&page_size={{ page_size }}">{{ p }}</a>
+                    </li>
+                    {% endfor %}
+                    
+                    {% if current_page < total_pages %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ current_page + 1 }}&page_size={{ page_size }}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ total_pages }}&page_size={{ page_size }}" aria-label="Last">
+                            <span aria-hidden="true">&raquo;&raquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="row">
+        <div class="col-sm-12 mt-3 mb-5">
+            <p class="text-muted">Displayed {{ user_permissions_data | length }} of {{ total_users }} users. Page {{ current_page }} of {{ total_pages }}.</p>
+        </div>
+    </div>
 </main>
-
-<script>
-    $(document).ready(function() {
-        // Инициализация DataTable с пагинацией
-        var table = $('#permissionsTable').DataTable({
-            "paging": true,
-            "searching": false, // Отключаем встроенный поиск, так как у нас есть свой
-            "ordering": true,
-            "info": true,
-            "pageLength": 10,
-            "lengthMenu": [10, 25, 50, 100],
-            "lengthChange": true,
-            "language": {
-                "lengthMenu": "Show _MENU_ entries",
-                "zeroRecords": "No records found",
-                "info": "Page _PAGE_ of _PAGES_",
-                "infoEmpty": "No entries available",
-                "infoFiltered": "(filtered from _MAX_ total entries)",
-                "paginate": {
-                    "first": "First",
-                    "last": "Last",
-                    "next": "Next",
-                    "previous": "Previous"
-                }
-            }
-        });
-        
-        // Добавляем функцию поиска для кастомного фильтра
-        $('#userFilter').keyup(function() {
-            table.search(this.value).draw();
-        });
-    });
-</script>
 
 {% endblock %} 
