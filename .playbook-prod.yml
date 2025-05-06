@@ -15,6 +15,7 @@
       rsync_opts:
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
+      - "--exclude=data/"
       #- "--chmod=F777,D777"
 
   - name: Down current docker image

@@ -40,11 +40,11 @@ buildImage:
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
         tag=""
-        mv .env.prod .env
+        mv .env.prod .env && rm .env.dev
         echo "Running on default branch '$CI_DEFAULT_BRANCH': tag = 'latest'"
       else
         tag=:$IMAGE_TAG
-        mv .env.dev .env
+        mv .env.dev .env && rm .env.prod
         echo "Running on branch '$CI_COMMIT_BRANCH': tag = $tag"
       fi
     - docker build -t "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}" -f Dockerfile .
