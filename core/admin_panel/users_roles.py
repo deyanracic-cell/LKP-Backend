@@ -33,11 +33,13 @@ async def users_get(
     phone: Optional[str] = None,
     page: int = 1,
     page_size: int = 50,
+    sort_column: Optional[str] = None,
+    sort_direction: Optional[str] = "asc",
 ):
     """
-    Список пользователей с пагинацией и фильтрацией
+    Список пользователей
     """
-    logger.info(f"users_get: {login}, {name}, {email}, {phone}, {page}, {page_size}")
+    logger.info(f"users_get: {login}, {name}, {email}, {phone}, {page}, {page_size}, {sort_column}, {sort_direction}")
 
     params = {}
 
@@ -50,16 +52,24 @@ async def users_get(
     if phone and phone != "":
         params["phone"] = phone.replace(r"[^\d]", "")
 
-    # Счетчик всех подходящих записей для вычисления количества страниц
     total_users = await engine.count(User, params)
 
     skip = (page - 1) * page_size if page > 0 else 0
 
-    users = await engine.find(User, params, skip=skip, limit=page_size)
+    sort_field = None
+    if sort_column:
+        column_mapping = {"name": "name", "login": "_id", "phone": "phone", "email": "email"}
+        sort_field = column_mapping.get(sort_column)
+
+    sort_params = {}
+    if sort_field:
+        sort_params[sort_field] = 1 if sort_direction == "asc" else -1
+
+    users = await engine.find(User, params, skip=skip, limit=page_size, sort=sort_params if sort_params else None)
+
     roles = await engine.find(Role)
     user_auth = await get_item_user(request)
 
-    # Вычисляем количество страниц
     total_pages = (total_users + page_size - 1) // page_size
 
     logger.info(f"users_get: {total_pages}")
@@ -76,6 +86,7 @@ async def users_get(
             "page_size": page_size,
             "total_pages": total_pages,
             "filters": {"login": login or "", "name": name or "", "email": email or "", "phone": phone or ""},
+            "sort": {"column": sort_column, "direction": sort_direction},
         },
     )
 
