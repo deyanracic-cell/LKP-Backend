@@ -2,13 +2,26 @@
  * Скрипт для работы с отчетом по правам пользователей
  */
 $(document).ready(function() {
+
     // Обработка очистки формы фильтров
     $('.filter-buttons a').click(function(e) {
         // Очистка формы при нажатии на кнопку "Очистить"
         if ($(this).text().trim() === 'Очистить') {
             e.preventDefault();
-            $('form').find('input[type="text"], input[type="email"], select').val('');
-            $('form').submit();
+            
+            // Получаем текущие параметры сортировки из URL
+            var urlParams = new URLSearchParams(window.location.search);
+            var sortColumn = urlParams.get('sort_column');
+            var sortDirection = urlParams.get('sort_direction');
+            
+            // Если есть параметры сортировки, сохраняем их
+            var newUrl = `${window.SRV_PREFIX || ''}/admin/permissions_report`;
+            if (sortColumn && sortDirection) {
+                newUrl += '?sort_column=' + sortColumn + '&sort_direction=' + sortDirection;
+            }
+            
+            // Переходим на новый URL
+            window.location.href = newUrl;
         }
     });
 
@@ -63,6 +76,63 @@ $(document).ready(function() {
             $('#services_copy_block').hide();
             $('#roles_copy_block').hide();
         }
+    });
+    
+    // Добавляем классы сортировки к заголовкам таблицы, если они еще не добавлены
+    var $userHeader = $('#userHeader');
+    // Удаляем все классы сортировки перед их применением
+    $userHeader.removeClass('sorting sorting_asc sorting_desc');
+    
+    // Применяем правильный класс в зависимости от состояния сортировки
+    var urlParams = new URLSearchParams(window.location.search);
+    var currentSortColumn = urlParams.get('sort_column');
+    var currentSortDirection = urlParams.get('sort_direction');
+    
+    if (currentSortColumn === 'login') {
+        $userHeader.addClass('sorting_' + currentSortDirection);
+    } else {
+        $userHeader.addClass('sorting');
+    }
+    
+    // Прямой обработчик на заголовок с ID
+    $('#userHeader').on('click', function(e) {
+        // Определяем имя колонки
+        var columnName = 'login';
+        
+        // Получаем текущие параметры из URL
+        var urlParams = new URLSearchParams(window.location.search);
+        var currentSortColumn = urlParams.get('sort_column');
+        var currentSortDirection = urlParams.get('sort_direction');
+        
+        // Определяем направление сортировки
+        var direction = 'asc';
+        if (currentSortColumn === columnName && currentSortDirection === 'asc') {
+            direction = 'desc';
+        }
+        
+        // Сохраняем параметры фильтрации
+        var login = urlParams.get('login') || '';
+        var name = urlParams.get('name') || '';
+        var role_id = urlParams.get('role_id') || '';
+        var service_name = urlParams.get('service_name') || '';
+        var display_type = urlParams.get('display_type') || 'permissions';
+        var page = 1; // Сбрасываем страницу на первую при изменении сортировки
+        var page_size = urlParams.get('page_size') || '50';
+        
+        // Формируем URL с новыми параметрами сортировки и сохранением фильтров
+        var newUrl = `${window.SRV_PREFIX || ''}/admin/permissions_report` +
+            '?login=' + encodeURIComponent(login) +
+            '&name=' + encodeURIComponent(name) +
+            '&role_id=' + encodeURIComponent(role_id) +
+            '&service_name=' + encodeURIComponent(service_name) +
+            '&display_type=' + display_type +
+            '&page=' + page +
+            '&page_size=' + page_size +
+            '&sort_column=' + columnName +
+            '&sort_direction=' + direction;
+        
+        // Перенаправляем на новый URL
+        window.location.href = newUrl;
     });
     
     // Обработчик кнопки копирования сервисов
@@ -188,4 +258,4 @@ $(document).ready(function() {
     
     // Инициализация состояния при загрузке страницы
     $('#display_type').trigger('change');
-}); 
+});

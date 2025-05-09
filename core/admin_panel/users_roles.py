@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from loguru import logger
-from odmantic import ObjectId
+from odmantic import ObjectId, query
 
 from core.api.apps.auth.models import Permission, Role, Service, User
 from core.api.apps.user_managers.user_services_managers import UserServiceRoleDBManger
@@ -31,6 +31,7 @@ async def users_get(
     name: Optional[str] = None,
     email: Optional[str] = None,
     phone: Optional[str] = None,
+    role: Optional[str] = None,
     page: int = 1,
     page_size: int = 50,
     sort_column: Optional[str] = None,
@@ -39,7 +40,9 @@ async def users_get(
     """
     Список пользователей
     """
-    logger.info(f"users_get: {login}, {name}, {email}, {phone}, {page}, {page_size}, {sort_column}, {sort_direction}")
+    logger.info(
+        f"users_get: {login}, {name}, {email}, {phone}, {role}, {page}, {page_size}, {sort_column}, {sort_direction}"
+    )
 
     params = {}
 
@@ -51,21 +54,39 @@ async def users_get(
         params["email"] = {"$regex": re.escape(email), "$options": "i"}
     if phone and phone != "":
         params["phone"] = phone.replace(r"[^\d]", "")
+    if role and role != "":
+        try:
+            role_id = ObjectId(role)
+            params["roles"] = role_id
+        except Exception as e:
+            logger.error(f"Invalid role ID: {e}")
 
     total_users = await engine.count(User, params)
 
     skip = (page - 1) * page_size if page > 0 else 0
 
-    sort_field = None
+    sort_expr = None
     if sort_column:
-        column_mapping = {"name": "name", "login": "_id", "phone": "phone", "email": "email"}
-        sort_field = column_mapping.get(sort_column)
+        if sort_direction == "asc":
+            if sort_column == "name":
+                sort_expr = query.asc(User.name)
+            elif sort_column == "login":
+                sort_expr = query.asc(User.login)
+            elif sort_column == "phone":
+                sort_expr = query.asc(User.phone)
+            elif sort_column == "email":
+                sort_expr = query.asc(User.email)
+        else:
+            if sort_column == "name":
+                sort_expr = query.desc(User.name)
+            elif sort_column == "login":
+                sort_expr = query.desc(User.login)
+            elif sort_column == "phone":
+                sort_expr = query.desc(User.phone)
+            elif sort_column == "email":
+                sort_expr = query.desc(User.email)
 
-    sort_params = {}
-    if sort_field:
-        sort_params[sort_field] = 1 if sort_direction == "asc" else -1
-
-    users = await engine.find(User, params, skip=skip, limit=page_size, sort=sort_params if sort_params else None)
+    users = await engine.find(User, params, skip=skip, limit=page_size, sort=sort_expr)
 
     roles = await engine.find(Role)
     user_auth = await get_item_user(request)
@@ -85,7 +106,13 @@ async def users_get(
             "current_page": page,
             "page_size": page_size,
             "total_pages": total_pages,
-            "filters": {"login": login or "", "name": name or "", "email": email or "", "phone": phone or ""},
+            "filters": {
+                "login": login or "",
+                "name": name or "",
+                "email": email or "",
+                "phone": phone or "",
+                "role": role or "",
+            },
             "sort": {"column": sort_column, "direction": sort_direction},
         },
     )

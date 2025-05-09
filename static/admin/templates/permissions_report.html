@@ -70,6 +70,32 @@
         display: flex;
         gap: 5px;
     }
+    
+    /* Стили для сортировки */
+    .sorting {
+        position: relative;
+        cursor: pointer;
+    }
+    
+    .sorting:after {
+        content: "\f0dc";
+        font-family: 'Bootstrap-icons';
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        opacity: 0.3;
+    }
+    
+    .sorting_asc:after {
+        content: "\f12c";
+        opacity: 1;
+    }
+    
+    .sorting_desc:after {
+        content: "\f124";
+        opacity: 1;
+    }
 </style>
 
 <main class="container-fluid">
@@ -126,10 +152,16 @@
             </div>
             
             <div class="filter-buttons">
-                <a href="{{ SRV_PREFIX }}/admin/permissions_report" class="btn btn-primary">Очистить</a>
                 <button type="submit" class="btn btn-success"><i class="icofont-search"></i> Поиск</button>
+                <a href="{{ SRV_PREFIX }}/admin/permissions_report" class="btn btn-primary">Очистить</a>
             </div>
         </div>
+        
+        <!-- Скрытые поля для сохранения параметров сортировки при отправке формы -->
+        {% if sort and sort.column %}
+        <input type="hidden" name="sort_column" value="{{ sort.column }}">
+        <input type="hidden" name="sort_direction" value="{{ sort.direction }}">
+        {% endif %}
     </form>
 
     <!-- Форма копирования сервисов и ролей -->
@@ -169,7 +201,9 @@
                         <table id="permissionsTable" class="table table-striped table-hover">
                             <thead>
                                 <tr>
-                                    <th>User</th>
+                                    <th id="userHeader" class="{% if sort.column == 'login' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% else %}sorting{% endif %}" style="cursor: pointer;">
+                                        User 
+                                    </th>
                                     {% if selected_display_type == 'permissions' or not selected_display_type %}
                                         {% set grouped_permissions = {} %}
                                         {% for permission in permissions %}
@@ -241,7 +275,7 @@
                                     {% elif selected_display_type == 'services' %}
                                         {% for service in services %}
                                         <td class="text-center">
-                                            {% if user_data.services and service.name in user_data.services %}
+                                            {% if service.name in user_data.services %}
                                             <i class="icofont-check text-success"></i>
                                             {% endif %}
                                         </td>
@@ -265,12 +299,12 @@
                 <ul class="pagination">
                     {% if current_page > 1 %}
                     <li class="page-item">
-                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page=1&page_size={{ page_size }}" aria-label="First">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page=1&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="First">
                             <span aria-hidden="true">&laquo;&laquo;</span>
                         </a>
                     </li>
                     <li class="page-item">
-                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ current_page - 1 }}&page_size={{ page_size }}" aria-label="Previous">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ current_page - 1 }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Previous">
                             <span aria-hidden="true">&laquo;</span>
                         </a>
                     </li>
@@ -282,18 +316,18 @@
                     
                     {% for p in range(start_page, end_page + 1) %}
                     <li class="page-item {% if p == current_page %}active{% endif %}">
-                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ p }}&page_size={{ page_size }}">{{ p }}</a>
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ p }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}">{{ p }}</a>
                     </li>
                     {% endfor %}
                     
                     {% if current_page < total_pages %}
                     <li class="page-item">
-                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ current_page + 1 }}&page_size={{ page_size }}" aria-label="Next">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ current_page + 1 }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Next">
                             <span aria-hidden="true">&raquo;</span>
                         </a>
                     </li>
                     <li class="page-item">
-                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ total_pages }}&page_size={{ page_size }}" aria-label="Last">
+                        <a class="page-link" href="{{ SRV_PREFIX }}/admin/permissions_report?login={{ filters.login }}&name={{ filters.name }}&role_id={{ selected_role_id or '' }}&service_name={{ selected_service_name or '' }}&display_type={{ selected_display_type }}&page={{ total_pages }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Last">
                             <span aria-hidden="true">&raquo;&raquo;</span>
                         </a>
                     </li>

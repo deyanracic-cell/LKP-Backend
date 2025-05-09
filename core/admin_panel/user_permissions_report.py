@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from fastapi.templating import Jinja2Templates
-from odmantic import ObjectId
+from odmantic import ObjectId, query
 
 from core.api.apps.auth.models import Permission, Role, Service, User
 from core.srv.config import TEMPLATES_DIR
@@ -25,9 +25,11 @@ async def permissions_report(
     page: int = 1,
     page_size: int = 50,
     display_type: str = "permissions",
+    sort_column: Optional[str] = None,
+    sort_direction: Optional[str] = "asc",
 ):
     """
-    Отчет по правам пользователей в разрезе ролей/сервисов
+    Отчет по пользователям в разрезе прав/ролей/сервисов
     """
     permissions = await engine.find(Permission)
     roles = await engine.find(Role)
@@ -36,43 +38,73 @@ async def permissions_report(
 
     params = {}
 
-    # Фильтры по логину и имени
-    if login and login != "":
+    if login:
         logins = [login_item.strip() for login_item in login.split(",") if login_item.strip()]
         if len(logins) == 1:
             params["_id"] = {"$regex": re.escape(login), "$options": "i"}
         else:
             params["_id"] = {"$in": logins}
 
-    if name and name != "":
+    if name:
         params["name"] = {"$regex": re.escape(name), "$options": "i"}
+    if role_id:
+        role_id_obj = ObjectId(role_id)
+        params["roles"] = role_id_obj
 
-    # Подсчет общего количества пользователей
-    users = await engine.find(User, params)
+    # Базовый подсчет пользователей для пагинации с учетом фильтров
+    base_users_count = await engine.count(User, params)
 
-    # Счетчик всех подходящих записей для вычисления количества страниц
-    total_users = len(users)
+    need_service_filtering = False
+    users_with_service = None
+
+    # Если указан фильтр по сервису, получаем всех пользователей с этим сервисом
+    if service_name:
+        need_service_filtering = True
+        all_matching_users = await engine.find(User, params)
+        users_with_service = [
+            user
+            for user in all_matching_users
+            if user.services and any(isinstance(service, str) and service == service_name for service in user.services)
+        ]
+        total_users = len(users_with_service)
+    else:
+        total_users = base_users_count
+
+    sort_expr = None
+    if sort_column:
+        if sort_direction == "asc":
+            if sort_column == "name":
+                sort_expr = query.asc(User.name)
+            elif sort_column == "login":
+                sort_expr = query.asc(User.login)
+        else:
+            if sort_column == "name":
+                sort_expr = query.desc(User.name)
+            elif sort_column == "login":
+                sort_expr = query.desc(User.login)
+
+    # Для сортировки при фильтрации по сервису требуется особая обработка
+    if need_service_filtering and sort_expr and users_with_service:
+        if sort_column == "name":
+            users_with_service.sort(key=lambda x: x.name or "", reverse=(sort_direction == "desc"))
+        elif sort_column == "login":
+            users_with_service.sort(key=lambda x: x.login or "", reverse=(sort_direction == "desc"))
+
+    total_pages = (total_users + page_size - 1) // page_size if total_users > 0 else 1
+
+    if page > total_pages:
+        page = 1
 
     skip = (page - 1) * page_size if page > 0 else 0
     limit = page_size
 
-    # Применяем пагинацию к пользователям
-    users_paginated = users[skip : skip + limit] if skip + limit <= len(users) else users[skip:]  # noqa E501
-
-    # Фильтрация пользователей по роли
-    filtered_users = users_paginated
-    if role_id:
-        role_id_obj = ObjectId(role_id)
-        filtered_users = [user for user in filtered_users if role_id_obj in user.roles]
-
-    # Фильтрация пользователей по сервису
-    if service_name:
-        filtered_users = [
-            user
-            for user in filtered_users
-            if user.services
-            and any(isinstance(service, dict) and service.get("name") == service_name for service in user.services)
-        ]
+    if need_service_filtering:
+        start_idx = skip
+        end_idx = start_idx + limit
+        filtered_users = users_with_service[start_idx:end_idx] if start_idx < len(users_with_service) else []
+    else:
+        users = await engine.find(User, params, skip=skip, limit=limit, sort=sort_expr)
+        filtered_users = users
 
     user_permissions_data = []
 
@@ -88,14 +120,13 @@ async def permissions_report(
             "services": [],
         }
 
-        if user.services:
-            if isinstance(user.services, list):
-                for service in user.services:
-                    if isinstance(service, dict) and "name" in service:
-                        user_data["services"].append(service["name"])
-                    elif hasattr(service, "name"):
-                        user_data["services"].append(service.name)
+        # Обработка сервисов пользователя
+        if user.services and isinstance(user.services, list):
+            for service in user.services:
+                if service:
+                    user_data["services"].append(service)
 
+        # Обработка разрешений пользователя, если выбран тип отображения "permissions"
         if display_type == "permissions":
             user_permission_ids = set()
             if user.roles:
@@ -111,14 +142,11 @@ async def permissions_report(
 
         user_permissions_data.append(user_data)
 
-    # Вычисляем количество страниц
-    total_pages = (total_users + page_size - 1) // page_size
-
     return templates.TemplateResponse(
         "permissions_report.html",
         {
             "request": request,
-            "users": users,
+            "users": filtered_users,
             "permissions": permissions,
             "roles": roles,
             "services": services,
@@ -127,7 +155,7 @@ async def permissions_report(
             "active_nav": "permissions_report",
             "selected_role_id": role_id,
             "selected_service_name": service_name,
-            "selected_display_type": display_type,  # Передаем выбранный тип отображения в шаблон
+            "selected_display_type": display_type,
             "total_users": total_users,
             "current_page": page,
             "page_size": page_size,
@@ -136,6 +164,7 @@ async def permissions_report(
                 "login": login or "",
                 "name": name or "",
             },
+            "sort": {"column": sort_column, "direction": sort_direction},
         },
     )
 
@@ -194,8 +223,7 @@ async def copy_services(request: Request, data: Dict[str, Any]):
         target_users = [
             user
             for user in target_users
-            if user.services
-            and any(isinstance(service, dict) and service.get("name") == service_name for service in user.services)
+            if user.services and any(isinstance(service, str) and service == service_name for service in user.services)
         ]
 
     # Исключаем пользователя-донора из списка целевых пользователей
@@ -267,8 +295,7 @@ async def copy_roles(request: Request, data: Dict[str, Any]):
         target_users = [
             user
             for user in target_users
-            if user.services
-            and any(isinstance(service, dict) and service.get("name") == service_name for service in user.services)
+            if user.services and any(isinstance(service, str) and service == service_name for service in user.services)
         ]
 
     # Исключаем пользователя-донора из списка целевых пользователей
