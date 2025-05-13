@@ -5,6 +5,7 @@ from core.admin_panel.documents import router as documents_router
 from core.admin_panel.instructions import router as instructions_router
 from core.admin_panel.legitimacy import router as legitimacy_router
 from core.admin_panel.registration import router as registration_router
+from core.admin_panel.tutorial import router as tutorial_router
 from core.admin_panel.upload_files import router as upload_files_routers
 from core.admin_panel.users_roles import router as users_roles_router
 from core.srv.config import AUTHORIZED_ZONE, PREFIX_ADMIN
@@ -29,4 +30,7 @@ admin_panel_router.include_router(
 )
 admin_panel_router.include_router(
     upload_files_routers, prefix=f"{PREFIX_ADMIN}/upload_files", tags=["admin/upload_files", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    tutorial_router, prefix=f"{PREFIX_ADMIN}/tutorials", tags=["admin/tutorials", AUTHORIZED_ZONE]
 )
