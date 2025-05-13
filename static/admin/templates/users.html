@@ -6,95 +6,244 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
 
+<!-- Подключаем DataTables -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css"/>
+<script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+
 <script src="{{ url_for('static', path='admin/js/users.js') }}"></script>
 
+<style>
+    .container-wrapper {
+        margin: 0 auto;
+        width: 100%;
+    }
+    
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 20px;
+        margin-top: 15px;
+        gap: 15px;
+        width: 100%;
+    }
+    
+    .filter-item {
+        display: flex;
+        align-items: center;
+    }
+    
+    .filter-label {
+        min-width: 60px;
+        margin-right: 10px;
+        font-weight: normal;
+    }
+    
+    .filter-input {
+        width: 210px;
+    }
+    
+    .filter-buttons {
+        margin-left: auto;
+        display: flex;
+        gap: 5px;
+    }
+    
+    .table-responsive {
+        overflow-x: auto;
+        width: 100%;
+    }
+    
+    /* Стиль для таблицы */
+    #dtUsers {
+        width: 100%;
+    }
+    
+    .dataTables_wrapper {
+        width: 100%;
+    }
+    
+    .dataTables_scrollHeadInner,
+    .dataTables_scrollBody table {
+        width: 100% !important; 
+    }
+    
+    .table-success {
+        background-color: #d1e7dd;
+    }
+    
+    /* Стили для встроенных фильтров над колонками */
+    .table-filter-row {
+        display: flex;
+        width: 100%;
+    }
+    
+    .filter-column {
+        padding: 5px;
+    }
+    
+    .filter-column input, .filter-column select {
+        width: 100%;
+        padding: 4px 8px;
+        font-size: 0.9rem;
+    }
+    
+    .filter-actions {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        justify-content: flex-end;
+    }
+</style>
+
 <div class="container-fluid">
-    <div class="row sticky-top" style="background-color: white;">
-        <div class="col-lg-12 p-2">
-            <div class="float-start">
-                <a href="users/new" type="button" class="btn btn-sm btn-primary" title="Add new user">
-                    <i class="icofont-plus"></i> Add users
-                </a>
-            </div>
+    <div class="container-wrapper">
+        <!-- Кнопка добавления пользователя -->
+        <div class="mb-3">
+            <a href="users/new" type="button" class="btn btn-primary">
+                <i class="icofont-plus"></i> Add users
+            </a>
         </div>
-        <div class="col-lg-12 p-2">
-            <div class="ml-2 filter">
-                <form class="needs-validation" novalidate>
-                    <div class="btn-group" role="group" aria-label="Basic example">
-                        <span class="float-start m-lg-2"
-                              style="font-size: 1.4rem;white-space: nowrap;">Login:</span>
-                        <div class="float-start m-lg-2">
-                            <input type="text" class="form-control" name="login">
-                        </div>
-                    </div>
-                    <div class="btn-group" role="group" aria-label="Basic example">
-                        <span class="float-start m-lg-2"
-                              style="font-size: 1.4rem;white-space: nowrap;">Phone:</span>
-                        <div class="float-start m-lg-2">
-                            <input type="text" class="form-control" name="phone">
-                        </div>
-                    </div>
-
-                    <div class="btn-group" role="group" aria-label="Basic example">
-                        <span class="float-start m-lg-2"
-                              style="font-size: 1.4rem;white-space: nowrap;">Name:</span>
-                        <div class="float-start m-lg-2">
-                            <input type="text" class="form-control" name="name" maxlength="50">
-                        </div>
-                    </div>
-
-                    <div class="btn-group" role="group" aria-label="Basic example">
-                        <span class="float-start m-lg-2"
-                              style="font-size: 1.4rem;white-space: nowrap;">E-mail:</span>
-                        <div class="float-start m-lg-2">
-                            <input type="email" class="form-control" name="email">
-                            <div class="invalid-feedback">
-                                Введите корректный email
+        
+        <!-- Форма фильтрации -->
+        <form method="get" action="/admin/users" class="needs-validation" novalidate>
+            <div class="row">
+                <div class="col-sm-12">
+                    <div id="dtUsers_wrapper" class="dataTables_wrapper dt-bootstrap5 no-footer">
+                        <div class="dataTables_scroll">
+                            <div class="dataTables_scrollHead" style="position: relative; overflow: hidden; border: 0px; width: 100%;">
+                                <div class="dataTables_scrollHeadInner" style="box-sizing: content-box; width: 100%; padding-right: 0px;">
+                                    <!-- Фильтры над колонками -->
+                                    <div id="filterRow" class="table-filter-row">
+                                        <div class="filter-column">
+                                            <input type="text" class="form-control" id="name" name="name" value="{{ filters.name }}" placeholder="Имя">
+                                        </div>
+                                        <div class="filter-column">
+                                            <input type="text" class="form-control" id="login" name="login" value="{{ filters.login }}" placeholder="Логин">
+                                        </div>
+                                        <div class="filter-column">
+                                            <input type="text" class="form-control" id="phone" name="phone" value="{{ filters.phone }}" placeholder="Телефон">
+                                        </div>
+                                        <div class="filter-column">
+                                            <input type="email" class="form-control" id="email" name="email" value="{{ filters.email }}" placeholder="E-mail">
+                                        </div>
+                                        <div class="filter-column">
+                                            <select class="form-select" id="role" name="role">
+                                                <option value="">Все роли</option>
+                                                {% for role in roles %}
+                                                    <option value="{{ role.id }}" {% if filters.role == role.id|string %}selected{% endif %}>{{ role.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="filter-column filter-actions">
+                                            <button type="submit" class="btn btn-success btn-sm"><i class="icofont-search"></i> Поиск</button>
+                                            <a href="/admin/users" class="btn btn-primary btn-sm">Очистить</a>
+                                        </div>
+                                    </div>
+                                    
+                                    <table id="dtUsers" class="table table-striped table-hover dataTable no-footer" style="width: 100%;">
+                                        <thead>
+                                            <tr class="table-success">
+                                                <th class="{% if sort.column == 'name' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">Name</th>
+                                                <th class="{% if sort.column == 'login' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">Login</th>
+                                                <th class="{% if sort.column == 'phone' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">Phone</th>
+                                                <th class="{% if sort.column == 'email' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">E-mail</th>
+                                                <th>Roles</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for user in users %}
+                                                <tr>
+                                                    <td>{{ user.name if user.name and user.name != "None" else '' }}</td>
+                                                    <td>{{ user.login }}</td>
+                                                    <td>{{ user.phone if user.phone and user.phone != "None" else '' }}</td>
+                                                    <td>{{ user.email if user.email and user.email != "None" else '' }}</td>
+                                                    <td>
+                                                        {% if user.roles %}
+                                                            {% for role_id in user.roles %}
+                                                                {% for role in roles %}
+                                                                    {% if role.id == role_id %}
+                                                                        {{ role.name }}<br>
+                                                                    {% endif %}
+                                                                {% endfor %}
+                                                            {% endfor %}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        <a href="users/{{ user.login }}" class="btn btn-primary btn-sm">
+                                                            <i class="icofont-edit-alt"></i>
+                                                        </a>
+                                                        <a href="user-delete/{{ user.login }}" class="btn btn-danger btn-sm">
+                                                            <i class="icofont-ui-delete"></i>
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     </div>
-
-                    <div class="float-end m-lg-2">
-                        <button type="button" class="btn btn-sm btn-primary filter_btn_clean">Очистить</button>
-                       <button type="submit" class="btn btn-sm btn-success filter_btn"><i class="icofont-search"></i> Поиск</button>
-                    </div>
-                </form>
+                </div>
             </div>
-
+        </form>
+        
+        <!-- Пагинация -->
+        {% if total_pages > 1 %}
+        <div class="row">
+            <div class="col-sm-12 d-flex justify-content-center mt-4">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination">
+                        {% if current_page > 1 %}
+                        <li class="page-item">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page=1&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="First">
+                                <span aria-hidden="true">&laquo;&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page={{ current_page - 1 }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% set start_page = [current_page - 2, 1] | max %}
+                        {% set end_page = [start_page + 4, total_pages] | min %}
+                        {% set start_page = [end_page - 4, 1] | max %}
+                        
+                        {% for p in range(start_page, end_page + 1) %}
+                        <li class="page-item {% if p == current_page %}active{% endif %}">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page={{ p }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}">{{ p }}</a>
+                        </li>
+                        {% endfor %}
+                        
+                        {% if current_page < total_pages %}
+                        <li class="page-item">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page={{ current_page + 1 }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page={{ total_pages }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Last">
+                                <span aria-hidden="true">&raquo;&raquo;</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="row">
+            <div class="col-sm-12 mt-3 mb-5">
+                <p class="text-muted">Displayed {{ users | length }} of {{ total_users }} users. Page {{ current_page }} of {{ total_pages }}.</p>
+            </div>
         </div>
     </div>
-
-    <table id="dtUsers" class="table table-striped table-hover" style="margin-top: 5">
-
-        <thead>
-                <tr class="table-success">
-                    <th>Name</th>
-                    <th>Login</th>
-                    <th>Phone</th>
-                    <th>E-mail</th>
-                    <th>Roles</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <script>
-                    var html = '';
-                    var role=rolelist();
-                    {% for user in users %}
-                        var arrRoles = new Array;
-                        {% if user.roles %}
-                            {%for i in user.roles %}
-                                arrRoles.push("{{i}}");
-                            {% endfor %}
-                        {% endif %}
-                        html+=tr_users_list("{{user.id}}","{{user.name}}","{{user.login}}","{{user.email}}","{{user.phone}}",arrRoles,role);
-                    {% endfor %}
-                    document.write(html);
-                </script>
-            </tbody>
-
-    </table>
-
 </div>
 
 {% endblock %}
