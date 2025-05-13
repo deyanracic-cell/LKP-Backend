@@ -15,6 +15,7 @@ from core.api.apps.price_change.routes import v1_0 as price_change_v_1_0
 from core.api.apps.promo.routes import v1_0 as promo_v_1_0
 from core.api.apps.registration.routes import v1_0 as registration_v_1_0
 from core.api.apps.scheduledelivery.routes import v1_0 as scheduledelivery_v_1_0
+from core.api.apps.tutorials.routes import v1_0 as tutorials_v_1_0
 from core.api.apps.undersupply.routes import v1_0 as undersupply_v_1_0
 from core.api.apps.user_managers.routes import v1_0 as user_managers_v_1_0
 from core.api.apps.wares.routes import v1_0 as wares_v_1_0
@@ -42,6 +43,7 @@ public_router.include_router(start_router, prefix=f"{PREFIX_ADMIN}")
 public_router.include_router(documents_v_1_0, prefix=f"{API_VERSION}/documents", tags=["documents"])
 public_router.include_router(instructions_v_1_0, prefix=f"{API_VERSION}/instructions", tags=["instructions"])
 public_router.include_router(outsourcing_v_1_0_no_protection, prefix=f"{API_VERSION}/outsourcing", tags=["outsourcing"])
+public_router.include_router(tutorials_v_1_0, prefix=f"{API_VERSION}/tutorials", tags=["tutorials"])
 
 protected_router.include_router(
     comm_v_1_0,
