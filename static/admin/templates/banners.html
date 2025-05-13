@@ -22,21 +22,27 @@
             <th>Name</th>
             <th>Title</th>
             <th>Background</th>
+            <th>Roles</th>
             <th>Enabled</th>
             <th>Priority</th>
             <th width="100">Actions</th>
         </tr>
     {% for banner in banners %}
         <tr>
-            <td>{{ banner.id }}</td>
+            <td>{{ banner._id }}</td>
             <td>{{ banner.name }}</td>
             <td>{{ banner.title }}</td>
             <td>{{ banner.background }}</td>
+            <td>
+                {% for role in banner.role_names %}
+                {{ role }} <br>
+                {% endfor %}
+            </td>
             <td width="50">{% if banner.enabled == True %} Yes {% else %} No {% endif %}</td>
             <td width="50">{{ banner.priority }}</td>
 
-            <td><a href="/admin/banners/{{ banner.id }}" class="btn btn-primary btn-sm"><i class="icofont-edit-alt"></i></a>
-                <a href="banner-delete/{{ banner.id }}" onclick="return confirm('Вы уверены, что хотите удалить баннер?')" class="btn btn-danger btn-sm"><i class="icofont-ui-delete"></i></a></td>
+            <td><a href="/admin/banners/{{ banner._id }}" class="btn btn-primary btn-sm"><i class="icofont-edit-alt"></i></a>
+                <a href="banner-delete/{{ banner._id }}" onclick="return confirm('Вы уверены, что хотите удалить баннер?')" class="btn btn-danger btn-sm"><i class="icofont-ui-delete"></i></a></td>
         </tr>
     {% endfor %}
     </table>
