@@ -5,6 +5,7 @@ from typing import Any, Dict, List
 
 from loguru import logger
 
+from core.api.apps.auth.models import User
 from core.api.apps.banners.exceptions import BannersException, ReportException
 from core.api.apps.banners.models import Banner
 from core.api.apps.banners.schemas.data import BannerData
@@ -16,7 +17,7 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c, Met
 class AbstractBanners(abc.ABC):
 
     @abc.abstractmethod
-    async def get_banners(self) -> List[BannerData]:
+    async def get_banners(self, user: User) -> List[BannerData]:
         """Метод для получения баннеров"""
 
     @abc.abstractmethod
@@ -30,8 +31,16 @@ class AbstractBanners(abc.ABC):
 
 class BannersService(AbstractBanners):
 
-    async def get_banners(self):
-        items = await engine.find(Banner, {"enabled": True}, sort=Banner.priority.asc())
+    async def get_banners(self, user: User):
+        query = {
+            "enabled": True,
+            "$or": [
+                {"roles": {"$exists": False}},
+                {"roles": {"$size": 0}},
+                {"roles": {"$in": user.roles}},
+            ],
+        }
+        items = await engine.find(Banner, query, sort=Banner.priority.asc())
         return BannerData.many_from_odm(items)
 
     async def get_banner(self, id=None):

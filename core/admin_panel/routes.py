@@ -5,6 +5,7 @@ from core.admin_panel.documents import router as documents_router
 from core.admin_panel.instructions import router as instructions_router
 from core.admin_panel.legitimacy import router as legitimacy_router
 from core.admin_panel.registration import router as registration_router
+from core.admin_panel.tutorial import router as tutorial_router
 from core.admin_panel.upload_files import router as upload_files_routers
 from core.admin_panel.user_permissions_report import router as user_permissions_report_router
 from core.admin_panel.users_roles import router as users_roles_router
@@ -33,4 +34,7 @@ admin_panel_router.include_router(
 )
 admin_panel_router.include_router(
     user_permissions_report_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/permissions_report", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    tutorial_router, prefix=f"{PREFIX_ADMIN}/tutorials", tags=["admin/tutorials", AUTHORIZED_ZONE]
 )

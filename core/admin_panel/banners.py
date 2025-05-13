@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Request
+from odmantic import ObjectId
 from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse
 from starlette.templating import Jinja2Templates
 
+from core.api.apps.auth.models import Role
 from core.api.apps.banners.models import Banner
 from core.srv.config import PREFIX_ADMIN, TEMPLATES_DIR
 from core.srv.db.mongodb import engine
@@ -14,9 +16,30 @@ router = APIRouter()
 
 @router.get("/")
 async def banners_get(request: Request):
-    items = await engine.find(Banner, sort=Banner.priority.asc())
     user_auth = await get_item_user(request)
-    return templates.TemplateResponse("banners.html", {"request": request, "banners": items, "user_auth": user_auth})
+
+    pipeline = [
+        {"$lookup": {"from": "role", "localField": "roles", "foreignField": "_id", "as": "role_details"}},
+        {
+            "$addFields": {
+                "role_names": {"$map": {"input": "$role_details", "as": "role", "in": "$$role.name"}},
+                "roles": {"$map": {"input": "$roles", "as": "role_id", "in": {"$toString": "$$role_id"}}},
+            }
+        },
+        {"$project": {"role_details": 0}},
+        {"$sort": {"priority": 1}},
+    ]
+
+    items = await engine.database.banner.aggregate(pipeline).to_list(length=None)
+
+    return templates.TemplateResponse(
+        "banners.html",
+        {
+            "request": request,
+            "banners": items,
+            "user_auth": user_auth,
+        },
+    )
 
 
 async def new_id():
@@ -31,11 +54,15 @@ async def new_id():
 async def banner_post(request: Request, id: str):
     banner = await engine.find_one(Banner, Banner.id == id)
     form = await request.form()
+
     name = form.get("name")
     title = form.get("title")
     priority = form.get("priority")
     innerHTML = form.get("innerHTML")
     disabled = form.get("disabled")
+
+    roles = form.getlist("roles") or []  # это список строк
+
     try:
         if banner is None:
             if id == "new":
@@ -48,6 +75,8 @@ async def banner_post(request: Request, id: str):
         banner.priority = priority
         banner.innerHTML = innerHTML
         banner.enabled = not disabled
+        banner.roles = [ObjectId(rid) for rid in roles]
+
         await engine.save(banner)
 
         return RedirectResponse(f"{PREFIX_ADMIN}/banners", status_code=303)
@@ -61,7 +90,11 @@ async def banner_post(request: Request, id: str):
 async def banner_get(request: Request, id: str):
     item = await engine.find_one(Banner, Banner.id == id)
     user_auth = await get_item_user(request)
-    return templates.TemplateResponse("banner.html", {"request": request, "data": item, "user_auth": user_auth})
+    roles = await engine.find(Role)
+    role_ids = [id for id in item.roles] if item else []
+    return templates.TemplateResponse(
+        "banner.html", {"request": request, "data": item, "user_auth": user_auth, "roles": roles, "role_ids": role_ids}
+    )
 
 
 @router.get("/banner-delete/{id}")

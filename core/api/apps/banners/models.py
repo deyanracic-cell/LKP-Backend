@@ -1,6 +1,6 @@
-from typing import Optional
+from typing import List, Optional
 
-from odmantic import Field, Model
+from odmantic import Field, Model, ObjectId
 
 
 class Banner(Model):
@@ -15,3 +15,4 @@ class Banner(Model):
     enabled: Optional[bool] = True
     priority: int = 100
     innerHTML: str = ""
+    roles: List[ObjectId] = []
