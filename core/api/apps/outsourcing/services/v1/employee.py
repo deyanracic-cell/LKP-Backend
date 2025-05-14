@@ -1,6 +1,8 @@
 import asyncio
 import dataclasses
+import hashlib
 import uuid
+from collections import defaultdict
 from typing import Dict, List, Optional
 
 from pydantic import ValidationError
@@ -28,6 +30,7 @@ from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.excel.exceptions import UploadExcelException
 from core.srv.services.excel.services import ExcelReaderService
 
 
@@ -75,13 +78,27 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
 
     async def add_employees_excel(self, supplier_id, data, user: User):
         try:
-            employees_data = await self._client_excel.read_base64(data, OutsourcingEmployeeExcelData, "employees", True)
-        except ValidationError:
-            raise OutsourcingExcelValidateException
+            employees_data = await self._client_excel.read_base64(
+                data, OutsourcingEmployeeExcelData, sheet="employees", load_images=True
+            )
+        except ValidationError as ve:
+            errors = ve.errors()
+            error_messages = []
+            for err in errors:
+                loc = ".".join(str(loc_part) for loc_part in err.get("loc", []))
+                msg = err.get("msg", "")
+                error_messages.append(f"Поле '{OutsourcingEmployeeExcelData.field_translations[loc]}': {msg}")
+            error_text = "; ".join(error_messages)
+            raise OutsourcingExcelValidateException(f"Ошибка валидации: {error_text}")
+        except UploadExcelException as ue:
+            raise OutsourcingExcelValidateException(f"Ошибка загрузки Excel: {ue}")
 
         cities = await self._get_cities(user.current_supplier["id"])
 
-        employees: List[OutsourcingEmployee] = [self._get_upload_data_to_employee(d, cities) for d in employees_data]
+        employees: List[OutsourcingEmployee] = [
+            self._get_upload_data_to_employee(self._prepare_employee(d), cities) for d in employees_data
+        ]
+        self._validate_duplicate_employees(employees)
         data = []
         for employee in employees:
             self._employee_inn_validation(employee.inn)
@@ -351,3 +368,83 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             raise OutsourcingNotValidExcelException(
                 f"Номер телефона должен начинаться с цифры 7. Неверный номер: {phone}"
             )
+
+    def _prepare_employee(self, employee: OutsourcingEmployeeExcelData):
+        employee.clean_spaces()
+        return employee
+
+    def _hash_data(self, data: str) -> str:
+        """Вычислить SHA256 хеш строки."""
+        return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+    def _validate_duplicate_employees(self, employees: List[OutsourcingEmployee]) -> None:
+        """
+        Проверяет дублирование сотрудников по:
+         1) ИНН
+         2) Паспорт (серия + номер)
+         3) ФИО + ИНН
+         4) Фото (file_data)
+        """
+
+        duplicates = defaultdict(list)
+
+        employee_data = [
+            {
+                "inn": emp.inn.strip() if emp.inn else None,
+                "passport": (
+                    emp.passport_series.strip().upper() if emp.passport_series else None,
+                    emp.passport_number.strip() if emp.passport_number else None,
+                ),
+                "fio": (
+                    emp.surname.strip().lower() if emp.surname else "",
+                    emp.firstname.strip().lower() if emp.firstname else "",
+                    emp.patronymic.strip().lower() if emp.patronymic else "",
+                ),
+                "photo_hash": self._hash_data(emp.file_data) if emp.file_data else None,
+                "index": idx,
+            }
+            for idx, emp in enumerate(employees)
+        ]
+
+        keys = {
+            "ИНН": defaultdict(list),
+            "Паспорт (серия + номер)": defaultdict(list),
+            "ФИО + ИНН": defaultdict(list),
+            "Фото": defaultdict(list),
+        }
+
+        for data in employee_data:
+            inn, passport, fio, photo_hash, idx = (
+                data["inn"],
+                data["passport"],
+                data["fio"],
+                data["photo_hash"],
+                data["index"],
+            )
+
+            if inn:
+                keys["ИНН"][inn].append(idx)
+            if passport[0] and passport[1]:
+                keys["Паспорт (серия + номер)"][passport].append(idx)
+            if inn and any(fio):
+                keys["ФИО + ИНН"][(fio, inn)].append(idx)
+            if photo_hash:
+                keys["Фото"][photo_hash].append(idx)
+
+        def add_duplicates(check_name, mapping):
+            for key, indices in mapping.items():
+                if len(indices) > 1:
+                    duplicates[check_name].append([employees[i] for i in indices])
+
+        for check in keys.keys():
+            add_duplicates(check, keys[check])
+
+        if duplicates:
+            messages = [
+                f"Дубликаты по {check}: "
+                + ", ".join(f"{emp.surname} {emp.firstname} {emp.patronymic} (ИНН: {emp.inn})" for emp in group)
+                for check, groups in duplicates.items()
+                for group in groups
+            ]
+            error_message = "\n".join(messages)
+            raise OutsourcingExcelValidateException(f"Найдены дубликаты сотрудников:\n{error_message}")

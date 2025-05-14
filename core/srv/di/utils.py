@@ -15,6 +15,7 @@ from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.promo.containers import PromoContainer
 from core.api.apps.registration.containers import RegistrationContainer
 from core.api.apps.scheduledelivery.containers import ScheduleDeliveryContainer
+from core.api.apps.tutorials.containers import TutorialsContainer
 from core.api.apps.undersupply.containers import UndersupplyContainer
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.wares.containers import WaresContainer
@@ -60,6 +61,7 @@ class DIUtils:
             documents=DocumentsContainer(),
             instructions=InstructionsContainer(),
             banners=BannersContainer(),
+            tutorials=TutorialsContainer(),
             invoice=InvoiceContainer(),
             undersupply=UndersupplyContainer(),
             schedule_delivery=ScheduleDeliveryContainer(),

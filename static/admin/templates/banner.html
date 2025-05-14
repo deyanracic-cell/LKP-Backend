@@ -9,61 +9,146 @@
 <link rel="stylesheet" href="{{ url_for('static', path='common/css/cleditor/jquery.cleditor.css') }}">
 <script src="{{ url_for('static', path='common/js/cleditor/jquery.cleditor.min.js') }}"></script>
 <script src="{{ url_for('static', path='admin/js/banner.js') }}"></script>
+
 <style>
-    .input-group-text {
-        width: 5rem;
+    .form-section {
+        max-width: 600px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
     }
+
+    .form-wrapper {
+        margin-left: 20px; /* <-- отступ от левого края */
+        max-width: 800px;
+    }
+
+    .input-group {
+        display: flex;
+        width: 100%;
+    }
+
+    .input-group-text {
+        width: 100px;
+        padding: 6px 10px;
+        background-color: #f0f0f0;
+        border: 1px solid #ccc;
+        box-sizing: border-box;
+        text-align: right;
+    }
+
+    .input-group input[type="text"],
+    .input-group input[type="number"] {
+        flex: 1;
+        padding: 6px 10px;
+        border: 1px solid #ccc;
+        box-sizing: border-box;
+    }
+
+    textarea {
+        width: 100%;
+        height: 200px;
+        padding: 10px;
+        box-sizing: border-box;
+        border: 1px solid #ccc;
+    }
+
+    .role-section {
+        max-width: 600px;
+        margin-bottom: 15px;
+    }
+
+    .form-check {
+        margin-bottom: 5px;
+    }
+
+    .role-container {
+        max-height: 200px;
+        overflow-y: auto;
+        padding: 10px;
+        border: 1px solid #ddd;
+        margin-top: 10px;
+        margin-bottom: 10px;
+        background-color: #f9f9f9;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #selectAllRoles {
+        margin-right: 10px;
+    }
+
+    .form-actions {
+        margin-top: 20px;
+        display: flex;
+        gap: 10px;
+    }
+
+
 </style>
-<div class="block1 row mb-3">
-    <h3 class="page-header col-md-12">Banner</h3>
-    <form action="" method="POST" >
 
-        <div class="row col-md-4">
+<div class="block1">
+    <div class="form-wrapper">
+    <h3 class="page-header">Banner</h3>
+    <form action="" method="POST">
+
+        <div class="form-section">
             <div class="input-group">
-                <span  class="input-group-text">Priority:</span>
-                <input type="number" name="priority" class="form-control" value="{{data.priority}}" required>
+                <span class="input-group-text">Priority:</span>
+                <input type="number" name="priority" value="{{data.priority}}" required>
             </div>
         </div>
-        <br>
 
-        <div class="row col-md-4">
+        <div class="form-section">
             <div class="input-group">
-                <span  class="input-group-text">Name:</span>
-                <input type="text" name="name" class="form-control" value="{{data.name}}" required>
+                <span class="input-group-text">Name:</span>
+                <input type="text" name="name" value="{{data.name}}" required>
             </div>
         </div>
-        <br>
 
-        <div class="row col-md-4">
+        <div class="role-section">
+            <label class="input-group-text">Roles:</label>
+            <div class="form-check">
+                <input type="checkbox" id="selectAllRoles" class="form-check-input">
+                <label for="selectAllRoles">Select All</label>
+            </div>
+            <div class="role-container">
+                {% for role in roles %}
+                    <div class="form-check">
+                        <input type="checkbox" name="roles" class="form-check-input" value="{{ role.id }}"
+                        {% if role.id in role_ids %}checked{% endif %}>
+                        <label class="form-check-label">{{ role.name }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="form-section">
             <div class="input-group">
-                <span  class="input-group-text">Title:</span>
-                <input type="text" name="title" class="form-control" value="{{data.title}}" required>
-            </div>
-        </div>
-        <br>
-
-        <div class="row col-md-12">
-            <div>
-                <textarea id="input" name="innerHTML">{{data.innerHTML}}</textarea>
+                <span class="input-group-text">Title:</span>
+                <input type="text" name="title" value="{{data.title}}" required>
             </div>
         </div>
 
-        <br>
-
-        <div class="form-check" style="margin-top: 5">
-            <input class="form-check-input" name="disabled" type="checkbox"  value="{{data.enabled}}"
-                   {% if data.enabled == False %}checked="checked"{% endif %}
-                   id="disabledInput">
-            <label class="form-check-label" for="disabledInput">Disabled</label>
+        <div class="form-section">
+            <textarea id="input" name="innerHTML">{{data.innerHTML}}</textarea>
         </div>
-        <br>
-        <div class="col-12">
-            <div class="d-flex">
-                <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
-                <a href="/admin/banners" class="btn btn-small btn-secondary">Back</a>
+
+        <div class="form-section">
+            <div class="form-check">
+                <input class="form-check-input" name="disabled" type="checkbox" value="{{data.enabled}}"
+                       {% if data.enabled == False %}checked="checked"{% endif %}
+                       id="disabledInput">
+                <label class="form-check-label" for="disabledInput">Disabled</label>
             </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-small btn-primary" type="submit">Save</button>
+            <a href="/admin/banners" class="btn btn-small btn-secondary">Back</a>
         </div>
     </form>
+        </div>
 </div>
 
 {% endblock %}

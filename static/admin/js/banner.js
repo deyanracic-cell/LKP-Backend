@@ -14,3 +14,24 @@ $(document).ready(function() {
                   "000 300 630 633 330 030 033 006 309 303 007112",
                   fonts: 'Roboto,Evolventa,Circe'});
 });
+
+document.addEventListener('DOMContentLoaded', function () {
+    const selectAllRoles = document.getElementById('selectAllRoles');
+    const roleCheckboxes = document.querySelectorAll('.role-container input[type="checkbox"]');
+
+    selectAllRoles.addEventListener('change', function () {
+        roleCheckboxes.forEach(function (checkbox) {
+            checkbox.checked = selectAllRoles.checked;
+        });
+    });
+
+    roleCheckboxes.forEach(function (checkbox) {
+        checkbox.addEventListener('change', function () {
+            if ([...roleCheckboxes].every(checkbox => checkbox.checked)) {
+                selectAllRoles.checked = true;
+            } else {
+                selectAllRoles.checked = false;
+            }
+        });
+    });
+});
