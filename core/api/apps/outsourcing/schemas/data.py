@@ -1,6 +1,6 @@
 import datetime
 import enum
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
@@ -280,14 +280,14 @@ class OutsourcingDirection(BaseModel):
 
 
 class OutsourcingSheetCompletedReportHeader(BaseModel):
-    hour_day: int = Field(alias="hourDay")
-    hour_night: int = Field(alias="hourNight")
+    hour_day: Union[int, float] = Field(alias="hourDay")
+    hour_night: Union[int, float] = Field(alias="hourNight")
 
 
 class OutsourcingSheetCompletedReportDay(BaseModel):
     day_num: int = Field(alias="dayNum")
-    day: int
-    night: int
+    day: Union[int, float]
+    night: Union[int, float]
 
 
 class OutsourcingSheetCompletedReportRow(BaseModel):
@@ -298,8 +298,8 @@ class OutsourcingSheetCompletedReportRow(BaseModel):
     typeWork: str
     typeWorkName: str
     unit: str
-    total_day: int = Field(alias="totalDay")
-    total_night: int = Field(alias="totalNight")
+    total_day: Union[int, float] = Field(alias="totalDay")
+    total_night: Union[int, float] = Field(alias="totalNight")
     days: List[OutsourcingSheetCompletedReportDay]
 
 
