@@ -1,3 +1,4 @@
+import enum
 import os
 import pathlib
 
@@ -133,3 +134,7 @@ DIADOC_PASSWORD = settings.DIADOC_PASSWORD
 DIADOC_MY_BOX_ID = settings.DIADOC_MY_BOX_ID
 
 VERIFY_SSL = settings.VERIFY_SSL
+
+
+class RedisDatabases(enum.IntEnum):
+    DEFAULT = 0
