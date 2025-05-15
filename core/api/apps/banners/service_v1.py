@@ -17,7 +17,7 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c, Met
 class AbstractBanners(abc.ABC):
 
     @abc.abstractmethod
-    async def get_banners(self, user: User) -> List[BannerData]:
+    async def get_banners(self, user: User = None) -> List[BannerData]:
         """Метод для получения баннеров"""
 
     @abc.abstractmethod
@@ -31,13 +31,13 @@ class AbstractBanners(abc.ABC):
 
 class BannersService(AbstractBanners):
 
-    async def get_banners(self, user: User):
+    async def get_banners(self, user: User = None):
         query = {
             "enabled": True,
             "$or": [
                 {"roles": {"$exists": False}},
                 {"roles": {"$size": 0}},
-                {"roles": {"$in": user.roles}},
+                {"roles": {"$in": user.roles if user else []}},
             ],
         }
         items = await engine.find(Banner, query, sort=Banner.priority.asc())
