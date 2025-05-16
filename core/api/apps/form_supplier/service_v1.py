@@ -384,6 +384,39 @@ class FormSupplierService(AbstractFormSupplier):
             data = body.dict()
             data["date"] = datetime.now()
             del data["id"]
+
+            # Обработка first_step для форматирования полей
+            if data.get("first_step"):
+                first_step = data["first_step"]
+
+                # Форматирование documentManager
+                if all(
+                    [
+                        first_step.get("document_manager"),
+                        first_step.get("document_manager_number"),
+                        first_step.get("date_begin"),
+                    ]
+                ):
+                    first_step["document_manager"] = (
+                        f"{first_step['document_manager']} "
+                        f"№ {first_step['document_manager_number']} "
+                        f"от {first_step['date_begin']}"
+                    )
+
+                # Форматирование documentViceManager
+                if all(
+                    [
+                        first_step.get("document_vice_manager"),
+                        first_step.get("document_vice_manager_number"),
+                        first_step.get("date_begin_dover"),
+                    ]
+                ):
+                    first_step["document_vice_manager"] = (
+                        f"{first_step['document_vice_manager']} "
+                        f"№ {first_step['document_vice_manager_number']} "
+                        f"от {first_step['date_begin_dover']}"
+                    )
+
             if id:
                 data["id"] = ObjectId(id)
                 model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))

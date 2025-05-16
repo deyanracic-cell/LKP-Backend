@@ -145,6 +145,19 @@ class FormSupplierFirstStep(BaseModelSchemaODM):
     diadoc_counteragents: Optional[DiaDocCounteragentData] = Field(
         None, description="данные diadoc", alias="diadocCounteragents"
     )
+    document_manager_number: Optional[str] = Field(
+        None,
+        description="Номер действующего на основании документа руководителя организации",
+        alias="documentManagerNumber",
+    )
+    date_begin: Optional[str] = Field(
+        None, description="Дата действующего на основании документа руководителя организации", alias="dateBegin"
+    )
+    document_vice_manager_number: Optional[str] = Field(
+        None,
+        description="Номер действующего на основании документа уполномоченного лица",
+        alias="documentViceManagerNumber",
+    )
 
 
 class FormSupplierSecondStep(BaseModelSchemaODM):
