@@ -144,8 +144,18 @@ class OutsourcingEmployeeExcelData(BaseModel):
     def check_date_not_empty_and_type(cls, v, info: ValidationInfo):
         if v is None or not v:
             raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' обязательно для заполнения")
+        if isinstance(v, str):
+            try:
+                return datetime.datetime.strptime(v, "%d.%m.%Y").date()
+            except ValueError:
+                raise ValueError(
+                    f"Ошибка заполнения: поле '{cls.field_translations[info.field_name]}' Неверная дата: {v}"
+                )
         if not isinstance(v, (datetime.date, datetime.datetime)):
-            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' должно быть датой")
+            raise ValueError(
+                f"Ошибка заполнения: поле '{cls.field_translations[info.field_name]}' должно быть датой. "
+                f"Неверная дата: {v}"
+            )
         if isinstance(v, datetime.datetime):
             return v.date()
         return v

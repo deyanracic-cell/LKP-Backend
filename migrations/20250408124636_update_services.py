@@ -7,7 +7,7 @@ class Migration(BaseMigration):
         # 1. Преобразуем строковые ID ролей в ObjectId для всех сервисов
         services = list(self.db.service.find({}))
         for service in services:
-            roles = service.get('roles', [])
+            roles = service.get('roles') or []
             updated_roles = []
 
             for role in roles:
@@ -24,8 +24,8 @@ class Migration(BaseMigration):
         # 2. Добавляем недостающие роли пользователям из их сервисов
         users = list(self.db.user.find({}))
         for user in users:
-            user_roles = set(user.get('roles', []))
-            user_services = user.get('services', [])
+            user_roles = set(user.get('roles') or [])
+            user_services = user.get('services') or []
 
             if not isinstance(user_services, list):
                 continue
@@ -58,7 +58,7 @@ class Migration(BaseMigration):
         # Преобразуем ObjectId ролей обратно в строки для всех сервисов
         services = list(self.db.service.find({}))
         for service in services:
-            roles = service.get('roles', [])
+            roles = service.get('roles') or []
             # Преобразуем ObjectId в строки
             updated_roles = []
             for role in roles:
