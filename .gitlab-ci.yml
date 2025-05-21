@@ -2,6 +2,7 @@ variables:
   IMAGE_TAG: ${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}
 
 stages:
+ - test
  - buildImage
  - deployProd
  - deployDev
@@ -26,27 +27,67 @@ before_script:
  # В config отключаем строгую проверку ключа на хосте для текущего пользователя
  - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
  - chmod 644 ~/.ssh/known_hosts
-
-buildImage:
-  stage: buildImage
+.choose_dev_or_prod:
   before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
     - env | grep -E "^SHARE_|^PROD_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' >> .env.prod
     - env | grep -E "^SHARE_|^DEV_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' >> .env.dev
-  # Default branch leaves tag empty (= latest tag)
-  # All other branches are tagged with the escaped branch name (commit ref slug)
-  script:
     - echo "$IMAGE_TAG"
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
         tag=""
-        mv .env.prod .env && rm .env.dev
+        mv .env.prod .env && rm .env.dev && mv requirements-prod.txt requirements.txt
         echo "Running on default branch '$CI_DEFAULT_BRANCH': tag = 'latest'"
       else
         tag=:$IMAGE_TAG
-        mv .env.dev .env && rm .env.prod
+        mv .env.dev .env && rm .env.prod && mv requirements-dev.txt requirements.txt
         echo "Running on branch '$CI_COMMIT_BRANCH': tag = $tag"
       fi
+
+test:
+  extends: .choose_dev_or_prod
+  stage: test
+  image: python:3.10
+  script:
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov junitxml
+    - python -m pytest core/api/apps/auth/tests 
+      --cov=core 
+      --cov-report=html 
+      --cov-report=term 
+      --cov-config=.coveragerc 
+      --junit-xml=junit.xml
+  artifacts:
+    when: always
+    paths:
+      - htmlcov/  # Отчет о покрытии в HTML
+      - junit.xml  # Отчет JUnit для GitLab
+    reports:
+      junit: junit.xml  # Интеграция с GitLab test reports
+  tags: 
+    - doc
+
+
+buildImage:
+  stage: buildImage
+  before_script:
+    
+    # - env | grep -E "^SHARE_|^PROD_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' >> .env.prod
+    # - env | grep -E "^SHARE_|^DEV_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' >> .env.dev
+  # Default branch leaves tag empty (= latest tag)
+  # All other branches are tagged with the escaped branch name (commit ref slug)
+  script:
+    # - echo "$IMAGE_TAG"
+    # - |
+    #   if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
+    #     tag=""
+    #     mv .env.prod .env && rm .env.dev && mv requirements-prod.txt requirements.txt
+    #     echo "Running on default branch '$CI_DEFAULT_BRANCH': tag = 'latest'"
+    #   else
+    #     tag=:$IMAGE_TAG
+    #     mv .env.dev .env && rm .env.prod && mv requirements-dev.txt requirements.txt
+    #     echo "Running on branch '$CI_COMMIT_BRANCH': tag = $tag"
+    #   fi
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
     - docker build -t "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}" -f Dockerfile .
     - docker push "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}"
 
