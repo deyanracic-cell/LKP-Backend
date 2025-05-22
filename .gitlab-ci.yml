@@ -39,7 +39,7 @@ before_script:
         echo "Running on default branch '$CI_DEFAULT_BRANCH': tag = 'latest'"
       else
         tag=:$IMAGE_TAG
-        mv .env.dev .env && rm .env.prod && mv requirements-dev.txt requirements.txt
+        mv .env.dev .env && rm .env.prod && cat requirements-dev.txt >> requirements.txt
         echo "Running on branch '$CI_COMMIT_BRANCH': tag = $tag"
       fi
 
@@ -49,7 +49,6 @@ test:
   image: python:3.10
   script:
     - pip install -r requirements.txt
-    - pip install pytest pytest-cov junitxml
     - python -m pytest core/api/apps/auth/tests 
       --cov=core 
       --cov-report=html 
