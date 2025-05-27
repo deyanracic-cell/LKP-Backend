@@ -89,7 +89,7 @@ buildImage:
 
 deploy-prod:
  stage: deployProd
- image: registry.samberi.com/samberi/rhel_builder8:latest
+ image: nexus.samberi.com:5001/samberi/rhel_builder8:latest
  when: manual
  allow_failure: true
  variables:
@@ -104,7 +104,7 @@ deploy-prod:
 
 deploy-dev:
  stage: deployDev
- image: registry.samberi.com/samberi/rhel_builder8:latest
+ image: nexus.samberi.com:5001/samberi/rhel_builder8:latest
  when: manual
  allow_failure: true
  variables:
