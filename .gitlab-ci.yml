@@ -112,7 +112,7 @@ deploy-dev:
   GIT_STRATEGY: clone
  script:
   - which ansible-playbook
-  - ansible prod -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev  
+  - ansible dev -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev  
   - ansible-playbook -i .inventory .playbook-dev.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
  rules:
   - if: '$CI_COMMIT_BRANCH == "develop" || $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == "CICD_prod_to_docker_pip"'
