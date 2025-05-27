@@ -18,12 +18,14 @@
       - "--exclude=data/"
       #- "--chmod=F777,D777"
 
+  - name: Pull docker container
+    shell:
+      cmd: "docker pull registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG"
+
   - name: Down current docker image
-    become: True
     shell:
       cmd: "docker compose -f /var/lkp_fa/docker-compose.yml down"
 
   - name: Up new image
-    become: True
     shell:
       cmd: 'docker compose -f /var/lkp_fa/docker-compose.yml up -d'

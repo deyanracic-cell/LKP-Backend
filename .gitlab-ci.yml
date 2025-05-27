@@ -27,11 +27,13 @@ before_script:
  # В config отключаем строгую проверку ключа на хосте для текущего пользователя
  - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
  - chmod 644 ~/.ssh/known_hosts
+ #
+ - sed -i "s/SOME_TAG/$IMAGE_TAG/g" docker-compose.yml .playbook-dev.yml .playbook-prod.yml
 
 .choose_dev_or_prod:
   before_script:
-    - env | grep -E "^SHARE_|^PROD_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' >> .env.prod
-    - env | grep -E "^SHARE_|^DEV_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' >> .env.dev
+    - env | grep -E "^SHARE_|^PROD_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' > .env.prod
+    - env | grep -E "^SHARE_|^DEV_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' > .env.dev
     - echo "$IMAGE_TAG"
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
@@ -92,8 +94,7 @@ deploy-prod:
   GIT_STRATEGY: clone
  script:
   - ansible prod -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev
-  - sed -i "s/SOME_TAG/$IMAGE_TAG/g" docker-compose.yml
-  - ansible-playbook -vv -i .inventory .playbook-prod.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
+  - ansible-playbook -i .inventory .playbook-prod.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
  rules:
   - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "CICD_prod_to_docker_pip"'
     when: manual
@@ -108,6 +109,6 @@ deploy-dev:
  script:
   - ansible-playbook -i .inventory .playbook-dev.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
  rules:
-  - if: '$CI_COMMIT_BRANCH == "develop" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+  - if: '$CI_COMMIT_BRANCH == "develop" || $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == "CICD_prod_to_docker_pip"'
     when: manual
     allow_failure: true
