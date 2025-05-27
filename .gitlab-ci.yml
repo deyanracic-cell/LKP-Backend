@@ -29,6 +29,7 @@ before_script:
  - chmod 644 ~/.ssh/known_hosts
  #
  - sed -i "s/SOME_TAG/$IMAGE_TAG/g" docker-compose.yml .playbook-dev.yml .playbook-prod.yml
+ - cp .pip.conf /etc/pip.conf
 
 .choose_dev_or_prod:
   before_script:
