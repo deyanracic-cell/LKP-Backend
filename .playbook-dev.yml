@@ -9,25 +9,23 @@
     synchronize:
       mode: push
       src: ./
-      dest: /home/dev/www/lkp_fa
+      dest: /var/lkp_fa
       delete: yes
       recursive: yes
       rsync_opts:
       - "--exclude=.*"
       - "--exclude-from=.gitignore"
+      - "--exclude=data/"
       #- "--chmod=F777,D777"
 
-  - name: StartDockerBuild
-    become: True
+  - name: Pull docker container
     shell:
-      cmd: "docker compose -f /home/dev/www/lkp_fa/docker-compose.yml build"
+      cmd: "docker pull registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG"
 
   - name: Down current docker image
-    become: True
     shell:
-      cmd: "docker compose -f /home/dev/www/lkp_fa/docker-compose.yml down"
+      cmd: "docker compose -f /var/lkp_fa/docker-compose.yml down"
 
   - name: Up new image
-    become: True
     shell:
-      cmd: 'docker compose -f /home/dev/www/lkp_fa/docker-compose.yml up -d'
+      cmd: 'docker compose -f /var/lkp_fa/docker-compose.yml up -d'
