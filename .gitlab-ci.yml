@@ -60,6 +60,7 @@ test:
   image: python:3.10
   script:
     - pip install -r requirements.txt
+    - mkdir ./media
     - python -m pytest core
       --cov=core 
       --cov-report=html 
