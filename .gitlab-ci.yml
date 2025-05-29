@@ -73,6 +73,8 @@ test:
       - junit.xml  # Отчет JUnit для GitLab
     reports:
       junit: junit.xml  # Интеграция с GitLab test reports
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'
 
 
 buildImage:
