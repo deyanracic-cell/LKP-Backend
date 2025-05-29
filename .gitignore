@@ -121,3 +121,6 @@ dmypy.json
 /var/share/logs
 
 /docs
+
+# VSCode
+.vscode
