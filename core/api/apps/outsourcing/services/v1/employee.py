@@ -84,12 +84,28 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         except ValidationError as ve:
             errors = ve.errors()
             error_messages = []
+
             for err in errors:
                 loc = ".".join(str(loc_part) for loc_part in err.get("loc", []))
+                field_name = OutsourcingEmployeeExcelData.field_translations.get(loc, loc)
                 msg = err.get("msg", "")
-                error_messages.append(f"Поле '{OutsourcingEmployeeExcelData.field_translations[loc]}': {msg}")
-            error_text = "; ".join(error_messages)
-            raise OutsourcingExcelValidateException(f"Ошибка валидации: {error_text}")
+
+                if "Неверная дата:" in msg:
+                    error_value = msg.split("Неверная дата:")[-1].strip()
+                    formatted_msg = f"• {field_name}: Неверная дата - {error_value}"
+                elif "Input should be a valid date or datetime" in msg:
+                    formatted_msg = f"• {field_name}: Некорректный формат даты"
+                elif "Field required" in msg:
+                    formatted_msg = f"• {field_name}: Обязательное поле не заполнено"
+                elif "should be a valid string" in msg:
+                    formatted_msg = f"• {field_name}: Некорректное значение"
+                else:
+                    formatted_msg = f"• {field_name}: {msg}"
+
+                error_messages.append(formatted_msg)
+
+            error_text = "Обнаружены ошибки в данных:\n" + "\n".join(error_messages)
+            raise OutsourcingExcelValidateException(error_text)
         except UploadExcelException as ue:
             raise OutsourcingExcelValidateException(f"Ошибка загрузки Excel: {ue}")
 

@@ -8,7 +8,7 @@ WORKDIR /app
 
 COPY ./ /app
 
-RUN pip install -r ${REQUIREMENTS_FILE}
+RUN cp .pip.conf /etc/pip.conf && pip install -r ${REQUIREMENTS_FILE}
 
 RUN pip install gunicorn
 

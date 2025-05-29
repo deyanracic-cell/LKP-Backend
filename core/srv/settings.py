@@ -1,86 +1,120 @@
-import os
-from socket import gethostname
+"""
+Модуль настроек приложения.
+Все настройки загружаются автоматически из переменных окружения через Pydantic BaseSettings.
+"""
+
+from typing import List, Optional
+
+from pydantic.v1 import BaseSettings, SecretStr, validator
 
 
-def is_production():
-    production_servers = ["rn-lkp02", "lkp-new"]
-    return gethostname().lower() in production_servers
+class Settings(BaseSettings):
+    """
+    Основной класс настроек приложения.
+    Все настройки загружаются из переменных окружения.
+    """
 
+    # Сервисные URL и авторизация
+    SERVER_URL: str
+    LKP_AUTHORIZATION: SecretStr
+    SERVER_DC: str
+    DC_AUTHORIZATION: SecretStr
 
-def set_settings():
-    production = is_production()
+    # MongoDB
+    MONGODB_IP: str
+    MONGODB_PORT: str
 
-    if production:
-        os.environ["SERVER_URL"] = "https://rn-lkp02.samberi.com"
-        os.environ["LKP_AUTHORIZATION"] = "SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM="
-        os.environ["SERVER_DC"] = "http://rn-datacenter01.samberi.com/"
-        os.environ["DC_AUTHORIZATION"] = "TG95YWxpdHk6ODcyNjQ4MTIz"
-        os.environ["MONGODB_IP"] = "10.21.11.197"
-        os.environ["MONGODB_PORT"] = "27017"
-        os.environ["LKP_1C_URL"] = "http://rn-lkp.samberi.com/lkp/hs/api/"
-        os.environ["LOGS_DIR"] = "/var/share/logs"
-        os.environ["LKP_CORPORTAL_URL"] = "https://corportal.samberi.com/"
-        os.environ["LKP_CORPORTAL_AUTHORIZATION"] = "bGtwOmttc2NRTHo/Vm4="
-        os.environ["UNRELIABLE_URL"] = "http://rn-app03/unreliable/hs/outstaffers/"
-        os.environ["UNRELIABLE_AUTHORIZATION"] = "Basic b3V0c3RhZmZlcjptQTF3bzBkdQ=="
-        os.environ["REDIS_URL"] = "redis://localhost:6379/0"
-        os.environ["REDIS_PORT"] = "6379"
-        os.environ["REDIS_HOST"] = "localhost"
+    # LKP URLs
+    LKP_1C_URL: str
+    LKP_CORPORTAL_URL: str
+    LKP_CORPORTAL_AUTHORIZATION: SecretStr
 
-        kafka_urls = "rn-kafka11.samberi.com, rn-kafka12.samberi.com, rn-kafka13.samberi.com, "
-        kafka_urls = kafka_urls + "rn-kafka14.samberi.com, rn-kafka15.samberi.com"
-        os.environ["KAFKA_URL"] = kafka_urls
-        os.environ["KAFKA_USER"] = "lkpweb"
-        os.environ["KAFKA_PASSWORD"] = "nBSYRu"
-        os.environ["KAFKA_FORM_STATUS_TOPIC"] = "nevada.rn.lkp.reactions"
-        os.environ["KAFKA_WARES_GROUPS_TOPIC"] = "nevada.rn.operative.deferral-plan-sed"
+    # Unreliable
+    UNRELIABLE_URL: str
+    UNRELIABLE_AUTHORIZATION: SecretStr
 
-    else:
-        os.environ["SERVER_URL"] = "http://rn-webdev01.samberi.com:8080"
-        os.environ["LKP_AUTHORIZATION"] = "SFRUUFNlcnZpY2UxYzpoSHNuZDIzOXNTVUBmamRkM3JlZmd2dHJlZGM="
-        os.environ["SERVER_DC"] = "http://rn-datacenter01.samberi.com/"
-        os.environ["DC_AUTHORIZATION"] = "TG95YWxpdHk6ODcyNjQ4MTIz"
-        os.environ["MONGODB_IP"] = "rn-webdev01.samberi.com"
-        os.environ["MONGODB_PORT"] = "27017"
-        os.environ["LKP_1C_URL"] = "http://or-server.samberi.com/test_LKP_zavarin/hs/api/"
-        # os.environ['LKP_1C_URL'] = 'http://or-server.samberi.com/LKP_Bogomyakov/hs/api/'
-        os.environ["LKP_CORPORTAL_URL"] = "https://cp-w01-sand.samberi.com/"
-        # os.environ['LKP_CORPORTAL_URL'] = 'https://corportal.samberi.com/api/lkp/'
-        os.environ["LKP_CORPORTAL_AUTHORIZATION"] = "bGtwOmttc2NRTHo/Vm4="
-        os.environ["UNRELIABLE_URL"] = "http://opt-buh-dev.sweetland.local/copy_unreliable_mitskevich/hs/outstaffers"
-        # os.environ['UNRELIABLE_AUTHORIZATION'] = 'Basic 0JHQvtCz0L7QvNGP0LrQvtCy0JU6MTQxODYzMA=='
-        os.environ["UNRELIABLE_AUTHORIZATION"] = "Basic T3V0c3RhZmY6MTIzMzIx"
+    # Redis
+    REDIS_HOST: str
+    REDIS_PORT: str
 
-        os.environ["KAFKA_URL"] = "rn-kafka-dev01.samberi.com:9092"
-        os.environ["KAFKA_USER"] = "lkpweb"
-        os.environ["KAFKA_PASSWORD"] = "nBSYRu"
-        os.environ["KAFKA_FORM_STATUS_TOPIC"] = "test-nevada.rn.lkp.reactions"
-        os.environ["KAFKA_WARES_GROUPS_TOPIC"] = "nevada.rn.operative.deferral-plan-sed"
+    # IDOC 1C
+    IDOC_1C_BASE_URL: str
+    IDOC_1C_USER: str
+    IDOC_1C_PASSWORD: SecretStr
 
-    os.environ["IDOC_1C_BASE_URL"] = "http://rn-sed.samberi.com/rn_sed/hs"
+    # Security
+    SECRET_KEY: SecretStr
+    SMS_SECRET_KEY: SecretStr
 
-    os.environ["SMS_SECRET_KEY"] = "LKPTokenProtected"
+    # Auth
+    AUTH_SCHEMA: str = "JWT"
+    ACCESS_TOKEN_EXPIRES: int = 60
+    REFRESH_TOKEN_EXPIRES: int = 60 * 24 * 3  # 3 days
 
-    os.environ["AUTH_SCHEMA"] = "JWT"  # JWT это формат токена, а схема должна быть Bearer
-    os.environ["ACCESS_TOKEN_EXPIRES"] = "60"
-    os.environ["REFRESH_TOKEN_EXPIRES"] = str(60 * 24 * 3)  # 3 days
+    # Project settings
+    PROJECT_NAME: str = "LKP-API"
+    ALLOWED_HOSTS: List[str] = []
+    MAX_CONNECTIONS_COUNT: int = 10
+    MIN_CONNECTIONS_COUNT: int = 10
 
-    os.environ["IDOC_1C_USER"] = "WebLKP"
-    os.environ["IDOC_1C_PASSWORD"] = "Su1ky1hi"
-
-    os.environ[
-        "LOCAL_SUBNETS"
-    ] = """
+    # Subnets
+    LOCAL_SUBNETS: str = """
     127.0.0.0/8
     10.0.0.0/8
     192.168.0.0/16
     172.16.0.0/12
     """
 
-    os.environ[
-        "WHITE_SUBNETS"
-    ] = """
+    WHITE_SUBNETS: str = """
     37.29.0.0/16
     80.83.0.0/16
     85.26.0.0/16
     """
+
+    # Kafka
+    KAFKA_URL: str
+    KAFKA_USER: str
+    KAFKA_PASSWORD: SecretStr
+    KAFKA_FORM_STATUS_TOPIC: str = "test-nevada.rn.lkp.reactions"
+    KAFKA_WARES_GROUPS_TOPIC: str = "nevada.rn.operative.deferral-plan-sed"
+
+    # Email settings
+    EMAIL_LKP: str
+    EMAIL_USER: str
+    EMAIL_PSW: str
+    EMAIL_LKP_IMAP: str
+
+    # DaData
+    TOKEN_DADATA: str
+
+    # diadoc
+    DIADOC_CLIENT_ID: str
+    DIADOC_LOGIN: str
+    DIADOC_PASSWORD: str
+    DIADOC_MY_BOX_ID: str
+
+    # Paths
+    LOGS_DIR: Optional[str] = None
+    MEDIA_DIR: Optional[str] = None
+    DOCS_DIR: Optional[str] = None
+
+    VERIFY_SSL: bool = False
+
+    @validator("ALLOWED_HOSTS", pre=True)
+    def parse_allowed_hosts(cls, v):
+        if isinstance(v, str) and v:
+            return [host.strip() for host in v.split(",")]
+        return v
+
+    class Config:
+        # По умолчанию используем .env
+        env_file = ".env"
+        env_file_encoding = "utf-8"
+        case_sensitive = True
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT == "prod"
+
+
+settings = Settings()

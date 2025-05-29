@@ -1,6 +1,6 @@
 import datetime
 import enum
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
@@ -144,8 +144,18 @@ class OutsourcingEmployeeExcelData(BaseModel):
     def check_date_not_empty_and_type(cls, v, info: ValidationInfo):
         if v is None or not v:
             raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' обязательно для заполнения")
+        if isinstance(v, str):
+            try:
+                return datetime.datetime.strptime(v, "%d.%m.%Y").date()
+            except ValueError:
+                raise ValueError(
+                    f"Ошибка заполнения: поле '{cls.field_translations[info.field_name]}' Неверная дата: {v}"
+                )
         if not isinstance(v, (datetime.date, datetime.datetime)):
-            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' должно быть датой")
+            raise ValueError(
+                f"Ошибка заполнения: поле '{cls.field_translations[info.field_name]}' должно быть датой. "
+                f"Неверная дата: {v}"
+            )
         if isinstance(v, datetime.datetime):
             return v.date()
         return v
@@ -280,14 +290,14 @@ class OutsourcingDirection(BaseModel):
 
 
 class OutsourcingSheetCompletedReportHeader(BaseModel):
-    hour_day: int = Field(alias="hourDay")
-    hour_night: int = Field(alias="hourNight")
+    hour_day: Union[int, float] = Field(alias="hourDay")
+    hour_night: Union[int, float] = Field(alias="hourNight")
 
 
 class OutsourcingSheetCompletedReportDay(BaseModel):
     day_num: int = Field(alias="dayNum")
-    day: int
-    night: int
+    day: Union[int, float]
+    night: Union[int, float]
 
 
 class OutsourcingSheetCompletedReportRow(BaseModel):
@@ -298,8 +308,8 @@ class OutsourcingSheetCompletedReportRow(BaseModel):
     typeWork: str
     typeWorkName: str
     unit: str
-    total_day: int = Field(alias="totalDay")
-    total_night: int = Field(alias="totalNight")
+    total_day: Union[int, float] = Field(alias="totalDay")
+    total_night: Union[int, float] = Field(alias="totalNight")
     days: List[OutsourcingSheetCompletedReportDay]
 
 

@@ -2,7 +2,9 @@ version: '3.9'
 
 services:
   lkp_fa_docker:
-    build: .
+    image: registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG
+    restart: unless-stopped
+    pull_policy: always
     depends_on:
       - redis
       - mongodb
@@ -43,7 +45,7 @@ services:
   mongodb:
     restart: always
     volumes:
-      - /home/dev/data:/data/db
+      - /var/lkp_fa/data:/data/db
     image: mongo:6.0.9
     ports:
       - "27017:27017"
@@ -67,6 +69,8 @@ services:
       - /var/share/lkp_fa/admin_banners/:/admin_banners
 #      - /etc/nginx/ssl/public.crt:/ssl/public.crt
 #      - /etc/nginx/ssl/private.key:/ssl/private.key
+    depends_on:
+      - lkp_fa_docker
     networks:
       - local-net
 
