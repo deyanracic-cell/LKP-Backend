@@ -341,7 +341,8 @@ class FormSupplierService(AbstractFormSupplier):
             data.fourth_step = FormSupplierFourthStep(file_list=file_list)
 
             await engine.save(data)
-        except Exception:
+        except Exception as e:
+            logger.error(f"Ошибка при загрузке файла {file.filename}: {e}")
             raise FormSupplierException(f"Ошибка при загрузке файла {file.filename}")
         finally:
             # Спозиционировать файл на начало для дальнейшего использования
