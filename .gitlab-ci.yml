@@ -84,7 +84,7 @@ buildImage:
     - docker push "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}"
 
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       exists:
         - Dockerfile
 
