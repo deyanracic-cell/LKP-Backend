@@ -60,7 +60,7 @@ test:
   image: python:3.10
   script:
     - pip install -r requirements.txt
-    - python -m pytest core/api/apps/auth/tests 
+    - python -m pytest core
       --cov=core 
       --cov-report=html 
       --cov-report=term 
