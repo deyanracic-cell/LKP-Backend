@@ -385,38 +385,6 @@ class FormSupplierService(AbstractFormSupplier):
             data["date"] = datetime.now()
             del data["id"]
 
-            # Обработка first_step для форматирования полей
-            if data.get("first_step"):
-                first_step = data["first_step"]
-
-                # Форматирование documentManager
-                if all(
-                    [
-                        first_step.get("document_manager"),
-                        first_step.get("document_manager_number"),
-                        first_step.get("date_begin"),
-                    ]
-                ):
-                    first_step["document_manager"] = (
-                        f"{first_step['document_manager']} "
-                        f"№ {first_step['document_manager_number']} "
-                        f"от {first_step['date_begin']}"
-                    )
-
-                # Форматирование documentViceManager
-                if all(
-                    [
-                        first_step.get("document_vice_manager"),
-                        first_step.get("document_vice_manager_number"),
-                        first_step.get("date_begin_dover"),
-                    ]
-                ):
-                    first_step["document_vice_manager"] = (
-                        f"{first_step['document_vice_manager']} "
-                        f"№ {first_step['document_vice_manager_number']} "
-                        f"от {first_step['date_begin_dover']}"
-                    )
-
             if id:
                 data["id"] = ObjectId(id)
                 model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
@@ -477,6 +445,19 @@ class FormSupplierService(AbstractFormSupplier):
         # diadoc
         diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
         data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
+        if data["firstStep"].get("documentManagerNumber") != "Б/Н":
+            data["firstStep"]["documentManager"] = (
+                f"{data['firstStep'].get('documentManager')} "
+                f"№ {data['firstStep'].get('documentManagerNumber')} "
+                f"от {data['firstStep'].get('dateBegin')}"
+            )
+
+        if data["firstStep"].get("documentViceManagerNumber") != "Б/Н":
+            data["firstStep"]["documentViceManager"] = (
+                f"{data['firstStep'].get('documentViceManager')} "
+                f"№ {data['firstStep'].get('documentViceManagerNumber')} "
+                f"от {data['firstStep'].get('dateBeginDover')}"
+            )
 
         content = await self.__client_corportal.post(url, data)
         self._validate(content)
