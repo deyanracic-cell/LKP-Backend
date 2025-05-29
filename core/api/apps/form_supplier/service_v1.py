@@ -81,6 +81,7 @@ from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
+from core.srv.settings import settings
 
 
 @dataclasses.dataclass
@@ -218,7 +219,7 @@ class FormSupplierService(AbstractFormSupplier):
     @staticmethod
     def _path(filename):
         rel_url = "/".join((DOCS_URL, filename))
-        abs_url = os.environ["SERVER_URL"] + rel_url
+        abs_url = settings.SERVER_URL + rel_url
 
         file_path = os.path.join(DOCS_DIR, filename)
         return {"abs_url": abs_url, "file_path": file_path}
