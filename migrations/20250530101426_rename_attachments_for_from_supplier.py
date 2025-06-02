@@ -18,12 +18,6 @@ class Migration(BaseMigration):
         ROOT_DIR = pathlib.Path(__file__).parent.absolute().parent
         DOCS_URL = "/docs"
         DOCS_DIR = os.getenv("DOCS_DIR", os.path.join(ROOT_DIR, "docs"))
-        # SERVER_URL = os.getenv("SERVER_URL", "http://localhost:8000")
-
-        mime_types = [
-            "application/vnd.ms-excel",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ]
 
         fixed_count = 0
         processed_count = 0
