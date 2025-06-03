@@ -203,7 +203,7 @@ class FormSupplierService(AbstractFormSupplier):
         # Временный метод, исправить неверно сохраненные старые данные в анкете
         if form.second_step is not None and form.second_step.contact_of_provider_table is not None:
             for contact in form.second_step.contact_of_provider_table:
-                if contact.time_range is not None:
+                if contact.time_range is not None and len(contact.time_range) > 0:
                     # try to replace time range to proper format
                     values = []
                     for value in contact.time_range:
