@@ -60,7 +60,8 @@ test:
   image: python:3.10
   script:
     - pip install -r requirements.txt
-    - python -m pytest core/api/apps/auth/tests 
+    - mkdir ./media && mkdir ./docs && mkdir ./logs
+    - python -m pytest core
       --cov=core 
       --cov-report=html 
       --cov-report=term 
@@ -73,6 +74,8 @@ test:
       - junit.xml  # Отчет JUnit для GitLab
     reports:
       junit: junit.xml  # Интеграция с GitLab test reports
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'
 
 
 buildImage:
@@ -84,7 +87,7 @@ buildImage:
     - docker push "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}"
 
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       exists:
         - Dockerfile
 

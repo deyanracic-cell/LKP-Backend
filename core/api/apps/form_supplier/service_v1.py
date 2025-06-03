@@ -384,6 +384,7 @@ class FormSupplierService(AbstractFormSupplier):
             data = body.dict()
             data["date"] = datetime.now()
             del data["id"]
+
             if id:
                 data["id"] = ObjectId(id)
                 model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
@@ -444,6 +445,19 @@ class FormSupplierService(AbstractFormSupplier):
         # diadoc
         diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
         data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
+        if data["firstStep"].get("documentManagerNumber") != "Б/Н":
+            data["firstStep"]["documentManager"] = (
+                f"{data['firstStep'].get('documentManager')} "
+                f"№ {data['firstStep'].get('documentManagerNumber')} "
+                f"от {data['firstStep'].get('dateBegin')}"
+            )
+
+        if data["firstStep"].get("documentViceManagerNumber") != "Б/Н":
+            data["firstStep"]["documentViceManager"] = (
+                f"{data['firstStep'].get('documentViceManager')} "
+                f"№ {data['firstStep'].get('documentViceManagerNumber')} "
+                f"от {data['firstStep'].get('dateBeginDover')}"
+            )
 
         content = await self.__client_corportal.post(url, data)
         self._validate(content)

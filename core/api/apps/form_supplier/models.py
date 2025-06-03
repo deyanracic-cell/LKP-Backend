@@ -206,6 +206,15 @@ class FormSupplierFirstStep(EmbeddedModel):
     # provider_edo: Optional[str] = Field(None, description="Провайдер EDI/ЭДО")
     # id_edo: Optional[str] = Field(None, description="ID в системе ЭДО")
     diadoc_counteragents: Optional[DiaDocCounteragentData] = Field(None, description="данные diadoc")
+    document_manager_number: Optional[str] = Field(
+        None, description="Номер действующего на основании документа руководителя организации"
+    )
+    date_begin: Optional[str] = Field(
+        None, description="Дата действующего на основании документа руководителя организации"
+    )
+    document_vice_manager_number: Optional[str] = Field(
+        None, description="Номер действующего на основании документа уполномоченного лица"
+    )
 
 
 class FormSupplierSecondStep(BaseModel):
