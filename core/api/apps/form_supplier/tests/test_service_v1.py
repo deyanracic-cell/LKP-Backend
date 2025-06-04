@@ -1,10 +1,8 @@
 """Tests for FormSupplierService module."""
-import json
-import os
+
 import uuid
-from datetime import datetime, timedelta
-from typing import Dict, List, Optional
-from unittest.mock import AsyncMock, MagicMock, Mock, patch
+from datetime import datetime
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from fastapi import UploadFile
@@ -14,25 +12,12 @@ from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.models import (
     CommercialOfferFile,
-    CommercialTermsRule,
     FormSupplier,
     FormSupplierFirstStep,
-    FormSupplierFourthStep,
-    FormSupplierHistory,
     FormSupplierStatuses,
-    ProviderEDO,
-    StandardFormContract,
-    UploadFileFormSupplierHistory,
 )
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFileAdd
-from core.api.apps.form_supplier.schemas.data import FormStatusCorportal
-from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
-from core.api.apps.form_supplier.service_v1 import (
-    FormSupplierService,
-    RedisCacheService,
-    RemoveOldFormsService,
-    UpdateFormStatusService,
-)
+from core.api.apps.form_supplier.service_v1 import FormSupplierService
 
 
 class TestFormSupplierService:
@@ -62,9 +47,7 @@ class TestFormSupplierService:
         return container
 
     @pytest.fixture
-    def service(
-        self, mock_client_1c_container: Mock, mock_client_corportal: AsyncMock
-    ) -> FormSupplierService:
+    def service(self, mock_client_1c_container: Mock, mock_client_corportal: AsyncMock) -> FormSupplierService:
         """Create FormSupplierService instance with mocked dependencies."""
         return FormSupplierService(mock_client_1c_container, mock_client_corportal)
 
@@ -145,9 +128,7 @@ class TestFormSupplierService:
         assert len(result) > 0
 
     @pytest.mark.asyncio
-    async def test_get_cities_success(
-        self, service: FormSupplierService, mock_client_1c: AsyncMock
-    ):
+    async def test_get_cities_success(self, service: FormSupplierService, mock_client_1c: AsyncMock):
         """Test successful cities retrieval."""
         expected_data = [{"id": "1", "name": "Москва"}, {"id": "2", "name": "СПб"}]
         mock_client_1c.get.return_value = {"data": expected_data}
@@ -158,9 +139,7 @@ class TestFormSupplierService:
         mock_client_1c.get.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_get_cities_error(
-        self, service: FormSupplierService, mock_client_1c: AsyncMock
-    ):
+    async def test_get_cities_error(self, service: FormSupplierService, mock_client_1c: AsyncMock):
         """Test cities retrieval error handling."""
         mock_client_1c.get.return_value = {"error": True, "messages": ["Test error"]}
 
@@ -212,13 +191,13 @@ class TestFormSupplierService:
             first_step=sample_first_step,
         )
 
-        body = FormSupplierFileAdd(
-            form_id=str(test_form.id), code_file="commercial_offer", file=mock_file
-        )
+        body = FormSupplierFileAdd(form_id=str(test_form.id), code_file="commercial_offer", file=mock_file)
 
-        with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine, \
-             patch("core.api.apps.form_supplier.service_v1.run_in_threadpool") as mock_threadpool, \
-             patch("uuid.uuid4") as mock_uuid:
+        with (
+            patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine,
+            patch("core.api.apps.form_supplier.service_v1.run_in_threadpool") as mock_threadpool,
+            patch("uuid.uuid4") as mock_uuid,
+        ):
 
             mock_uuid.return_value = uuid.UUID("12345678-1234-5678-1234-567812345678")
             mock_engine.find_one = AsyncMock(return_value=test_form)
@@ -278,4 +257,4 @@ class TestFormSupplierService:
         if contact.time_range and len(contact.time_range) >= 2:
             # Time ranges should be fixed to HH:MM format
             assert contact.time_range[0] == "10:30"
-            assert contact.time_range[1] == "15:45" 
+            assert contact.time_range[1] == "15:45"

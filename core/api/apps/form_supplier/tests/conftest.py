@@ -1,16 +1,18 @@
 """Pytest configuration and fixtures for form_supplier tests."""
+
+from unittest.mock import AsyncMock, Mock
+
 import pytest
-from unittest.mock import Mock, AsyncMock
 from odmantic import ObjectId
 
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.models import (
+    CommercialOfferFile,
+    CommercialTermsRule,
     FormSupplier,
     FormSupplierStatuses,
-    CommercialOfferFile,
-    StandardFormContract,
     ProviderEDO,
-    CommercialTermsRule,
+    StandardFormContract,
 )
 
 
@@ -20,7 +22,7 @@ def sample_user() -> User:
     return User(login="test_user", email="test@test.com")
 
 
-@pytest.fixture 
+@pytest.fixture
 def sample_form_supplier() -> FormSupplier:
     """Create sample FormSupplier for testing."""
     return FormSupplier(
@@ -107,4 +109,4 @@ def mock_idoc1c():
     """Mock Idoc1C client."""
     idoc = Mock()
     idoc.get_transport_cities = Mock()
-    return idoc 
+    return idoc
