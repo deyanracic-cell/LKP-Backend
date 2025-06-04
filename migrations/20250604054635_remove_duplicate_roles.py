@@ -162,11 +162,15 @@ class Migration(BaseMigration):
         
         # Из User.roles
         for user in self.db.user.find({"roles": {"$exists": True, "$ne": []}}):
-            used_roles.update(user.get("roles", []))
+            users_roles = user.get("roles", [])
+            if users_roles:
+                used_roles.update(users_roles)
         
         # Из Service.roles
         for service in self.db.service.find({"roles": {"$exists": True, "$ne": []}}):
-            used_roles.update(service.get("roles", []))
+            services_roles = service.get("roles", [])
+            if services_roles:
+                used_roles.update(services_roles)
         
         # Удалить неиспользуемые роли
         if used_roles:
