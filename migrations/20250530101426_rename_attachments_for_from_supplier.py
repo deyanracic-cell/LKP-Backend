@@ -1,7 +1,7 @@
-from loguru import logger
 import os
-import uuid
 import pathlib
+
+from loguru import logger
 from mongodb_migrations.base import BaseMigration
 
 
@@ -24,18 +24,18 @@ class Migration(BaseMigration):
 
         # Поиск всех анкет с файлами
         cursor = self.db.form_supplier.find({"fourth_step.file_list": {"$exists": True, "$ne": None}})
-        
+
         for form in cursor:
             form_updated = False
             fourth_step = form.get("fourth_step", {})
             file_list = fourth_step.get("file_list", [])
-            
+
             for file_idx, file_data in enumerate(file_list):
                 processed_count += 1
                 path_abs = file_data.get("path_abs", "")
                 path_real = file_data.get("path_real", "")
                 file_user_name = file_data.get("file_user_name", "")
-                
+
                 if "vnd." in path_abs and file_user_name:
 
                     cur_file_names = path_abs.split("/docs/")
@@ -58,7 +58,8 @@ class Migration(BaseMigration):
                             if os.path.exists(path_real):
                                 os.rename(path_real, new_file_path)
                         except Exception as e:
-                            logger.error(f"Предупреждение: Не удалось переименовать файл {path_real} в {new_file_path}: {e}")
+                            logger.error(f"Предупреждение: Не удалось переименовать файл {path_real} в"
+                                         f" {new_file_path}: {e}")
 
                     file_list[file_idx]["path_abs"] = new_abs_url
                     file_list[file_idx]["path_real"] = new_file_path
@@ -73,7 +74,7 @@ class Migration(BaseMigration):
                     if old_file_found:
                         logger.info(f"  Физический файл переименован в: {new_filename}")
                     else:
-                        logger.info(f"  Физический файл не найден, обновлены только метаданные")
+                        logger.info("  Физический файл не найден, обновлены только метаданные")
 
             # Сохранить изменения в документе
             if form_updated:
@@ -81,8 +82,9 @@ class Migration(BaseMigration):
                     {"_id": form["_id"]},
                     {"$set": {"fourth_step.file_list": file_list}}
                 )
-        
-        logger.info(f"Миграция завершена: обработано {processed_count} файлов, исправлено {fixed_count} некорректных записей")
+
+        logger.info(f"Миграция завершена: обработано {processed_count} файлов, исправлено {fixed_count} "
+                    f"некорректных записей")
 
     def downgrade(self):
-       pass
+        pass
