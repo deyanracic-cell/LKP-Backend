@@ -2,7 +2,6 @@ import abc
 import dataclasses
 import json
 import os
-import shutil
 import uuid
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
@@ -325,7 +324,7 @@ class FormSupplierService(AbstractFormSupplier):
             # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
             contents = await file.read()
             await run_in_threadpool(lambda: open(path.get("file_path"), "wb").write(contents))
-            
+
             file_model = UploadFileFormSupplierHistory(
                 code_file=body.code_file,
                 file_user_name=filename_user,

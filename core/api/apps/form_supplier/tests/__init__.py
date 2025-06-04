@@ -1,1 +1,0 @@
-# Tests package for form_supplier module 

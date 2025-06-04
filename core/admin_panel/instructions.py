@@ -24,7 +24,7 @@ async def instructions_get(request: Request):
 
 async def new_id():
     logger.debug("Генерация нового ID для инструкции")
-    last_instructions = await engine.find_one(Instructions, sort=[("id", -1)])
+    last_instructions = await engine.find_one(Instructions, sort=Instructions.id.desc())
     if last_instructions is None:
         logger.info("Инструкции не найдены, возвращаем ID=1")
         return "1"
