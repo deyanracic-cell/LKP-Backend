@@ -1,184 +1,272 @@
 from loguru import logger
 from mongodb_migrations.base import BaseMigration
 from bson import ObjectId
+from collections import defaultdict
 
 
 class Migration(BaseMigration):
     def upgrade(self):
-        """Миграция для нормализации и дедупликации ролей"""
-        logger.info("Начало миграции ролей...")
+        """Оптимизированная миграция для нормализации и дедупликации ролей и прав"""
+        logger.info("Начало оптимизированной миграции ролей и прав...")
         
-        # Шаг 1: Нормализовать типы данных в полях roles
-        self._normalize_data_types()
+        # Сбор статистики перед началом
+        stats = self._collect_initial_stats()
+        logger.info(f"Начальное состояние: {stats}")
         
-        # Шаг 2: Дедупликация ролей
-        duplicates_removed = self._deduplicate_roles()
+        # Шаг 1: Нормализация типов данных
+        self._normalize_all_types()
         
-        # Шаг 3: Удалить неиспользуемые роли
-        unused_removed = self._cleanup_unused_roles()
+        # Шаг 2: Дедупликация permissions
+        perms_removed = self._deduplicate_permissions()
         
-        logger.info(f"Миграция завершена. Дубликатов удалено: {duplicates_removed}, неиспользуемых: {unused_removed}")
+        # Шаг 3: Дедупликация ролей с учетом объединенных permissions
+        roles_removed = self._deduplicate_roles()
+        
+        # Шаг 4: Очистка неиспользуемых объектов
+        unused_removed = self._cleanup_unused()
+        
+        final_stats = self._collect_initial_stats()
+        logger.info(f"Миграция завершена. Permissions удалено: {perms_removed}, Roles удалено: {roles_removed}, Неиспользуемых: {unused_removed}")
+        logger.info(f"Финальное состояние: {final_stats}")
 
-    def _normalize_data_types(self):
-        """Нормализация типов данных к ObjectId"""
+    def _collect_initial_stats(self):
+        """Сбор статистики по коллекциям"""
+        return {
+            "users": self.db.user.count_documents({}),
+            "services": self.db.service.count_documents({}),
+            "roles": self.db.role.count_documents({}),
+            "permissions": self.db.permission.count_documents({})
+        }
+
+    def _normalize_all_types(self):
+        """Массовая нормализация типов данных через aggregation"""
         logger.info("Нормализация типов данных...")
         
-        # Нормализовать User.roles - строки в массиве
-        for user in self.db.user.find({"roles": {"$exists": True}}):
-            if user.get("roles"):
-                normalized_roles = []
-                for role in user["roles"]:
-                    if isinstance(role, str) and ObjectId.is_valid(role):
-                        normalized_roles.append(ObjectId(role))
-                    elif isinstance(role, ObjectId):
-                        normalized_roles.append(role)
-                
-                if normalized_roles != user["roles"]:
-                    self.db.user.update_one(
-                        {"_id": user["_id"]},
-                        {"$set": {"roles": normalized_roles}}
-                    )
+        # Нормализация User.roles
+        user_pipeline = [
+            {"$match": {"roles": {"$exists": True, "$ne": []}}},
+            {"$addFields": {
+                "roles": {
+                    "$map": {
+                        "input": "$roles",
+                        "as": "role",
+                        "in": {
+                            "$cond": {
+                                "if": {"$eq": [{"$type": "$$role"}, "string"]},
+                                "then": {"$toObjectId": "$$role"},
+                                "else": "$$role"
+                            }
+                        }
+                    }
+                }
+            }},
+            {"$merge": {"into": "user", "whenMatched": "replace"}}
+        ]
+        list(self.db.user.aggregate(user_pipeline))
         
-        # Нормализовать Service.roles
-        for service in self.db.service.find({"roles": {"$exists": True}}):
-            if service.get("roles"):
-                normalized_roles = []
-                for role in service["roles"]:
-                    if isinstance(role, str) and ObjectId.is_valid(role):
-                        normalized_roles.append(ObjectId(role))
-                    elif isinstance(role, ObjectId):
-                        normalized_roles.append(role)
-                
-                if normalized_roles != service["roles"]:
-                    self.db.service.update_one(
-                        {"_id": service["_id"]},
-                        {"$set": {"roles": normalized_roles}}
-                    )
+        # Нормализация Service.roles
+        service_pipeline = [
+            {"$match": {"roles": {"$exists": True, "$ne": []}}},
+            {"$addFields": {
+                "roles": {
+                    "$map": {
+                        "input": "$roles",
+                        "as": "role",
+                        "in": {
+                            "$cond": {
+                                "if": {"$eq": [{"$type": "$$role"}, "string"]},
+                                "then": {"$toObjectId": "$$role"},
+                                "else": "$$role"
+                            }
+                        }
+                    }
+                }
+            }},
+            {"$merge": {"into": "service", "whenMatched": "replace"}}
+        ]
+        list(self.db.service.aggregate(service_pipeline))
         
-        # Нормализовать Role.access
-        for role in self.db.role.find({"access": {"$exists": True}}):
-            if role.get("access"):
-                normalized_access = []
-                for perm in role["access"]:
-                    if isinstance(perm, str) and ObjectId.is_valid(perm):
-                        normalized_access.append(ObjectId(perm))
-                    elif isinstance(perm, ObjectId):
-                        normalized_access.append(perm)
-                
-                if normalized_access != role["access"]:
-                    self.db.role.update_one(
-                        {"_id": role["_id"]},
-                        {"$set": {"access": normalized_access}}
-                    )
+        # Нормализация Role.access
+        role_pipeline = [
+            {"$match": {"access": {"$exists": True, "$ne": []}}},
+            {"$addFields": {
+                "access": {
+                    "$map": {
+                        "input": "$access",
+                        "as": "perm",
+                        "in": {
+                            "$cond": {
+                                "if": {"$eq": [{"$type": "$$perm"}, "string"]},
+                                "then": {"$toObjectId": "$$perm"},
+                                "else": "$$perm"
+                            }
+                        }
+                    }
+                }
+            }},
+            {"$merge": {"into": "role", "whenMatched": "replace"}}
+        ]
+        list(self.db.role.aggregate(role_pipeline))
         
         logger.info("Нормализация завершена")
 
-    def _deduplicate_roles(self):
-        """Дедупликация ролей по имени"""
-        logger.info("Дедупликация ролей...")
+    def _deduplicate_permissions(self):
+        """Дедупликация permissions по endpoint + method"""
+        logger.info("Дедупликация permissions...")
         
+        # Поиск дубликатов через aggregation
+        pipeline = [
+            {
+                "$group": {
+                    "_id": {"endpoint": "$endpoint", "method": "$method"},
+                    "docs": {"$push": {"id": "$_id", "full_doc": "$$ROOT"}},
+                    "count": {"$sum": 1}
+                }
+            },
+            {"$match": {"count": {"$gt": 1}}}
+        ]
+        
+        duplicates = list(self.db.permission.aggregate(pipeline))
         total_removed = 0
         
-        # Группировать роли по имени
-        role_groups = {}
-        for role in self.db.role.find():
-            name = role["name"]
-            if name not in role_groups:
-                role_groups[name] = []
-            role_groups[name].append(role)
-        
-        # Обработать дубликаты
-        for name, roles in role_groups.items():
-            if len(roles) <= 1:
-                continue
+        for group in duplicates:
+            docs = group["docs"]
+            main_perm = docs[0]  # Оставляем первый
+            duplicate_ids = [doc["id"] for doc in docs[1:]]
             
-            logger.info(f"Найдено {len(roles)} дубликатов роли '{name}'")
+            logger.info(f"Объединение {len(docs)} дубликатов permission {group['_id']}")
             
-            # Выбрать главную роль (с максимальным количеством прав)
-            main_role = max(roles, key=lambda r: len(r.get("access", [])))
-            duplicates = [r for r in roles if r["_id"] != main_role["_id"]]
-            
-            # Объединить права доступа
-            all_access = set(main_role.get("access", []))
-            for dup in duplicates:
-                all_access.update(dup.get("access", []))
-            
-            # Обновить главную роль
-            self.db.role.update_one(
-                {"_id": main_role["_id"]},
-                {"$set": {"access": list(all_access)}}
+            # Обновляем ссылки в Role.access
+            self.db.role.update_many(
+                {"access": {"$in": duplicate_ids}},
+                {"$addToSet": {"access": main_perm["id"]}}
             )
             
-            # Заменить ссылки на дубликаты в User.roles
-            duplicate_ids = [dup["_id"] for dup in duplicates]
-            for user in self.db.user.find({"roles": {"$in": duplicate_ids}}):
-                new_roles = []
-                has_main = False
-                
-                for role_id in user.get("roles", []):
-                    if role_id in duplicate_ids:
-                        if not has_main:
-                            new_roles.append(main_role["_id"])
-                            has_main = True
-                    else:
-                        new_roles.append(role_id)
-                
-                self.db.user.update_one(
-                    {"_id": user["_id"]},
-                    {"$set": {"roles": new_roles}}
-                )
+            self.db.role.update_many(
+                {"access": {"$in": duplicate_ids}},
+                {"$pullAll": {"access": duplicate_ids}}
+            )
             
-            # Заменить ссылки на дубликаты в Service.roles
-            for service in self.db.service.find({"roles": {"$in": duplicate_ids}}):
-                new_roles = []
-                has_main = False
-                
-                for role_id in service.get("roles", []):
-                    if role_id in duplicate_ids:
-                        if not has_main:
-                            new_roles.append(main_role["_id"])
-                            has_main = True
-                    else:
-                        new_roles.append(role_id)
-                
-                self.db.service.update_one(
-                    {"_id": service["_id"]},
-                    {"$set": {"roles": new_roles}}
-                )
-            
-            # Удалить дубликаты
-            result = self.db.role.delete_many({"_id": {"$in": duplicate_ids}})
+            # Удаляем дубликаты
+            result = self.db.permission.delete_many({"_id": {"$in": duplicate_ids}})
             total_removed += result.deleted_count
-            logger.info(f"Удалено {result.deleted_count} дубликатов роли '{name}'")
         
         return total_removed
 
-    def _cleanup_unused_roles(self):
-        """Удаление неиспользуемых ролей"""
-        logger.info("Очистка неиспользуемых ролей...")
+    def _deduplicate_roles(self):
+        """Дедупликация ролей по имени с объединением access"""
+        logger.info("Дедупликация ролей...")
         
-        # Собрать все используемые role_id
-        used_roles = set()
+        # Поиск дубликатов через aggregation
+        pipeline = [
+            {
+                "$group": {
+                    "_id": "$name",
+                    "docs": {"$push": {"id": "$_id", "access": {"$ifNull": ["$access", []]}}},
+                    "count": {"$sum": 1}
+                }
+            },
+            {"$match": {"count": {"$gt": 1}}}
+        ]
         
-        # Из User.roles
-        for user in self.db.user.find({"roles": {"$exists": True, "$ne": []}}):
-            users_roles = user.get("roles", [])
-            if users_roles:
-                used_roles.update(users_roles)
+        duplicates = list(self.db.role.aggregate(pipeline))
+        total_removed = 0
         
-        # Из Service.roles
-        for service in self.db.service.find({"roles": {"$exists": True, "$ne": []}}):
-            services_roles = service.get("roles", [])
-            if services_roles:
-                used_roles.update(services_roles)
+        for group in duplicates:
+            docs = group["docs"]
+            main_role_id = docs[0]["id"]  # Оставляем первую роль
+            duplicate_ids = [doc["id"] for doc in docs[1:]]
+            
+            # Объединяем все access
+            all_access = set()
+            for doc in docs:
+                all_access.update(doc.get("access", []))
+            
+            logger.info(f"Объединение {len(docs)} дубликатов роли '{group['_id']}'")
+            
+            # Обновляем главную роль с объединенными правами
+            self.db.role.update_one(
+                {"_id": main_role_id},
+                {"$set": {"access": list(all_access)}}
+            )
+            
+            # Заменяем ссылки в User.roles и Service.roles одним запросом
+            self.db.user.update_many(
+                {"roles": {"$in": duplicate_ids}},
+                {"$addToSet": {"roles": main_role_id}}
+            )
+            self.db.user.update_many(
+                {"roles": {"$in": duplicate_ids}},
+                {"$pullAll": {"roles": duplicate_ids}}
+            )
+            
+            self.db.service.update_many(
+                {"roles": {"$in": duplicate_ids}},
+                {"$addToSet": {"roles": main_role_id}}
+            )
+            self.db.service.update_many(
+                {"roles": {"$in": duplicate_ids}},
+                {"$pullAll": {"roles": duplicate_ids}}
+            )
+            
+            # Удаляем дубликаты
+            result = self.db.role.delete_many({"_id": {"$in": duplicate_ids}})
+            total_removed += result.deleted_count
         
-        # Удалить неиспользуемые роли
-        if used_roles:
-            result = self.db.role.delete_many({"_id": {"$nin": list(used_roles)}})
-            logger.info(f"Удалено {result.deleted_count} неиспользуемых ролей")
-            return result.deleted_count
+        return total_removed
+
+    def _cleanup_unused(self):
+        """Очистка неиспользуемых ролей и permissions"""
+        logger.info("Очистка неиспользуемых объектов...")
         
-        return 0
+        # Сбор используемых ID через aggregation
+        used_roles_pipeline = [
+            {"$match": {"roles": {"$exists": True, "$ne": []}}},
+            {"$unwind": "$roles"},
+            {"$group": {"_id": None, "used": {"$addToSet": "$roles"}}}
+        ]
+        
+        used_in_users = set()
+        used_in_services = set()
+        
+        user_result = list(self.db.user.aggregate(used_roles_pipeline))
+        if user_result:
+            used_in_users = set(user_result[0]["used"])
+            
+        service_result = list(self.db.service.aggregate(used_roles_pipeline))
+        if service_result:
+            used_in_services = set(service_result[0]["used"])
+        
+        all_used_roles = used_in_users | used_in_services
+        
+        # Удаление неиспользуемых ролей
+        roles_removed = 0
+        if all_used_roles:
+            result = self.db.role.delete_many({"_id": {"$nin": list(all_used_roles)}})
+            roles_removed = result.deleted_count
+        
+        # Сбор используемых permissions
+        used_perms_pipeline = [
+            {"$match": {"access": {"$exists": True, "$ne": []}}},
+            {"$unwind": "$access"},
+            {"$group": {"_id": None, "used": {"$addToSet": "$access"}}}
+        ]
+        
+        perm_result = list(self.db.role.aggregate(used_perms_pipeline))
+        used_permissions = set()
+        if perm_result:
+            used_permissions = set(perm_result[0]["used"])
+        
+        # Удаление неиспользуемых permissions
+        perms_removed = 0
+        if used_permissions:
+            result = self.db.permission.delete_many({"_id": {"$nin": list(used_permissions)}})
+            perms_removed = result.deleted_count
+        
+        logger.info(f"Удалено неиспользуемых ролей: {roles_removed}, permissions: {perms_removed}")
+        return {"roles": roles_removed, "permissions": perms_removed}
 
     def downgrade(self):
+        """Откат не предусмотрен - операция необратима"""
+        logger.warning("Откат миграции не поддерживается")
         pass
