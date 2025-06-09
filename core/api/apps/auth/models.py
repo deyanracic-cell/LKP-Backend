@@ -60,6 +60,7 @@ class User(Model):
     # upload_to_1c: Optional[bool] = False
     # update_in_1c: Optional[bool] = False
     questionnaire_required: Optional[bool] = False  # Необходимо заполнить анкету
+    inn: Optional[str] = ""
 
     async def check_authorization_code(self, code: str):
         if self.code != code:
