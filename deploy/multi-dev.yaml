@@ -1,0 +1,12 @@
+.multiDevScript:
+  script:
+    - echo "${CI_COMMIT_REF_SLUG}"
+    - ls -lah /builds/dois/lkp_fa/deploy/
+    - sed -i "s/{{ ansible_env.CI_COMMIT_REF_SLUG }}/${CI_COMMIT_REF_SLUG}/g" deploy/.playbook-multidev.yml
+    - ansible-playbook -vv -i .inventory deploy/.playbook-multidev.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
+
+.build_image_nginx:
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+    - docker build -t "$CI_REGISTRY/samberi/rn-lkp02/${CI_PROJECT_NAME}_nginx${tag}" -f deploy/Dockerfile_nginx .
+    - docker push "$CI_REGISTRY/samberi/rn-lkp02/${CI_PROJECT_NAME}_nginx${tag}"

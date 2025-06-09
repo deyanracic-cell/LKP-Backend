@@ -1,0 +1,17 @@
+version: "3"
+
+services:
+  lkp_front:
+    image: registry.samberi.com/samberi/rn-lkp02/lkp_front:{{ latest_tag.stdout }}
+    restart: unless-stopped
+    pull_policy: always
+#    ports:
+#      - "3000:3000"
+    networks:
+      - front-local-{{ var_ci_commit_ref_slug }}
+    hostname: lkp_fa-docker-front
+
+networks:
+  front-local-{{ var_ci_commit_ref_slug }}:
+    external:
+      name: local-{{ var_ci_commit_ref_slug }}
