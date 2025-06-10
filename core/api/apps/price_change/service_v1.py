@@ -1,6 +1,6 @@
 import abc
 import json
-from typing import List
+from typing import List, Optional
 
 from core.api.apps.price_change.exceptions import PriceChangeException
 from core.api.apps.price_change.schemas.body import (
@@ -156,13 +156,16 @@ class PriceChangeService(AbstractPriceChange):
         self._validate(content)
         return content.get("data")
 
-    async def get_applications(self, supplier_id=None, application_id=None):
-        params = {}
-        params = self._add_parameter("priceChangeAppId", application_id, params)
-        url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-        self._validate(content)
-        return content.get("data")
+    async def get_applications(self, supplier_id=None, application_id: Optional[List[str]] = None) -> List:
+        res = []
+        for id in application_id:
+            params = {}
+            params = self._add_parameter("priceChangeAppId", id, params)
+            url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
+            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            self._validate(content)
+            res.append(content.get("data")[0])
+        return res
 
     async def get_excel(self, supplier_id=None, wares_group=None):
         url = f"{LKP_1C_URL}price/excel/{supplier_id}/{wares_group}"
@@ -240,7 +243,7 @@ class PriceChangeService(AbstractPriceChange):
         self._validate(content)
         return content.get("data")
 
-    async def application_send_to_approve(self, body):
+    async def application_send_to_approve(self, body) -> List:
         await self.application_chg(body.price_change_app_id, body.data)
         url = f"{LKP_1C_URL}price/application/sendToApprove/"
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
