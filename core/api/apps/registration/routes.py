@@ -142,6 +142,7 @@ async def api_documents_check(
             phone=body.phone,
             full_name=body.name,
             questionnaire_required=questionnaire_required,
+            inn=body.inn,
             roles=["supplier_form"],
         )
         users = await service_user.create_users_handler([users_data])
