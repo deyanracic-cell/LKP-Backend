@@ -46,7 +46,6 @@ class SheetCompletedReportServiceImpl(SheetCompletedReportService):
         return OutsourcingSheetCompletedReportData(dateFrom=date_from, dateTo=date_to, reports=reports)
 
     def convert_to_timezone_plus_10(self, dt: datetime) -> datetime:
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
         tz_plus_10 = timezone(timedelta(hours=10))
-        return dt.astimezone(tz_plus_10)
+        dt_with_tz = dt.replace(tzinfo=tz_plus_10)
+        return dt_with_tz
