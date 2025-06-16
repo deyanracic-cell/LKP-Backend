@@ -2,6 +2,7 @@ import asyncio
 
 from celery import Celery
 from celery.schedules import crontab
+from loguru import logger
 
 from core.api.apps.user_managers.user_managers import User1CApiManager
 from core.srv.config import MONGODB_URL, REDIS_URL
@@ -36,15 +37,19 @@ async def test():
 
 @celery.task
 def exchange_portal_task():
+    logger.info("Try to exchange portal task")
     loop = asyncio.get_event_loop()
     loop.run_until_complete(test())
+    logger.info("Exchange portal task done")
     return True
 
 
 @celery.task
 def delete_user_sended_sms_result():
+    logger.info("Try to delete user sended sms result task")
     loop = asyncio.get_event_loop()
     loop.run_until_complete(run_delete_user_sended_sms_result())
+    logger.info("Delete user sended sms result task done")
     return True
 
 
@@ -53,18 +58,20 @@ def user_to_1c_task():
     """
     Задача для создания и изменения пользователя
     """
+    logger.info("Try to convert user to 1c task")
     user_1c_api = User1CApiManager()
     loop = asyncio.get_event_loop()
     loop.run_until_complete(user_1c_api.start_work_cycle())
-
+    logger.info("Convert user to 1c task done")
     return True
 
 
 @celery.task
 def load_order_history_from_kafka_task():
+    logger.info("Try to load order history from kafka task")
     loop = asyncio.get_event_loop()
     loop.run_until_complete(load_order_history_from_kafka())
-
+    logger.info("Load order history from kafka task done")
     return True
 
 
@@ -73,8 +80,10 @@ def exchange_lkp_1c_task():
     """
     Регламентное задание для трансфера данных из 1С
     """
+    logger.info("Try to exchange lkp 1c task")
     loop = asyncio.get_event_loop()
     loop.run_until_complete(run_exchange_lkp_1c())
+    logger.info("Exchange lkp 1c task done")
     return True
 
 
@@ -83,8 +92,10 @@ def exchange_with_kafka_task():
     """
     Обновление статусов анкеты из kafka
     """
+    logger.info("Try to exchange with kafka task")
     loop = asyncio.get_event_loop()
     loop.run_until_complete(kafka_tasks())
+    logger.info("Exchange without kafka task done")
     return True
 
 
@@ -93,8 +104,10 @@ def remove_old_forms_task():
     """
     Обновление статусов анкеты из kafka
     """
+    logger.info("Try to remove old forms task")
     loop = asyncio.get_event_loop()
     loop.run_until_complete(remove_old_forms())
+    logger.info("Remove old forms task done")
     return True
 
 
