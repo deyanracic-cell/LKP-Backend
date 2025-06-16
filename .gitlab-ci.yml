@@ -47,7 +47,7 @@ before_script:
     - echo "$IMAGE_TAG"
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
-          tag=""
+          tag=:$IMAGE_TAG
           mv .env.prod .env && rm .env.dev && mv requirements-prod.txt requirements.txt
           echo -e "\033[1;32m=== PRODUCTION MODE ===\033[0m"
           echo -e "Running on default branch '\033[1;33m$CI_DEFAULT_BRANCH\033[0m': tag = '\033[1;33mlatest\033[0m'"
