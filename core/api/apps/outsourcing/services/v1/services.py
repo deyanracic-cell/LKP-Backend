@@ -210,6 +210,10 @@ class SheetCompletedReportService(abc.ABC):
     ) -> OutsourcingSheetCompletedReportData:
         """Метод, получающий данные отчёта 'Лист учета оказанных услуг'"""
 
+    @abc.abstractmethod
+    def convert_to_timezone_plus_10(self, dt: datetime) -> datetime:
+        """Метод преобразующий часовой пояс под 1С"""
+
 
 class PlanFactDivergenceReportService(abc.ABC):
     @abc.abstractmethod
