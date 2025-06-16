@@ -1,0 +1,111 @@
+---
+- name: DeployDev
+  hosts: dev
+  gather_facts: yes
+  become: yes
+  vars:
+    dest_path: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}
+    var_ci_commit_ref_slug: "{{ ansible_env.CI_COMMIT_REF_SLUG }}"
+  tasks:
+
+  - name: Check if docker-compose.yml exists
+    ansible.builtin.stat:
+      path: "/var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml"
+    register: docker_compose_file
+
+  - name: Down current docker image back (if compose file exists)
+    ansible.builtin.shell:
+      cmd: "docker compose -f /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml down"
+    when: docker_compose_file.stat.exists   
+  
+  - name: Change owners for mongo data directory
+    file: 
+      path: "{{ dest_path }}"
+      state: directory  
+      recurse: yes     
+      owner: dev       
+      group: dev               
+
+  - name: Synchronization using rsync protocol (pull)
+    become_user: dev
+    synchronize:
+      mode: push
+      src: "{{ lookup('env', 'CI_PROJECT_DIR') }}/"
+      dest: "{{ dest_path }}"
+      delete: yes
+      recursive: yes
+      rsync_opts:
+      - "--exclude={{ lookup('env', 'CI_PROJECT_DIR') }}/.*"
+      - "--exclude-from={{ lookup('env', 'CI_PROJECT_DIR') }}/.gitignore"
+      # - "--exclude={{ lookup('env', 'CI_PROJECT_DIR') }}/data/"
+      #- "--chmod=F777,D777"
+
+  - name: Ensure find_latest_tag.sh is executable
+    file:
+      path: "{{ dest_path }}/deploy/find_latest_tag.sh"
+      mode: '0755'
+      state: file
+
+  - name: Find latest tag for lkp_front
+    shell:
+      cmd: "{{ dest_path }}/deploy/find_latest_tag.sh samberi/rn-lkp02/lkp_front"
+      chdir: "{{ dest_path }}"
+    register: latest_tag
+    changed_when: false
+
+  - name: Найти первый свободный порт после 8050
+    shell: |
+      for port in $(seq 8051 8100); do
+        ss -ltn | awk '{print $4}' | grep -q ":$port$" || { echo $port; break; }
+      done
+    register: free_port_result
+    changed_when: false
+
+  - name: Copy docker compose back
+    template:
+      src: "{{ lookup('env', 'CI_PROJECT_DIR') }}/deploy/docker-compose_back.yml.j2"
+      dest: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml
+
+  - name: Copy mongo DB
+    copy:
+      remote_src: true
+      src: /var/lkp/mongo_data
+      dest: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/data
+      mode: '0777'
+
+  - name: Ensure destination directory exists
+    file:
+      path: /var/lkp/lkp_front_{{ ansible_env.CI_COMMIT_REF_SLUG }}
+      state: directory
+      mode: '0755'
+
+  - name: Copy docker compose front
+    template:
+      src: "{{ lookup('env', 'CI_PROJECT_DIR') }}/deploy/docker-compose_front.yml.j2"
+      dest: /var/lkp/lkp_front_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml
+
+  - name: Pull docker lkp_front container
+    shell:
+      cmd: "docker pull registry.samberi.com/samberi/rn-lkp02/lkp_front:{{ latest_tag.stdout }}"
+
+  - name: Pull docker container
+    shell:
+      cmd: "docker pull registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG"
+      # cmd: "docker pull registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG && docker pull registry.samberi.com/samberi/rn-lkp02/lkp_fa_nginx:SOME_TAG"
+
+  - name: Up new image back
+    shell:
+      cmd: 'docker compose -f /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml up -d'
+
+  - name: Down current docker image front
+    shell:
+      cmd: "docker compose -f /var/lkp/lkp_front_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml down"
+
+  - name: Up new image front
+    shell:
+      cmd: 'docker compose -f /var/lkp/lkp_front_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml up -d'
+
+  - name: Приложение доступно
+    debug:
+      msg: "✅ Приложение доступно по адресу: http://{{ inventory_hostname }}.samberi.com:{{ free_port_result.stdout }}"
+    changed_when: false

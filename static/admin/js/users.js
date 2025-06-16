@@ -2,90 +2,151 @@
  * Created by kashko.iu on 13.07.2021.
  */
 $(document).ready(function() {
+    // Сохраняем маски для полей формы
     $('.filter form')
         .find('input[name="card"]').unmask().mask("9999 9999 9999 9999").end()
         .find('input[name="phone"]').unmask().mask("+7 999 999 99 99").end()
     ;
-
-    $('.filter form').unbind('submit').submit(function (e) {
-        // Запрещаем стандартное поведение для кнопки submit
-        e.preventDefault();
-        $.blockUI && $.blockUI({message: 'Ищем пользователей', baseZ:10000});
-        var params = {};
-        params.login = $('input[name="login"]', this).val();
-        params.phone = $('input[name="phone"]', this).val().replace(/[^\d]/g, ''); //в строке телефон  оставим только цифры
-        params.email = $('input[name="email"]', this).val();
-        params.name = $('input[name="name"]', this).val();
-
-        $.ajax({
-            //отправляем данные в body
-            url: "/admin/users_search",
-            type: "POST",
-            data: params,
-            cache: false,
-            success: function (e) {
-
-                $('#dtUsers tbody').empty();
-                var html = trs_users_list(e);
-                $('#dtUsers tbody').append(html);
-                $.unblockUI && $.unblockUI();
-            },
-            error: function (e) {
-                $.unblockUI && $.unblockUI();
-                //alert(e.responseJSON.messages[0]);
-                alert(e.responseJSON.detail);
-            }
-        });
-    });
-
-    $('.filter_btn_clean').unbind('click').click(function (e) {
-        $('.filter form').find('input').val('');
-        $('.filter form').trigger('submit');
-    });
-});
-function trs_users_list(json){
-    var html = '';
-    var roles = rolelist();
-    for (var i=0; i<json.data.length; i++){
-        var data = json.data[i];
-        html += tr_users_list(data.id, data.name, data.login, data.email, data.phone, data.roles, roles);
-    }
-    return html;
-}
-
-function rolelist(){
-    var objectRole=null;
-    $.ajax({
-      url: "/admin/role_list",
-      type: "GET",
-      cache: false,
-      success: function(object){
-        objectRole = object;
-      },
-      async:false
-    });
-    return objectRole;
-}
-
-function tr_users_list(elm_id, name, login, email, phone, roles, objroles){
-    var html = '<tr>' +
-        '<td>'+(name && name!="None" ? name : '')+'</td>' +
-        '<td>'+login+'</td>' +
-        '<td>'+(phone && phone!="None" ? phone : '')+'</td>' +
-        '<td>'+(email && email!="None" ? email : '')+'</td>' +
-        '<td>';
-    if (roles && roles.length){
-        for (var j=0; j<roles.length; j++){
-            for (var k=0; k<objroles.length; k++){
-                if(roles[j] == objroles[k].id){
-                    html += objroles[k].name + '<br>';
-                    break;
-                }
+    
+    // Нормализуем телефон перед отправкой формы
+    $('.filter form').submit(function() {
+        var phoneInput = $('input[name="phone"]', this);
+        var phoneValue = phoneInput.val();
+        if (phoneValue) {
+            // Сохраняем только цифры для отправки на сервер
+            var phoneDigits = phoneValue.replace(/[^\d]/g, '');
+            if (phoneDigits) {
+                phoneInput.val(phoneDigits);
             }
         }
+        return true;
+    });
+
+    // Модифицируем кнопку очистки, чтобы сохранять параметры сортировки
+    $('.filter-column .btn-primary').click(function(e) {
+        e.preventDefault();
+        
+        // Получаем текущие параметры сортировки из URL
+        var urlParams = new URLSearchParams(window.location.search);
+        var sortColumn = urlParams.get('sort_column');
+        var sortDirection = urlParams.get('sort_direction');
+        
+        // Если есть параметры сортировки, сохраняем их
+        var newUrl = '/admin/users';
+        if (sortColumn && sortDirection) {
+            newUrl += '?sort_column=' + sortColumn + '&sort_direction=' + sortDirection;
+        }
+        
+        // Переходим на новый URL
+        window.location.href = newUrl;
+    });
+
+    // Добавляем классы сортировки к заголовкам таблицы
+    $('#dtUsers th').each(function(index) {
+        if (index <= 3) { // Только для первых 4 колонок
+            if (!$(this).hasClass('sorting') && !$(this).hasClass('sorting_asc') && !$(this).hasClass('sorting_desc')) {
+                $(this).addClass('sorting');
+            }
+        }
+    });
+
+    // Привязываем обработчик клика к заголовкам таблицы для серверной сортировки
+    $('#dtUsers th').click(function() {
+        var columnIndex = $(this).index();
+        // Проверяем, что колонка поддерживает сортировку (первые 4 колонки)
+        if (columnIndex <= 3) {
+            var columnName = '';
+            
+            // Определяем имя колонки по индексу
+            switch (columnIndex) {
+                case 0: columnName = 'name'; break;
+                case 1: columnName = 'login'; break;
+                case 2: columnName = 'phone'; break;
+                case 3: columnName = 'email'; break;
+                default: return;
+            }
+            
+            // Определяем направление сортировки
+            var direction = 'asc';
+            if ($(this).hasClass('sorting_asc')) {
+                direction = 'desc';
+            }
+            
+            // Получаем текущие параметры из URL
+            var urlParams = new URLSearchParams(window.location.search);
+            
+            // Сохраняем параметры фильтрации
+            var login = urlParams.get('login') || '';
+            var name = urlParams.get('name') || '';
+            var email = urlParams.get('email') || '';
+            var phone = urlParams.get('phone') || '';
+            var role = urlParams.get('role') || '';
+            var page = urlParams.get('page') || '1';
+            var page_size = urlParams.get('page_size') || '50';
+            
+            // Формируем URL с новыми параметрами сортировки
+            var newUrl = window.location.pathname + 
+                '?login=' + encodeURIComponent(login) + 
+                '&name=' + encodeURIComponent(name) + 
+                '&email=' + encodeURIComponent(email) + 
+                '&phone=' + encodeURIComponent(phone) + 
+                '&role=' + encodeURIComponent(role) + 
+                '&page=' + page + 
+                '&page_size=' + page_size + 
+                '&sort_column=' + columnName + 
+                '&sort_direction=' + direction;
+            
+            // Перенаправляем на новый URL
+            window.location.href = newUrl;
+        }
+    });
+
+    // Инициализируем DataTables с отключенной клиентской сортировкой
+    if ($.fn.DataTable) {
+        var table = $('#dtUsers').DataTable({
+            "paging": false,
+            "searching": false,
+            "ordering": false,
+            "info": false,
+            "scrollX": true,
+            "scrollCollapse": true,
+            "autoWidth": false,
+            "language": {
+                "emptyTable": " ",
+                "zeroRecords": " "
+            }
+        });
     }
-    html += '<td><a href="users/'+login+'" class="btn btn-primary btn-sm m-lg-1"><i class="icofont-edit-alt"></i></a>' +
-        '<a href="user-delete/'+login+'" class="btn btn-danger btn-sm"><i class="icofont-ui-delete"></i></a></td>' +
-        '</tr>';
-    return html;
+    
+    // Перемещаем фильтры над соответствующими колонками
+    function positionFilters() {
+        var thElements = $('#dtUsers thead th');
+        var filterInputs = $('#filterRow .filter-column');
+        
+        filterInputs.each(function(index) {
+            var thWidth = $(thElements[index]).outerWidth();
+            $(this).width(thWidth);
+        });
+    }
+    
+    // Выполняем позиционирование после загрузки страницы и при изменении размера окна
+    $(window).on('load resize', positionFilters);
+});
+
+/**
+ * Функция получения списка ролей
+ * Нужна для работы с ролями
+ */
+function rolelist(){
+    var objectRole = null;
+    $.ajax({
+        url: "/admin/role_list",
+        type: "GET",
+        cache: false,
+        success: function(object){
+            objectRole = object;
+        },
+        async: false
+    });
+    return objectRole;
 }

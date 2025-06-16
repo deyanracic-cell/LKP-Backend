@@ -1,6 +1,19 @@
+include:
+  - 'deploy/multi-dev.yaml'
+
+variables:
+  IMAGE_TAG: ${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}
+
+default:
+  tags: 
+    - doc
+
 stages:
+ - test
+ - buildImage
  - deployProd
  - deployDev
+ - deployMultiDev
 
 before_script:
  # Находим в системе ssh-agent
@@ -22,16 +35,85 @@ before_script:
  # В config отключаем строгую проверку ключа на хосте для текущего пользователя
  - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
  - chmod 644 ~/.ssh/known_hosts
+ #
+ - sed -i "s/SOME_TAG/$IMAGE_TAG/g" docker-compose.yml .playbook-dev.yml .playbook-prod.yml deploy/.playbook-multidev.yml deploy/docker-compose_back.yml.j2
+ - source ~/.bashrc
+
+.choose_dev_or_prod:
+  before_script:
+    - env | grep -E "^SHARE_|^PROD_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' > .env.prod
+    - env | grep -E "^SHARE_|^DEV_" | sed 's/^\(SHARE_\|DEV_\|PROD_\)//' > .env.dev
+    - cp .pip.conf /etc/pip.conf
+    - echo "$IMAGE_TAG"
+    - |
+      if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
+          tag=""
+          mv .env.prod .env && rm .env.dev && mv requirements-prod.txt requirements.txt
+          echo -e "\033[1;32m=== PRODUCTION MODE ===\033[0m"
+          echo -e "Running on default branch '\033[1;33m$CI_DEFAULT_BRANCH\033[0m': tag = '\033[1;33mlatest\033[0m'"
+      else
+          tag=:$IMAGE_TAG
+          mv .env.dev .env && rm .env.prod && cat requirements-dev.txt >> requirements.txt
+          echo -e "\033[1;36m=== DEVELOPMENT MODE ===\033[0m"
+          echo -e "Running on branch '\033[1;33m$CI_COMMIT_BRANCH\033[0m': tag = \033[1;33m$tag\033[0m"
+      fi
+
+test:
+  extends: .choose_dev_or_prod
+  stage: test
+  image: python:3.10
+  script:
+    - pip install -r requirements.txt
+    - mkdir ./media && mkdir ./docs && mkdir ./logs
+    - python -m pytest core
+      --cov=core 
+      --cov-report=html 
+      --cov-report=term 
+      --cov-config=.coveragerc 
+      --junit-xml=junit.xml
+  artifacts:
+    when: always
+    paths:
+      - htmlcov/  # Отчет о покрытии в HTML
+      - junit.xml  # Отчет JUnit для GitLab
+    reports:
+      junit: junit.xml  # Интеграция с GitLab test reports
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+
+buildImage:
+  extends: .choose_dev_or_prod
+  stage: buildImage
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+    - docker build -t "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}" -f Dockerfile .
+    - docker push "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}"
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      exists:
+        - Dockerfile
+
+buildImageNginx:
+  extends:
+    - .choose_dev_or_prod
+    - .build_image_nginx
+  stage: buildImage
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      exists:
+        - deploy/Dockerfile_nginx
 
 deploy-prod:
  stage: deployProd
+ image: nexus.samberi.com:5001/samberi/rhel_builder8:latest
  when: manual
  allow_failure: true
  variables:
   GIT_STRATEGY: clone
  script:
-  - ansible prod -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev
-  - ansible-playbook --private-key "$PROD_SSH_KEY" --user dev --inventory .inventory .playbook-prod.yml
+  # - ansible prod -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev
+  - ansible-playbook -i .inventory .playbook-prod.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
  rules:
   - if: '$CI_COMMIT_BRANCH == "master"'
     when: manual
@@ -39,13 +121,24 @@ deploy-prod:
 
 deploy-dev:
  stage: deployDev
+ image: nexus.samberi.com:5001/samberi/rhel_builder8:latest
  when: manual
  allow_failure: true
  variables:
   GIT_STRATEGY: clone
  script:
+  # - ansible dev -m ping --inventory .inventory --private-key "$PROD_SSH_KEY" --user dev  
   - ansible-playbook -i .inventory .playbook-dev.yml -e "ansible_ssh_user=$SSH_USER ansible_ssh_pass=$SSH_PSWD ansible_sudo_pass=$SSH_PSWD"
  rules:
   - if: '$CI_COMMIT_BRANCH == "develop" || $CI_PIPELINE_SOURCE == "merge_request_event"'
     when: manual
     allow_failure: true
+
+deploy-multi-dev:
+  extends: 
+    - .multiDevScript 
+  stage: deployMultiDev
+  image: nexus.samberi.com:5001/samberi/rhel_builder8:latest
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'

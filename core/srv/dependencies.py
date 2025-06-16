@@ -15,6 +15,8 @@ async def get_user(
 ):
     """Получить пользователя"""
     try:
+        if not authorization:
+            return
         return await user_service.get_user_by_full_token(full_token=authorization)
     except BaseSecurityException:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неавторизованный пользователь")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный токен")

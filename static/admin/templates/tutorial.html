@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'tutorial' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+
+<style>
+    .form-section {
+        max-width: 600px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+    }
+
+    .form-wrapper {
+        margin-left: 20px;
+        max-width: 800px;
+    }
+
+    .input-group {
+        display: flex;
+        width: 100%;
+    }
+
+    .input-group-text {
+        width: 100px;
+        padding: 6px 10px;
+        background-color: #f0f0f0;
+        border: 1px solid #ccc;
+        box-sizing: border-box;
+        text-align: right;
+    }
+
+    .input-group input[type="text"] {
+        flex: 1;
+        padding: 6px 10px;
+        border: 1px solid #ccc;
+        box-sizing: border-box;
+    }
+
+    .form-actions {
+        margin-top: 20px;
+        display: flex;
+        gap: 10px;
+    }
+</style>
+
+<div class="block1">
+    <div class="form-wrapper">
+        <h3 class="page-header">Edit Tutorial</h3>
+        <form action="" method="POST">
+
+            <div class="form-section">
+                <div class="input-group">
+                    <span class="input-group-text">Title:</span>
+                    <input type="text" name="title" value="{{ data.title }}" required>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="input-group">
+                    <span class="input-group-text">URL:</span>
+                    <input type="text" name="url" value="{{ data.url }}" required>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-small btn-primary" type="submit">Save</button>
+                <a href="/admin/tutorials" class="btn btn-small btn-secondary">Back</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{% endblock %}

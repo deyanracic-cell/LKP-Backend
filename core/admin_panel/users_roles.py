@@ -1,11 +1,13 @@
 import re
+from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
 from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-from odmantic import ObjectId
+from loguru import logger
+from odmantic import ObjectId, query
 
 from core.api.apps.auth.models import Permission, Role, Service, User
 from core.api.apps.user_managers.user_services_managers import UserServiceRoleDBManger
@@ -23,46 +25,97 @@ router = APIRouter()
 
 
 @router.get("/users")
-async def users_get(request: Request):
-    users = await engine.find(User, limit=100)
-    roles = await engine.find(Role)
-    user_auth = await get_item_user(request)
-    return templates.TemplateResponse(
-        "users.html", {"request": request, "users": users, "roles": roles, "user_auth": user_auth}
-    )
-
-
-@router.post("/users_search")
-async def users_list(request: Request):
+async def users_get(
+    request: Request,
+    login: Optional[str] = None,
+    name: Optional[str] = None,
+    email: Optional[str] = None,
+    phone: Optional[str] = None,
+    role: Optional[str] = None,
+    page: int = 1,
+    page_size: int = 50,
+    sort_column: Optional[str] = None,
+    sort_direction: Optional[str] = "asc",
+):
     """
     Список пользователей
     """
-    form = await request.form()
-    login = form.get("login")
-    card = form.get("card")
-    name = form.get("name")
-    email = form.get("email")
-    phone = form.get("phone")
+    logger.info(
+        f"users_get: {login}, {name}, {email}, {phone}, {role}, {page}, {page_size}, {sort_column}, {sort_direction}"
+    )
 
     params = {}
 
-    if card and card != "":
-        params["card"] = card
+    if login and login != "":
+        params["_id"] = {"$regex": re.escape(login), "$options": "i"}
     if name and name != "":
         params["name"] = {"$regex": re.escape(name), "$options": "i"}
     if email and email != "":
         params["email"] = {"$regex": re.escape(email), "$options": "i"}
     if phone and phone != "":
-        params["phone"] = phone
-    if login and login != "":
-        params["_id"] = {
-            "$regex": re.escape(login),
-            "$options": "i",
-        }  # находит все, включающие логин, без учета регистра
+        params["phone"] = phone.replace(r"[^\d]", "")
+    if role and role != "":
+        try:
+            role_id = ObjectId(role)
+            params["roles"] = role_id
+        except Exception as e:
+            logger.error(f"Invalid role ID: {e}")
 
-    data = await engine.find(User, params, limit=100)
+    total_users = await engine.count(User, params)
 
-    return {"data": data}
+    skip = (page - 1) * page_size if page > 0 else 0
+
+    sort_expr = None
+    if sort_column:
+        if sort_direction == "asc":
+            if sort_column == "name":
+                sort_expr = query.asc(User.name)
+            elif sort_column == "login":
+                sort_expr = query.asc(User.login)
+            elif sort_column == "phone":
+                sort_expr = query.asc(User.phone)
+            elif sort_column == "email":
+                sort_expr = query.asc(User.email)
+        else:
+            if sort_column == "name":
+                sort_expr = query.desc(User.name)
+            elif sort_column == "login":
+                sort_expr = query.desc(User.login)
+            elif sort_column == "phone":
+                sort_expr = query.desc(User.phone)
+            elif sort_column == "email":
+                sort_expr = query.desc(User.email)
+
+    users = await engine.find(User, params, skip=skip, limit=page_size, sort=sort_expr)
+
+    roles = await engine.find(Role)
+    user_auth = await get_item_user(request)
+
+    total_pages = (total_users + page_size - 1) // page_size
+
+    logger.info(f"users_get: {total_pages}")
+
+    return templates.TemplateResponse(
+        "users.html",
+        {
+            "request": request,
+            "users": users,
+            "roles": roles,
+            "user_auth": user_auth,
+            "total_users": total_users,
+            "current_page": page,
+            "page_size": page_size,
+            "total_pages": total_pages,
+            "filters": {
+                "login": login or "",
+                "name": name or "",
+                "email": email or "",
+                "phone": phone or "",
+                "role": role or "",
+            },
+            "sort": {"column": sort_column, "direction": sort_direction},
+        },
+    )
 
 
 async def roles_with_selected(selected_roles):

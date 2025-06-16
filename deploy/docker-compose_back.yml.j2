@@ -1,0 +1,80 @@
+version: '3.9'
+
+services:
+  lkp_fa_docker:
+    image: registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG
+    restart: unless-stopped
+    pull_policy: always
+    depends_on:
+      - redis
+      - mongodb
+    links:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NODE_ENV=production
+      - MONGODB_IP=lkp_fa_mongo-database
+      - MONGODB_PORT=27017
+    hostname: lkp_fa-docker-backend
+#    ports:
+#      - "8080:8080"
+#      - "5555:5555"
+    command: >
+      sh -c "/app/entrypoint-web.sh"
+    networks:
+      - local-{{ var_ci_commit_ref_slug }}
+    volumes:
+      - /var/share/lkp_fa/logs/:/app/logs
+      - /var/share/lkp_fa/docs/:/app/docs
+
+  redis:
+      restart: unless-stopped
+      hostname: redis
+      image: redis:7.0.5
+#      ports:
+#        - "127.0.0.1:6379:6379"
+      healthcheck:
+        test: [ "CMD", "redis-cli", "ping" ]
+        interval: 1s
+        timeout: 2s
+        retries: 10
+      networks:
+        - local-{{ var_ci_commit_ref_slug }}
+
+  mongodb:
+    restart: always
+    volumes:
+      - {{ dest_path }}/data:/data/db
+    image: mongo:6.0.9
+#    ports:
+#      - "27017:27017"
+    expose:
+      - 27017
+    hostname: lkp_fa_mongo-database
+    networks:
+      - local-{{ var_ci_commit_ref_slug }}
+
+  nginx:
+    restart: always
+    image: registry.samberi.com/samberi/rn-lkp02/lkp_fa_nginx:SOME_TAG
+    expose:
+      - 8050
+    ports:
+      - "{{ free_port_result.stdout }}:8050"
+#      - "443:443"
+    volumes:
+      # - ./lkp.conf:/etc/nginx/nginx.conf
+      - /var/share/lkp_fa/docs/:/docs
+      - /var/share/lkp_fa/admin_banners/:/admin_banners
+#      - /etc/nginx/ssl/public.crt:/ssl/public.crt
+#      - /etc/nginx/ssl/private.key:/ssl/private.key
+    depends_on:
+      - lkp_fa_docker
+    networks:
+      - local-{{ var_ci_commit_ref_slug }}
+
+networks:
+  local-{{ var_ci_commit_ref_slug }}:
+    name: local-{{ var_ci_commit_ref_slug }}
+    driver: bridge

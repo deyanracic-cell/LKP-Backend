@@ -6,103 +6,39 @@
     {% set username = user_auth.name %}
     {% include "includes/navbar.html" %}
 
-    <script src="{{ url_for('static', path='common/js/common.js') }}"></script>
-    <script src="{{ url_for('static', path='admin/js/components/file-uploader.js') }}"></script>
-    <script>
-        function loadFileTemplate(path) {
-            console.log("Loading file template with path:", path);
-            
-            if (!path) {
-                console.log("Path is empty, can't load file template");
-                // Если путь не указан, скрываем элементы предпросмотра
-                $('.file_template_pdf_frame').hide();
-                $('.file_template_img').hide();
-                $('.file_template_filename').text('Файл не выбран').removeClass('text-primary').addClass('text-muted').attr('href', '').css('pointer-events', 'none');
-                return;
-            }
-            
-            // Записываем путь в скрытое поле формы
-            $("#file_template").val(path);
-            
-            // Расширение файла и его тип
-            let extension = path.split('.').pop().toLowerCase();
-            let fileType = '';
-            
-            if (extension === 'pdf') {
-                fileType = 'pdf';
-            } else if (['xlsx', 'xls'].includes(extension)) {
-                fileType = 'excel';
-            } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
-                fileType = 'image';
-            }
-            
-            console.log("Determined file type:", fileType, "for extension:", extension);
-            
-            // Базовое имя файла
-            const filename = path.split('/').pop();
-            
-            // Настраиваем ссылку для скачивания
-            $('.file_template_filename').attr('href', path).css('pointer-events', 'auto');
-            
-            // Обновляем отображение в зависимости от типа файла
-            if (fileType === 'pdf') {
-                $('.file_template_pdf_frame').attr('src', path).show();
-                $('.file_template_img').hide();
-                $('.file_template_a').attr('href', path);
-                $('.file_template_filename').text('PDF файл: ' + filename).removeClass('text-muted').addClass('text-primary');
-            } else if (fileType === 'excel') {
-                // Для Excel файлов просто показываем имя файла
-                $('.file_template_pdf_frame').hide();
-                $('.file_template_img').hide();
-                $('.file_template_a').attr('href', path);
-                $('.file_template_filename').text('Excel файл: ' + filename).removeClass('text-muted').addClass('text-primary');
-            } else if (fileType === 'image') {
-                // Для изображений показываем превью
-                $('.file_template_pdf_frame').hide();
-                $('.file_template_img').attr('src', path).show();
-                $('.file_template_a').attr('href', path);
-                $('.file_template_filename').text('Изображение: ' + filename).removeClass('text-muted').addClass('text-primary');
-            } else {
-                // Если тип файла не определен, скрываем элементы
-                $('.file_template_pdf_frame').hide();
-                $('.file_template_img').hide();
-                $('.file_template_filename').text('Файл неизвестного типа: ' + filename).removeClass('text-primary').addClass('text-warning');
-            }
-        }
-    </script>
+    <script src="{{ url_for('static', path='admin/js/file-uploader.js') }}"></script>
     <style>
         .input-group-text {
             width: 5rem;
+        }
+         .w-25 {
+             width: 8rem !important;
         }
     </style>
     <div class="block1 row mb-3">
         <h3 class="page-header col-md-6">
             {% if data != None %}
-                Edit File
+                Edit Standard Form
             {% else %}
-                Add File
+                Add Standard Form
             {% endif %}
         </h3>
-        <form action="" method="POST">
+        <form action="" method="POST" id="stdform-form">
 
             <div class="row">
-
                 <div class="col-md-9">
-
                     <div class="row mb-3">
                         <div class="input-group">
                             <span class="input-group-text w-25">Title:</span>
-                            <input type="text" name="title" class="form-control" required value="{{ data.title }}">
+                            <input type="text" name="title" class="form-control" required value="{{ data.title if data else '' }}">
                         </div>
                     </div>
-
                     <div class="row mb-3">
                         <div class="input-group">
                             <span class="input-group-text w-25">Segments:</span>
-                            <select multiple name="segments" class="form-control">
+                            <select multiple name="segments" class="form-control" size="5"> {# Добавил size для удобства #}
                                 {% for segment in segments %}
-                                    <option value="{{ segment }}"{% if data and segment in data.segments %}
-                                            selected {% endif %}>{{ segment }}</option>
+                                    <option value="{{ segment }}"{% if data and segment in data.segments %} selected {% endif %}>{{ segment }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -110,58 +46,36 @@
                 </div>
             </div>
 
-
-            <div class="row col-md-12">
+            <div class="row col-md-12 mb-3">
                 <div class="col-md-9">
-                    <label for="file_template" class="form-label">Загрузить шаблон файла (PDF)</label>
+                    <label for="file-template-input" class="form-label">Загрузить шаблон файла (PDF)</label>
+                    {# Скрытое поле для URL, используем name="file_template" как и раньше? Или name="link"? Судя по POST - file_template #}
                     <input id="file_template" class="form-control" type="hidden" name="file_template"
-                           value="{% if data != None and data.link %}{{ data.link }}{% endif %}">
-                    
-                    {% set form_id = data.id if data and data.id else 'new' %}
-                    
-                    <iframe data-var="file_template" id="upload_frame"
-                            src="/admin/registration/iframe_upload/standard_form/{% if data != None %}{{ data.id }}{% else %}new{% endif %}"
-                            class="w-100" style="height: 50px;"
-                            scrolling="no" align="left"></iframe>
-                    
-                    <a href="{% if data and data.link %}{{ data.link }}{% else %}#{% endif %}" 
-                       class="file_template_filename mt-1 text-{% if data and data.link %}primary{% else %}muted{% endif %}" 
-                       download style="display: block; text-decoration: none;">
-                       {% if data and data.link %}Файл: {{ data.link.split('/')[-1] }}{% else %}Файл не выбран{% endif %}
-                    </a>
+                           value="{% if data and data.link %}{{ data.link }}{% endif %}">
 
-                    <div class="col-12 text-danger file_template_err"></div>
+                    {# Встраиваем HTML загрузчика #}
+                    <div class="file-upload-container" id="stdform-uploader">
+                        <div class="input-group">
+                            <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать PDF</button>
+                            <span class="form-control file-name-display">Файл не выбран</span>
+                            <input class="form-control d-none" name="file_input_ignore" type="file" accept="application/pdf">
+                            <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
+                        </div>
+                        {# Прогресс-бар добавится сюда #}
+                    </div>
+                     {# Ссылка на существующий файл #}
+                     <a href="#" class="existing-file-link mt-1 text-muted" download style="display: block; text-decoration: none; pointer-events: none;">Файл не выбран</a>
+                     {# Сообщение об ошибке от компонента #}
+                     <div class="col-12 text-danger file-upload-component-error"></div>
                 </div>
-                <div class="col-md-3 text-center">
-                    <a data-fancybox="file_template_gallery" class="file_template_a" 
-                       href="{% if data and data.link %}{{ data.link }}{% endif %}">
-                        <iframe class="rounded mx-auto file_template_pdf file_template_pdf_frame" 
-                                src="{% if data and data.link %}{{ data.link }}{% endif %}" 
-                                style="width:200px; height:200px; {% if not data or not data.link %}display:none;{% endif %}"
-                                frameborder="0"></iframe>
-                        <img class="rounded mx-auto file_template_img" src="" 
-                             style="max-width:200px; max-height:200px; display:none;" alt="Preview">
-                    </a>
+                {# Контейнер для превью PDF #}
+                <div class="col-md-3 text-center file-preview-container">
+                     <a data-fancybox="file_template_gallery" class="file-preview-link" href="#">
+                         <iframe class="rounded mx-auto file-preview-pdf" src="#" style="width:200px; height:200px; display:none;" frameborder="0"></iframe>
+                     </a>
                 </div>
             </div>
 
-            <div class="mt-3">
-                <script>
-                    $(document).ready(function() {
-                        console.log("DOM готов, инициализация функции loadFileTemplate");
-                        
-                        {% if data != None and data.link != None and data.link != '' %}
-                            console.log('Вызываем loadFileTemplate с путем:', '{{ data.link }}');
-                            loadFileTemplate('{{ data.link }}');
-                        {% else %}
-                            console.log('Вызываем loadFileTemplate с пустым путем');
-                            loadFileTemplate('');
-                        {% endif %}
-                    });
-                </script>
-            </div>
-
-            <br>
             <div class="col-12">
                 <div class="d-flex">
                     <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
@@ -170,5 +84,72 @@
             </div>
         </form>
     </div>
+
+<script>
+    // Используем ту же функцию обновления UI, что и в file.html
+    function updateFileTemplateUI(filePath) {
+        const $existingLink = $('.existing-file-link');
+        const $previewContainer = $('.file-preview-container');
+        const $previewLink = $('.file-preview-link');
+        const $previewPdf = $('.file-preview-pdf');
+
+        console.log('Updating Standard Form UI for path:', filePath);
+        if (!filePath) {
+            $existingLink.text('Файл не выбран').addClass('text-muted').removeClass('text-primary').attr('href', '#').css('pointer-events', 'none');
+            $previewPdf.hide().attr('src', '');
+            $previewLink.attr('href', '#');
+            $previewContainer.hide();
+            return;
+        }
+
+        const filename = filePath.split('/').pop();
+        $existingLink.text('Файл: ' + filename)
+                     .removeClass('text-muted').addClass('text-primary')
+                     .attr('href', filePath).css('pointer-events', 'auto');
+        $previewLink.attr('href', filePath);
+        $previewContainer.show();
+        $previewPdf.attr('src', filePath).show();
+    }
+
+
+    $(document).ready(function() {
+        const formId = '{{ data.id if data and data.id else "new" }}';
+        // Используем data.link для начального пути
+        const initialPath = '{{ data.link if data and data.link else "" }}';
+        const $fileNameDisplay = $('#stdform-uploader .file-name-display');
+
+        try {
+            window.stdFormUploader = new FileUploader({
+                selector: '#stdform-uploader',
+                uploadUrl: '/admin/upload_files/upload',
+                entityId: formId,
+                entityType: 'standard_form', // Тип сущности для бэкенда
+                fileType: 'pdf',
+                acceptTypes: 'application/pdf',
+                parentFieldSelector: '#file_template', // Селектор скрытого поля
+                onFileSelected: (file) => {
+                    updateFileTemplateUI('');
+                },
+                onFileCleared: () => {
+                    updateFileTemplateUI(initialPath);
+                    $fileNameDisplay.text('Файл не выбран');
+                }
+            });
+            console.log('Standard Form FileUploader initialized.');
+
+            // Отображаем начальный файл
+            if (initialPath) {
+                updateFileTemplateUI(initialPath);
+                $fileNameDisplay.text(initialPath.split('/').pop());
+            } else {
+                 $fileNameDisplay.text('Файл не выбран');
+            }
+
+        } catch (e) {
+            console.error("Ошибка инициализации FileUploader:", e);
+            $('.file-upload-component-error').text('Ошибка инициализации компонента загрузки.');
+        }
+    });
+</script>
 
 {% endblock %}

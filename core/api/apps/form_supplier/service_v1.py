@@ -2,7 +2,6 @@ import abc
 import dataclasses
 import json
 import os
-import shutil
 import uuid
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
@@ -81,6 +80,7 @@ from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
+from core.srv.settings import settings
 
 
 @dataclasses.dataclass
@@ -202,7 +202,7 @@ class FormSupplierService(AbstractFormSupplier):
         # Временный метод, исправить неверно сохраненные старые данные в анкете
         if form.second_step is not None and form.second_step.contact_of_provider_table is not None:
             for contact in form.second_step.contact_of_provider_table:
-                if contact.time_range is not None:
+                if contact.time_range is not None and len(contact.time_range) > 0:
                     # try to replace time range to proper format
                     values = []
                     for value in contact.time_range:
@@ -218,7 +218,7 @@ class FormSupplierService(AbstractFormSupplier):
     @staticmethod
     def _path(filename):
         rel_url = "/".join((DOCS_URL, filename))
-        abs_url = os.environ["SERVER_URL"] + rel_url
+        abs_url = settings.SERVER_URL + rel_url
 
         file_path = os.path.join(DOCS_DIR, filename)
         return {"abs_url": abs_url, "file_path": file_path}
@@ -317,13 +317,14 @@ class FormSupplierService(AbstractFormSupplier):
             if data is None:
                 raise FormSupplierException("Анкета не найдена")
             filename_user = file.filename
-            filename = str(uuid.uuid4()) + "." + file.content_type.split("/")[-1]
+            filename = str(uuid.uuid4()) + "." + filename_user
             path_user = self._path(filename_user)
             path = self._path(filename)
 
             # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
-            fd = open(path.get("file_path"), "wb")
-            await run_in_threadpool(shutil.copyfileobj, file.file, fd)
+            contents = await file.read()
+            await run_in_threadpool(lambda: open(path.get("file_path"), "wb").write(contents))
+
             file_model = UploadFileFormSupplierHistory(
                 code_file=body.code_file,
                 file_user_name=filename_user,
@@ -340,11 +341,12 @@ class FormSupplierService(AbstractFormSupplier):
             data.fourth_step = FormSupplierFourthStep(file_list=file_list)
 
             await engine.save(data)
-        except Exception:
+        except Exception as e:
+            logger.error(f"Ошибка при загрузке файла {file.filename}: {e}")
             raise FormSupplierException(f"Ошибка при загрузке файла {file.filename}")
         finally:
-            if "fd" in locals():
-                await run_in_threadpool(fd.close)
+            # Спозиционировать файл на начало для дальнейшего использования
+            await file.seek(0)
             await file.close()
 
         # return FileUploadData(path=file_path)
@@ -384,6 +386,7 @@ class FormSupplierService(AbstractFormSupplier):
             data = body.dict()
             data["date"] = datetime.now()
             del data["id"]
+
             if id:
                 data["id"] = ObjectId(id)
                 model_form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(id))
@@ -444,6 +447,19 @@ class FormSupplierService(AbstractFormSupplier):
         # diadoc
         diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
         data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
+        if data["firstStep"].get("documentManagerNumber") != "Б/Н":
+            data["firstStep"]["documentManager"] = (
+                f"{data['firstStep'].get('documentManager')} "
+                f"№ {data['firstStep'].get('documentManagerNumber')} "
+                f"от {data['firstStep'].get('dateBegin')}"
+            )
+
+        if data["firstStep"].get("documentViceManagerNumber") != "Б/Н":
+            data["firstStep"]["documentViceManager"] = (
+                f"{data['firstStep'].get('documentViceManager')} "
+                f"№ {data['firstStep'].get('documentViceManagerNumber')} "
+                f"от {data['firstStep'].get('dateBeginDover')}"
+            )
 
         content = await self.__client_corportal.post(url, data)
         self._validate(content)

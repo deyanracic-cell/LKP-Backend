@@ -10,8 +10,7 @@ from typing import Dict, Optional, Union
 from aiohttp import ClientSession, ClientTimeout, TCPConnector
 from loguru import logger
 
-from core.srv.config import COUNT_HTTP_REQUEST_RETRIES, LOGS_DIR
-from core.srv.settings import is_production
+from core.srv.config import COUNT_HTTP_REQUEST_RETRIES, LOGS_DIR, VERIFY_SSL
 
 http_client_logger = logger.add(
     os.path.join(LOGS_DIR, "http_client.tsv"),
@@ -178,8 +177,7 @@ class AsyncBaseApi(AbstractAsyncHTTP):
         begin = time.time()
         try:
             kwargs = {}
-            if not is_production():
-                kwargs["verify_ssl"] = False
+            kwargs["verify_ssl"] = VERIFY_SSL
             async with client.request(
                 method=method, url=url, headers=headers, params=params, data=body, json=json, **kwargs
             ) as http_response:

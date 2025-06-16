@@ -1,5 +1,5 @@
 import dataclasses
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import List
 
 from core.api.apps.outsourcing import utils
@@ -44,3 +44,8 @@ class SheetCompletedReportServiceImpl(SheetCompletedReportService):
         reports = [OutsourcingSheetCompletedReport.model_validate(data) for data in content.get("data")]
 
         return OutsourcingSheetCompletedReportData(dateFrom=date_from, dateTo=date_to, reports=reports)
+
+    def convert_to_timezone_plus_10(self, dt: datetime) -> datetime:
+        tz_plus_10 = timezone(timedelta(hours=10))
+        dt_with_tz = dt.replace(tzinfo=tz_plus_10)
+        return dt_with_tz

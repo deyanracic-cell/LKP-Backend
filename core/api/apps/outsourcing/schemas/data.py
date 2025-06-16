@@ -1,8 +1,8 @@
 import datetime
 import enum
-from typing import List, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from core.api.apps.comm.schemas.data import Value
 from core.base.data import ObjectData
@@ -106,6 +106,73 @@ class OutsourcingEmployeeExcelData(BaseModel):
     @field_validator("passport_series", "passport_number", "phone", "inn", mode="before")
     def validate_str(cls, value):
         return str(value)
+
+    field_translations: ClassVar[Dict[str, str]] = {
+        "surname": "Фамилия",
+        "old_surname": "Старая фамилия",
+        "firstname": "Имя",
+        "patronymic": "Отчество",
+        "birthdate": "Дата рождения",
+        "passport_series": "Серия паспорта",
+        "passport_number": "Номер паспорта",
+        "passport_issue_date": "Дата выдачи паспорта",
+        "inn": "ИНН",
+        "phone": "Телефон",
+        "address": "Адрес",
+        "city": "Город",
+        "file_data": "Данные файла",
+    }
+
+    @field_validator(
+        "surname",
+        "firstname",
+        "patronymic",
+        "passport_series",
+        "passport_number",
+        "inn",
+        "phone",
+        "address",
+        "city",
+        mode="before",
+    )
+    def not_empty_string(cls, v, info):
+        if isinstance(v, str) and not v.strip():
+            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' не может быть пустой строкой")
+        return v
+
+    @field_validator("birthdate", "passport_issue_date", mode="before")
+    def check_date_not_empty_and_type(cls, v, info: ValidationInfo):
+        if v is None or not v:
+            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' обязательно для заполнения")
+        if isinstance(v, str):
+            try:
+                return datetime.datetime.strptime(v, "%d.%m.%Y").date()
+            except ValueError:
+                raise ValueError(
+                    f"Ошибка заполнения: поле '{cls.field_translations[info.field_name]}' Неверная дата: {v}"
+                )
+        if not isinstance(v, (datetime.date, datetime.datetime)):
+            raise ValueError(
+                f"Ошибка заполнения: поле '{cls.field_translations[info.field_name]}' должно быть датой. "
+                f"Неверная дата: {v}"
+            )
+        if isinstance(v, datetime.datetime):
+            return v.date()
+        return v
+
+    def clean_spaces(self):
+        # Убираем все пробелы в полях: серия паспорта, номер паспорта, телефон, город
+        self.passport_series = self.passport_series.replace(" ", "")
+        self.passport_number = self.passport_number.replace(" ", "")
+        self.inn = self.inn.replace(" ", "")
+        self.phone = self.phone.replace(" ", "")
+        # Убираем пробелы только в начале и конце в полях: фамилия, старая фамилия, имя, отчество
+        self.surname = self.surname.strip()
+        self.old_surname = self.old_surname.strip()
+        self.firstname = self.firstname.strip()
+        self.patronymic = self.patronymic.strip()
+        self.address = self.address.strip()
+        self.city = self.city.strip()
 
 
 class OutsourcingPretensionData(BaseModelSchemaODM):
@@ -223,14 +290,14 @@ class OutsourcingDirection(BaseModel):
 
 
 class OutsourcingSheetCompletedReportHeader(BaseModel):
-    hour_day: int = Field(alias="hourDay")
-    hour_night: int = Field(alias="hourNight")
+    hour_day: Union[int, float] = Field(alias="hourDay")
+    hour_night: Union[int, float] = Field(alias="hourNight")
 
 
 class OutsourcingSheetCompletedReportDay(BaseModel):
     day_num: int = Field(alias="dayNum")
-    day: int
-    night: int
+    day: Union[int, float]
+    night: Union[int, float]
 
 
 class OutsourcingSheetCompletedReportRow(BaseModel):
@@ -241,8 +308,8 @@ class OutsourcingSheetCompletedReportRow(BaseModel):
     typeWork: str
     typeWorkName: str
     unit: str
-    total_day: int = Field(alias="totalDay")
-    total_night: int = Field(alias="totalNight")
+    total_day: Union[int, float] = Field(alias="totalDay")
+    total_night: Union[int, float] = Field(alias="totalNight")
     days: List[OutsourcingSheetCompletedReportDay]
 
 
