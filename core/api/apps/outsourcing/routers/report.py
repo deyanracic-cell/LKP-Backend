@@ -47,8 +47,8 @@ async def report_sheet_completed(
     try:
         data = await service.report(
             supplier_id=body.supplier_id,
-            date_from=body.date_from,
-            date_to=body.date_to,
+            date_from=service.convert_to_timezone_plus_10(body.date_from),
+            date_to=service.convert_to_timezone_plus_10(body.date_to),
             separate=body.separate,
             employees=body.employees,
             type_works=body.type_works,
