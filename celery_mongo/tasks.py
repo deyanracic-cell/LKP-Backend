@@ -7,7 +7,6 @@ from loguru import logger
 from core.api.apps.user_managers.user_managers import User1CApiManager
 from core.srv.config import MONGODB_URL, REDIS_URL
 from core.srv.di.utils import DIUtils
-from core.srv.jobs.exchange_lkp_1c import run_exchange_lkp_1c
 from core.srv.jobs.load_order_history_from_kafka import load_order_history_from_kafka
 from core.srv.jobs.load_wares_groups_from_kafka import load_wares_groups_from_kafka
 from core.srv.jobs.remove_old_forms import remove_old_forms
