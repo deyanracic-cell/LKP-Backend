@@ -8,11 +8,7 @@ WORKDIR /app
 
 COPY ./ /app
 
-# Пробуем установить с корпоративным репозиторием, при неудаче - используем публичный PyPI
-RUN (cp .pip.conf /etc/pip.conf && pip install -r ${REQUIREMENTS_FILE}) || \
-    (echo "Nexus недоступен, переключаемся на PyPI" && \
-     rm -f /etc/pip.conf && \
-     pip install -r ${REQUIREMENTS_FILE})
+RUN cp .pip.conf /etc/pip.conf && pip install -r ${REQUIREMENTS_FILE}
 
 RUN pip install gunicorn
 
