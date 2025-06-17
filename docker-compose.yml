@@ -24,7 +24,7 @@ services:
   # FastAPI приложение (основной веб-сервер)
   fastapi-app:
     <<: *lkp-base
-    hostname: lkp_fa-fastapi-backend
+    hostname: lkp_fa-docker-backend
     ports:
       - "8080:8080"
     command: >
