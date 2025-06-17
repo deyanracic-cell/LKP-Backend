@@ -17,8 +17,8 @@ x-lkp-base: &lkp-base
   networks:
     - local-net
   volumes:
-    - /var/share/lkp_fa/logs/:/app/logs
-    - /var/share/lkp_fa/docs/:/app/docs
+    - ./logs/:/app/logs
+    - ./docs/:/app/docs
 
 services:
   # FastAPI приложение (основной веб-сервер)
