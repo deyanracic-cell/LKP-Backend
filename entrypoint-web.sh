@@ -10,6 +10,6 @@ else
 fi
 
 # запуск web-сервиса
-supervisord -c /etc/supervisor/conf.d/supervisord.conf
+gunicorn core.app:app --workers 4 --worker-class uvicorn.workers.UvicornWorker --bind  0.0.0.0:8080
 
 exec "$@"

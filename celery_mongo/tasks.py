@@ -7,7 +7,6 @@ from loguru import logger
 from core.api.apps.user_managers.user_managers import User1CApiManager
 from core.srv.config import MONGODB_URL, REDIS_URL
 from core.srv.di.utils import DIUtils
-from core.srv.jobs.exchange_lkp_1c import run_exchange_lkp_1c
 from core.srv.jobs.load_order_history_from_kafka import load_order_history_from_kafka
 from core.srv.jobs.load_wares_groups_from_kafka import load_wares_groups_from_kafka
 from core.srv.jobs.remove_old_forms import remove_old_forms
@@ -74,19 +73,6 @@ def load_order_history_from_kafka_task():
     logger.info("Load order history from kafka task done")
     return True
 
-
-@celery.task
-def exchange_lkp_1c_task():
-    """
-    Регламентное задание для трансфера данных из 1С
-    """
-    logger.info("Try to exchange lkp 1c task")
-    loop = asyncio.get_event_loop()
-    loop.run_until_complete(run_exchange_lkp_1c())
-    logger.info("Exchange lkp 1c task done")
-    return True
-
-
 @celery.task
 def exchange_with_kafka_task():
     """
@@ -128,11 +114,6 @@ celery.conf.beat_schedule = {
     "load-order_history-every-5-min": {
         "task": "celery_mongo.tasks.load_order_history_from_kafka_task",
         "schedule": crontab(minute="*/5"),
-        "options": {"retry": True},
-    },
-    "load-order_history-every-10-min": {
-        "task": "celery_mongo.tasks.exchange_lkp_1c_task",
-        "schedule": crontab(minute="*/10"),
         "options": {"retry": True},
     },
     "update-form-status-every-10-min": {

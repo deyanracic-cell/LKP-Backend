@@ -15,16 +15,16 @@ x-lkp-base: &lkp-base
   environment:
     <<: *lkp-environment
   networks:
-    - lkp-fa-net
+    - local-net
   volumes:
-    - /var/share/lkp_fa/logs/:/app/logs
-    - /var/share/lkp_fa/docs/:/app/docs
+    - ./logs/:/app/logs
+    - ./docs/:/app/docs
 
 services:
   # FastAPI приложение (основной веб-сервер)
   fastapi-app:
     <<: *lkp-base
-    hostname: lkp_fa-fastapi-backend
+    hostname: lkp_fa-docker-backend
     ports:
       - "8080:8080"
     command: >
@@ -74,7 +74,7 @@ services:
       timeout: 2s
       retries: 10
     networks:
-      - lkp-fa-net
+      - local-net
 
   mongodb:
     restart: always
@@ -93,7 +93,7 @@ services:
       retries: 5
       start_period: 10s
     networks:
-      - lkp-fa-net
+      - local-net
 
   nginx:
     restart: always
@@ -105,16 +105,16 @@ services:
       - "443:443"
     volumes:
       - ./lkp.conf:/etc/nginx/nginx.conf
-      - /var/share/lkp_fa/docs/:/docs
-      - /var/share/lkp_fa/admin_banners/:/admin_banners
+      - ./docs/:/docs
+      - ./admin_banners/:/admin_banners
 #      - /etc/nginx/ssl/public.crt:/ssl/public.crt
 #      - /etc/nginx/ssl/private.key:/ssl/private.key
     depends_on:
       - fastapi-app
     networks:
-      - lkp-fa-net
+      - local-net
 
 networks:
-  lkp-fa-net:
-    name: lkp-fa-net
+  local-net:
+    name: local-net
     driver: bridge
