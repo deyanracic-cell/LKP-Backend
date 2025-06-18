@@ -25,6 +25,7 @@ class ProfileData(BaseModelSchema, _ProfileData):
             uuid=user.UUID,
             questionnaire_required=user.questionnaire_required,
             lkp_1c_url=None,
+            type=user.type,
         )
 
 
