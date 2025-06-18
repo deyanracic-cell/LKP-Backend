@@ -80,7 +80,7 @@ class _ProfileData(BaseModel):
     questionnaire_can_edit: Optional[bool] = False
     lkp_1c_url: Optional[str] = None
     inn: Optional[str]
-    company_type: Optional[str]
+    type: Optional[str]
 
 
 class _TokenData(BaseModel):

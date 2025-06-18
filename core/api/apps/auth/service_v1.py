@@ -241,7 +241,7 @@ class AuthService(AbstractAuth):
         data = ProfileData.create_from_user(user=user, token=token)
         data.lkp_1c_url = LKP_1C_URL
 
-        if data.company_type == "outsourcing":
+        if data.type == "outsourcing":
             data.need_chk_legitimacy = False
             data.questionnaire_can_edit = False
             data.questionnaire_required = False
