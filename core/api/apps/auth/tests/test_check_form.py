@@ -54,6 +54,7 @@ class TestCheckForm:
             suppliers=[{"id": "supplier1"}, {"id": "supplier2"}],
             current_supplier={"id": "supplier1"},
             need_chk_legitimacy=False,
+            type="supplier",
         )
 
     @pytest.mark.asyncio
