@@ -19,3 +19,4 @@ class RegistrationPartnerBody(BaseModel):
     wares_group: Optional[List[str]] = Field(None, description="Группы товаров поставщика", alias="waresGroup")
     services: Optional[List[str]] = Field(None, description="Планирую работать в следующих сервисах ЛКП")
     hashed_password: Optional[str] = Field(description="Хэш пароля", alias="hashedPassword", default=None)
+    company_type: Optional[str] = Field(None, description="Тип компании", alias="companyType")

@@ -241,6 +241,11 @@ class AuthService(AbstractAuth):
         data = ProfileData.create_from_user(user=user, token=token)
         data.lkp_1c_url = LKP_1C_URL
 
+        if data.company_type == "outsourcing":
+            data.need_chk_legitimacy = False
+            data.questionnaire_can_edit = False
+            data.questionnaire_required = False
+
         return data
 
     async def send_legitimacy(self, body: LegitimacyBody, db_user=None):
