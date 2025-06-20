@@ -4,38 +4,14 @@ from typing import Dict, Optional, Tuple
 
 from fastapi import Request, UploadFile
 from loguru import logger
-from odmantic import ObjectId
 
-from core.api.apps.documents.models import Documents
-from core.api.apps.form_supplier.models import CommercialOfferFile, StandardFormContract
-from core.api.apps.instructions.models import Instructions
+from core.admin_panel.upload_helpers.enums import FileType, SourceType
+from core.admin_panel.upload_helpers.file_handlers import FileHandlerFactory
 from core.srv.config import DOCS_DIR, DOCS_URL
-from core.srv.db.mongodb import engine
 
 
 class FileUploadHandler:
     """Класс для обработки загрузки файлов различных типов"""
-
-    # Константы для типов файлов
-    FILE_TYPE_PDF = "pdf"
-    FILE_TYPE_EXCEL = "excel"
-    FILE_TYPE_IMAGE = "image"
-    FILE_TYPE_WORD = "word"
-    FILE_TYPE_OTHER = "other"
-
-    # Константы для типов сущностей
-    ENTITY_TYPE_INSTRUCTION = "instruction"
-    ENTITY_TYPE_DOCUMENT = "document"
-    ENTITY_TYPE_COMMERCIAL_OFFER = "commercial_offer"
-    ENTITY_TYPE_STANDARD_FORM = "standard_form"
-
-    # Карта допустимых типов файлов для сущностей
-    ENTITY_ALLOWED_TYPES = {
-        ENTITY_TYPE_INSTRUCTION: [FILE_TYPE_PDF, FILE_TYPE_EXCEL, FILE_TYPE_IMAGE],
-        ENTITY_TYPE_DOCUMENT: [FILE_TYPE_PDF, FILE_TYPE_WORD, FILE_TYPE_EXCEL, FILE_TYPE_IMAGE, FILE_TYPE_OTHER],
-        ENTITY_TYPE_COMMERCIAL_OFFER: [FILE_TYPE_PDF],
-        ENTITY_TYPE_STANDARD_FORM: [FILE_TYPE_PDF, FILE_TYPE_WORD],
-    }
 
     def __init__(self, request: Request):
         """
@@ -60,7 +36,7 @@ class FileUploadHandler:
 
         Args:
             file: Загружаемый файл
-            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
+            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form', 'banner')
             entity_id: ID сущности
             variable_name: Имя переменной (для обратной совместимости)
 
@@ -82,7 +58,9 @@ class FileUploadHandler:
             file_type = self._get_file_type(file)
             logger.info(f"[UPLOAD] Тип файла: {file_type}, сущность: {actual_entity_type}, ID: {actual_entity_id}")
 
-            if not self._validate_file_type(file_type, actual_entity_type):
+            # Проверяем соответствие типа файла типу сущности через соответствующий обработчик
+            handler = FileHandlerFactory.get_handler(actual_entity_type)
+            if handler and not handler.validate_file_type(file_type):
                 logger.warning(f"[UPLOAD] Неподходящий тип файла {file_type} для сущности {actual_entity_type}")
 
             try:
@@ -92,8 +70,12 @@ class FileUploadHandler:
                 logger.error(f"[UPLOAD] Ошибка при сохранении файла: {str(e)}")
                 return self._format_response("", "", "error", f"Ошибка при сохранении файла: {str(e)}")
 
+            # Обновляем сущность с помощью соответствующего обработчика
             if actual_entity_id and actual_entity_type and actual_entity_id not in ("new", "undefined"):
-                success = await self._update_entity_file_path(actual_entity_type, actual_entity_id, file_url)
+                success = False
+                if handler:
+                    success = await handler.update_entity(actual_entity_id, file_url)
+
                 if success:
                     logger.success(f"[UPLOAD] Сущность успешно обновлена: {actual_entity_type}/{actual_entity_id}")
                 else:
@@ -129,9 +111,9 @@ class FileUploadHandler:
         actual_entity_type = entity_type
         if not actual_entity_type and variable_name:
             if variable_name.startswith("document"):
-                actual_entity_type = self.ENTITY_TYPE_DOCUMENT
+                actual_entity_type = SourceType.DOCUMENT
             else:
-                actual_entity_type = self.ENTITY_TYPE_INSTRUCTION
+                actual_entity_type = SourceType.INSTRUCTION
             logger.debug(f"[UPLOAD] Определен тип сущности по variable_name: {actual_entity_type}")
 
         return actual_entity_id, actual_entity_type
@@ -196,16 +178,25 @@ class FileUploadHandler:
 
         logger.debug(f"[UPLOAD] Определение типа файла: {filename}, content-type: {content_type}")
 
-        if extension == "pdf" or content_type == "application/pdf":
-            file_type = self.FILE_TYPE_PDF
-        elif extension in ("xlsx", "xls") or content_type.startswith("application/vnd."):
-            file_type = self.FILE_TYPE_EXCEL
-        elif extension in ("jpg", "jpeg", "png") or content_type.startswith("image/"):
-            file_type = self.FILE_TYPE_IMAGE
-        elif extension in ("doc", "docx") or content_type.startswith("application/msword"):
-            file_type = self.FILE_TYPE_WORD
+        extensions = FileType.get_extensions()
+        content_types = FileType.get_content_types()
+
+        if extension in extensions[FileType.PDF] or content_type in content_types[FileType.PDF]:
+            file_type = FileType.PDF
+        elif extension in extensions[FileType.EXCEL] or any(
+            content_type.startswith(ct) for ct in content_types[FileType.EXCEL]
+        ):
+            file_type = FileType.EXCEL
+        elif extension in extensions[FileType.IMAGE] or any(
+            content_type.startswith(ct) for ct in content_types[FileType.IMAGE]
+        ):
+            file_type = FileType.IMAGE
+        elif extension in extensions[FileType.WORD] or any(
+            content_type.startswith(ct) for ct in content_types[FileType.WORD]
+        ):
+            file_type = FileType.WORD
         else:
-            file_type = self.FILE_TYPE_OTHER
+            file_type = FileType.OTHER
 
         logger.debug(f"[UPLOAD] Определен тип файла: {file_type}")
         return file_type
@@ -230,172 +221,8 @@ class FileUploadHandler:
             "messages": message,
             "url": url,
             "path": url,
-            "type": f".{file_type}" if file_type != self.FILE_TYPE_OTHER else "",
+            "file_path": url,
+            "type": f".{file_type}" if file_type != FileType.OTHER else "",
         }
         logger.debug(f"[UPLOAD] Формирование ответа: status={status}, url={url}")
         return response
-
-    async def _update_entity_file_path(self, entity_type: str, entity_id: str, file_url: str) -> bool:
-        """
-        Обновляет путь к файлу в сущности (Instruction, Document, CommercialOfferFile, StandardFormContract)
-
-        Args:
-            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
-            entity_id: ID сущности
-            file_url: URL загруженного файла
-
-        Returns:
-            bool: True если сущность была успешно обновлена, иначе False
-        """
-        if not entity_id or entity_id in ("new", "undefined"):
-            logger.info(f"[UPLOAD] Пропуск обновления сущности: ID '{entity_id}' некорректен")
-            return False
-
-        logger.info(f"[UPLOAD] Обновление сущности: тип={entity_type}, id={entity_id}, url={file_url}")
-
-        try:
-            # Выбираем метод обновления в зависимости от типа сущности
-            update_methods = {
-                self.ENTITY_TYPE_INSTRUCTION: self._update_instruction,
-                self.ENTITY_TYPE_DOCUMENT: self._update_document,
-                self.ENTITY_TYPE_COMMERCIAL_OFFER: self._update_commercial_offer,
-                self.ENTITY_TYPE_STANDARD_FORM: self._update_standard_form,
-            }
-
-            if entity_type in update_methods:
-                return await update_methods[entity_type](entity_id, file_url)
-
-            logger.warning(f"[UPLOAD] Неизвестный тип сущности: {entity_type}")
-            return False
-
-        except Exception as e:
-            logger.error(f"[UPLOAD] Ошибка при обновлении сущности: {str(e)}")
-            return False
-
-    async def _update_instruction(self, entity_id: str, file_url: str) -> bool:
-        """
-        Обновляет путь к файлу инструкции
-
-        Args:
-            entity_id: ID инструкции
-            file_url: URL загруженного файла
-
-        Returns:
-            bool: True если инструкция была обновлена, иначе False
-        """
-        try:
-            result = await engine.find_one(Instructions, Instructions.id == entity_id)
-            if result:
-                result.path = file_url
-                await engine.save(result)
-                logger.success(f"[UPLOAD] Обновлена инструкция {entity_id}: path={file_url}")
-                return True
-            logger.warning(f"[UPLOAD] Инструкция {entity_id} не найдена")
-            return False
-        except Exception as e:
-            logger.error(f"[UPLOAD] Ошибка при обновлении инструкции {entity_id}: {str(e)}")
-            return False
-
-    async def _update_document(self, entity_id: str, file_url: str) -> bool:
-        """
-        Обновляет путь к файлу документа
-
-        Args:
-            entity_id: ID документа
-            file_url: URL загруженного файла
-
-        Returns:
-            bool: True если документ был обновлен, иначе False
-        """
-        try:
-            result = await engine.find_one(Documents, Documents.id == entity_id)
-            if result:
-                result.file_path = file_url
-                await engine.save(result)
-                logger.success(f"[UPLOAD] Обновлен документ {entity_id}: file_path={file_url}")
-                return True
-            logger.warning(f"[UPLOAD] Документ {entity_id} не найден")
-            return False
-        except Exception as e:
-            logger.error(f"[UPLOAD] Ошибка при обновлении документа {entity_id}: {str(e)}")
-            return False
-
-    async def _update_commercial_offer(self, entity_id: str, file_url: str) -> bool:
-        """
-        Обновляет путь к файлу коммерческого предложения
-
-        Args:
-            entity_id: ID коммерческого предложения
-            file_url: URL загруженного файла
-
-        Returns:
-            bool: True если коммерческое предложение было обновлено, иначе False
-        """
-        try:
-            obj_id = ObjectId(entity_id)
-            result = await engine.find_one(CommercialOfferFile, CommercialOfferFile.id == obj_id)
-            if result:
-                result.link_template = file_url
-                await engine.save(result)
-                logger.success(f"[UPLOAD] Обновлено коммерческое предложение {entity_id}: link_template={file_url}")
-                return True
-            logger.warning(f"[UPLOAD] Коммерческое предложение {entity_id} не найдено")
-            return False
-        except Exception as e:
-            logger.error(f"[UPLOAD] Ошибка при обновлении коммерческого предложения {entity_id}: {str(e)}")
-            return False
-
-    async def _update_standard_form(self, entity_id: str, file_url: str) -> bool:
-        """
-        Обновляет путь к файлу стандартной формы
-
-        Args:
-            entity_id: ID стандартной формы
-            file_url: URL загруженного файла
-
-        Returns:
-            bool: True если стандартная форма была обновлена, иначе False
-        """
-        try:
-            obj_id = ObjectId(entity_id)
-            result = await engine.find_one(StandardFormContract, StandardFormContract.id == obj_id)
-            if result:
-                result.file_path = file_url
-                await engine.save(result)
-                logger.success(f"[UPLOAD] Обновлена стандартная форма {entity_id}: file_path={file_url}")
-                return True
-            logger.warning(f"[UPLOAD] Стандартная форма {entity_id} не найдена")
-            return False
-        except Exception as e:
-            logger.error(f"[UPLOAD] Ошибка при обновлении стандартной формы {entity_id}: {str(e)}")
-            return False
-
-    def _validate_file_type(self, file_type: str, entity_type: str) -> bool:
-        """
-        Проверяет соответствие типа файла типу сущности
-
-        Args:
-            file_type: Тип файла
-            entity_type: Тип сущности
-
-        Returns:
-            bool: True если тип файла соответствует типу сущности
-        """
-        # Если тип сущности не указан или не в списке, то разрешаем любой тип файла
-        if not entity_type or entity_type not in self.ENTITY_ALLOWED_TYPES:
-            logger.debug(f"[UPLOAD] Тип сущности '{entity_type}' не задан или не в списке, разрешены любые файлы")
-            return True
-
-        # Проверяем допустимость типа файла для данной сущности
-        allowed_types = self.ENTITY_ALLOWED_TYPES[entity_type]
-        is_valid = file_type in allowed_types
-
-        if is_valid:
-            logger.debug(f"[UPLOAD] Тип файла '{file_type}' допустим для сущности '{entity_type}'")
-        else:
-            logger.warning(
-                f"[UPLOAD] Тип файла '{file_type}' не допустим для сущности '{entity_type}'. "
-                f"Разрешены: {', '.join(allowed_types)}"
-            )
-
-        return is_valid

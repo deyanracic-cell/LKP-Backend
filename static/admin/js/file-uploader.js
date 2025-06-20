@@ -347,7 +347,7 @@ class FileUploader {
                         
                         // Вызываем callback при успешной загрузке
                         if (typeof this.settings.onFileUploaded === 'function') {
-                            this.settings.onFileUploaded(data);
+                            this.settings.onFileUploaded(this.selectedFile, data);
                         }
                         
                         // Вызываем callback завершения операции
