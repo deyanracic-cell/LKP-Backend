@@ -35,7 +35,7 @@ async def permissions_report(
     allowed_page_sizes = [10, 25, 50, 75, 100]
     if page_size not in allowed_page_sizes:
         page_size = 50
-    
+
     # Получаем разрешения с правильной сортировкой по методу и endpoint
     permission_collection = engine.get_collection(Permission)
     permission_docs = await permission_collection.find().sort([("method", 1), ("endpoint", 1)]).to_list(length=None)
