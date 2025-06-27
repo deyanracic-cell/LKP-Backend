@@ -19,6 +19,10 @@
         height: 140px;
         white-space: nowrap;
         padding: 0 !important;
+        min-width: 40px;
+        max-width: 60px;
+        border: 1px solid #dee2e6 !important;
+        vertical-align: middle;
     }
     
     .vertical-text {
@@ -96,6 +100,12 @@
         content: "\f124";
         opacity: 1;
     }
+
+    /* Центрирование всех заголовков таблицы */
+    #permissionsTable th {
+        text-align: center;
+        vertical-align: middle;
+    }
 </style>
 
 <main class="container-fluid">
@@ -151,6 +161,17 @@
                 </select>
             </div>
             
+            <div class="filter-item">
+                <label for="page_size" class="filter-label">Rows:</label>
+                <select name="page_size" id="page_size" class="form-select filter-input">
+                    <option value="10" {% if page_size == 10 %}selected{% endif %}>10</option>
+                    <option value="25" {% if page_size == 25 %}selected{% endif %}>25</option>
+                    <option value="50" {% if page_size == 50 %}selected{% endif %}>50</option>
+                    <option value="75" {% if page_size == 75 %}selected{% endif %}>75</option>
+                    <option value="100" {% if page_size == 100 %}selected{% endif %}>100</option>
+                </select>
+            </div>
+            
             <div class="filter-buttons">
                 <button type="submit" class="btn btn-success"><i class="icofont-search"></i> Поиск</button>
                 <a href="{{ SRV_PREFIX }}/admin/permissions_report" class="btn btn-primary">Очистить</a>
@@ -198,23 +219,26 @@
             <div class="card">
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table id="permissionsTable" class="table table-striped table-hover">
+                        <table id="permissionsTable" class="table table-striped table-hover table-bordered">
                             <thead>
                                 <tr>
                                     <th id="userHeader" class="{% if sort.column == 'login' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% else %}sorting{% endif %}" style="cursor: pointer;">
                                         User 
                                     </th>
                                     {% if selected_display_type == 'permissions' or not selected_display_type %}
+                                        {# Создаем упорядоченную группировку, сохраняющую оригинальный порядок permissions #}
+                                        {% set ordered_methods = [] %}
                                         {% set grouped_permissions = {} %}
                                         {% for permission in permissions %}
-                                            {% if permission.method not in grouped_permissions %}
+                                            {% if permission.method not in ordered_methods %}
+                                                {% set _ = ordered_methods.append(permission.method) %}
                                                 {% set _ = grouped_permissions.update({permission.method: []}) %}
                                             {% endif %}
                                             {% set _ = grouped_permissions[permission.method].append(permission) %}
                                         {% endfor %}
                                         
-                                        {% for method, method_permissions in grouped_permissions.items() %}
-                                        <th colspan="{{ method_permissions|length }}" class="text-center bg-light">{{ method }}</th>
+                                        {% for method in ordered_methods %}
+                                        <th colspan="{{ grouped_permissions[method]|length }}" class="text-center bg-light">{{ method }}</th>
                                         {% endfor %}
                                     {% elif selected_display_type == 'roles' %}
                                         <th colspan="{{ roles|length }}" class="text-center bg-light">Roles</th>

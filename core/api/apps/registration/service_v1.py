@@ -129,6 +129,8 @@ class RegistrationService(AbstractRegistration):
                 value = item.get(key)
                 if value:
                     item[key] = int(value)
+                else:
+                    item[key] = 0
 
             segments = item.get("segments", [])
             segment_number = segments[0] if len(segments) > 0 else None

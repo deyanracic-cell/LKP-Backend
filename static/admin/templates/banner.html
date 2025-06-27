@@ -9,18 +9,13 @@
 <link rel="stylesheet" href="{{ url_for('static', path='common/css/cleditor/jquery.cleditor.css') }}">
 <script src="{{ url_for('static', path='common/js/cleditor/jquery.cleditor.min.js') }}"></script>
 <script src="{{ url_for('static', path='admin/js/banner.js') }}"></script>
-
+<script src="{{ url_for('static', path='admin/js/file-uploader.js') }}"></script>
 <style>
     .form-section {
         max-width: 600px;
         margin-bottom: 15px;
         display: flex;
         align-items: center;
-    }
-
-    .form-wrapper {
-        margin-left: 20px; /* <-- отступ от левого края */
-        max-width: 800px;
     }
 
     .input-group {
@@ -53,11 +48,6 @@
         border: 1px solid #ccc;
     }
 
-    .role-section {
-        max-width: 600px;
-        margin-bottom: 15px;
-    }
-
     .form-check {
         margin-bottom: 5px;
     }
@@ -84,29 +74,78 @@
         gap: 10px;
     }
 
-
+    .file-preview-container {
+        /* Стили по умолчанию */
+    }
+    .file-list-container {
+        margin-top: 10px;
+    }
+    .file-item {
+        padding: 5px;
+        margin-bottom: 5px;
+        background-color: #f8f9fa;
+        border-radius: 4px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .file-remove {
+        cursor: pointer;
+        color: #dc3545;
+    }
+    .add-attachment-btn {
+        cursor: pointer;
+        margin-top: 10px;
+    }
+    
+    /* Стиль для сообщения об успешном сохранении */
+    .alert {
+        padding: 10px 15px;
+        margin-bottom: 20px;
+        border-radius: 4px;
+    }
+    .alert-success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
 </style>
+<div class="block1 row mb-3">
+    <h3 class="page-header col-md-12">Banner</h3>
+    
+    <!-- Блок для отображения сообщения об успешном сохранении -->
+    {% if save_success %}
+    <div class="col-md-12 mb-3">
+        <div class="alert alert-success">
+            {{ message | default('Баннер успешно сохранен') }}
+        </div>
+    </div>
+    {% endif %}
+    
+    <form action="" method="POST" id="bannerForm">
 
-<div class="block1">
-    <div class="form-wrapper">
-    <h3 class="page-header">Banner</h3>
-    <form action="" method="POST">
-
-        <div class="form-section">
+        <div class="row col-md-4 form-section">
             <div class="input-group">
-                <span class="input-group-text">Priority:</span>
-                <input type="number" name="priority" value="{{data.priority}}" required>
+                <span  class="input-group-text">Priority:</span>
+                <input type="number" name="priority" class="form-control" value="{{data.priority}}" required>
             </div>
         </div>
 
-        <div class="form-section">
+        <div class="row col-md-4 form-section">
             <div class="input-group">
-                <span class="input-group-text">Name:</span>
-                <input type="text" name="name" value="{{data.name}}" required>
+                <span  class="input-group-text">Name:</span>
+                <input type="text" name="name" class="form-control" value="{{data.name}}" required>
             </div>
         </div>
 
-        <div class="role-section">
+        <div class="row col-md-4 form-section">
+            <div class="input-group">
+                <span  class="input-group-text">Title:</span>
+                <input type="text" name="title" class="form-control" value="{{data.title}}" required>
+            </div>
+        </div>
+
+        <div class="row col-md-4" role-section>
             <label class="input-group-text">Roles:</label>
             <div class="form-check">
                 <input type="checkbox" id="selectAllRoles" class="form-check-input">
@@ -123,32 +162,504 @@
             </div>
         </div>
 
-        <div class="form-section">
-            <div class="input-group">
-                <span class="input-group-text">Title:</span>
-                <input type="text" name="title" value="{{data.title}}" required>
+        <div class="row col-md-12 form-section">
+            <div>
+                <textarea id="input" name="innerHTML">{{data.innerHTML}}</textarea>
+            </div>
+        </div>
+
+        <div class="row col-md-12 mb-3 form-section">
+            <div class="col-md-9">
+                <label for="attachment-uploader" class="form-label">
+                    Загрузить вложения
+                </label>
+                <div id="attachments-container">
+                    {% if data.attachments %}
+                        {% for attachment_path in data.attachments %}
+                            <input type="hidden" name="attachments" value="{{ attachment_path }}">
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                <input type="hidden" name="removed_attachments" id="removed_attachments" value="[]">
+
+                {% if data.attachments %}
+                <div class="mb-3">
+                    <h6>Загруженные файлы:</h6>
+                    <div id="attachments-list">
+                        {% for attachment_path in data.attachments %}
+                        <div class="attachment-item mb-1" data-path="{{ attachment_path }}">
+                            <div class="d-flex align-items-center">
+                                <a href="{{ attachment_path }}" class="me-2 text-primary" target="_blank" download>{{ attachment_path.split('/')[-1] }}</a>
+                                <button type="button" class="btn btn-danger btn-sm remove-attachment" onclick="return confirm('Вы уверены, что хотите удалить этот файл?')"><i class="icofont-ui-delete"></i></button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div id="attachment-uploaders-container">
+                    <div class="attachment-uploader-item mb-3">
+                        <div class="file-upload-container attachment-uploader">
+                            <div class="input-group">
+                                <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать файл</button>
+                                <span class="form-control file-name-display">Файл не выбран</span>
+                                <input class="form-control d-none" name="file_input_ignore" type="file">
+                                <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
+                            </div>
+                        </div>
+                        <div class="col-12 text-danger file-upload-component-error"></div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <button type="button" class="btn btn-sm btn-outline-success add-attachment-btn">
+                            <i class="icofont-plus"></i> Добавить еще файл
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
 
         <div class="form-section">
-            <textarea id="input" name="innerHTML">{{data.innerHTML}}</textarea>
+        <div class="form-check" style="margin-top: 5">
+            <input class="form-check-input" name="disabled" type="checkbox"  value="{{data.enabled}}"
+                   {% if data.enabled == False %}checked="checked"{% endif %}
+                   id="disabledInput">
+            <label class="form-check-label" for="disabledInput">Disabled</label>
         </div>
-
-        <div class="form-section">
-            <div class="form-check">
-                <input class="form-check-input" name="disabled" type="checkbox" value="{{data.enabled}}"
-                       {% if data.enabled == False %}checked="checked"{% endif %}
-                       id="disabledInput">
-                <label class="form-check-label" for="disabledInput">Disabled</label>
-            </div>
         </div>
 
         <div class="form-actions">
-            <button class="btn btn-small btn-primary" type="submit">Save</button>
-            <a href="/admin/banners" class="btn btn-small btn-secondary">Back</a>
+        <div class="col-12">
+            <div class="d-flex">
+                <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                <a href="/admin/banners" class="btn btn-small btn-secondary">Back</a>
+            </div>
+        </div>
         </div>
     </form>
-        </div>
 </div>
+
+<script>
+    $(document).ready(function() {
+        const bannerId = '{{ data.id if data and data.id else "new" }}';
+        const attachmentUploaders = [];
+        let uploaderIndex = 0;
+
+        // Отслеживание ошибок загрузки файлов
+        let uploadErrors = [];
+
+        // Режим автосохранения для предотвращения потери данных
+        let autoSaveActive = false;
+
+        // Отслеживание удаленных вложений
+        let removedAttachments = [];
+
+        // Логируем информацию о существующих вложениях
+        console.log('Баннер ID:', bannerId);
+        console.log('Детальная отладка вложений:');
+        console.log('Форма баннера:', $('#bannerForm').attr('action'));
+
+        {% if data.attachments %}
+        console.log('Существующие вложения:', {{ data.attachments|tojson }});
+        // Проверяем правильность создания скрытых полей
+        const existingAttachments = $('#attachments-container input[name="attachments"]');
+        console.log('Количество скрытых полей с attachments:', existingAttachments.length);
+        existingAttachments.each(function() {
+            console.log('Значение скрытого поля:', $(this).val());
+        });
+        {% else %}
+        console.log('Вложения отсутствуют');
+        {% endif %}
+
+        // Добавляем кнопку удаления для первой секции
+        addRemoveButtonToFirstUploader();
+
+        // Функция добавления кнопки удаления к первой секции
+        function addRemoveButtonToFirstUploader() {
+            const $firstUploaderItem = $('.attachment-uploader-item').first();
+            if ($firstUploaderItem.find('.remove-uploader-btn').length === 0) {
+                $firstUploaderItem.append(`
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-uploader-btn mt-1">
+                        <i class="icofont-trash"></i> Удалить секцию
+                    </button>
+                `);
+            }
+        }
+
+        // Функция для автосохранения
+        function startAutoSave() {
+            if (autoSaveActive) return;
+            autoSaveActive = true;
+
+            // Сохраняем состояние каждые 30 секунд
+            setInterval(function() {
+                saveAttachmentsState();
+            }, 30000);
+
+            console.log('Автосохранение активировано');
+        }
+
+        // Функция сохранения состояния вложений в локальное хранилище
+        function saveAttachmentsState() {
+            const attachmentPaths = [];
+            $('#attachments-container input[name="attachments"]').each(function() {
+                attachmentPaths.push($(this).val());
+            });
+
+            try {
+                localStorage.setItem(`banner_${bannerId}_attachments`, JSON.stringify(attachmentPaths));
+                localStorage.setItem(`banner_${bannerId}_removed`, JSON.stringify(removedAttachments));
+                console.log('Состояние вложений сохранено в локальное хранилище:', attachmentPaths);
+                console.log('Удаленные вложения:', removedAttachments);
+
+                // Обновляем скрытое поле с удаленными вложениями
+                $('#removed_attachments').val(JSON.stringify(removedAttachments));
+            } catch (e) {
+                console.error('Ошибка сохранения состояния в локальное хранилище:', e);
+            }
+        }
+
+        // Функция восстановления состояния вложений из локального хранилища
+        function restoreAttachmentsState() {
+            try {
+                const savedState = localStorage.getItem(`banner_${bannerId}_attachments`);
+                const savedRemoved = localStorage.getItem(`banner_${bannerId}_removed`);
+
+                if (savedRemoved) {
+                    removedAttachments = JSON.parse(savedRemoved);
+                    console.log('Восстановлено состояние удаленных вложений:', removedAttachments);
+                    $('#removed_attachments').val(JSON.stringify(removedAttachments));
+                }
+
+                if (savedState) {
+                    const attachmentPaths = JSON.parse(savedState);
+                    console.log('Восстановлено состояние вложений из локального хранилища:', attachmentPaths);
+
+                    // Сверяем с текущими вложениями и добавляем отсутствующие
+                    const currentPaths = [];
+                    $('#attachments-container input[name="attachments"]').each(function() {
+                        currentPaths.push($(this).val());
+                    });
+
+                    // Добавляем отсутствующие вложения
+                    attachmentPaths.forEach(function(path) {
+                        if (!currentPaths.includes(path)) {
+                            const input = $('<input>').attr({
+                                type: 'hidden',
+                                name: 'attachments',
+                                value: path
+                            });
+                            $('#attachments-container').append(input);
+                            console.log('Восстановлено вложение из локального хранилища:', path);
+
+                            // Добавляем элемент в список файлов
+                            const fileName = path.split('/').pop();
+                            addAttachmentToList(path, fileName);
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error('Ошибка восстановления состояния из локального хранилища:', e);
+            }
+        }
+
+        // Восстанавливаем состояние при загрузке страницы
+        restoreAttachmentsState();
+
+        // Активируем автосохранение
+        startAutoSave();
+
+        // Инициализация первого загрузчика
+        initializeAttachmentUploader(uploaderIndex);
+
+        // Функция добавления вложения в список
+        function addAttachmentToList(filePath, fileName) {
+            const attachmentItem = $(`
+            <div class="attachment-item mb-1" data-path="${filePath}">
+                <div class="d-flex align-items-center">
+                    <a href="${filePath}" class="me-2 text-primary" target="_blank" download>${fileName}</a>
+                    <button type="button" class="btn btn-danger btn-sm remove-attachment" onclick="return confirm('Вы уверены, что хотите удалить этот файл?')"><i class="icofont-ui-delete"></i></button>
+                </div>
+            </div>`);
+
+            if (!$('#attachments-list').length) {
+                // Если контейнера списка еще нет, создаем его
+                const listContainer = $(`
+                <div class="mb-3">
+                    <h6>Загруженные файлы:</h6>
+                    <div id="attachments-list"></div>
+                </div>`);
+                // Вставляем перед загрузчиком файлов
+                $('#attachment-uploaders-container').before(listContainer);
+            }
+
+            $('#attachments-list').append(attachmentItem);
+        }
+
+        // Функция инициализации загрузчика файлов
+        function initializeAttachmentUploader(index) {
+            const containerId = `attachment-uploader-${index}`;
+            const $uploaderItem = $('.attachment-uploader-item').eq(index);
+
+            if ($uploaderItem.length === 0) {
+                console.error(`Не найден элемент загрузчика с индексом ${index}`);
+                return;
+            }
+
+            $uploaderItem.find('.file-upload-container').attr('id', containerId);
+
+            const uploader = new FileUploader({
+                selector: `#${containerId}`,
+                uploadUrl: '/admin/upload_files/upload',
+                entityId: bannerId,
+                entityType: 'banner',
+                acceptTypes: '*/*',  // Любые типы файлов для баннеров
+                fileType: 'file',
+                onFileUploaded: (file, response) => {
+                    console.log('Файл загружен:', file.name, 'Ответ:', response);
+                    if (response && response.file_path) {
+                        // Добавление скрытого поля с путем к файлу
+                        // Убедимся, что поле с таким значением еще не существует
+                        if ($(`input[name="attachments"][value="${response.file_path}"]`).length === 0) {
+                            const input = $('<input>').attr({
+                                type: 'hidden',
+                                name: 'attachments',
+                                value: response.file_path
+                            });
+                            $('#attachments-container').append(input);
+                            console.log('Добавлено поле attachments со значением:', response.file_path);
+
+                            // Сохраняем состояние вложений
+                            saveAttachmentsState();
+                        }
+
+                        // Добавление элемента в список файлов
+                        const fileName = response.file_path.split('/').pop();
+                        addAttachmentToList(response.file_path, fileName);
+
+                        // Очищаем поле загрузки после успешной загрузки
+                        $uploaderItem.find('input[type="file"]').val('');
+                        $uploaderItem.find('.file-name-display').text('Файл не выбран');
+                    }
+                },
+                onError: (file, error) => {
+                    console.error('Ошибка загрузки файла:', file.name, error);
+                    uploadErrors.push({ file: file.name, error: error });
+
+                    // Показываем ошибку пользователю
+                    const $errorContainer = $uploaderItem.find('.file-upload-component-error');
+                    $errorContainer.text(`Ошибка загрузки файла: ${error}`);
+                }
+            });
+
+            attachmentUploaders.push(uploader);
+            return uploader;
+        }
+
+        // Функция обработки неотправленных файлов
+        function processUnsentFiles() {
+            $('.attachment-uploader-item').each(function(index) {
+                const $item = $(this);
+                const $fileInput = $item.find('input[type="file"]');
+
+                if ($fileInput.length && $fileInput[0].files.length > 0) {
+                    const file = $fileInput[0].files[0];
+                    console.log('Обработка неотправленного файла:', file.name);
+
+                    // Если файл не был загружен, пробуем загрузить его вручную
+                    if (index < attachmentUploaders.length && attachmentUploaders[index]) {
+                        try {
+                            attachmentUploaders[index].uploadSelectedFile(function(response) {
+                                console.log('Файл успешно загружен при финальной отправке:', response);
+                            });
+                        } catch (e) {
+                            console.error('Ошибка при попытке загрузить файл:', e);
+                        }
+                    }
+                }
+            });
+        }
+
+        // Обработка добавления нового загрузчика файлов
+        $('.add-attachment-btn').on('click', function() {
+            uploaderIndex++;
+            const newUploaderHtml = `
+            <div class="attachment-uploader-item mb-3">
+                <div class="file-upload-container attachment-uploader">
+                    <div class="input-group">
+                        <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать файл</button>
+                        <span class="form-control file-name-display">Файл не выбран</span>
+                        <input class="form-control d-none" name="file_input_ignore" type="file">
+                        <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
+                    </div>
+                </div>
+                <div class="col-12 text-danger file-upload-component-error"></div>
+                <button type="button" class="btn btn-sm btn-outline-danger remove-uploader-btn mt-1">
+                    <i class="icofont-trash"></i> Удалить секцию
+                </button>
+            </div>`;
+
+            $('#attachment-uploaders-container').append(newUploaderHtml);
+            initializeAttachmentUploader(uploaderIndex);
+        });
+
+        // Обработка удаления загрузчика файлов
+        $(document).on('click', '.remove-uploader-btn', function() {
+            // Проверяем, сколько секций загрузки осталось
+            const $uploaderItems = $('.attachment-uploader-item');
+
+            if ($uploaderItems.length <= 1) {
+                // Если осталась только одна секция, просто очищаем поле
+                const $currentItem = $(this).closest('.attachment-uploader-item');
+                const $fileInput = $currentItem.find('input[type="file"]');
+                const $fileNameDisplay = $currentItem.find('.file-name-display');
+
+                if ($fileInput.length) {
+                    $fileInput.val('');
+                }
+
+                if ($fileNameDisplay.length) {
+                    $fileNameDisplay.text('Файл не выбран');
+                }
+
+                // Находим индекс текущей секции
+                const index = $uploaderItems.index($currentItem);
+                if (index >= 0 && index < attachmentUploaders.length) {
+                    if (attachmentUploaders[index] && typeof attachmentUploaders[index].handleClear === 'function') {
+                        attachmentUploaders[index].handleClear();
+                    }
+                }
+            } else {
+                // Если есть несколько секций, удаляем текущую
+                $(this).closest('.attachment-uploader-item').remove();
+            }
+        });
+
+        // Обработка удаления файла
+        $(document).on('click', '.remove-attachment', function() {
+            const attachmentItem = $(this).closest('.attachment-item');
+            const filePath = attachmentItem.data('path');
+
+            console.log('Удаление файла с путем:', filePath);
+
+            // Добавляем путь в список удаленных вложений
+            if (filePath && !removedAttachments.includes(filePath)) {
+                removedAttachments.push(filePath);
+                $('#removed_attachments').val(JSON.stringify(removedAttachments));
+                console.log('Файл добавлен в список удаленных:', filePath);
+                console.log('Текущий список удаленных файлов:', removedAttachments);
+            }
+
+            // Удаление скрытого поля с путем
+            const $inputToRemove = $(`input[name="attachments"][value="${filePath}"]`);
+            console.log('Найдено полей для удаления:', $inputToRemove.length);
+            $inputToRemove.remove();
+
+            // Удаление элемента из списка
+            attachmentItem.remove();
+
+            // Проверяем, остались ли еще файлы
+            if ($('#attachments-list').children().length === 0) {
+                $('#attachments-list').parent().remove();
+            }
+
+            // Сохраняем состояние вложений после удаления
+            saveAttachmentsState();
+        });
+
+        // Добавляем обработчик отправки формы для сбора всех attachment в одно поле
+        $('form').on('submit', function(e) {
+            // Предотвращаем стандартную отправку формы
+            e.preventDefault();
+            
+            console.log('Отправка формы...');
+            console.log('Текущие attachments перед отправкой:');
+            $('#attachments-container input[name="attachments"]').each(function() {
+                console.log($(this).val());
+            });
+
+            // Пытаемся загрузить все выбранные, но еще не отправленные файлы
+            processUnsentFiles();
+
+            // Собираем все пути к файлам
+            const attachmentPaths = [];
+            $('#attachments-container input[name="attachments"]').each(function() {
+                attachmentPaths.push($(this).val());
+            });
+
+            console.log('Собраны все attachments перед отправкой:', attachmentPaths);
+            console.log('Удаленные вложения перед отправкой:', removedAttachments);
+
+            // Обновляем поле removed_attachments
+            $('#removed_attachments').val(JSON.stringify(removedAttachments));
+
+            // Очищаем контейнер и добавляем все пути заново для надежности
+            $('#attachments-container').empty();
+
+            // Добавляем каждый путь как отдельное поле
+            attachmentPaths.forEach(function(path) {
+                const input = $('<input>').attr({
+                    type: 'hidden',
+                    name: 'attachments',
+                    value: path
+                });
+                $('#attachments-container').append(input);
+                console.log('Добавлено поле attachments для отправки:', path);
+            });
+
+            // Добавляем также JSON-строку со всеми путями для альтернативного способа получения
+            if (attachmentPaths.length > 0) {
+                const jsonInput = $('<input>').attr({
+                    type: 'hidden',
+                    name: 'attachments_json',
+                    value: JSON.stringify(attachmentPaths)
+                });
+                $('#attachments-container').append(jsonInput);
+                console.log('Добавлено поле attachments_json для отправки:', attachmentPaths);
+            }
+
+            // AJAX отправка формы без перезагрузки страницы
+            $.ajax({
+                url: $('#bannerForm').attr('action'),
+                type: 'POST',
+                data: new FormData(this),
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    console.log('Форма успешно отправлена');
+                    // Отображение сообщения об успехе
+                    $('<div class="col-md-12 mb-3">'+
+                        '<div class="alert alert-success">'+
+                            'Баннер успешно сохранен'+
+                        '</div>'+
+                      '</div>').insertAfter('h3.page-header');
+                    
+                    // Удаляем сообщение через 3 секунды
+                    setTimeout(function() {
+                        $('.alert').fadeOut('slow', function() {
+                            $(this).parent().remove();
+                        });
+                    }, 3000);
+                    
+                    // Очищаем локальное хранилище после успешной отправки
+                    localStorage.removeItem(`banner_${bannerId}_attachments`);
+                    localStorage.removeItem(`banner_${bannerId}_removed`);
+                },
+                error: function(xhr, status, error) {
+                    console.error('Ошибка при отправке формы:', error);
+                    // Отображение сообщения об ошибке
+                    $('<div class="col-md-12 mb-3">'+
+                        '<div class="alert alert-danger">'+
+                            'Ошибка при сохранении баннера: ' + error +
+                        '</div>'+
+                      '</div>').insertAfter('h3.page-header');
+                }
+            });
+        });
+    });
+</script>
 
 {% endblock %}

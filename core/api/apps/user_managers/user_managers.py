@@ -149,6 +149,7 @@ class UserDBManagerForApi:
                     phone=user_data.phone,
                     questionnaire_required=user_data.questionnaire_required,
                     roles=roles,
+                    inn=user_data.inn,
                 )
             users_list.append(user)
 

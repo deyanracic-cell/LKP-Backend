@@ -30,11 +30,11 @@ before_script:
  # Добавляем файл с закрытым ключом нашему ssh-agent
  - ssh-add ~/.ssh/id_rsa
  # Добавляем открытый ключ хоста в наш SSH клиент
- - ssh-keyscan -H rsa rn-lkp02 > ~/.ssh/known_hosts
+# - ssh-keyscan -H rsa rn-lkp02 > ~/.ssh/known_hosts
  # - ssh-keygen -R rn-lkp02
  # В config отключаем строгую проверку ключа на хосте для текущего пользователя
  - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
- - chmod 644 ~/.ssh/known_hosts
+# - chmod 644 ~/.ssh/known_hosts
  #
  - sed -i "s/SOME_TAG/$IMAGE_TAG/g" docker-compose.yml .playbook-dev.yml .playbook-prod.yml deploy/.playbook-multidev.yml deploy/docker-compose_back.yml.j2
  - source ~/.bashrc
@@ -47,7 +47,7 @@ before_script:
     - echo "$IMAGE_TAG"
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
-          tag=""
+          tag=:$IMAGE_TAG
           mv .env.prod .env && rm .env.dev && mv requirements-prod.txt requirements.txt
           echo -e "\033[1;32m=== PRODUCTION MODE ===\033[0m"
           echo -e "Running on default branch '\033[1;33m$CI_DEFAULT_BRANCH\033[0m': tag = '\033[1;33mlatest\033[0m'"
@@ -79,7 +79,7 @@ test:
     reports:
       junit: junit.xml  # Интеграция с GitLab test reports
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_PIPELINE_SOURCE == "merge_request_event"'
 
 buildImage:
   extends: .choose_dev_or_prod

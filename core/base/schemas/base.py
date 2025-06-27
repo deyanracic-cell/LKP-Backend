@@ -79,6 +79,7 @@ class _ProfileData(BaseModel):
     questionnaire_required: Optional[bool] = False
     questionnaire_can_edit: Optional[bool] = False
     lkp_1c_url: Optional[str] = None
+    inn: Optional[str]
 
 
 class _TokenData(BaseModel):

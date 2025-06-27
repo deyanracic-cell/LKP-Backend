@@ -1,0 +1,123 @@
+version: '3.9'
+
+# YAML anchors для переиспользования конфигурации
+x-lkp-environment: &lkp-environment
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  NODE_ENV: production
+  MONGODB_IP: lkp_fa_mongo-database
+  MONGODB_PORT: 27017
+
+x-lkp-base: &lkp-base
+  build:
+    context: .
+    dockerfile: ./Dockerfile
+  image: lkp_fa:latest
+  restart: unless-stopped
+  pull_policy: always
+  environment:
+    <<: *lkp-environment
+  networks:
+    - lkp-fa-net
+  volumes:
+    - /var/share/lkp_fa/logs/:/app/logs
+    - /var/share/lkp_fa/docs/:/app/docs
+
+services:
+  # FastAPI приложение (основной веб-сервер)
+  fastapi-app:
+    <<: *lkp-base
+    hostname: lkp_fa-fastapi-backend
+    ports:
+      - "8080:8080"
+    command: >
+      sh -c "/app/entrypoint-web.sh"
+    depends_on:
+      redis:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+
+  # Celery worker с beat scheduler
+  celery-worker:
+    <<: *lkp-base
+    hostname: lkp_fa-celery-worker
+    command: >
+      sh -c "until python3 -c 'import pymongo; pymongo.MongoClient(\"mongodb://lkp_fa_mongo-database:27017\").admin.command(\"ping\")'; do
+               echo 'Waiting for MongoDB...'; sleep 2; done &&
+             celery -A celery_mongo.tasks worker -l info -B"
+    depends_on:
+      - redis
+      - mongodb
+      - fastapi-app
+
+  # Flower (мониторинг Celery)
+  flower:
+    <<: *lkp-base
+    hostname: lkp_fa-flower
+    ports:
+      - "5555:5555"
+    command: >
+      sh -c "until python3 -c 'import redis; redis.Redis(host=\"redis\", port=6379).ping()'; do
+               echo 'Waiting for Redis...'; sleep 2; done &&
+             celery -A celery_mongo.tasks flower --url_prefix=flower --port=5555"
+    depends_on:
+      - redis
+      - celery-worker
+
+  redis:
+    restart: unless-stopped
+    hostname: redis
+    image: redis:7.0.5
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 1s
+      timeout: 2s
+      retries: 10
+    networks:
+      - lkp-fa-net
+
+  mongodb:
+    restart: always
+    volumes:
+      - /var/lkp_fa/data:/data/db
+    image: mongo:6.0.9
+    ports:
+      - "27017:27017"
+    expose:
+      - 27017
+    hostname: lkp_fa_mongo-database
+    healthcheck:
+      test: [ "CMD", "mongosh", "--eval", "db.adminCommand('ping')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - lkp-fa-net
+
+  nginx:
+    restart: always
+    image: nginx:1.27.0
+    expose:
+      - 8050
+    ports:
+      - "8050:8050"
+      - "443:443"
+    volumes:
+      - ./lkp.conf:/etc/nginx/nginx.conf
+      - /var/share/lkp_fa/docs/:/docs
+      - /var/share/lkp_fa/admin_banners/:/admin_banners
+#      - /etc/nginx/ssl/public.crt:/ssl/public.crt
+#      - /etc/nginx/ssl/private.key:/ssl/private.key
+    depends_on:
+      - fastapi-app
+    networks:
+      - lkp-fa-net
+
+networks:
+  lkp-fa-net:
+    name: lkp-fa-net
+    driver: bridge

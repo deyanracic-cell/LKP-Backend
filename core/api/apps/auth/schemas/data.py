@@ -14,6 +14,7 @@ class ProfileData(BaseModelSchema, _ProfileData):
             accessToken=token,
             email=user.email,
             name=user.name if user.name else user.login,
+            inn=user.inn,
             roles=user.services,
             suppliers=user.suppliers,
             currentSupplier=user.current_supplier,

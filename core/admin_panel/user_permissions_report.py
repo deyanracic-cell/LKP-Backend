@@ -31,7 +31,15 @@ async def permissions_report(
     """
     Отчет по пользователям в разрезе прав/ролей/сервисов
     """
-    permissions = await engine.find(Permission)
+    # Валидация page_size
+    allowed_page_sizes = [10, 25, 50, 75, 100]
+    if page_size not in allowed_page_sizes:
+        page_size = 50
+
+    # Получаем разрешения с правильной сортировкой по методу и endpoint
+    permission_collection = engine.get_collection(Permission)
+    permission_docs = await permission_collection.find().sort([("method", 1), ("endpoint", 1)]).to_list(length=None)
+    permissions = [Permission.model_validate_doc(doc) for doc in permission_docs]
     roles = await engine.find(Role)
     services = await engine.find(Service)
     user_auth = await get_item_user(request)
