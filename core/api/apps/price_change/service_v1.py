@@ -244,11 +244,16 @@ class PriceChangeService(AbstractPriceChange):
         return content.get("data")
 
     async def application_send_to_approve(self, body) -> List:
-        await self.application_chg(body.price_change_app_id, body.data)
-        url = f"{LKP_1C_URL}price/application/sendToApprove/"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get("data")
+        res = []
+        for data in body.data:
+            await self.application_chg(data.price_change_app_id, data)
+            data = data.dict()
+            data["user_uuid"] = body.user_uuid
+            url = f"{LKP_1C_URL}price/application/sendToApprove/"
+            content = await self.__client1C.post(url, keys_to_camelcase(data))
+            self._validate(content)
+            res.append(content.get("data"))
+        return res
 
     async def application_cancel_formation(self, body):
         url = f"{LKP_1C_URL}price/application/cancelFormation/"
