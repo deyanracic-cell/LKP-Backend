@@ -19,7 +19,7 @@ def validate(content):
     if not content:
         raise Exception("при получении данных произошла ошибка")
 
-    if not isinstance(content, (Dict, List)) and content.status_code == 400:
+    if not isinstance(content, (Dict, List)) and hasattr(content, "status_code") and content.status_code == 400:
         raise OutsourcingException(*json.loads(content.body).get("messages"))
 
     if isinstance(content, dict) and content.get("error"):
