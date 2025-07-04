@@ -1,10 +1,16 @@
 import dataclasses
 import datetime
 from typing import Dict, Literal, Optional
+from unittest.mock import Mock
 
 import httpx
 import pytest
-import pytest_asyncio
+from fastapi import FastAPI
+
+try:
+    import pytest_asyncio
+except ImportError:
+    pytest_asyncio = None
 
 from core.api.apps.auth.models import User
 from core.srv.db.mongodb import engine
@@ -46,6 +52,25 @@ def client_headers() -> dict:
     return {
         "Content-Type": "application/json",
     }
+
+
+# Фикстуры для BaseTestCase
+@pytest.fixture
+def app() -> FastAPI:
+    """Mock FastAPI app for BaseTestCase"""
+    return Mock(spec=FastAPI)
+
+
+@pytest.fixture
+async def async_client() -> httpx.AsyncClient:
+    """Mock AsyncClient for BaseTestCase"""
+    return Mock(spec=httpx.AsyncClient)
+
+
+@pytest.fixture
+def user_token() -> str:
+    """Mock user token for AuthorizedTestCase"""
+    return "mock_jwt_token_12345"
 
 
 @pytest_asyncio.fixture(scope="session")

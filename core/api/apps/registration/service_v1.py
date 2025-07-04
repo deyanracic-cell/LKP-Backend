@@ -118,20 +118,11 @@ class RegistrationService(AbstractRegistration):
         return content
 
     async def get_wares_groups(self) -> List[Dict]:
-        # TODO не тесте метод не работает
-        # url = f'{LKP_CORPORTAL_URL}api/lkp/wares_groups.php'
-        url = "https://corportal.samberi.com/api/lkp/waresGroups.php"
+        url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
 
         mongo_service = UploadWaresGroupsAppContainer.service()
         data = await self.__client_corportal.get(url, MethodResult.Data)
         for item in data:
-            for key in ["group_code", "group_type_id", "paymentDeferment"]:
-                value = item.get(key)
-                if value:
-                    item[key] = int(value)
-                else:
-                    item[key] = 0
-
             segments = item.get("segments", [])
             segment_number = segments[0] if len(segments) > 0 else None
             existing_group = await mongo_service._wares_group_repository.get_by_segment_or_groupcode(
