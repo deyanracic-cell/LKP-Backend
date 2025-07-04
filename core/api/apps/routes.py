@@ -112,6 +112,7 @@ protected_router.include_router(
     merchandising_v_1_0,
     prefix=f"{API_VERSION}/merchandising",
     tags=["merchandising"],
+    dependencies=[Depends(RequestVerificationService.verify_token_header)],
 )
 
 auth_router.include_router(notifications_v_1_0, prefix=f"{API_VERSION}/notifications", tags=["notifications"])
