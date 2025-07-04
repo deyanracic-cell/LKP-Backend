@@ -13,6 +13,7 @@ from core.api.apps.merchandising.exceptions import (
 )
 from core.api.apps.merchandising.schemas.body import MerchandiserCreate, MerchandiserUpdate
 from core.api.apps.merchandising.schemas.responses import (
+    MerchandiserCreateSuccessResponseData,
     MerchandiserFotoSuccessResponseData,
     MerchandiserListSuccessResponseData,
     MerchandiserSuccessResponseData,
@@ -39,12 +40,16 @@ async def get_merchandisers(
     filter: str = Query("[]", description="Фильтры в формате JSON"),
     sort: str = Query("[]", description="Сортировка в формате JSON"),
     service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
+    user: User = Depends(get_user),
 ):
     """
     Получает список мерчендайзеров с пагинацией, фильтрацией и сортировкой
     """
     try:
-        data, total = await service.get_merchandisers_list(start, size, filter, sort)
+        print(type(service))  # Должен показать MerchandiserServiceImpl
+        print(dir(service))  # Должен содержать get_merchandisers_list
+
+        data, total = await service.get_merchandisers_list(start, size, filter, sort, user)
     except MerchandiserEmployeeValidationException as e:
         return ErrorResponseData(messages=e.args)
     except Exception as e:
@@ -76,7 +81,7 @@ async def create_merchandiser(
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
-    return MerchandiserSuccessResponseData(data=data)
+    return MerchandiserCreateSuccessResponseData(data=data)
 
 
 @v1_0.get(

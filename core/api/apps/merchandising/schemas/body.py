@@ -14,14 +14,14 @@ class MerchandiserStatus(str, Enum):
 
 class MerchandiserBase(BaseModel):
     fio: str = Field(description="ФИО мерчендайзера")
-    status: MerchandiserStatus = Field(description="Статус мерчендайзера")
+    status: str = Field(description="Статус мерчендайзера")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
     passport_series: Optional[str] = Field(None, description="Серия паспорта", alias="passportSeries")
     passport_number: Optional[str] = Field(None, description="Номер паспорта", alias="passportNumber")
     inn: Optional[str] = Field(None, description="ИНН")
-    date_of_birth: Optional[datetime.date] = Field(None, description="Дата рождения", alias="dateOfBirth")
+    date_of_birth: Optional[str] = Field(None, description="Дата рождения", alias="dateOfBirth")
     medical_book_number: Optional[str] = Field(None, description="Номер медкнижки", alias="medicalBookNumber")
     email: Optional[str] = Field(None, description="Email")
     phone: Optional[str] = Field(None, description="Телефон")
@@ -48,7 +48,7 @@ class MerchandiserResponse(MerchandiserBase):
 
 class MerchandiserShortResponse(BaseModel):
     fio: str = Field(description="ФИО мерчендайзера")
-    status: MerchandiserStatus = Field(description="Статус мерчендайзера")
+    status: str = Field(description="Статус мерчендайзера")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )

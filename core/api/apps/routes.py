@@ -8,6 +8,7 @@ from core.api.apps.documents.routes import v1_0 as documents_v_1_0
 from core.api.apps.form_supplier.routes import v1_0 as form_supplier_v_1_0
 from core.api.apps.instructions.routes import v1_0 as instructions_v_1_0
 from core.api.apps.invoices.routes import v1_0 as invoices_v_1_0
+from core.api.apps.merchandising.routers import v1_0 as merchandising_v_1_0
 from core.api.apps.notifications.routes import v1_0 as notifications_v_1_0
 from core.api.apps.outsourcing.routers import v1_0 as outsourcing_v_1_0
 from core.api.apps.outsourcing.routers import v1_0_no_protection as outsourcing_v_1_0_no_protection
@@ -105,6 +106,12 @@ protected_router.include_router(
     prefix=f"{API_VERSION}/form_supplier",
     tags=["form_supplier"],
     dependencies=[Depends(RequestVerificationService.verify_token_header)],
+)
+
+protected_router.include_router(
+    merchandising_v_1_0,
+    prefix=f"{API_VERSION}/merchandising",
+    tags=["merchandising"],
 )
 
 auth_router.include_router(notifications_v_1_0, prefix=f"{API_VERSION}/notifications", tags=["notifications"])

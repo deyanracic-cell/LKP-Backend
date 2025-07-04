@@ -22,7 +22,7 @@ class MerchandiserSuccessResponseData(SuccessResponseData):
 class MerchandiserCreateSuccessResponseData(SuccessResponseData):
     """Результат создания мерчендайзера"""
 
-    data: MerchandiserData
+    data: str
 
 
 class MerchandiserUpdateSuccessResponseData(SuccessResponseData):

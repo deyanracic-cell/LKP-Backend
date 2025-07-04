@@ -1,26 +1,21 @@
 import abc
-from typing import List, Optional
+from typing import List
 from uuid import UUID
 
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.schemas.body import MerchandiserCreate, MerchandiserUpdate
-from core.api.apps.merchandising.schemas.data import (
-    MerchandiserData,
-    MerchandiserFotoData,
-    MerchandiserShortData,
-    MerchandiserStatusData,
-)
+from core.api.apps.merchandising.schemas.data import MerchandiserData, MerchandiserFotoData, MerchandiserShortData
 
 
 class MerchandiserService(abc.ABC):
     @abc.abstractmethod
     async def get_merchandisers_list(
-        self, start: int, size: int, filters: str, sorts: str
+        self, start: int, size: int, filters: str, sorts: str, user: User
     ) -> (List[MerchandiserShortData], int):
         """Получить список мерчендайзеров с пагинацией"""
 
     @abc.abstractmethod
-    async def create_merchandiser(self, body: MerchandiserCreate, user: User) -> MerchandiserData:
+    async def create_merchandiser(self, body: MerchandiserCreate, user: User):
         """Создать нового мерчендайзера"""
 
     @abc.abstractmethod
@@ -29,7 +24,7 @@ class MerchandiserService(abc.ABC):
 
     @abc.abstractmethod
     async def update_merchandiser(
-        self, merchandiser_guid: UUID, body: MerchandiserUpdate, foto: Optional[str], user: User
+        self, merchandiser_guid: UUID, body: MerchandiserUpdate, user: User
     ) -> MerchandiserData:
         """Обновить данные мерчендайзера"""
 
@@ -40,7 +35,3 @@ class MerchandiserService(abc.ABC):
     @abc.abstractmethod
     async def deactivate_merchandiser(self, merchandiser_guid: UUID, user: User) -> None:
         """Деактивировать мерчендайзера"""
-
-    @abc.abstractmethod
-    async def get_merchandiser_status(self, merchandiser_guid: UUID) -> MerchandiserStatusData:
-        """Получить статус мерчендайзера"""

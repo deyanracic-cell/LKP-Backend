@@ -1,4 +1,3 @@
-from datetime import date, datetime
 from enum import Enum
 from typing import List, Optional
 from uuid import UUID
@@ -17,7 +16,7 @@ class MerchandiserShortData(BaseModel):
 
     guid: UUID = Field(description="Уникальный идентификатор мерчендайзера")
     fio: str = Field(description="ФИО мерчендайзера")
-    status: MerchandiserStatus = Field(description="Статус мерчендайзера")
+    status: str = Field(description="Статус мерчендайзера")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
@@ -28,14 +27,14 @@ class MerchandiserData(BaseModel):
 
     guid: UUID = Field(description="Уникальный идентификатор мерчендайзера")
     fio: str = Field(description="ФИО мерчендайзера")
-    status: MerchandiserStatus = Field(description="Статус мерчендайзера")
+    status: str = Field(description="Статус мерчендайзера")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
     passport_series: Optional[str] = Field(None, description="Серия паспорта", alias="passportSeries")
     passport_number: Optional[str] = Field(None, description="Номер паспорта", alias="passportNumber")
     inn: Optional[str] = Field(None, description="ИНН")
-    date_of_birth: Optional[date] = Field(None, description="Дата рождения", alias="dateOfBirth")
+    date_of_birth: Optional[str] = Field(None, description="Дата рождения", alias="dateOfBirth")
     medical_book_number: Optional[str] = Field(None, description="Номер медкнижки", alias="medicalBookNumber")
     email: Optional[str] = Field(None, description="Email")
     phone: Optional[str] = Field(None, description="Телефон")
@@ -43,15 +42,13 @@ class MerchandiserData(BaseModel):
     responsible_phone: Optional[str] = Field(None, description="Телефон ответственного", alias="responsiblePhone")
     responsible_email: Optional[str] = Field(None, description="Email ответственного", alias="responsibleEmail")
     stores: List[str] = Field([], description="Список магазинов")
-    created_at: datetime = Field(description="Дата создания", alias="createdAt")
-    updated_at: datetime = Field(description="Дата обновления", alias="updatedAt")
 
 
 class MerchandiserStatusData(BaseModel):
     """Данные о статусе мерчендайзера"""
 
     guid: UUID = Field(description="Уникальный идентификатор мерчендайзера")
-    status: MerchandiserStatus = Field(description="Статус мерчендайзера")
+    status: str = Field(description="Статус мерчендайзера")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )

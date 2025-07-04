@@ -42,6 +42,11 @@ class Diadoc:
 
     def get_counteragents(self, box_id, query):
         # https://developer.kontur.ru/Docs/diadoc-api/http/GetCounteragents.html
+        print(box_id)
+        print(query)
+        print(self.client_id)
+        print(self.base_url)
+        print(self.token)
 
         resp = requests.get(
             f"{self.base_url}/V3/GetCounteragents",
@@ -54,6 +59,8 @@ class Diadoc:
                 "Accept": "application/json",
             },
         )
+        print(f"DiadocAuth ddauth_api_client_id={self.client_id},ddauth_token={self.token}")
+        print(resp.json())
         if resp.status_code != 200:
             raise DiadocException(resp.text)
         return resp.json()
