@@ -29,7 +29,7 @@ services:
       - "8080:8080"
     command: >
       sh -c "/app/entrypoint-web.sh"
-depends_on:
+    depends_on:
       redis:
         condition: service_healthy
       mongodb:
@@ -43,7 +43,7 @@ depends_on:
       sh -c "until python3 -c 'import pymongo; pymongo.MongoClient(\"mongodb://lkp_fa_mongo-database:27017\").admin.command(\"ping\")'; do
                echo 'Waiting for MongoDB...'; sleep 2; done &&
              celery -A celery_mongo.tasks worker -l info -B"
-depends_on:
+    depends_on:
       - redis
       - mongodb
       - fastapi-app
@@ -58,7 +58,7 @@ depends_on:
       sh -c "until python3 -c 'import redis; redis.Redis(host=\"redis\", port=6379).ping()'; do
                echo 'Waiting for Redis...'; sleep 2; done &&
              celery -A celery_mongo.tasks flower --url_prefix=flower --port=5555"
-depends_on:
+    depends_on:
       - redis
       - celery-worker
 
