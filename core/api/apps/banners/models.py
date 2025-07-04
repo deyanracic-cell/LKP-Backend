@@ -16,3 +16,4 @@ class Banner(Model):
     priority: int = 100
     innerHTML: str = ""
     roles: List[ObjectId] = []
+    attachments: List[str] = []

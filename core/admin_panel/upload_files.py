@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 
 from core.admin_panel.upload_files_helper import FileUploadHandler
+from core.admin_panel.upload_helpers.enums import SourceType
 
 router = APIRouter()
 
@@ -23,7 +24,7 @@ async def universal_upload(
     Args:
         request: Запрос FastAPI
         file: Загружаемый файл (из FormData)
-        entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
+        entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form', 'banner')
         entity_id: ID сущности (может быть 'new' или отсутствовать при создании)
 
     Returns:
@@ -37,11 +38,14 @@ async def universal_upload(
 
     # Проверяем наличие обязательных параметров
     if not entity_type:
-        logger.error("[UPLOAD_API] Ошибка: не указан 'entity_type' в запросе.")
-        return JSONResponse(
-            status_code=400,
-            content={"status": "error", "message": "Не указан тип сущности (entity_type)."},
-        )
+        logger.warning("[UPLOAD_API] Не указан 'entity_type' в запросе.")
+        # Просто сохраняем файл без привязки к сущности
+
+    # Валидируем тип сущности
+    valid_entity_types = [e.value for e in SourceType]
+    if entity_type and entity_type not in valid_entity_types:
+        logger.warning(f"[UPLOAD_API] Неподдерживаемый тип сущности: {entity_type}")
+        logger.debug(f"[UPLOAD_API] Допустимые типы: {valid_entity_types}")
 
     # Создаем обработчик и обрабатываем загрузку
     handler = FileUploadHandler(request)
@@ -56,3 +60,45 @@ async def universal_upload(
             status_code=400,
             content=result,
         )
+
+
+#
+# @router.post("/upload-banner")
+# async def upload_banner_file(
+#     request: Request,
+#     file: UploadFile = File(...),
+#     banner_id: str = Form(None),
+# ):
+#     """
+#     Специальный эндпоинт для загрузки файлов баннеров.
+#     Только сохраняет файл и возвращает URL, без обновления модели Banner.
+#
+#     Args:
+#         request: Запрос FastAPI
+#         file: Загружаемый файл (из FormData)
+#         banner_id: ID баннера
+#
+#     Returns:
+#         JSONResponse: Результат загрузки файла (status, url, message)
+#     """
+#     logger.info(
+#         f"[UPLOAD_BANNER] Получен запрос на загрузку файла баннера: {file.filename} [{file.content_type}], "
+#         f"размер: {file.size if hasattr(file, 'size') else 'Н/Д'}"
+#     )
+#     logger.debug(f"[UPLOAD_BANNER] ID баннера: {banner_id}")
+#
+#     # Создаем обработчик и обрабатываем загрузку без обновления модели
+#     handler = FileUploadHandler(request)
+#     result = await handler.process_upload(file, SourceType.BANNER, banner_id)
+#
+#     if result.get("status") == "success":
+#         logger.success(f"[UPLOAD_BANNER] Файл успешно загружен: {result.get('url')}")
+#         # Добавляем информацию для frontend, что файл для баннера
+#         result["banner_id"] = banner_id
+#         return JSONResponse(content=result)
+#     else:
+#         logger.error(f"[UPLOAD_BANNER] Ошибка при загрузке файла: {result.get('message')}")
+#         return JSONResponse(
+#             status_code=400,
+#             content=result,
+#         )
