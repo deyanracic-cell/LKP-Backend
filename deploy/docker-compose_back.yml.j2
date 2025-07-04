@@ -25,8 +25,8 @@ services:
   fastapi-app:
     <<: *lkp-base
     hostname: lkp_fa-docker-backend
-    ports:
-      - "8080:8080"
+#    ports:
+#      - "8080:8080"
     command: >
       sh -c "/app/entrypoint-web.sh"
     depends_on:
@@ -52,8 +52,8 @@ services:
   flower:
     <<: *lkp-base
     hostname: lkp_fa-flower
-    ports:
-      - "5555:5555"
+#    ports:
+#      - "5555:5555"
     command: >
       sh -c "until python3 -c 'import redis; redis.Redis(host=\"redis\", port=6379).ping()'; do
                echo 'Waiting for Redis...'; sleep 2; done &&
@@ -66,8 +66,8 @@ services:
     restart: unless-stopped
     hostname: redis
     image: redis:7.0.5
-    ports:
-      - "127.0.0.1:6379:6379"
+#    ports:
+#      - "127.0.0.1:6379:6379"
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 1s
@@ -81,10 +81,10 @@ services:
     volumes:
       - {{ dest_path }}/data:/data/db
     image: mongo:6.0.9
-    ports:
-      - "27017:27017"
-    expose:
-      - 27017
+#    ports:
+#      - "27017:27017"
+#    expose:
+#      - 27017
     hostname: lkp_fa_mongo-database
     healthcheck:
       test: [ "CMD", "mongosh", "--eval", "db.adminCommand('ping')" ]
