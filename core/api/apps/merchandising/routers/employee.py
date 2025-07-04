@@ -46,9 +46,6 @@ async def get_merchandisers(
     Получает список мерчендайзеров с пагинацией, фильтрацией и сортировкой
     """
     try:
-        print(type(service))  # Должен показать MerchandiserServiceImpl
-        print(dir(service))  # Должен содержать get_merchandisers_list
-
         data, total = await service.get_merchandisers_list(start, size, filter, sort, user)
     except MerchandiserEmployeeValidationException as e:
         return ErrorResponseData(messages=e.args)
