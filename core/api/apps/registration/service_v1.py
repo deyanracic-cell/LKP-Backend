@@ -10,6 +10,7 @@ from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerByInnData, PartnerTypeData, ServiceData
+from core.base.models import Legitimacy
 from core.srv.api.idoc_1c import Idoc1C
 from core.srv.config import LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
@@ -46,6 +47,10 @@ class AbstractRegistration(abc.ABC):
     @abc.abstractmethod
     async def check_supplier_exists(self, inn: str = None, email: str = None, phone: str = None) -> Dict[str, bool]:
         """Метод для проверки существования поставщика по email или по ИНН и телефону"""
+
+    @abc.abstractmethod
+    async def get_legitimacy_list(self) -> List[Dict[str, Any]]:
+        """Метод для получения списка активных элементов легитимности, отсортированных по приоритету"""
 
 
 class RegistrationService(AbstractRegistration):
@@ -167,3 +172,25 @@ class RegistrationService(AbstractRegistration):
             return data
         except Exception as e:
             raise RegistrationException(f"Ошибка при проверке существования поставщика: {str(e)}")
+
+    async def get_legitimacy_list(self) -> List[Dict[str, Any]]:
+        """
+        Получает список активных элементов легитимности, отсортированных по приоритету
+        """
+        try:
+            legitimacy_items = await engine.find(
+                Legitimacy, 
+                Legitimacy.enabled == True,  # noqa
+                sort=Legitimacy.priority.asc()
+            )
+            
+            return [
+                {
+                    "id": str(item.id),
+                    "name": item.name,
+                    "html": item.innerHTML
+                }
+                for item in legitimacy_items
+            ]
+        except Exception as e:
+            raise RegistrationException(f"Ошибка при получении списка легитимности: {str(e)}")

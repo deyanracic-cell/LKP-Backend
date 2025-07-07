@@ -30,3 +30,11 @@ class BankInfoData(BaseModelSchema):
     """Данные о банке, полученные через API DaData"""
 
     data: Optional[Dict[str, Any]]
+
+
+class LegitimacyData(BaseModelSchema):
+    """Данные легитимности для фронтенда"""
+
+    id: str
+    name: str
+    html: str
