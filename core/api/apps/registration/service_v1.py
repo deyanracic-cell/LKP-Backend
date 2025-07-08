@@ -188,7 +188,8 @@ class RegistrationService(AbstractRegistration):
                 {
                     "id": str(item.id),
                     "name": item.name,
-                    "html": item.innerHTML
+                    "html": item.innerHTML,
+                    "priority": item.priority,
                 }
                 for item in legitimacy_items
             ]

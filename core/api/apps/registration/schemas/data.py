@@ -38,3 +38,4 @@ class LegitimacyData(BaseModelSchema):
     id: str
     name: str
     html: str
+    priority: int
