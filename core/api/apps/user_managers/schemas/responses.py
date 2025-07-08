@@ -17,6 +17,7 @@ class NewUserScheme(BaseModelSchemaODM):
     questionnaire_required: Optional[bool] = Field(False, description="Необходимо заполнить анкету")
     roles: Optional[List[str]] = []
     inn: Optional[str] = Field(None, description="Номер ИНН")
+    group: Optional[str] = Field(None, description="Группа")
 
 
 class NewUserFor1CScheme(BaseModelSchemaODM):
