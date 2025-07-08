@@ -144,6 +144,7 @@ async def api_documents_check(
             questionnaire_required=questionnaire_required,
             inn=body.inn,
             roles=["supplier_form"],
+            type=body.type,
         )
         users = await service_user.create_users_handler([users_data])
         tokens = await service_auth.login_virtual(users[0].login)
