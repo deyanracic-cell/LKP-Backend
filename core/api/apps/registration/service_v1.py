@@ -227,7 +227,7 @@ class RegistrationService(AbstractRegistration):
 
     async def registration_partner(self, body) -> dict:
         url = f"{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php"
-        data = keys_to_camelcase(body.dict())
+        data = keys_to_camelcase(body.model_dump())
         del data["password"]
         content = await self.__client_corportal.post(url, data)
         self._validate(content)

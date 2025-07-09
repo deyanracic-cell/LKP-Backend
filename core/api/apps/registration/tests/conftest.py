@@ -44,7 +44,9 @@ def registration_service() -> RegistrationService:
     mock_client1c.post = AsyncMock()
     mock_client1c_container.service.return_value = mock_client1c
 
-    mock_client_corportal = MagicMock(spec=Client1cService)
+    # Создаем правильную структуру для client_corportal_container
+    # В сервисе он используется напрямую без .service()
+    mock_client_corportal = MagicMock()
     mock_client_corportal.get = AsyncMock()
     mock_client_corportal.post = AsyncMock()
 

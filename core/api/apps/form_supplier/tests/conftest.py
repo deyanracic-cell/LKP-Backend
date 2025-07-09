@@ -1,4 +1,4 @@
-"""Pytest configuration and fixtures for form_supplier tests."""
+"""Конфигурация pytest и фикстуры для тестов form_supplier."""
 
 from unittest.mock import AsyncMock, Mock
 
@@ -18,13 +18,13 @@ from core.api.apps.form_supplier.models import (
 
 @pytest.fixture
 def sample_user() -> User:
-    """Create sample User for testing."""
+    """Создание примера пользователя для тестирования."""
     return User(login="test_user", email="test@test.com")
 
 
 @pytest.fixture
 def sample_form_supplier() -> FormSupplier:
-    """Create sample FormSupplier for testing."""
+    """Создание примера FormSupplier для тестирования."""
     return FormSupplier(
         id=ObjectId(),
         user_login="test_user",
@@ -35,7 +35,7 @@ def sample_form_supplier() -> FormSupplier:
 
 @pytest.fixture
 def sample_commercial_offer_file() -> CommercialOfferFile:
-    """Create sample CommercialOfferFile for testing."""
+    """Создание примера CommercialOfferFile для тестирования."""
     return CommercialOfferFile(
         code="commercial_offer",
         title="Коммерческое предложение",
@@ -45,7 +45,7 @@ def sample_commercial_offer_file() -> CommercialOfferFile:
 
 @pytest.fixture
 def sample_standard_form_contract() -> StandardFormContract:
-    """Create sample StandardFormContract for testing."""
+    """Создание примера StandardFormContract для тестирования."""
     return StandardFormContract(
         title="Типовой договор поставки",
         segments=["food", "non_food"],
@@ -55,7 +55,7 @@ def sample_standard_form_contract() -> StandardFormContract:
 
 @pytest.fixture
 def sample_provider_edo() -> ProviderEDO:
-    """Create sample ProviderEDO for testing."""
+    """Создание примера ProviderEDO для тестирования."""
     return ProviderEDO(
         name="Контур.Диадок",
         code="Контур.Диадок",
@@ -64,7 +64,7 @@ def sample_provider_edo() -> ProviderEDO:
 
 @pytest.fixture
 def sample_commercial_terms_rule() -> CommercialTermsRule:
-    """Create sample CommercialTermsRule for testing."""
+    """Создание примера CommercialTermsRule для тестирования."""
     return CommercialTermsRule(
         name="deferment_of_payment",
         title="Отсрочка платежа",
@@ -78,7 +78,7 @@ def sample_commercial_terms_rule() -> CommercialTermsRule:
 
 @pytest.fixture
 def mock_engine():
-    """Mock ODM engine."""
+    """Мок ODM движка."""
     engine = AsyncMock()
     engine.find = AsyncMock()
     engine.find_one = AsyncMock()
@@ -90,7 +90,7 @@ def mock_engine():
 
 @pytest.fixture
 def mock_dadata():
-    """Mock Dadata client."""
+    """Мок клиента Dadata."""
     dadata = Mock()
     dadata.suggest = Mock()
     return dadata
@@ -98,7 +98,7 @@ def mock_dadata():
 
 @pytest.fixture
 def mock_diadoc():
-    """Mock Diadoc client."""
+    """Мок клиента Diadoc."""
     diadoc = Mock()
     diadoc.get_my_counteragents = Mock()
     return diadoc
@@ -106,7 +106,7 @@ def mock_diadoc():
 
 @pytest.fixture
 def mock_idoc1c():
-    """Mock Idoc1C client."""
+    """Мок клиента Idoc1C."""
     idoc = Mock()
     idoc.get_transport_cities = Mock()
     return idoc
