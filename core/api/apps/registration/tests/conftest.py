@@ -88,7 +88,7 @@ def mock_mongodb_engine():
     """Мок MongoDB engine для исключения реальных обращений к базе данных."""
     engine_mock = MagicMock()
     engine_mock.save = AsyncMock()
-    engine_mock.save_all = MagicMock()  # Not async in original code
+    engine_mock.save_all = AsyncMock()  # Now async in the service
     engine_mock.delete = AsyncMock()
     engine_mock.find = AsyncMock(return_value=[])
     engine_mock.find_one = AsyncMock(return_value=None)
