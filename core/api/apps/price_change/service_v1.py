@@ -2,7 +2,7 @@ import abc
 import json
 from typing import List, Optional
 
-from core.api.apps.price_change.exceptions import PriceChangeException
+from core.api.apps.price_change.exceptions import ApplicationSendException, PriceChangeException
 from core.api.apps.price_change.schemas.body import (
     IDBody,
     PriceChangeApplicationAdd,
@@ -158,13 +158,22 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_applications(self, supplier_id=None, application_id: Optional[List[str]] = None) -> List:
         res = []
-        for id in application_id:
-            params = {}
-            params = self._add_parameter("priceChangeAppId", id, params)
-            url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
-            content = await self.__client1C.get(url, MethodResult.Data, params=params)
-            self._validate(content)
-            res.append(content.get("data")[0])
+        try:
+            for id in application_id:
+                url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
+                content = await self.__client1C.get(
+                    url=url, method_result=MethodResult.Data, params={"priceChangeAppId": id}
+                )
+                self._validate(content)
+                if content.status_code != 200:
+                    raise ApplicationSendException(
+                        status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
+                    )
+                res.append(content.get("data")[0])
+        except ApplicationSendException:
+            raise
+        except Exception as e:
+            raise PriceChangeException(e)
         return res
 
     async def get_excel(self, supplier_id=None, wares_group=None):
@@ -245,14 +254,23 @@ class PriceChangeService(AbstractPriceChange):
 
     async def application_send_to_approve(self, body) -> List:
         res = []
-        for data in body.data:
-            await self.application_chg(data.price_change_app_id, data)
-            data = data.dict()
-            data["user_uuid"] = body.user_uuid
-            url = f"{LKP_1C_URL}price/application/sendToApprove/"
-            content = await self.__client1C.post(url, keys_to_camelcase(data))
-            self._validate(content)
-            res.append(content.get("data"))
+        try:
+            for data in body.data:
+                await self.application_chg(data.price_change_app_id, data)
+                data = data.dict()
+                data["user_uuid"] = body.user_uuid
+                url = f"{LKP_1C_URL}price/application/sendToApprove/"
+                content = await self.__client1C.post(url=url, data=keys_to_camelcase(data))
+                self._validate(content)
+                if content.status_code != 200:
+                    raise ApplicationSendException(
+                        status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
+                    )
+                res.append(content.get("data"))
+        except ApplicationSendException:
+            raise
+        except Exception as e:
+            raise PriceChangeException(e)
         return res
 
     async def application_cancel_formation(self, body):
