@@ -57,7 +57,7 @@ async def api_get_partner_types(
 )
 @inject
 async def api_get_wares_groups(
-    service: RegistrationResponseData = Depends(Provide[RegistrationContainer.registration_service]),
+    service: RegistrationService = Depends(Provide[RegistrationContainer.registration_service]),
 ):
     """
     Получает группы товаров
@@ -66,6 +66,8 @@ async def api_get_wares_groups(
         data = await service.get_wares_groups()
     except RegistrationException as e:
         return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        return ErrorResponseData(messages=[str(e)])
 
     return WaresGroupSuccessResponseData(data=data)
 
@@ -123,7 +125,7 @@ async def api_get_partner_info_by_inn(
 @inject
 async def api_documents_check(
     body: RegistrationPartnerBody = Body(...),
-    service: RegistrationResponseData = Depends(Provide[RegistrationContainer.registration_service]),
+    service: RegistrationService = Depends(Provide[RegistrationContainer.registration_service]),
     service_user: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
     service_auth: AuthService = Depends(Provide[AuthContainer.auth_service]),
 ):

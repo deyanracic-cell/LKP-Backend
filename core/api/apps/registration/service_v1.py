@@ -1,9 +1,11 @@
 import abc
 import dataclasses
 import json
+import logging
 from typing import Any, Dict, List, Optional
 
 from dadata import Dadata
+from starlette.responses import JSONResponse
 
 from core.api.apps.auth.models import Service
 from core.api.apps.registration.exceptions import RegistrationException
@@ -59,17 +61,6 @@ class RegistrationService(AbstractRegistration):
         self.__client1C = client1c_container.service()
         self.__client_corportal = client_corportal_container
 
-    @staticmethod
-    def _validate(content):
-        if not content:
-            raise Exception("при получении данных произошла ошибка")
-
-        if not isinstance(content, dict) and content.status_code >= 400:
-            raise RegistrationException(*json.loads(content.body).get("messages"))
-
-        if content.get("error"):
-            raise RegistrationException(*content.get("messages"))
-
     async def get_partner_types(self):
         data = await engine.find(PartnerType, PartnerType.active == True)  # noqa
         if not data:
@@ -116,27 +107,97 @@ class RegistrationService(AbstractRegistration):
 
     async def registration_partner(self, body) -> dict:
         url = f"{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php"
-        data = keys_to_camelcase(body.dict())
+        data = keys_to_camelcase(body.model_dump())
         del data["password"]
-        content = await self.__client_corportal.post(url, data)
-        self._validate(content)
-        return content
+        logger = logging.getLogger("services")
+
+        try:
+            logger.info(f"Запрос регистрации партнера по URL: {url}")
+
+            content = await self.__client_corportal.post(url, data)
+
+            if isinstance(content, JSONResponse):
+                logger.error(f"Получен объект JSONResponse вместо данных: {content.status_code}")
+                raise RegistrationException(f"Ошибка внешнего API регистрации: статус {content.status_code}")
+
+            if isinstance(content, str):
+                try:
+                    parsed_content = json.loads(content)
+                    if isinstance(parsed_content, dict) and parsed_content.get("error"):
+                        logger.error(f"API регистрации вернул ответ с ошибкой: {parsed_content}")
+                        raise RegistrationException(
+                            *parsed_content.get("messages", ["Неизвестная ошибка API регистрации"])
+                        )
+                except json.JSONDecodeError:
+                    logger.error(f"Получен строковый ответ не в формате JSON: {content}")
+                    raise RegistrationException("Неверный формат ответа от API регистрации")
+
+            if not content:
+                logger.error("Получен пустой ответ от API регистрации")
+                raise RegistrationException("При регистрации партнера произошла ошибка")
+
+            if isinstance(content, dict) and content.get("error"):
+                logger.error(f"API регистрации вернул ошибку в ответе: {content}")
+                raise RegistrationException(*content.get("messages", ["Ошибка при регистрации партнера"]))
+
+            logger.info("Регистрация партнера успешно завершена")
+            return content
+
+        except RegistrationException:
+            raise
+        except Exception as e:
+            logger.error(f"Неожиданная ошибка в registration_partner: {str(e)}", exc_info=True)
+            raise RegistrationException(f"Не удалось зарегистрировать партнера: {str(e)}")
 
     async def get_wares_groups(self) -> List[Dict]:
         url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
+        logger = logging.getLogger("services")
 
-        mongo_service = UploadWaresGroupsAppContainer.service()
-        data = await self.__client_corportal.get(url, MethodResult.Data)
-        for item in data:
-            segments = item.get("segments", [])
-            segment_number = segments[0] if len(segments) > 0 else None
-            existing_group = await mongo_service._wares_group_repository.get_by_segment_or_groupcode(
-                segment_number=segment_number,
-                group_code=item.get("group_code"),
-            )
-            if existing_group:
-                item["paymentDeferment"] = existing_group.deferral
-        return data
+        try:
+            logger.info(f"Запрос групп товаров из: {url}")
+
+            mongo_service = UploadWaresGroupsAppContainer.service()
+            data = await self.__client_corportal.get(url, MethodResult.Data)
+
+            if isinstance(data, JSONResponse):
+                logger.error(f"Получен объект JSONResponse вместо данных групп товаров: {data.status_code}")
+                raise RegistrationException(f"Ошибка внешнего API групп товаров: статус {data.status_code}")
+
+            if isinstance(data, str):
+                try:
+                    parsed_data = json.loads(data)
+                    if isinstance(parsed_data, dict) and parsed_data.get("error"):
+                        logger.error(f"API групп товаров вернул ответ с ошибкой: {parsed_data}")
+                        raise RegistrationException(
+                            *parsed_data.get("messages", ["Неизвестная ошибка API групп товаров"])
+                        )
+                except json.JSONDecodeError:
+                    logger.error(f"Получен строковый ответ не в формате JSON от API групп товаров: {data}")
+                    raise RegistrationException("Неверный формат ответа от API групп товаров")
+
+            if not isinstance(data, (list, tuple)):
+                logger.error(f"Ожидался список/кортеж групп товаров, получен {type(data)}: {data}")
+                raise RegistrationException("Неверный формат данных от API групп товаров")
+
+            logger.info(f"Успешно получено {len(data)} групп товаров")
+
+            for item in data:
+                segments = item.get("segments", [])
+                segment_number = segments[0] if len(segments) > 0 else None
+                existing_group = await mongo_service._wares_group_repository.get_by_segment_or_groupcode(
+                    segment_number=segment_number,
+                    group_code=item.get("group_code"),
+                )
+                if existing_group:
+                    item["paymentDeferment"] = existing_group.deferral
+
+            return data
+
+        except RegistrationException:
+            raise
+        except Exception as e:
+            logger.error(f"Неожиданная ошибка в get_wares_groups: {str(e)}", exc_info=True)
+            raise RegistrationException(f"Не удалось получить группы товаров: {str(e)}")
 
     async def get_bank_info(self, bic: str = None, inn: str = None) -> Dict[str, Any]:
         dadata = Dadata(TOKEN_DADATA)
