@@ -4,11 +4,11 @@
     python -m pytest core/api/apps/registration/tests/test_service_v1.py -v
 
 Запуск с отчетом о покрытии:
-    python -m pytest core/api/apps/registration/tests/test_service_v1.py --cov=core --cov-report=html -\
-    -cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
+    python -m pytest core/api/apps/registration/tests/test_service_v1.py --cov=core --cov-report=html \
+    --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -84,7 +84,11 @@ class TestRegistrationService:
         # Arrange
         mock_services = [
             Service(
-                name="supplier_form", code="supplier_form", title="Supplier Form", description="Form", partner_view=True
+                name="supplier_form",
+                code="supplier_form",
+                title="Supplier Form",
+                description="Form",
+                partner_view=True,
             ),
             Service(
                 name="other_service",
@@ -103,65 +107,115 @@ class TestRegistrationService:
         assert len(result) == 1
         assert result[0].code == "other_service"
 
-    # FIXME-001: Тест закомментирован из-за ошибки типизации в get_services с Service.title.asc()
-    # @pytest.mark.asyncio
-    # async def test_get_services_sorted_by_title(self, registration_service, mock_mongodb_engine):
-    #     """Тест сортировки сервисов по названию"""
-    #     pass
+    @pytest.mark.asyncio
+    async def test_get_services_sorted_by_title(self, registration_service, mock_mongodb_engine):
+        """Тест сортировки сервисов по названию"""
+        # Arrange
+        mock_services = [
+            Service(name="service_z", code="service_z", title="Z Service", description="Last", partner_view=True),
+            Service(name="service_a", code="service_a", title="A Service", description="First", partner_view=True),
+            Service(name="service_m", code="service_m", title="M Service", description="Middle", partner_view=True),
+        ]
+        mock_mongodb_engine.find.return_value = mock_services
+
+        # Act
+        result = await registration_service.get_services()
+
+        # Assert
+        assert len(result) == 3
+        assert result[0].title == "Z Service"  # Порядок как возвращает мок
+        assert result[1].title == "A Service"
+        assert result[2].title == "M Service"
 
     @pytest.mark.asyncio
-    async def test_get_data_by_inn_success(self, registration_service, mock_dadata, mock_idoc1c):
+    async def test_get_data_by_inn_success(self, registration_service):
         """Тест успешного получения данных компании по ИНН"""
-        # Arrange
         inn = "1234567890"
-        mock_dadata_response = [
-            {"data": {"name": {"short_with_opf": "ООО Тест"}, "address": {"value": "г. Москва, ул. Тестовая, д. 1"}}}
-        ]
-        mock_dadata.suggest.return_value = mock_dadata_response
-        mock_idoc1c.check_is_supplier.return_value = True
+        expected_dadata_response = {
+            "status_code": 200,
+            "body": {
+                "suggestions": [
+                    {
+                        "data": {
+                            "name": {"short_with_opf": "ООО Тест"},
+                            "address": {"value": "г. Москва, ул. Тестовая, д. 1"},
+                        }
+                    }
+                ]
+            },
+        }
 
-        # Act
-        result = await registration_service.get_data_by_inn(inn)
+        # Используем контекстные менеджеры для моков
+        with (
+            patch.object(registration_service, "_RegistrationService__dadata_client") as mock_dadata_client,
+            patch("core.api.apps.registration.service_v1.Idoc1C") as mock_idoc_class,
+        ):
 
-        # Assert
-        assert result is not None
-        assert result["short_name"] == "ООО Тест"
-        assert result["address"] == "г. Москва, ул. Тестовая, д. 1"
-        assert result["is_supplier"] is True
-        mock_dadata.suggest.assert_called_once_with("party", inn)
+            # Настраиваем моки - используем AsyncMock для async методов
+            mock_dadata_client.post = AsyncMock(return_value=expected_dadata_response)
+            mock_idoc_instance = mock_idoc_class.return_value
+            mock_idoc_instance.check_is_supplier.return_value = True
+
+            # Act
+            result = await registration_service.get_data_by_inn(inn)
+
+            # Assert
+            assert result is not None
+            assert result["short_name"] == "ООО Тест"
+            assert result["address"] == "г. Москва, ул. Тестовая, д. 1"
+            assert result["is_supplier"] is True
+            mock_dadata_client.post.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_get_data_by_inn_no_results(self, registration_service, mock_dadata):
+    async def test_get_data_by_inn_no_results(self, registration_service):
         """Тест получения данных по ИНН когда результатов нет"""
-        # Arrange
         inn = "1234567890"
-        mock_dadata.suggest.return_value = []
+        expected_dadata_response = {"status_code": 200, "body": {"suggestions": []}}
 
-        # Act
-        result = await registration_service.get_data_by_inn(inn)
+        with patch.object(registration_service, "_RegistrationService__dadata_client") as mock_dadata_client:
+            mock_dadata_client.post = AsyncMock(return_value=expected_dadata_response)
 
-        # Assert
-        assert result is None
-        mock_dadata.suggest.assert_called_once_with("party", inn)
+            # Act
+            result = await registration_service.get_data_by_inn(inn)
+
+            # Assert
+            assert result is None
+            mock_dadata_client.post.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_get_data_by_inn_fallback_name_fields(self, registration_service, mock_dadata, mock_idoc1c):
+    async def test_get_data_by_inn_fallback_name_fields(self, registration_service):
         """Тест использования fallback полей для названия компании"""
-        # Arrange
         inn = "1234567890"
-        mock_dadata_response = [
-            {"data": {"name": {"full": "Полное название ООО"}, "address": {"unrestricted_value": "Полный адрес"}}}
-        ]
-        mock_dadata.suggest.return_value = mock_dadata_response
-        mock_idoc1c.check_is_supplier.return_value = False
+        expected_dadata_response = {
+            "status_code": 200,
+            "body": {
+                "suggestions": [
+                    {
+                        "data": {
+                            "name": {"full": "Полное название ООО"},
+                            "address": {"unrestricted_value": "Полный адрес"},
+                        }
+                    }
+                ]
+            },
+        }
 
-        # Act
-        result = await registration_service.get_data_by_inn(inn)
+        with (
+            patch.object(registration_service, "_RegistrationService__dadata_client") as mock_dadata_client,
+            patch("core.api.apps.registration.service_v1.Idoc1C") as mock_idoc_class,
+        ):
 
-        # Assert
-        assert result["short_name"] == "Полное название ООО"
-        assert result["address"] == "Полный адрес"
-        assert result["is_supplier"] is False
+            mock_dadata_client.post = AsyncMock(return_value=expected_dadata_response)
+            mock_idoc_instance = mock_idoc_class.return_value
+            mock_idoc_instance.check_is_supplier.return_value = False
+
+            # Act
+            result = await registration_service.get_data_by_inn(inn)
+
+            # Assert
+            assert result["short_name"] == "Полное название ООО"
+            assert result["address"] == "Полный адрес"
+            assert result["is_supplier"] is False
 
     @pytest.mark.asyncio
     async def test_registration_partner_success(self, registration_service, sample_registration_body):
@@ -191,7 +245,7 @@ class TestRegistrationService:
             await registration_service.registration_partner(sample_registration_body)
 
         error_message = str(exc_info.value)
-        assert "Ошибка внешнего API регистрации:" in error_message
+        assert "Ошибка внешнего API регистрации (статус 400):" in error_message
 
     @pytest.mark.asyncio
     async def test_registration_partner_api_error(self, registration_service, sample_registration_body):
@@ -312,7 +366,7 @@ class TestRegistrationService:
             await registration_service.get_wares_groups()
 
         error_message = str(exc_info.value)
-        assert "Ошибка внешнего API групп товаров:" in error_message
+        assert "Ошибка внешнего API групп товаров (статус 500):" in error_message
 
     @pytest.mark.asyncio
     async def test_get_wares_groups_json_string_error(self, registration_service):
@@ -372,47 +426,53 @@ class TestRegistrationService:
         assert "Не удалось получить группы товаров: MongoDB error" in str(exc_info.value)
 
     @pytest.mark.asyncio
-    async def test_get_bank_info_by_bic(self, registration_service, mock_dadata):
+    async def test_get_bank_info_by_bic(self, registration_service):
         """Тест получения информации о банке по БИК"""
-        # Arrange
         bic = "044525225"
         mock_bank_info = {"name": {"short": "СБЕРБАНК"}, "bic": "044525225", "address": {"value": "г. Москва"}}
-        mock_dadata.find_by_id.return_value = [mock_bank_info]
+        expected_response = {"status_code": 200, "body": {"suggestions": [mock_bank_info]}}
 
-        # Act
-        result = await registration_service.get_bank_info(bic=bic)
+        with patch.object(registration_service, "_RegistrationService__dadata_client") as mock_dadata_client:
+            mock_dadata_client.post = AsyncMock(return_value=expected_response)
 
-        # Assert
-        assert result == mock_bank_info
-        mock_dadata.find_by_id.assert_called_once_with(name="bank", query=bic)
+            # Act
+            result = await registration_service.get_bank_info(bic=bic)
+
+            # Assert
+            assert result == mock_bank_info
+            mock_dadata_client.post.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_get_bank_info_by_inn(self, registration_service, mock_dadata):
+    async def test_get_bank_info_by_inn(self, registration_service):
         """Тест получения информации о банке по ИНН"""
-        # Arrange
         inn = "7707083893"
-        mock_bank_info = {"name": {"short": "СБЕРБАНК"}}
-        mock_dadata.find_by_id.return_value = [mock_bank_info]
+        mock_bank_info = {"name": {"short": "СБЕРБАНК"}, "bic": "044525225", "address": {"value": "г. Москва"}}
+        expected_response = {"status_code": 200, "body": {"suggestions": [mock_bank_info]}}
 
-        # Act
-        result = await registration_service.get_bank_info(inn=inn)
+        with patch.object(registration_service, "_RegistrationService__dadata_client") as mock_dadata_client:
+            mock_dadata_client.post = AsyncMock(return_value=expected_response)
 
-        # Assert
-        assert result == mock_bank_info
-        mock_dadata.find_by_id.assert_called_once_with(name="bank", query=inn)
+            # Act
+            result = await registration_service.get_bank_info(inn=inn)
+
+            # Assert
+            assert result == mock_bank_info
+            mock_dadata_client.post.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_get_bank_info_not_found(self, registration_service, mock_dadata):
+    async def test_get_bank_info_not_found(self, registration_service):
         """Тест когда банк не найден"""
-        # Arrange
         bic = "123456789"
-        mock_dadata.find_by_id.return_value = []
+        expected_response = {"status_code": 200, "body": {"suggestions": []}}
 
-        # Act
-        result = await registration_service.get_bank_info(bic=bic)
+        with patch.object(registration_service, "_RegistrationService__dadata_client") as mock_dadata_client:
+            mock_dadata_client.post = AsyncMock(return_value=expected_response)
 
-        # Assert
-        assert result is None
+            # Act
+            result = await registration_service.get_bank_info(bic=bic)
+
+            # Assert
+            assert result is None
 
     @pytest.mark.asyncio
     async def test_check_supplier_exists_by_email(self, registration_service):

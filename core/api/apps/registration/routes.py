@@ -1,5 +1,9 @@
+import asyncio
+import time
+
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Body, Depends, Path, Query
+from loguru import logger
 
 from core.api.apps.auth.containers import AuthContainer
 from core.api.apps.auth.service_v1 import AuthService
@@ -107,12 +111,31 @@ async def api_get_partner_info_by_inn(
     """
     Получает инфо компании по инн
     """
-    try:
-        data = await service.get_data_by_inn(inn)
-    except RegistrationException as e:
-        return ErrorResponseData(messages=e.args)
+    request_start = time.time()
+    logger.info(f"Starting async request for INN: {inn}")
 
-    return PartnerByInnSuccessResponseData(data=data)
+    try:
+        # Увеличенный общий таймаут для API запроса
+        data = await asyncio.wait_for(service.get_data_by_inn(inn), timeout=22.0)
+
+        request_duration = time.time() - request_start
+        logger.info(f"Request completed successfully for INN: {inn}, duration: {request_duration:.3f}s")
+
+        return PartnerByInnSuccessResponseData(data=data)
+
+    except asyncio.TimeoutError:
+        request_duration = time.time() - request_start
+        logger.error(f"API timeout for INN: {inn}, duration: {request_duration:.3f}s")
+        return ErrorResponseData(messages=["Превышено время ожидания запроса"])
+    except RegistrationException as e:
+        request_duration = time.time() - request_start
+        logger.error(f"RegistrationException for INN: {inn}, duration: {request_duration:.3f}s, messages: {e.args}")
+        return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        request_duration = time.time() - request_start
+        logger.error(f"Unexpected exception for INN: {inn}, duration: {request_duration:.3f}s, error: {str(e)}")
+        logger.error(f"Exception type: {type(e).__name__}")
+        return ErrorResponseData(messages=[f"Внутренняя ошибка сервера: {str(e)}"])
 
 
 @v1_0.post(

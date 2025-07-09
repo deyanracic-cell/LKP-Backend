@@ -44,7 +44,9 @@ def registration_service() -> RegistrationService:
     mock_client1c.post = AsyncMock()
     mock_client1c_container.service.return_value = mock_client1c
 
-    mock_client_corportal = MagicMock(spec=Client1cService)
+    # Создаем правильную структуру для client_corportal_container
+    # В сервисе он используется напрямую без .service()
+    mock_client_corportal = MagicMock()
     mock_client_corportal.get = AsyncMock()
     mock_client_corportal.post = AsyncMock()
 
@@ -98,12 +100,85 @@ def mock_mongodb_engine():
 
 
 @pytest.fixture(autouse=True)
-def mock_dadata():
-    """Мок DaData API для исключения реальных API вызовов."""
-    with patch("core.api.apps.registration.service_v1.Dadata") as mock_dadata_class:
-        mock_dadata_instance = MagicMock()
-        mock_dadata_class.return_value = mock_dadata_instance
-        yield mock_dadata_instance
+def mock_async_base_api():
+    """Мок AsyncBaseApi для исключения реальных HTTP вызовов к DaData."""
+    with patch("core.api.apps.registration.service_v1.AsyncBaseApi") as mock_api_class:
+        mock_api_instance = MagicMock()
+        mock_api_instance.post = AsyncMock()
+        mock_api_class.return_value = mock_api_instance
+        yield mock_api_instance
+
+
+@pytest.fixture
+def mock_dadata(mock_async_base_api):
+    """Backwards compatible фикстура для DaData, использующая AsyncBaseApi."""
+    # Создаем мок, который имитирует старое поведение DaData
+    dadata_mock = MagicMock()
+
+    # Мокируем suggest метод для совместимости с тестами
+    def mock_suggest(query_type, query, count=10):
+        # Имитируем поведение старого suggest метода
+        if query == "1234567890":
+            return [
+                {
+                    "data": {
+                        "name": {"short_with_opf": "ООО Тест"},
+                        "address": {"value": "г. Москва, ул. Тестовая, д. 1"},
+                    }
+                }
+            ]
+        return []
+
+    # Мокируем find_by_id метод для банков
+    def mock_find_by_id(name, query):
+        if name == "bank" and query in ["044525225", "7707083893"]:
+            return [{"name": {"short": "СБЕРБАНК"}, "bic": "044525225", "address": {"value": "г. Москва"}}]
+        return []
+
+    dadata_mock.suggest = MagicMock(side_effect=mock_suggest)
+    dadata_mock.find_by_id = MagicMock(side_effect=mock_find_by_id)
+
+    # Настраиваем AsyncBaseApi мок для возврата правильных данных
+    def mock_post_response(*args, **kwargs):
+        url = kwargs.get("url", "")
+        payload = kwargs.get("json", {})
+
+        if "suggest/party" in url:
+            query = payload.get("query", "")
+            if query == "1234567890":
+                return {
+                    "status_code": 200,
+                    "body": {
+                        "suggestions": [
+                            {
+                                "data": {
+                                    "name": {"short_with_opf": "ООО Тест"},
+                                    "address": {"value": "г. Москва, ул. Тестовая, д. 1"},
+                                }
+                            }
+                        ]
+                    },
+                }
+            return {"status_code": 200, "body": {"suggestions": []}}
+
+        elif "findById/bank" in url:
+            query = payload.get("query", "")
+            if query in ["044525225", "7707083893"]:
+                return {
+                    "status_code": 200,
+                    "body": {
+                        "suggestions": [
+                            {"name": {"short": "СБЕРБАНК"}, "bic": "044525225", "address": {"value": "г. Москва"}}
+                        ]
+                    },
+                }
+            return {"status_code": 200, "body": {"suggestions": []}}
+
+        return {"status_code": 404, "body": {}}
+
+    mock_async_base_api.post.side_effect = mock_post_response
+
+    return dadata_mock
 
 
 @pytest.fixture(autouse=True)
