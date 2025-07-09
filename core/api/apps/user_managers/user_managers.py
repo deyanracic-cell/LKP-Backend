@@ -259,6 +259,7 @@ class User1CApiManager:
             password=user.hashed_password,
             full_name=user.name,
             email=user.email or user.login,
+            group=user.group,
         )
 
     @staticmethod
