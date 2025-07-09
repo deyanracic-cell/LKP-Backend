@@ -190,7 +190,8 @@ class TestRegistrationService:
         with pytest.raises(RegistrationException) as exc_info:
             await registration_service.registration_partner(sample_registration_body)
 
-        assert "Ошибка внешнего API регистрации:" in str(exc_info.value)
+        error_message = str(exc_info.value)
+        assert "Ошибка внешнего API регистрации:" in error_message
 
     @pytest.mark.asyncio
     async def test_registration_partner_api_error(self, registration_service, sample_registration_body):
@@ -310,7 +311,8 @@ class TestRegistrationService:
         with pytest.raises(RegistrationException) as exc_info:
             await registration_service.get_wares_groups()
 
-        assert "Ошибка внешнего API групп товаров: статус" in str(exc_info.value)
+        error_message = str(exc_info.value)
+        assert "Ошибка внешнего API групп товаров:" in error_message
 
     @pytest.mark.asyncio
     async def test_get_wares_groups_json_string_error(self, registration_service):

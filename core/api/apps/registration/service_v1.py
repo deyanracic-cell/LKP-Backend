@@ -117,8 +117,9 @@ class RegistrationService(AbstractRegistration):
             content = await self.__client_corportal.post(url, data)
 
             if isinstance(content, JSONResponse):
-                logger.error(f"Ошибка при отправке данных по URL: {url}\n: {content}")
-                raise RegistrationException(f"Ошибка внешнего API регистрации: {content}")
+                error_text = getattr(content, "body", content) if hasattr(content, "body") else str(content)
+                logger.error(f"Ошибка при отправке данных по URL: {url}\nОтвет: {error_text}")
+                raise RegistrationException(f"Ошибка внешнего API регистрации: {error_text}")
 
             if isinstance(content, str):
                 try:
@@ -160,8 +161,9 @@ class RegistrationService(AbstractRegistration):
             data = await self.__client_corportal.get(url, MethodResult.Data)
 
             if isinstance(data, JSONResponse):
-                logger.error(f"Ошибка при отправке данных по URL: {url}\n: {data}")
-                raise RegistrationException(f"Ошибка внешнего API групп товаров: статус {data}")
+                error_text = getattr(data, "body", data) if hasattr(data, "body") else str(data)
+                logger.error(f"Ошибка при отправке данных по URL: {url}\nОтвет: {error_text}")
+                raise RegistrationException(f"Ошибка внешнего API групп товаров: {error_text}")
 
             if isinstance(data, str):
                 try:
@@ -239,9 +241,7 @@ class RegistrationService(AbstractRegistration):
         Получает список активных элементов легитимности, отсортированных по приоритету
         """
         try:
-            legitimacy_items = await engine.find(
-                Legitimacy, Legitimacy.enabled == True, sort=Legitimacy.priority.asc()  # noqa
-            )
+            legitimacy_items = await engine.find(Legitimacy, Legitimacy.enabled == True, sort="priority")  # noqa
 
             return [
                 {
