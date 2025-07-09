@@ -366,25 +366,26 @@ class TestRegistrationService:
         """Тест успешного получения списка легитимности"""
         # Arrange
         from datetime import datetime
+
         from core.base.models import Legitimacy
-        
+
         mock_legitimacy_items = [
             Legitimacy(
                 id="507f1f77bcf86cd799439011",
-                name="Лицензия на деятельность", 
+                name="Лицензия на деятельность",
                 innerHTML="<p>Текст лицензии</p>",
                 priority=1,
                 date=datetime.now(),
-                enabled=True
+                enabled=True,
             ),
             Legitimacy(
                 id="507f1f77bcf86cd799439012",
                 name="Сертификат качества",
-                innerHTML="<p>Текст сертификата</p>", 
+                innerHTML="<p>Текст сертификата</p>",
                 priority=2,
                 date=datetime.now(),
-                enabled=True
-            )
+                enabled=True,
+            ),
         ]
         mock_mongodb_engine.find.return_value = mock_legitimacy_items
 
@@ -397,12 +398,12 @@ class TestRegistrationService:
         assert result[0]["name"] == "Лицензия на деятельность"
         assert result[0]["html"] == "<p>Текст лицензии</p>"
         assert result[0]["priority"] == 1
-        
+
         assert result[1]["id"] == "507f1f77bcf86cd799439012"
         assert result[1]["name"] == "Сертификат качества"
         assert result[1]["html"] == "<p>Текст сертификата</p>"
         assert result[1]["priority"] == 2
-        
+
         # Проверяем, что вызов find был с правильными параметрами
         mock_mongodb_engine.find.assert_called_once()
 
@@ -419,22 +420,23 @@ class TestRegistrationService:
         assert result == []
         mock_mongodb_engine.find.assert_called_once()
 
-    @pytest.mark.asyncio 
+    @pytest.mark.asyncio
     async def test_get_legitimacy_list_with_disabled_items(self, registration_service, mock_mongodb_engine):
         """Тест что отключенные элементы не возвращаются (они не должны попадать в результат find)"""
         # Arrange
         from datetime import datetime
+
         from core.base.models import Legitimacy
-        
+
         # Возвращаем только активные элементы (логика фильтрации в engine.find)
         mock_legitimacy_items = [
             Legitimacy(
                 id="507f1f77bcf86cd799439011",
                 name="Активная лицензия",
                 innerHTML="<p>Активный текст</p>",
-                priority=1, 
+                priority=1,
                 date=datetime.now(),
-                enabled=True
+                enabled=True,
             )
         ]
         mock_mongodb_engine.find.return_value = mock_legitimacy_items
@@ -450,21 +452,21 @@ class TestRegistrationService:
     # @pytest.mark.asyncio
     # async def test_get_legitimacy_list_sorted_by_priority(self, registration_service, mock_mongodb_engine):
     #     """Тест сортировки элементов легитимности по приоритету"""
-    #     # Arrange  
+    #     # Arrange
     #     from datetime import datetime
     #     from core.base.models import Legitimacy
-    #     
+    #
     #     mock_legitimacy_items = [
     #         Legitimacy(
     #             id="507f1f77bcf86cd799439011",
     #             name="Второй приоритет",
     #             innerHTML="<p>Текст 2</p>",
     #             priority=2,
-    #             date=datetime.now(), 
+    #             date=datetime.now(),
     #             enabled=True
     #         ),
     #         Legitimacy(
-    #             id="507f1f77bcf86cd799439012", 
+    #             id="507f1f77bcf86cd799439012",
     #             name="Первый приоритет",
     #             innerHTML="<p>Текст 1</p>",
     #             priority=1,
@@ -493,7 +495,7 @@ class TestRegistrationService:
         # Act & Assert
         with pytest.raises(RegistrationException) as exc_info:
             await registration_service.get_legitimacy_list()
-        
+
         assert "Ошибка при получении списка легитимности: Database connection error" in str(exc_info.value)
 
     def test_validate_success(self, registration_service):

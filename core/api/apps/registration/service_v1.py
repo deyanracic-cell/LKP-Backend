@@ -82,7 +82,7 @@ class RegistrationService(AbstractRegistration):
         return [PartnerTypeData(code=p_type.code, name=p_type.name) for p_type in data]
 
     async def get_services(self) -> List[ServiceData]:
-        data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())  # noqa
+        data = await engine.find(Service, Service.partner_view == True)  # noqa
 
         return [
             ServiceData(code=service.code, title=service.title, description=service.description)
@@ -179,11 +179,9 @@ class RegistrationService(AbstractRegistration):
         """
         try:
             legitimacy_items = await engine.find(
-                Legitimacy, 
-                Legitimacy.enabled == True,  # noqa
-                sort=Legitimacy.priority.asc()
+                Legitimacy, Legitimacy.enabled == True, sort=Legitimacy.priority.asc()  # noqa
             )
-            
+
             return [
                 {
                     "id": str(item.id),
