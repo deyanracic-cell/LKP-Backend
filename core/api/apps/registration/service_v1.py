@@ -1,15 +1,18 @@
 import abc
 import dataclasses
 import json
+import logging
 from typing import Any, Dict, List, Optional
 
 from dadata import Dadata
+from starlette.responses import JSONResponse
 
 from core.api.apps.auth.models import Service
 from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerByInnData, PartnerTypeData, ServiceData
+from core.base.models import Legitimacy
 from core.srv.api.idoc_1c import Idoc1C
 from core.srv.config import LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
@@ -47,6 +50,10 @@ class AbstractRegistration(abc.ABC):
     async def check_supplier_exists(self, inn: str = None, email: str = None, phone: str = None) -> Dict[str, bool]:
         """Метод для проверки существования поставщика по email или по ИНН и телефону"""
 
+    @abc.abstractmethod
+    async def get_legitimacy_list(self) -> List[Dict[str, Any]]:
+        """Метод для получения списка активных элементов легитимности, отсортированных по приоритету"""
+
 
 class RegistrationService(AbstractRegistration):
 
@@ -55,15 +62,14 @@ class RegistrationService(AbstractRegistration):
         self.__client_corportal = client_corportal_container
 
     @staticmethod
-    def _validate(content):
-        if not content:
-            raise Exception("при получении данных произошла ошибка")
-
-        if not isinstance(content, dict) and content.status_code >= 400:
-            raise RegistrationException(*json.loads(content.body).get("messages"))
-
-        if content.get("error"):
-            raise RegistrationException(*content.get("messages"))
+    def _decode_utf8_escapes(text: str) -> str:
+        """Декодирует escape-последовательности UTF-8 в строке"""
+        try:
+            if isinstance(text, str) and "\\x" in text:
+                return text.encode("latin1").decode("unicode_escape").encode("latin1").decode("utf-8")
+            return text
+        except (UnicodeDecodeError, UnicodeEncodeError):
+            return text
 
     async def get_partner_types(self):
         data = await engine.find(PartnerType, PartnerType.active == True)  # noqa
@@ -72,12 +78,12 @@ class RegistrationService(AbstractRegistration):
                 PartnerType(code="supplier", name="Поставщик"),
                 PartnerType(code="outsourcing", name="Аутсорсинг"),
             ]
-            engine.save_all(data)
+            await engine.save_all(data)
 
         return [PartnerTypeData(code=p_type.code, name=p_type.name) for p_type in data]
 
     async def get_services(self) -> List[ServiceData]:
-        data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())  # noqa
+        data = await engine.find(Service, Service.partner_view == True)  # noqa
 
         return [
             ServiceData(code=service.code, title=service.title, description=service.description)
@@ -111,36 +117,103 @@ class RegistrationService(AbstractRegistration):
 
     async def registration_partner(self, body) -> dict:
         url = f"{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php"
-        data = keys_to_camelcase(body.dict())
+        data = keys_to_camelcase(body.model_dump())
         del data["password"]
-        content = await self.__client_corportal.post(url, data)
-        self._validate(content)
-        return content
+        logger = logging.getLogger("services")
+
+        try:
+            logger.info(f"Запрос регистрации партнера по URL: {url}")
+
+            content = await self.__client_corportal.post(url, data)
+
+            if isinstance(content, JSONResponse):
+                error_text = getattr(content, "body", content) if hasattr(content, "body") else str(content)
+                decoded_text = self._decode_utf8_escapes(str(error_text))
+                logger.error(f"Ошибка при отправке данных по URL: {url}\nОтвет: {decoded_text}")
+                raise RegistrationException(f"Ошибка внешнего API регистрации: {decoded_text}")
+
+            if isinstance(content, str):
+                try:
+                    parsed_content = json.loads(content)
+                    if isinstance(parsed_content, dict) and parsed_content.get("error"):
+                        messages = parsed_content.get("messages", ["Неизвестная ошибка API регистрации"])
+                        decoded_messages = [self._decode_utf8_escapes(str(msg)) for msg in messages]
+                        logger.error(f"API регистрации вернул ответ с ошибкой: {decoded_messages}")
+                        raise RegistrationException(*decoded_messages)
+                except json.JSONDecodeError:
+                    decoded_content = self._decode_utf8_escapes(content)
+                    logger.error(f"Получен строковый ответ не в формате JSON: {decoded_content}")
+                    raise RegistrationException("Неверный формат ответа от API регистрации")
+
+            if not content:
+                logger.error("Получен пустой ответ от API регистрации")
+                raise RegistrationException("При регистрации партнера произошла ошибка")
+
+            if isinstance(content, dict) and content.get("error"):
+                logger.error(f"API регистрации вернул ошибку в ответе: {content}")
+                raise RegistrationException(*content.get("messages", ["Ошибка при регистрации партнера"]))
+
+            logger.info("Регистрация партнера успешно завершена")
+            return content
+
+        except RegistrationException:
+            raise
+        except Exception as e:
+            logger.error(f"Неожиданная ошибка в registration_partner: {str(e)}", exc_info=True)
+            raise RegistrationException(f"Не удалось зарегистрировать партнера: {str(e)}")
 
     async def get_wares_groups(self) -> List[Dict]:
-        # TODO не тесте метод не работает
-        # url = f'{LKP_CORPORTAL_URL}api/lkp/wares_groups.php'
-        url = "https://corportal.samberi.com/api/lkp/waresGroups.php"
+        url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
+        logger = logging.getLogger("services")
 
-        mongo_service = UploadWaresGroupsAppContainer.service()
-        data = await self.__client_corportal.get(url, MethodResult.Data)
-        for item in data:
-            for key in ["group_code", "group_type_id", "paymentDeferment"]:
-                value = item.get(key)
-                if value:
-                    item[key] = int(value)
-                else:
-                    item[key] = 0
+        try:
+            logger.info(f"Запрос групп товаров из: {url}")
 
-            segments = item.get("segments", [])
-            segment_number = segments[0] if len(segments) > 0 else None
-            existing_group = await mongo_service._wares_group_repository.get_by_segment_or_groupcode(
-                segment_number=segment_number,
-                group_code=item.get("group_code"),
-            )
-            if existing_group:
-                item["paymentDeferment"] = existing_group.deferral
-        return data
+            mongo_service = UploadWaresGroupsAppContainer.service()
+            data = await self.__client_corportal.get(url, MethodResult.Data)
+
+            if isinstance(data, JSONResponse):
+                error_text = getattr(data, "body", data) if hasattr(data, "body") else str(data)
+                decoded_text = self._decode_utf8_escapes(str(error_text))
+                logger.error(f"Ошибка при отправке данных по URL: {url}\nОтвет: {decoded_text}")
+                raise RegistrationException(f"Ошибка внешнего API групп товаров: {decoded_text}")
+
+            if isinstance(data, str):
+                try:
+                    parsed_data = json.loads(data)
+                    if isinstance(parsed_data, dict) and parsed_data.get("error"):
+                        messages = parsed_data.get("messages", ["Неизвестная ошибка API групп товаров"])
+                        decoded_messages = [self._decode_utf8_escapes(str(msg)) for msg in messages]
+                        logger.error(f"API групп товаров вернул ответ с ошибкой: {decoded_messages}")
+                        raise RegistrationException(*decoded_messages)
+                except json.JSONDecodeError:
+                    decoded_data = self._decode_utf8_escapes(data)
+                    logger.error(f"Получен строковый ответ не в формате JSON от API групп товаров: {decoded_data}")
+                    raise RegistrationException("Неверный формат ответа от API групп товаров")
+
+            if not isinstance(data, (list, tuple)):
+                logger.error(f"Ожидался список/кортеж групп товаров, получен {type(data)}: {data}")
+                raise RegistrationException("Неверный формат данных от API групп товаров")
+
+            logger.info(f"Успешно получено {len(data)} групп товаров")
+
+            for item in data:
+                segments = item.get("segments", [])
+                segment_number = segments[0] if len(segments) > 0 else None
+                existing_group = await mongo_service._wares_group_repository.get_by_segment_or_groupcode(
+                    segment_number=segment_number,
+                    group_code=item.get("group_code"),
+                )
+                if existing_group:
+                    item["paymentDeferment"] = existing_group.deferral
+
+            return data
+
+        except RegistrationException:
+            raise
+        except Exception as e:
+            logger.error(f"Неожиданная ошибка в get_wares_groups: {str(e)}", exc_info=True)
+            raise RegistrationException(f"Не удалось получить группы товаров: {str(e)}")
 
     async def get_bank_info(self, bic: str = None, inn: str = None) -> Dict[str, Any]:
         dadata = Dadata(TOKEN_DADATA)
@@ -176,3 +249,22 @@ class RegistrationService(AbstractRegistration):
             return data
         except Exception as e:
             raise RegistrationException(f"Ошибка при проверке существования поставщика: {str(e)}")
+
+    async def get_legitimacy_list(self) -> List[Dict[str, Any]]:
+        """
+        Получает список активных элементов легитимности, отсортированных по приоритету
+        """
+        try:
+            legitimacy_items = await engine.find(Legitimacy, Legitimacy.enabled == True, sort="priority")  # noqa
+
+            return [
+                {
+                    "id": str(item.id),
+                    "name": item.name,
+                    "html": item.innerHTML,
+                    "priority": item.priority,
+                }
+                for item in legitimacy_items
+            ]
+        except Exception as e:
+            raise RegistrationException(f"Ошибка при получении списка легитимности: {str(e)}")
