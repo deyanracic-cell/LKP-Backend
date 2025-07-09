@@ -10,6 +10,7 @@ from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerByInnData, PartnerTypeData, ServiceData
+from core.base.models import Legitimacy
 from core.srv.api.idoc_1c import Idoc1C
 from core.srv.config import LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
@@ -47,6 +48,10 @@ class AbstractRegistration(abc.ABC):
     async def check_supplier_exists(self, inn: str = None, email: str = None, phone: str = None) -> Dict[str, bool]:
         """Метод для проверки существования поставщика по email или по ИНН и телефону"""
 
+    @abc.abstractmethod
+    async def get_legitimacy_list(self) -> List[Dict[str, Any]]:
+        """Метод для получения списка активных элементов легитимности, отсортированных по приоритету"""
+
 
 class RegistrationService(AbstractRegistration):
 
@@ -77,7 +82,7 @@ class RegistrationService(AbstractRegistration):
         return [PartnerTypeData(code=p_type.code, name=p_type.name) for p_type in data]
 
     async def get_services(self) -> List[ServiceData]:
-        data = await engine.find(Service, Service.partner_view == True, sort=Service.title.asc())  # noqa
+        data = await engine.find(Service, Service.partner_view == True)  # noqa
 
         return [
             ServiceData(code=service.code, title=service.title, description=service.description)
@@ -118,20 +123,11 @@ class RegistrationService(AbstractRegistration):
         return content
 
     async def get_wares_groups(self) -> List[Dict]:
-        # TODO не тесте метод не работает
-        # url = f'{LKP_CORPORTAL_URL}api/lkp/wares_groups.php'
-        url = "https://corportal.samberi.com/api/lkp/waresGroups.php"
+        url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
 
         mongo_service = UploadWaresGroupsAppContainer.service()
         data = await self.__client_corportal.get(url, MethodResult.Data)
         for item in data:
-            for key in ["group_code", "group_type_id", "paymentDeferment"]:
-                value = item.get(key)
-                if value:
-                    item[key] = int(value)
-                else:
-                    item[key] = 0
-
             segments = item.get("segments", [])
             segment_number = segments[0] if len(segments) > 0 else None
             existing_group = await mongo_service._wares_group_repository.get_by_segment_or_groupcode(
@@ -176,3 +172,24 @@ class RegistrationService(AbstractRegistration):
             return data
         except Exception as e:
             raise RegistrationException(f"Ошибка при проверке существования поставщика: {str(e)}")
+
+    async def get_legitimacy_list(self) -> List[Dict[str, Any]]:
+        """
+        Получает список активных элементов легитимности, отсортированных по приоритету
+        """
+        try:
+            legitimacy_items = await engine.find(
+                Legitimacy, Legitimacy.enabled == True, sort=Legitimacy.priority.asc()  # noqa
+            )
+
+            return [
+                {
+                    "id": str(item.id),
+                    "name": item.name,
+                    "html": item.innerHTML,
+                    "priority": item.priority,
+                }
+                for item in legitimacy_items
+            ]
+        except Exception as e:
+            raise RegistrationException(f"Ошибка при получении списка легитимности: {str(e)}")

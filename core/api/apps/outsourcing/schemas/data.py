@@ -231,6 +231,8 @@ class OutsourcingApplicationDayEmployeeData(BaseModelSchemaODM):
     comment: str = Field(description="Комментарий")
     guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
     note: Optional[str] = Field(None, description="Примечание")
+    time_work: Optional[datetime.time] = Field(default=None, description="Время работы", alias="timeWork")
+    time_break: Optional[datetime.time] = Field(default=None, description="Время перерыва", alias="timeBreak")
 
 
 class OutsourcingEmployeeStatus(enum.Enum):
