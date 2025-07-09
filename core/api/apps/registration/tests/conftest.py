@@ -124,3 +124,19 @@ def mock_upload_wares_groups_container():
         mock_mongo_service._wares_group_repository.get_by_segment_or_groupcode = AsyncMock()
         mock_service.return_value = mock_mongo_service
         yield mock_mongo_service
+
+
+@pytest.fixture
+def sample_legitimacy_item():
+    """Возвращает тестовый элемент легитимности"""
+    from datetime import datetime
+
+    from core.base.models import Legitimacy
+
+    return Legitimacy(
+        name="Тестовая лицензия",
+        innerHTML="<p>Тестовый HTML контент</p>",
+        priority=1,
+        date=datetime.now(),
+        enabled=True,
+    )

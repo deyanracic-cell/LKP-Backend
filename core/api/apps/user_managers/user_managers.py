@@ -150,6 +150,7 @@ class UserDBManagerForApi:
                     questionnaire_required=user_data.questionnaire_required,
                     roles=roles,
                     inn=user_data.inn,
+                    type=user_data.type,
                     group=user_data.group,
                 )
             users_list.append(user)
@@ -259,7 +260,6 @@ class User1CApiManager:
             password=user.hashed_password,
             full_name=user.name,
             email=user.email or user.login,
-            group=user.group,
         )
 
     @staticmethod
@@ -289,6 +289,7 @@ class User1CApiManager:
 
                 if not new_user.supplier_codes:
                     raise User1CApiManagerException("Отсутствуют поставщики")
+
                 res = await client1c.post(f"{self.base_url}user/", new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._set_guid_in_user(res=res, user=user)

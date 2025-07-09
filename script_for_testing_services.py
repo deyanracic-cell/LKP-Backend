@@ -8,8 +8,7 @@ async def to_db():
 
     collection = engine.get_collection(User)
 
-    collection.update_many({'refresh_token': None},
-                           {'$set': {'services': ["test"]}})
+    collection.update_many({"refresh_token": None}, {"$set": {"services": ["test"]}})
 
 
 loop = asyncio.get_event_loop()
