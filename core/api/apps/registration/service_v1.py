@@ -68,7 +68,7 @@ class RegistrationService(AbstractRegistration):
                 PartnerType(code="supplier", name="Поставщик"),
                 PartnerType(code="outsourcing", name="Аутсорсинг"),
             ]
-            engine.save_all(data)
+            await engine.save_all(data)
 
         return [PartnerTypeData(code=p_type.code, name=p_type.name) for p_type in data]
 
@@ -117,8 +117,8 @@ class RegistrationService(AbstractRegistration):
             content = await self.__client_corportal.post(url, data)
 
             if isinstance(content, JSONResponse):
-                logger.error(f"Получен объект JSONResponse вместо данных: {content.status_code}")
-                raise RegistrationException(f"Ошибка внешнего API регистрации: статус {content.status_code}")
+                logger.error(f"Ошибка при отправке данных по URL: {url}\n: {content}")
+                raise RegistrationException(f"Ошибка внешнего API регистрации: {content}")
 
             if isinstance(content, str):
                 try:
@@ -160,8 +160,8 @@ class RegistrationService(AbstractRegistration):
             data = await self.__client_corportal.get(url, MethodResult.Data)
 
             if isinstance(data, JSONResponse):
-                logger.error(f"Получен объект JSONResponse вместо данных групп товаров: {data.status_code}")
-                raise RegistrationException(f"Ошибка внешнего API групп товаров: статус {data.status_code}")
+                logger.error(f"Ошибка при отправке данных по URL: {url}\n: {data}")
+                raise RegistrationException(f"Ошибка внешнего API групп товаров: статус {data}")
 
             if isinstance(data, str):
                 try:
