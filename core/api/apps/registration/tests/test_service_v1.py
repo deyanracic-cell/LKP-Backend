@@ -190,7 +190,8 @@ class TestRegistrationService:
         with pytest.raises(RegistrationException) as exc_info:
             await registration_service.registration_partner(sample_registration_body)
 
-        assert "Ошибка внешнего API регистрации:" in str(exc_info.value)
+        error_message = str(exc_info.value)
+        assert "Ошибка внешнего API регистрации:" in error_message
 
     @pytest.mark.asyncio
     async def test_registration_partner_api_error(self, registration_service, sample_registration_body):
@@ -310,7 +311,8 @@ class TestRegistrationService:
         with pytest.raises(RegistrationException) as exc_info:
             await registration_service.get_wares_groups()
 
-        assert "Ошибка внешнего API групп товаров: статус" in str(exc_info.value)
+        error_message = str(exc_info.value)
+        assert "Ошибка внешнего API групп товаров:" in error_message
 
     @pytest.mark.asyncio
     async def test_get_wares_groups_json_string_error(self, registration_service):
@@ -622,3 +624,39 @@ class TestRegistrationService:
             await registration_service.get_legitimacy_list()
 
         assert "Ошибка при получении списка легитимности: Database connection error" in str(exc_info.value)
+
+    def test_decode_utf8_escapes_with_escaped_text(self, registration_service):
+        """Тест декодирования UTF-8 escape-последовательностей"""
+        # Arrange
+        escaped_text = (
+            r"\xd0\xbd\xd0\xb5\xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd1\x83\xd0\xbf\xd0\xb5\xd0\xbd "
+            r"\xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80 1\xd1\x81"
+        )
+
+        # Act
+        result = registration_service._decode_utf8_escapes(escaped_text)
+
+        # Assert
+        assert result == "недоступен сервер 1с"
+
+    def test_decode_utf8_escapes_with_normal_text(self, registration_service):
+        """Тест декодирования обычного текста (без escape-последовательностей)"""
+        # Arrange
+        normal_text = "обычный текст"
+
+        # Act
+        result = registration_service._decode_utf8_escapes(normal_text)
+
+        # Assert
+        assert result == "обычный текст"
+
+    def test_decode_utf8_escapes_with_invalid_encoding(self, registration_service):
+        """Тест обработки невалидной кодировки"""
+        # Arrange
+        invalid_text = "invalid \x80 encoding"
+
+        # Act
+        result = registration_service._decode_utf8_escapes(invalid_text)
+
+        # Assert - должен вернуть исходный текст без изменений
+        assert result == invalid_text

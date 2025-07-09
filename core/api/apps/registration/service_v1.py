@@ -61,6 +61,16 @@ class RegistrationService(AbstractRegistration):
         self.__client1C = client1c_container.service()
         self.__client_corportal = client_corportal_container
 
+    @staticmethod
+    def _decode_utf8_escapes(text: str) -> str:
+        """Декодирует escape-последовательности UTF-8 в строке"""
+        try:
+            if isinstance(text, str) and "\\x" in text:
+                return text.encode("latin1").decode("unicode_escape").encode("latin1").decode("utf-8")
+            return text
+        except (UnicodeDecodeError, UnicodeEncodeError):
+            return text
+
     async def get_partner_types(self):
         data = await engine.find(PartnerType, PartnerType.active == True)  # noqa
         if not data:
@@ -117,19 +127,22 @@ class RegistrationService(AbstractRegistration):
             content = await self.__client_corportal.post(url, data)
 
             if isinstance(content, JSONResponse):
-                logger.error(f"Ошибка при отправке данных по URL: {url}\n: {content}")
-                raise RegistrationException(f"Ошибка внешнего API регистрации: {content}")
+                error_text = getattr(content, "body", content) if hasattr(content, "body") else str(content)
+                decoded_text = self._decode_utf8_escapes(str(error_text))
+                logger.error(f"Ошибка при отправке данных по URL: {url}\nОтвет: {decoded_text}")
+                raise RegistrationException(f"Ошибка внешнего API регистрации: {decoded_text}")
 
             if isinstance(content, str):
                 try:
                     parsed_content = json.loads(content)
                     if isinstance(parsed_content, dict) and parsed_content.get("error"):
-                        logger.error(f"API регистрации вернул ответ с ошибкой: {parsed_content}")
-                        raise RegistrationException(
-                            *parsed_content.get("messages", ["Неизвестная ошибка API регистрации"])
-                        )
+                        messages = parsed_content.get("messages", ["Неизвестная ошибка API регистрации"])
+                        decoded_messages = [self._decode_utf8_escapes(str(msg)) for msg in messages]
+                        logger.error(f"API регистрации вернул ответ с ошибкой: {decoded_messages}")
+                        raise RegistrationException(*decoded_messages)
                 except json.JSONDecodeError:
-                    logger.error(f"Получен строковый ответ не в формате JSON: {content}")
+                    decoded_content = self._decode_utf8_escapes(content)
+                    logger.error(f"Получен строковый ответ не в формате JSON: {decoded_content}")
                     raise RegistrationException("Неверный формат ответа от API регистрации")
 
             if not content:
@@ -160,19 +173,22 @@ class RegistrationService(AbstractRegistration):
             data = await self.__client_corportal.get(url, MethodResult.Data)
 
             if isinstance(data, JSONResponse):
-                logger.error(f"Ошибка при отправке данных по URL: {url}\n: {data}")
-                raise RegistrationException(f"Ошибка внешнего API групп товаров: статус {data}")
+                error_text = getattr(data, "body", data) if hasattr(data, "body") else str(data)
+                decoded_text = self._decode_utf8_escapes(str(error_text))
+                logger.error(f"Ошибка при отправке данных по URL: {url}\nОтвет: {decoded_text}")
+                raise RegistrationException(f"Ошибка внешнего API групп товаров: {decoded_text}")
 
             if isinstance(data, str):
                 try:
                     parsed_data = json.loads(data)
                     if isinstance(parsed_data, dict) and parsed_data.get("error"):
-                        logger.error(f"API групп товаров вернул ответ с ошибкой: {parsed_data}")
-                        raise RegistrationException(
-                            *parsed_data.get("messages", ["Неизвестная ошибка API групп товаров"])
-                        )
+                        messages = parsed_data.get("messages", ["Неизвестная ошибка API групп товаров"])
+                        decoded_messages = [self._decode_utf8_escapes(str(msg)) for msg in messages]
+                        logger.error(f"API групп товаров вернул ответ с ошибкой: {decoded_messages}")
+                        raise RegistrationException(*decoded_messages)
                 except json.JSONDecodeError:
-                    logger.error(f"Получен строковый ответ не в формате JSON от API групп товаров: {data}")
+                    decoded_data = self._decode_utf8_escapes(data)
+                    logger.error(f"Получен строковый ответ не в формате JSON от API групп товаров: {decoded_data}")
                     raise RegistrationException("Неверный формат ответа от API групп товаров")
 
             if not isinstance(data, (list, tuple)):
@@ -239,9 +255,7 @@ class RegistrationService(AbstractRegistration):
         Получает список активных элементов легитимности, отсортированных по приоритету
         """
         try:
-            legitimacy_items = await engine.find(
-                Legitimacy, Legitimacy.enabled == True, sort=Legitimacy.priority.asc()  # noqa
-            )
+            legitimacy_items = await engine.find(Legitimacy, Legitimacy.enabled == True, sort="priority")  # noqa
 
             return [
                 {
