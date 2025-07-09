@@ -130,12 +130,13 @@ def mock_upload_wares_groups_container():
 def sample_legitimacy_item():
     """Возвращает тестовый элемент легитимности"""
     from datetime import datetime
+
     from core.base.models import Legitimacy
-    
+
     return Legitimacy(
         name="Тестовая лицензия",
         innerHTML="<p>Тестовый HTML контент</p>",
         priority=1,
         date=datetime.now(),
-        enabled=True
+        enabled=True,
     )

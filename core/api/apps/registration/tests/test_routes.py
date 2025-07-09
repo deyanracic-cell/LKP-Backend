@@ -27,6 +27,7 @@ def mock_registration_service():
     service.get_legitimacy_list = AsyncMock()
     service.get_partner_types = AsyncMock()
     service.get_services = AsyncMock()
+    service.get_wares_groups = AsyncMock()
     service.get_data_by_inn = AsyncMock()
     service.get_bank_info = AsyncMock()
     service.check_supplier_exists = AsyncMock()
@@ -282,6 +283,109 @@ class TestRegistrationRoutes:
         assert response_data["messages"] == error_messages
 
         mock_registration_service.get_services.assert_called_once()
+
+    def test_api_get_wares_groups_success(self, test_client, mock_registration_service):
+        """Тест успешного получения групп товаров через API"""
+        # Arrange
+        expected_data = [
+            {
+                "segments": ["SEGMENT1"],
+                "group_code": 1,
+                "group_id": "1",
+                "group_name": "Group 1",
+                "payment_deferment": 30,
+            },
+            {"segments": ["SEGMENT2"], "group_code": 2, "group_id": "2", "group_name": "Group 2"},
+        ]
+        mock_registration_service.get_wares_groups.return_value = expected_data
+
+        # Act
+        response = test_client.get("/api/v1.0/registration/wares_groups")
+
+        # Assert
+        assert response.status_code == 200
+        response_data = response.json()
+
+        assert response_data["resultCode"] == 0
+        assert len(response_data["data"]) == 2
+        assert response_data["data"][0]["groupCode"] == 1  # camelCase из-за alias
+        assert response_data["data"][0]["groupName"] == "Group 1"
+        assert response_data["data"][0]["paymentDeferment"] == 30
+        assert response_data["data"][1]["paymentDeferment"] is None  # Optional field defaults to None
+
+        mock_registration_service.get_wares_groups.assert_called_once()
+
+    def test_api_get_wares_groups_empty(self, test_client, mock_registration_service):
+        """Тест получения пустого списка групп товаров"""
+        # Arrange
+        mock_registration_service.get_wares_groups.return_value = []
+
+        # Act
+        response = test_client.get("/api/v1.0/registration/wares_groups")
+
+        # Assert
+        assert response.status_code == 200
+        response_data = response.json()
+
+        assert response_data["resultCode"] == 0
+        assert response_data["data"] == []
+
+        mock_registration_service.get_wares_groups.assert_called_once()
+
+    def test_api_get_wares_groups_external_api_error(self, test_client, mock_registration_service):
+        """Тест обработки ошибки внешнего API в получении групп товаров"""
+        # Arrange
+        error_messages = ["External API error: status 500"]
+        mock_registration_service.get_wares_groups.side_effect = RegistrationException(*error_messages)
+
+        # Act
+        response = test_client.get("/api/v1.0/registration/wares_groups")
+
+        # Assert
+        assert response.status_code == 200
+        response_data = response.json()
+
+        assert response_data["resultCode"] == 1
+        assert response_data["messages"] == error_messages
+
+        mock_registration_service.get_wares_groups.assert_called_once()
+
+    def test_api_get_wares_groups_invalid_data_format(self, test_client, mock_registration_service):
+        """Тест обработки ошибки неправильного формата данных"""
+        # Arrange
+        error_messages = ["Invalid data format from external API"]
+        mock_registration_service.get_wares_groups.side_effect = RegistrationException(*error_messages)
+
+        # Act
+        response = test_client.get("/api/v1.0/registration/wares_groups")
+
+        # Assert
+        assert response.status_code == 200
+        response_data = response.json()
+
+        assert response_data["resultCode"] == 1
+        assert response_data["messages"] == error_messages
+
+        mock_registration_service.get_wares_groups.assert_called_once()
+
+    def test_api_get_wares_groups_general_exception(self, test_client, mock_registration_service):
+        """Тест обработки общего исключения при получении групп товаров"""
+        # Arrange
+        error_message = "Unexpected database error"
+        mock_registration_service.get_wares_groups.side_effect = Exception(error_message)
+
+        # Act
+        response = test_client.get("/api/v1.0/registration/wares_groups")
+
+        # Assert
+        assert response.status_code == 200
+        response_data = response.json()
+
+        assert response_data["resultCode"] == 1
+        assert "messages" in response_data
+        assert response_data["messages"] == [error_message]
+
+        mock_registration_service.get_wares_groups.assert_called_once()
 
     def test_api_get_partner_info_by_inn_success(self, test_client, mock_registration_service):
         """Тест успешного получения информации о партнере по ИНН"""
