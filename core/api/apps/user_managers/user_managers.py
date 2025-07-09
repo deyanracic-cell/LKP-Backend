@@ -151,6 +151,7 @@ class UserDBManagerForApi:
                     roles=roles,
                     inn=user_data.inn,
                     type=user_data.type,
+                    group=user_data.group,
                 )
             users_list.append(user)
 
