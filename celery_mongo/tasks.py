@@ -73,6 +73,7 @@ def load_order_history_from_kafka_task():
     logger.info("Load order history from kafka task done")
     return True
 
+
 @celery.task
 def exchange_with_kafka_task():
     """
