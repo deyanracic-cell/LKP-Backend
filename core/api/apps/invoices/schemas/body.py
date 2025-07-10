@@ -1,7 +1,7 @@
 import datetime
-from typing import List, Optional
+from typing import List, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class InvoicesRegisterItem(BaseModel):
@@ -47,8 +47,16 @@ class InvoicesQueryParams(BaseModel):
     order_number: Optional[str] = Field(None, description="Номер заказа", alias="orderNumber")
     number: Optional[str] = Field(None, description="Номер ПН", alias="number")
     supplier_invoice_number: Optional[str] = Field(None, description="Номер ТТН", alias="supplierInvoiceNumber")
-    sum: Optional[float] = Field(None, description="Фильтр по сумме")
-    supplier_invoice_sum: Optional[float] = Field(None, description="Фильтр по сумме ТТН", alias="supplierInvoiceSum")
+    sum: Union[float, str, None] = Field(None, description="Фильтр по сумме")
+    supplier_invoice_sum: Union[float, str, None] = Field(
+        None, description="Фильтр по сумме ТТН", alias="supplierInvoiceSum"
+    )
+
+    @field_validator("sum", "supplier_invoice_sum")
+    def not_empty_string(cls, v) -> Optional[float]:
+        if not v:
+            return None
+        return float(v)
 
     def to_service_params(self) -> dict:
         """Convert query params to service parameters format"""
