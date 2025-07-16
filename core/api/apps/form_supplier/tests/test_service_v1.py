@@ -296,13 +296,12 @@ class TestFormSupplierService:
             assert contact.time_range[0] == "10:30"
             assert contact.time_range[1] == "15:45"
 
-
     @pytest.mark.asyncio
     async def test_delete_file_success(self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep):
         """Тест успешного удаления файла."""
         # Создаем тестовую форму с файлом
         from core.api.apps.form_supplier.models import FormSupplierFourthStep, UploadFileFormSupplierHistory
-        
+
         test_file = UploadFileFormSupplierHistory(
             id=ObjectId(),
             code_file="commercial_offer",
@@ -311,7 +310,7 @@ class TestFormSupplierService:
             path_abs="http://test.com/test.pdf",
             path_real="/tmp/test.pdf",
         )
-        
+
         test_form = FormSupplier(
             id=ObjectId(),
             user_login="test_user",
@@ -319,7 +318,7 @@ class TestFormSupplierService:
             status=FormSupplierStatuses.ACTIVE.value,
             date=datetime.now(),
             first_step=sample_first_step,
-            fourth_step=FormSupplierFourthStep(file_list=[test_file])
+            fourth_step=FormSupplierFourthStep(file_list=[test_file]),
         )
 
         with (
@@ -347,10 +346,12 @@ class TestFormSupplierService:
                 await service.delete_file("507f1f77bcf86cd799439011", "507f1f77bcf86cd799439012")
 
     @pytest.mark.asyncio
-    async def test_delete_file_file_not_exists(self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep):
+    async def test_delete_file_file_not_exists(
+        self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep
+    ):
         """Тест удаления файла когда файл не существует на диске."""
         from core.api.apps.form_supplier.models import FormSupplierFourthStep, UploadFileFormSupplierHistory
-        
+
         test_file = UploadFileFormSupplierHistory(
             id=ObjectId(),
             code_file="commercial_offer",
@@ -359,7 +360,7 @@ class TestFormSupplierService:
             path_abs="http://test.com/test.pdf",
             path_real="/tmp/test.pdf",
         )
-        
+
         test_form = FormSupplier(
             id=ObjectId(),
             user_login="test_user",
@@ -367,7 +368,7 @@ class TestFormSupplierService:
             status=FormSupplierStatuses.ACTIVE.value,
             date=datetime.now(),
             first_step=sample_first_step,
-            fourth_step=FormSupplierFourthStep(file_list=[test_file])
+            fourth_step=FormSupplierFourthStep(file_list=[test_file]),
         )
 
         with (
@@ -428,7 +429,9 @@ class TestFormSupplierService:
         assert result is False
 
     @pytest.mark.asyncio
-    async def test_get_active_form_success(self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep):
+    async def test_get_active_form_success(
+        self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep
+    ):
         """Тест успешного получения активной формы."""
         expected_form = FormSupplier(
             id=ObjectId(),
@@ -458,7 +461,9 @@ class TestFormSupplierService:
             assert result is None
 
     @pytest.mark.asyncio
-    async def test_get_active_form_without_status(self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep):
+    async def test_get_active_form_without_status(
+        self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep
+    ):
         """Тест получения активной формы без указания статуса."""
         expected_form = FormSupplier(
             id=ObjectId(),
@@ -477,7 +482,9 @@ class TestFormSupplierService:
             assert result == expected_form
 
     @pytest.mark.asyncio
-    async def test_registration_partner_steps_create_new(self, service: FormSupplierService, test_user: User, sample_form_supplier_body: FormSupplierBody):
+    async def test_registration_partner_steps_create_new(
+        self, service: FormSupplierService, test_user: User, sample_form_supplier_body: FormSupplierBody
+    ):
         """Тест создания новой анкеты."""
         sample_form_supplier_body.id = None  # Новая анкета
 
@@ -485,11 +492,11 @@ class TestFormSupplierService:
             mock_engine.find = AsyncMock(return_value=[])  # Нет существующих анкет
             mock_engine.save = AsyncMock()
             mock_engine.delete = AsyncMock()
-            
+
             # Мокаем созданную форму
             form_data = sample_form_supplier_body.model_dump()
-            form_data['date'] = datetime.now()  # Добавляем обязательное поле date
-            form_data['id'] = ObjectId()  # Устанавливаем id сразу при создании
+            form_data["date"] = datetime.now()  # Добавляем обязательное поле date
+            form_data["id"] = ObjectId()  # Устанавливаем id сразу при создании
             created_form = FormSupplier(**form_data)
             mock_engine.save.return_value = created_form
 
@@ -501,7 +508,13 @@ class TestFormSupplierService:
             mock_engine.save.assert_called()
 
     @pytest.mark.asyncio
-    async def test_registration_partner_steps_update_existing(self, service: FormSupplierService, test_user: User, sample_form_supplier_body: FormSupplierBody, sample_first_step: FormSupplierFirstStep):
+    async def test_registration_partner_steps_update_existing(
+        self,
+        service: FormSupplierService,
+        test_user: User,
+        sample_form_supplier_body: FormSupplierBody,
+        sample_first_step: FormSupplierFirstStep,
+    ):
         """Тест обновления существующей анкеты."""
         existing_form = FormSupplier(
             id=ObjectId(),
@@ -523,7 +536,13 @@ class TestFormSupplierService:
             mock_engine.save.assert_called()
 
     @pytest.mark.asyncio
-    async def test_registration_partner_steps_no_permission(self, service: FormSupplierService, test_user: User, sample_form_supplier_body: FormSupplierBody, sample_first_step: FormSupplierFirstStep):
+    async def test_registration_partner_steps_no_permission(
+        self,
+        service: FormSupplierService,
+        test_user: User,
+        sample_form_supplier_body: FormSupplierBody,
+        sample_first_step: FormSupplierFirstStep,
+    ):
         """Тест обновления анкеты без прав доступа."""
         existing_form = FormSupplier(
             id=ObjectId(),
@@ -542,7 +561,13 @@ class TestFormSupplierService:
                 await service.registration_partner_steps(test_user, sample_form_supplier_body)
 
     @pytest.mark.asyncio
-    async def test_registration_partner_steps_cannot_edit(self, service: FormSupplierService, test_user: User, sample_form_supplier_body: FormSupplierBody, sample_first_step: FormSupplierFirstStep):
+    async def test_registration_partner_steps_cannot_edit(
+        self,
+        service: FormSupplierService,
+        test_user: User,
+        sample_form_supplier_body: FormSupplierBody,
+        sample_first_step: FormSupplierFirstStep,
+    ):
         """Тест обновления анкеты в статусе, который не позволяет редактирование."""
         existing_form = FormSupplier(
             id=ObjectId(),
@@ -561,12 +586,18 @@ class TestFormSupplierService:
                 await service.registration_partner_steps(test_user, sample_form_supplier_body)
 
     @pytest.mark.asyncio
-    async def test_save_form_corportal_success(self, service: FormSupplierService, sample_form_supplier_body: FormSupplierBody, sample_first_step: FormSupplierFirstStep, mock_client_corportal: AsyncMock):
+    async def test_save_form_corportal_success(
+        self,
+        service: FormSupplierService,
+        sample_form_supplier_body: FormSupplierBody,
+        sample_first_step: FormSupplierFirstStep,
+        mock_client_corportal: AsyncMock,
+    ):
         """Тест успешной отправки анкеты на корпортал."""
         # Устанавливаем ID для анкеты
         form_id = ObjectId()
         sample_form_supplier_body.id = str(form_id)
-        
+
         # Создаем форму для обновления статуса
         existing_form = FormSupplier(
             id=form_id,
@@ -578,10 +609,7 @@ class TestFormSupplierService:
         )
 
         # Мокаем успешный ответ от корпортала
-        mock_client_corportal.post.return_value = {
-            "error": False,
-            "offer_id": "12345"
-        }
+        mock_client_corportal.post.return_value = {"error": False, "offer_id": "12345"}
 
         with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine:
             mock_engine.find_one = AsyncMock(return_value=existing_form)
@@ -597,21 +625,27 @@ class TestFormSupplierService:
             assert existing_form.offer_id == "12345"
 
     @pytest.mark.asyncio
-    async def test_save_form_corportal_error(self, service: FormSupplierService, sample_form_supplier_body: FormSupplierBody, mock_client_corportal: AsyncMock):
+    async def test_save_form_corportal_error(
+        self,
+        service: FormSupplierService,
+        sample_form_supplier_body: FormSupplierBody,
+        mock_client_corportal: AsyncMock,
+    ):
         """Тест обработки ошибки при отправке анкеты на корпортал."""
-        mock_client_corportal.post.return_value = {
-            "error": True,
-            "messages": ["Ошибка валидации"]
-        }
+        mock_client_corportal.post.return_value = {"error": True, "messages": ["Ошибка валидации"]}
 
         with pytest.raises(FormSupplierException):
             await service.save_form_corportal(sample_form_supplier_body)
 
     @pytest.mark.asyncio
-    async def test_check_status_form_corportal_success(self, service: FormSupplierService, mock_client_corportal: AsyncMock):
+    async def test_check_status_form_corportal_success(
+        self, service: FormSupplierService, mock_client_corportal: AsyncMock
+    ):
         """Тест успешной проверки статуса анкеты на корпортале."""
         expected_data = {"status": "approved", "message": "Анкета одобрена"}
-        mock_client_corportal.get.return_value = '{"error": false, "data": {"status": "approved", "message": "Анкета одобрена"}}'
+        mock_client_corportal.get.return_value = (
+            '{"error": false, "data": {"status": "approved", "message": "Анкета одобрена"}}'
+        )
 
         result = await service.check_status_form_corportal("test@test.com")
 
@@ -619,7 +653,9 @@ class TestFormSupplierService:
         mock_client_corportal.get.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_check_status_form_corportal_empty_response(self, service: FormSupplierService, mock_client_corportal: AsyncMock):
+    async def test_check_status_form_corportal_empty_response(
+        self, service: FormSupplierService, mock_client_corportal: AsyncMock
+    ):
         """Тест проверки статуса анкеты с пустым ответом."""
         mock_client_corportal.get.return_value = ""
 
@@ -628,7 +664,9 @@ class TestFormSupplierService:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_check_status_form_corportal_error(self, service: FormSupplierService, mock_client_corportal: AsyncMock):
+    async def test_check_status_form_corportal_error(
+        self, service: FormSupplierService, mock_client_corportal: AsyncMock
+    ):
         """Тест обработки ошибки при проверке статуса анкеты."""
         mock_client_corportal.get.return_value = '{"error": true, "messages": ["Ошибка сервера"]}'
 
@@ -645,8 +683,8 @@ class TestFormSupplierService:
         assert isinstance(result, list)
         assert len(result) > 0
         # Проверяем структуру первого элемента
-        assert hasattr(result[0], 'value')
-        assert hasattr(result[0], 'label')
+        assert hasattr(result[0], "value")
+        assert hasattr(result[0], "label")
 
     @pytest.mark.asyncio
     async def test_get_commercial_offer_types(self, service: FormSupplierService):
@@ -655,8 +693,8 @@ class TestFormSupplierService:
 
         assert isinstance(result, list)
         assert len(result) > 0
-        assert hasattr(result[0], 'value')
-        assert hasattr(result[0], 'label')
+        assert hasattr(result[0], "value")
+        assert hasattr(result[0], "label")
 
     @pytest.mark.asyncio
     async def test_get_method_sending(self, service: FormSupplierService):
@@ -665,8 +703,8 @@ class TestFormSupplierService:
 
         assert isinstance(result, list)
         assert len(result) > 0
-        assert hasattr(result[0], 'value')
-        assert hasattr(result[0], 'label')
+        assert hasattr(result[0], "value")
+        assert hasattr(result[0], "label")
 
     @pytest.mark.asyncio
     async def test_get_conditions_sending(self, service: FormSupplierService):
@@ -675,8 +713,8 @@ class TestFormSupplierService:
 
         assert isinstance(result, list)
         assert len(result) > 0
-        assert hasattr(result[0], 'value')
-        assert hasattr(result[0], 'label')
+        assert hasattr(result[0], "value")
+        assert hasattr(result[0], "label")
 
     @pytest.mark.asyncio
     async def test_get_free_delivery(self, service: FormSupplierService):
@@ -717,8 +755,8 @@ class TestFormSupplierService:
 
         assert isinstance(result, list)
         assert len(result) > 0
-        assert hasattr(result[0], 'value')
-        assert hasattr(result[0], 'label')
+        assert hasattr(result[0], "value")
+        assert hasattr(result[0], "label")
 
     @pytest.mark.asyncio
     async def test_get_formats(self, service: FormSupplierService):
@@ -735,7 +773,7 @@ class TestFormSupplierService:
     async def test_get_commercial_terms_rule(self, service: FormSupplierService):
         """Тест получения правил коммерческих условий."""
         from core.api.apps.form_supplier.models import CommercialTermsRule
-        
+
         mock_rules = [
             CommercialTermsRule(
                 name="deferment_of_payment",
@@ -770,10 +808,10 @@ class TestFormSupplierService:
     async def test_get_providers_edo_from_db(self, service: FormSupplierService):
         """Тест получения провайдеров ЭДО из базы данных."""
         from core.api.apps.form_supplier.models import ProviderEDO
-        
+
         mock_providers = [
             ProviderEDO(name="Контур.Диадок", code="Контур.Диадок"),
-            ProviderEDO(name="СБИС", code="Тензор (СБИС)")
+            ProviderEDO(name="СБИС", code="Тензор (СБИС)"),
         ]
 
         with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine:
@@ -814,12 +852,10 @@ class TestFormSupplierService:
     async def test_get_standard_forms_success(self, service: FormSupplierService):
         """Тест успешного получения типовых форм договора."""
         from core.api.apps.form_supplier.models import StandardFormContract
-        
+
         mock_forms = [
             StandardFormContract(
-                title="Типовой договор поставки",
-                segments=["food"],
-                link="http://example.com/contract.pdf"
+                title="Типовой договор поставки", segments=["food"], link="http://example.com/contract.pdf"
             )
         ]
 
@@ -885,14 +921,14 @@ class TestFormSupplierService:
         content = Mock()
         content.status_code = 400
         content.body = '{"messages": ["Bad request"]}'
-        
+
         with pytest.raises(FormSupplierException):
             service._validate(content)
 
     def test_validate_api_error(self, service: FormSupplierService):
         """Тест валидации ошибки API."""
         content = {"error": True, "messages": ["API error"]}
-        
+
         with pytest.raises(FormSupplierException):
             service._validate(content)
 
@@ -900,9 +936,9 @@ class TestFormSupplierService:
         """Тест метода формирования путей к файлам."""
         with patch("core.srv.settings.settings") as mock_settings:
             mock_settings.SERVER_URL = "http://test.com"
-            
+
             result = service._path("test.pdf")
-            
+
             assert "abs_url" in result
             assert "file_path" in result
             assert "test.pdf" in result["abs_url"]
@@ -918,14 +954,9 @@ class TestFormSupplierService:
                 {
                     "Organization": {
                         "FnsParticipantId": "123456",
-                        "Boxes": [
-                            {
-                                "BoxId": "box123",
-                                "Title": "ООО Тестовая компания"
-                            }
-                        ]
+                        "Boxes": [{"BoxId": "box123", "Title": "ООО Тестовая компания"}],
                     },
-                    "CurrentStatus": "IsMyCounteragent"
+                    "CurrentStatus": "IsMyCounteragent",
                 }
             ]
         }
@@ -947,11 +978,8 @@ class TestFormSupplierService:
         mock_response = {
             "Counteragents": [
                 {
-                    "Organization": {
-                        "FnsParticipantId": "123456",
-                        "Boxes": []  # Пустой список боксов
-                    },
-                    "CurrentStatus": "IsMyCounteragent"
+                    "Organization": {"FnsParticipantId": "123456", "Boxes": []},  # Пустой список боксов
+                    "CurrentStatus": "IsMyCounteragent",
                 }
             ]
         }
@@ -968,10 +996,7 @@ class TestFormSupplierService:
     @pytest.mark.asyncio
     async def test_get_transport_cities_success(self, service: FormSupplierService):
         """Тест успешного получения транспортных городов."""
-        expected_cities = [
-            {"id": "1", "name": "Москва"},
-            {"id": "2", "name": "СПб"}
-        ]
+        expected_cities = [{"id": "1", "name": "Москва"}, {"id": "2", "name": "СПб"}]
 
         with patch("core.api.apps.form_supplier.service_v1.Idoc1C") as MockIdoc1C:
             mock_idoc_instance = MockIdoc1C.return_value
