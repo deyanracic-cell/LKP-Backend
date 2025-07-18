@@ -162,10 +162,10 @@ class PriceChangeService(AbstractPriceChange):
             for id in application_id:
                 url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
                 content = await self.__client1C.get(
-                    url=url, method_result=MethodResult.Data, params={"priceChangeAppId": id}
+                    url=url, method_result=MethodResult.Data, params={"priceChangeAppId": id if id else ""}
                 )
                 self._validate(content)
-                if content.status_code != 200:
+                if content["error"]:
                     raise ApplicationSendException(
                         status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
                     )
@@ -262,7 +262,7 @@ class PriceChangeService(AbstractPriceChange):
                 url = f"{LKP_1C_URL}price/application/sendToApprove/"
                 content = await self.__client1C.post(url=url, data=keys_to_camelcase(data))
                 self._validate(content)
-                if content.status_code != 200:
+                if content["error"]:
                     raise ApplicationSendException(
                         status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
                     )

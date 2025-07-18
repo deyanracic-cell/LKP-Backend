@@ -1,3 +1,5 @@
+from typing import List
+
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Body, Depends, Response, status
 from fastapi.params import Path, Query
@@ -67,7 +69,7 @@ async def api_wares_groups(
 @inject
 async def api_applications(
     supplier_id: str = Path(..., description="Код поставщика"),
-    application_id: str = Query(None, description="Идентификатор заявки", alias="applicationId"),
+    application_id: List[str] = Query([None], description="Идентификатор заявки", alias="applicationId"),
     service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
 ):
     """
@@ -169,14 +171,15 @@ async def api_application_get(
     """
     Получает заявку на изменение цен прайса
     """
-    try:
-        data = await service.get_application(application_id, activity, searched_wares)
-    except HTTPException as e:
-        response.status_code = e.status_code
-        return ErrorResponseData(messages=[e.detail])
-    except PriceChangeException as e:
-        response.status_code = status.HTTP_400_BAD_REQUEST
-        return ErrorResponseData(messages=e.args)
+    print("AAAAAAAAAAAAAAAAAA")
+    # try:
+    data = await service.get_application(application_id, activity, searched_wares)
+    # except HTTPException as e:
+    #     response.status_code = e.status_code
+    #     return ErrorResponseData(messages=[e.detail])
+    # except PriceChangeException as e:
+    #     response.status_code = status.HTTP_400_BAD_REQUEST
+    #     return ErrorResponseData(messages=e.args)
 
     return ApplicationGetSuccessResponseData(data=data)
 
