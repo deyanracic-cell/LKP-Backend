@@ -173,6 +173,26 @@ class PriceChangeService(AbstractPriceChange):
             raise PriceChangeException(e)
         return content.get("data")
 
+    async def get_created_applications(self, supplier_id=None, application_id: List[str] = None) -> List:
+        res = []
+        try:
+            for id in application_id:
+                url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
+                content = await self.__client1C.get(
+                    url=url, method_result=MethodResult.Data, params={"priceChangeAppId": id}
+                )
+                self._validate(content)
+                if content["error"]:
+                    raise ApplicationSendException(
+                        status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
+                    )
+                res += content.get("data")
+        except ApplicationSendException:
+            raise
+        except Exception as e:
+            raise PriceChangeException(e)
+        return res
+
     async def get_applications_of_send(self, supplier_id=None, application_id: List[str] = None):
         res = []
         try:
@@ -219,7 +239,8 @@ class PriceChangeService(AbstractPriceChange):
         content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
         self._validate(content)
         data = content.get("data")
-        return IdData(id=data)
+        print(data)
+        return data
 
     async def application_chg(self, application_id, body):
         url = f"{LKP_1C_URL}price/application/{application_id}"

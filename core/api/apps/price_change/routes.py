@@ -200,7 +200,7 @@ async def api_application_add(
     """
     try:
         application_id = await service.application_add(body)
-        data = await service.get_applications(body.supplier_code, application_id.id)
+        data = await service.get_created_applications(body.supplier_code, application_id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
