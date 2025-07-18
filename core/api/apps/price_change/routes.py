@@ -1,5 +1,3 @@
-from typing import List
-
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Body, Depends, Response, status
 from fastapi.params import Path, Query
@@ -69,7 +67,7 @@ async def api_wares_groups(
 @inject
 async def api_applications(
     supplier_id: str = Path(..., description="Код поставщика"),
-    application_id: List[str] = Query([None], description="Идентификатор заявки", alias="applicationId"),
+    application_id: str = Query("", description="Идентификатор заявки", alias="applicationId"),
     service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
 ):
     """

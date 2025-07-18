@@ -1,6 +1,6 @@
 import abc
 import json
-from typing import List, Optional
+from typing import List
 
 from core.api.apps.price_change.exceptions import ApplicationSendException, PriceChangeException
 from core.api.apps.price_change.schemas.body import (
@@ -156,7 +156,24 @@ class PriceChangeService(AbstractPriceChange):
         self._validate(content)
         return content.get("data")
 
-    async def get_applications(self, supplier_id=None, application_id: Optional[List[str]] = None) -> List:
+    async def get_applications(self, supplier_id=None, application_id: str = None) -> List:
+        try:
+            url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
+            content = await self.__client1C.get(
+                url=url, method_result=MethodResult.Data, params={"priceChangeAppId": application_id}
+            )
+            self._validate(content)
+            if content["error"]:
+                raise ApplicationSendException(
+                    status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
+                )
+        except ApplicationSendException:
+            raise
+        except Exception as e:
+            raise PriceChangeException(e)
+        return content.get("data")
+
+    async def get_applications_of_send(self, supplier_id=None, application_id: List[str] = None):
         res = []
         try:
             for id in application_id:
