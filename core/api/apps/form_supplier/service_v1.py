@@ -3,7 +3,6 @@ import asyncio
 import dataclasses
 import json
 import os
-import re
 import uuid
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
@@ -198,64 +197,6 @@ class FormSupplierService(AbstractFormSupplier):
         )
 
     @staticmethod
-    def _normalize_filename_extension(filename: str) -> str:
-        """Нормализация расширения файла для безопасного сохранения"""
-        # Словарь для транслитерации кириллицы
-        translit_map = {
-            "а": "a",
-            "б": "b",
-            "в": "v",
-            "г": "g",
-            "д": "d",
-            "е": "e",
-            "ё": "yo",
-            "ж": "zh",
-            "з": "z",
-            "и": "i",
-            "й": "y",
-            "к": "k",
-            "л": "l",
-            "м": "m",
-            "н": "n",
-            "о": "o",
-            "п": "p",
-            "р": "r",
-            "с": "s",
-            "т": "t",
-            "у": "u",
-            "ф": "f",
-            "х": "h",
-            "ц": "ts",
-            "ч": "ch",
-            "ш": "sh",
-            "щ": "sch",
-            "ъ": "",
-            "ы": "y",
-            "ь": "",
-            "э": "e",
-            "ю": "yu",
-            "я": "ya",
-        }
-
-        # Извлекаем расширение
-        ext = os.path.splitext(filename)[1].lower()
-        if not ext:
-            return "txt"  # Дефолтное расширение для файлов без расширения
-
-        # Убираем точку
-        ext = ext[1:]
-
-        # Транслитерация
-        result = ""
-        for char in ext:
-            result += translit_map.get(char, char)
-
-        # Удаляем все кроме латинских букв и цифр
-        result = re.sub(r"[^a-zA-Z0-9]", "", result)
-
-        return result or "file"  # Если после очистки ничего не осталось
-
-    @staticmethod
     def _validate(content):
         if not content:
             raise Exception("при получении данных произошла ошибка")
@@ -405,7 +346,7 @@ class FormSupplierService(AbstractFormSupplier):
             if data is None:
                 raise FormSupplierException("Анкета не найдена")
             filename_user = file.filename
-            filename = str(uuid.uuid4()) + "." + self._normalize_filename_extension(filename_user)
+            filename = str(uuid.uuid4())
             path_user = self._path(filename_user)
             path = self._path(filename)
 
