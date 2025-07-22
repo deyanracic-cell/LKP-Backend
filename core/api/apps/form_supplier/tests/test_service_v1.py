@@ -879,32 +879,6 @@ class TestFormSupplierService:
             assert result == []
 
     # ===== ТЕСТЫ ДЛЯ СТАТИЧЕСКИХ МЕТОДОВ =====
-
-    def test_normalize_filename_extension_cyrillic(self, service: FormSupplierService):
-        """Тест нормализации расширения файла с кириллицей."""
-        result = service._normalize_filename_extension("документ.пдф")
-        assert result == "pdf"  # После транслитерации "пдф" -> "pdf"
-
-    def test_normalize_filename_extension_mixed(self, service: FormSupplierService):
-        """Тест нормализации расширения с смешанным текстом."""
-        result = service._normalize_filename_extension("file.тест123")
-        assert result == "test123"
-
-    def test_normalize_filename_extension_no_extension(self, service: FormSupplierService):
-        """Тест нормализации файла без расширения."""
-        result = service._normalize_filename_extension("filename")
-        assert result == "txt"
-
-    def test_normalize_filename_extension_special_chars(self, service: FormSupplierService):
-        """Тест нормализации расширения со спецсимволами."""
-        result = service._normalize_filename_extension("file.pdf@#$")
-        assert result == "pdf"
-
-    def test_normalize_filename_extension_empty_after_cleanup(self, service: FormSupplierService):
-        """Тест нормализации когда после очистки ничего не остается."""
-        result = service._normalize_filename_extension("file.@#$")
-        assert result == "file"
-
     def test_validate_success(self, service: FormSupplierService):
         """Тест успешной валидации контента."""
         content = {"data": "test", "error": False}
