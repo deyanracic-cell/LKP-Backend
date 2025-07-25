@@ -3,7 +3,7 @@ from typing import Dict, List
 from uuid import UUID
 
 from core.api.apps.auth.models import User
-from core.api.apps.merchandising.schemas.data import MerchandiserData, MerchandiserFotoData, MerchandiserShortData
+from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserFotoData, MerchandiserShortData
 from core.api.apps.merchandising.services.v1.services import MerchandiserService
 from core.api.apps.outsourcing import utils
 from core.srv.func.func import keys_to_camelcase

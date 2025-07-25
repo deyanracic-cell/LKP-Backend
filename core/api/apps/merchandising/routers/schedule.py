@@ -1,0 +1,102 @@
+from dependency_injector.wiring import inject, Provide
+from fastapi import APIRouter, Query, Depends
+from fastapi.params import Body
+
+from core.api.apps.auth.models import User
+from core.api.apps.merchandising.containers import MerchandisingContainer
+from core.api.apps.merchandising.schemas.schedule.body import ScheduleCreate, ScheduleUpdate
+from core.api.apps.merchandising.schemas.schedule.responses import SchedulesListSuccessResponseData, \
+    ScheduleSuccessResponseData
+from core.api.apps.merchandising.services.v1.schedule import MerchandiserScheduleService
+from core.base.schemas.responses import ErrorResponseData
+from core.srv.dependencies import get_user
+
+v1_0 = APIRouter()
+v1_0_no_protection = APIRouter()
+
+
+@v1_0.get("/schedules",
+          responses={
+              200: {"model": SchedulesListSuccessResponseData, "description": "Success"},
+              400: {"model": ErrorResponseData, "description": "Bad request"},
+          },
+          )
+@inject
+async def get_schedules(
+        start: int = Query(0, description="Смещение для пагинации"),
+        size: int = Query(20, description="Количество записей на странице"),
+        filter: str = Query("[]", description="Фильтры в формате JSON"),
+        sort: str = Query("[]", description="Сортировка в формате JSON"),
+        service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
+        user: User = Depends(get_user),
+):
+    try:
+        data, total = await service.get_schedules_list(start, size, filter, sort, user)
+    except Exception as e:
+        return ErrorResponseData(messages=e.args)
+
+    return SchedulesListSuccessResponseData(data=data, total=total)
+
+
+@v1_0.post(
+    "/schedules",
+    responses={
+        200: {"model": ScheduleSuccessResponseData, "description": "Success"},
+        400: {"model": ErrorResponseData, "description": "Bad request"},
+    },
+)
+@inject
+async def create_schedule(
+        body: ScheduleCreate = Body(...),
+        user: User = Depends(get_user),
+        service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
+):
+    try:
+        data = service.create_schedule(body, user)
+    except Exception as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ScheduleSuccessResponseData(data=data)
+
+
+@v1_0.get(
+    "/schedules/{schedule_id}",
+    responses={
+        200: {"model": ScheduleSuccessResponseData, "description": "Success"},
+        400: {"model": ErrorResponseData, "description": "Bad request"},
+    },
+)
+@inject
+async def get_schedule(
+        schedule_id: str,
+        user: User = Depends(get_user),
+        service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
+):
+    try:
+        data, = await service.get_schedule(schedule_id, user)
+    except Exception as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ScheduleSuccessResponseData(data=data)
+
+
+@v1_0.patch(
+    "/schedules/{schedule_id}",
+    responses={
+        200: {"model": ScheduleSuccessResponseData, "description": "Success"},
+        400: {"model": ErrorResponseData, "description": "Bad request"},
+    },
+)
+@inject
+async def update_schedule(
+        schedule_id: str,
+        body: ScheduleUpdate = Body(...),
+        user: User = Depends(get_user),
+    service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
+):
+    try:
+        data = service.update_schedule(schedule_id, body, user)
+    except Exception as e:
+        return ErrorResponseData(messages=e.args)
+
+    return ScheduleSuccessResponseData(data=data)

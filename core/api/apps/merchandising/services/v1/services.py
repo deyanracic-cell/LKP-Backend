@@ -3,8 +3,8 @@ from typing import List
 from uuid import UUID
 
 from core.api.apps.auth.models import User
-from core.api.apps.merchandising.schemas.body import MerchandiserCreate, MerchandiserUpdate
-from core.api.apps.merchandising.schemas.data import MerchandiserData, MerchandiserFotoData, MerchandiserShortData
+from core.api.apps.merchandising.schemas.employee.body import MerchandiserCreate, MerchandiserUpdate
+from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserFotoData, MerchandiserShortData
 
 
 class MerchandiserService(abc.ABC):

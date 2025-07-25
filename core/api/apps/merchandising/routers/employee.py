@@ -11,8 +11,8 @@ from core.api.apps.merchandising.exceptions import (
     MerchandiserEmployeePhotoException,
     MerchandiserEmployeeValidationException,
 )
-from core.api.apps.merchandising.schemas.body import MerchandiserCreate, MerchandiserUpdate
-from core.api.apps.merchandising.schemas.responses import (
+from core.api.apps.merchandising.schemas.employee.body import MerchandiserCreate, MerchandiserUpdate
+from core.api.apps.merchandising.schemas.employee.responses import (
     MerchandiserCreateSuccessResponseData,
     MerchandiserFotoSuccessResponseData,
     MerchandiserListSuccessResponseData,

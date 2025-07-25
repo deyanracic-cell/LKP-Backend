@@ -1,0 +1,50 @@
+from typing import List
+
+from core.api.apps.auth.models import User
+from core.api.apps.merchandising.schemas.schedule.body import ScheduleCreate, ScheduleUpdate
+from core.api.apps.merchandising.schemas.schedule.data import MerchandisersScheduleShortData, MerchandisersScheduleData
+from core.api.apps.outsourcing import utils
+from core.srv.func.func import keys_to_camelcase
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+
+
+class MerchandiserScheduleService:
+    _client1c: AbstractClient1c
+    _base_url: str
+    # Для теста сервиса которого нет на тесте 1с
+    LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api"
+
+    async def get_schedules_list(
+            self, start: int, size: int, filters: str, sorts: str, user: User
+    ) -> (List[MerchandisersScheduleShortData], int):
+        params = {"start": start, "size": size, "filter": filters, "sort": sorts}
+
+        self._client1c.update_user_guid(str(user.UUID))
+        response = await self._client1c.get(f"{self.LKP_1C_URL}/{self._base_url}", MethodResult.Data, params=params)
+
+        data = [MerchandisersScheduleShortData(**item) for item in response.get("data").get("list")]
+        total = response.get("data").get("size")
+
+        return data, total
+
+    async def get_schedule(self, guid: str, user: User) -> MerchandisersScheduleData:
+        response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data)
+        data = response.get("data")
+
+        return data
+
+    async def create_schedule(self, body: ScheduleCreate, user: User) -> str:
+        data = keys_to_camelcase(utils.add_user_body(body, user))
+        response = await self._client1c.post(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
+        if response["error"] == 0:
+            return "График успешно создан"
+        else:
+            raise Exception(f"При создании графика произошла ошибка: {response['messages']}")
+
+    async def update_schedule(self, guid: str, body: ScheduleUpdate, user: User) -> str:
+        data = keys_to_camelcase(utils.add_user_body(body, user))
+        response = await self._client1c.patch(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
+        if response["error"] == 0:
+            return "График успешно обновлен"
+        else:
+            raise Exception(f"При обновлении графика произошла ошибка: {response['messages']}")
