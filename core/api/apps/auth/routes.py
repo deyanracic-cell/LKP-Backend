@@ -16,6 +16,7 @@ from core.api.apps.auth.schemas.responses import (
     AuthMeSuccessResponseData,
     CheckFormSuccessResponseData,
     ConfirmSmsSuccessResponseData,
+    HealthCheckSuccessResponseData,
     RefreshTokenSuccessResponseData,
     SmsResultSuccessResponseData,
 )
@@ -328,3 +329,28 @@ async def api_send_legitimacy(
         raise HTTPException(status_code=401, detail=f"Failed to add data: {e}")
 
     return SuccessResponseData()
+
+
+@v1_0.get(
+    "/health",
+    responses={
+        200: {"model": HealthCheckSuccessResponseData, "description": "System health check"},
+        400: {"model": ErrorResponseData, "description": "Health check error"},
+    },
+)
+@inject
+async def api_health_check(
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
+    """
+    Проверка работоспособности системы
+    """
+    try:
+        health_data = await service.health_check()
+    except Exception as e:
+        return ErrorResponseData(messages=[f"Health check failed: {str(e)}"])
+
+    from core.api.apps.auth.schemas.data import HealthCheckData
+
+    data = HealthCheckData(**health_data)
+    return HealthCheckSuccessResponseData(data=data)

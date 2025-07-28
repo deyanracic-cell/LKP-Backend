@@ -1,6 +1,6 @@
 from typing import Optional
 
-from core.api.apps.auth.schemas.data import AuthBySmsData, ProfileData, SmsResultData, TokenData
+from core.api.apps.auth.schemas.data import AuthBySmsData, HealthCheckData, ProfileData, SmsResultData, TokenData
 from core.base.schemas.responses import SuccessResponseData
 
 
@@ -30,3 +30,7 @@ class CheckFormSuccessResponseData(SuccessResponseData):
 
 class SmsResultSuccessResponseData(SuccessResponseData):
     data: SmsResultData
+
+
+class HealthCheckSuccessResponseData(SuccessResponseData):
+    data: HealthCheckData

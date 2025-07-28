@@ -77,6 +77,10 @@ class AbstractAuth(abc.ABC):
     async def send_legitimacy(self, body: LegitimacyBody, db_user: User) -> bool:
         """Метод для подтверждения легитимности"""
 
+    @abc.abstractmethod
+    async def health_check(self) -> dict:
+        """Метод для проверки работоспособности системы"""
+
 
 class AuthService(AbstractAuth):
 
@@ -260,3 +264,31 @@ class AuthService(AbstractAuth):
         await engine.save(db_user)
 
         return True
+
+    async def health_check(self) -> dict:
+        """Проверка работоспособности внешних сервисов 1C"""
+        services_url = f"{LKP_1C_URL}core/services"
+        cities_url = f"{LKP_1C_URL}core/cities"
+
+        services_status = "ok"
+        cities_status = "ok"
+
+        try:
+            # Проверяем доступность сервиса services
+            services_response = await self._client1C.get(services_url, MethodResult.Data)
+            if not services_response or services_response.get("error"):
+                services_status = "error"
+        except Exception:
+            services_status = "error"
+
+        try:
+            # Проверяем доступность сервиса cities
+            cities_response = await self._client1C.get(cities_url, MethodResult.Data)
+            if not cities_response or cities_response.get("error"):
+                cities_status = "error"
+        except Exception:
+            cities_status = "error"
+
+        overall_status = "ok" if (services_status == "ok" and cities_status == "ok") else "error"
+
+        return {"services_status": services_status, "cities_status": cities_status, "overall_status": overall_status}

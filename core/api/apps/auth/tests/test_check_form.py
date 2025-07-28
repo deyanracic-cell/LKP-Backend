@@ -98,7 +98,7 @@ class TestCheckForm:
         auth_service._user_repository.get_user_by_login.return_value = None
 
         # Act & Assert
-        # TODO: fix this test with correct exception AuthException
+        # FIXME-001: check_form должен выбрасывать AuthException вместо HTTPException для несуществующего пользователя
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.check_form(login, token)
 
@@ -106,41 +106,3 @@ class TestCheckForm:
         assert "не найден" in str(exc_info.value).lower()
         auth_service._user_repository.get_user_by_login.assert_called_once_with(login=login)
         auth_service._login.assert_not_called()
-
-    # TODO: fix auth_service.check_form with using "disabled" user`s field
-    # @pytest.mark.asyncio
-    # async def test_check_form_disabled_user(self, auth_service):
-    #     """Тест проверки формы для деактивированного пользователя."""
-    #     # Arrange
-    #     login = "disabled_user"
-    #     token = "test_token"
-
-    #     # Создаем деактивированного пользователя
-    #     disabled_user = User(
-    #         login="disabled_user",
-    #         disabled=True,
-    #         hashed_password="hashed_password",
-    #         UUID="disabled-uuid",
-    #         phone="+79001234567",
-    #         email="disabled@example.com",
-    #         services=[],
-    #         suppliers=[],
-    #         current_supplier={"id": "supplier-id"},
-    #         not_use_phone=False,
-    #         need_chk_legitimacy=False,
-    #         obj_legitimacy=None,
-    #         questionnaire_required=False
-    #     )
-
-    #     # Мокируем метод get_user_by_login
-    #     auth_service._user_repository.get_user_by_login.return_value = disabled_user
-
-    #     # Act & Assert
-    #     # TODO: fix this test with correct exception AuthException
-    #     with pytest.raises(HTTPException) as exc_info:
-    #         await auth_service.check_form(login, token)
-
-    #     # Проверка сообщения об ошибке
-    #     assert "деактивирован" in str(exc_info.value).lower()
-    #     auth_service._user_repository.get_user_by_login.assert_called_once_with(login=login)
-    #     auth_service._login.assert_not_called()
