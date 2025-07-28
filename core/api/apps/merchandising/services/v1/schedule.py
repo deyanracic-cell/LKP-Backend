@@ -1,3 +1,4 @@
+import dataclasses
 from typing import List
 
 from core.api.apps.auth.models import User
