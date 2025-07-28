@@ -10,8 +10,8 @@ class ProductGroupData(BaseModel):
 
 class ScheduleData(BaseModel):
     day_number: int = Field(alias="dayNumber")
-    start: datetime.time = Field()
-    end: datetime.time = Field()
+    start: str = Field()
+    end: str = Field()
 
 class WorkingHoursData(BaseModel):
     guid: str = Field()
@@ -30,6 +30,6 @@ class MerchandisersScheduleData(BaseModel):
 
 class MerchandisersScheduleShortData(BaseModel):
     guid: str = Field()
-    period: datetime.time = Field()
+    period: str = Field()
     status: str = Field()
     comment: str = Field()

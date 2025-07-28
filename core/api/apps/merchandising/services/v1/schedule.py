@@ -7,7 +7,7 @@ from core.api.apps.outsourcing import utils
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
-
+@dataclasses.dataclass
 class MerchandiserScheduleService:
     _client1c: AbstractClient1c
     _base_url: str
@@ -22,7 +22,7 @@ class MerchandiserScheduleService:
         self._client1c.update_user_guid(str(user.UUID))
         response = await self._client1c.get(f"{self.LKP_1C_URL}/{self._base_url}", MethodResult.Data, params=params)
 
-        data = [MerchandisersScheduleShortData(**item) for item in response.get("data").get("list")]
+        data = [MerchandisersScheduleShortData.model_validate(item) for item in response.get("data").get("list")]
         total = response.get("data").get("size")
 
         return data, total
