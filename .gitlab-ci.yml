@@ -67,17 +67,13 @@ test:
   script:
     # Install UV
     - curl -LsSf https://astral.sh/uv/install.sh | sh
-    - export PATH="/root/.cargo/bin:$PATH"
-    # Install dependencies with UV using corporate Nexus or fallback to PyPI
+    - export PATH="/root/.local/bin:$PATH"
+    # Install dependencies with UV
     - |
       if [[ "$ENV_TYPE" == "prod" ]]; then
-        (uv pip install --system --no-cache -e ".[prod]" || \
-         (echo "Nexus unavailable, falling back to PyPI" && \
-          uv pip install --system --no-cache -e ".[prod]"))
+        uv pip install --system --no-cache -e ".[prod]"
       else
-        (uv pip install --system --no-cache -e ".[dev]" || \
-         (echo "Nexus unavailable, falling back to PyPI" && \
-          uv pip install --system --no-cache -e ".[dev]"))
+        uv pip install --system --no-cache -e ".[dev]"
       fi
     - mkdir ./media && mkdir ./docs && mkdir ./logs
     - python -m pytest core
