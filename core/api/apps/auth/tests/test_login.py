@@ -92,14 +92,17 @@ class TestLogin:
         auth_service._login.return_value = token_data
 
         # Act
-        result = await auth_service.login(login_body, client_host)
+        result_data, result_user = await auth_service.login(login_body, client_host)
 
         # Assert
-        assert result is not None
-        assert isinstance(result, TokenData)
-        assert result.access_token == "test_access_token"
-        assert result.refresh_token == "test_refresh_token"
-        assert result.expires_in == 3600
+        assert result_data is not None
+        assert isinstance(result_data, TokenData)
+        assert result_data.access_token == "test_access_token"
+        assert result_data.refresh_token == "test_refresh_token"
+        assert result_data.expires_in == 3600
+
+        assert result_user is not None
+        assert isinstance(result_user, User)
 
         # Проверяем, что методы были вызваны
         mock_get_user.assert_called_once_with(login_body.login)

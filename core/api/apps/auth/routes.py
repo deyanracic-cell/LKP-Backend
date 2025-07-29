@@ -16,7 +16,6 @@ from core.api.apps.auth.schemas.responses import (
     AuthMeSuccessResponseData,
     CheckFormSuccessResponseData,
     ConfirmSmsSuccessResponseData,
-    HealthCheckSuccessResponseData,
     RefreshTokenSuccessResponseData,
     SmsResultSuccessResponseData,
 )
@@ -88,13 +87,22 @@ async def api_login(
     Авторизация
     """
     try:
-        data = await service.login(user, request.client.host)
+        data, db_user = await service.login(user, request.client.host)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
     except AuthException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
+
+    # Проверка работоспособности интеграций
+    try:
+        health_data = await service.health_check(user=db_user)
+    except Exception as e:
+        return ErrorResponseData(messages=[f"Health check failed: {str(e)}"])
+
+    if health_data.get("overall_status") != "ok":
+        return ErrorResponseData(messages=[f"Health check failed: {health_data}"])
 
     return AuthLoginSuccessResponseData(data=data)
 
@@ -329,28 +337,3 @@ async def api_send_legitimacy(
         raise HTTPException(status_code=401, detail=f"Failed to add data: {e}")
 
     return SuccessResponseData()
-
-
-@v1_0.get(
-    "/health",
-    responses={
-        200: {"model": HealthCheckSuccessResponseData, "description": "System health check"},
-        400: {"model": ErrorResponseData, "description": "Health check error"},
-    },
-)
-@inject
-async def api_health_check(
-    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
-):
-    """
-    Проверка работоспособности системы
-    """
-    try:
-        health_data = await service.health_check()
-    except Exception as e:
-        return ErrorResponseData(messages=[f"Health check failed: {str(e)}"])
-
-    from core.api.apps.auth.schemas.data import HealthCheckData
-
-    data = HealthCheckData(**health_data)
-    return HealthCheckSuccessResponseData(data=data)

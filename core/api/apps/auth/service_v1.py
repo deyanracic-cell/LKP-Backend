@@ -78,7 +78,7 @@ class AbstractAuth(abc.ABC):
         """Метод для подтверждения легитимности"""
 
     @abc.abstractmethod
-    async def health_check(self) -> dict:
+    async def health_check(self, user: User) -> dict:
         """Метод для проверки работоспособности системы"""
 
 
@@ -166,13 +166,13 @@ class AuthService(AbstractAuth):
 
         return token_data
 
-    async def login(self, body: AuthLoginBody, client_host=None):
+    async def login(self, body: AuthLoginBody, client_host=None) -> tuple[dict, User]:
         db_user = await get_user_from_login(body.login)
         await self._validate_login(body.login, body.password, db_user, client_host)
         user_data = await self._login(db_user)
         data = TokenData.from_security_service_token_data(token_data=user_data)
 
-        return data
+        return data, db_user
 
     async def login_virtual(self, login: str):
         db_user = await get_user_from_login(login)
@@ -265,9 +265,9 @@ class AuthService(AbstractAuth):
 
         return True
 
-    async def health_check(self) -> dict:
+    async def health_check(self, user: User) -> dict:
         """Проверка работоспособности внешних сервисов 1C"""
-        services_url = f"{LKP_1C_URL}core/services"
+        services_url = f"{LKP_1C_URL}core/services/{user.UUID}"
         cities_url = f"{LKP_1C_URL}core/cities"
 
         services_status = "ok"
@@ -291,4 +291,8 @@ class AuthService(AbstractAuth):
 
         overall_status = "ok" if (services_status == "ok" and cities_status == "ok") else "error"
 
-        return {"services_status": services_status, "cities_status": cities_status, "overall_status": overall_status}
+        return {
+            "services_status": services_status,
+            "cities_status": cities_status,
+            "overall_status": overall_status,
+        }

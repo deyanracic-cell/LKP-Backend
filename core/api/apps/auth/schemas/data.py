@@ -69,11 +69,3 @@ class AuthUserData(BaseModelSchema):
 
 class LegitimacyData(BaseModelSchema):
     legitimacy: List[int]
-
-
-class HealthCheckData(BaseModelSchema):
-    """Данные для ответа health check"""
-
-    services_status: str
-    cities_status: str
-    overall_status: str
