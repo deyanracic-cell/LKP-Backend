@@ -68,19 +68,19 @@ test:
     # Install UV
     - curl -LsSf https://astral.sh/uv/install.sh | sh
     - export PATH="/root/.cargo/bin:$PATH"
-    # Install dependencies with UV using corporate Nexus or fallback to PyPI
-    - export UV_INDEX_URL="https://nexus.samberi.com/repository/py-pi-proxy/simple"
-    - export UV_TRUSTED_HOST="nexus.samberi.com"
+#    # Install dependencies with UV using corporate Nexus or fallback to PyPI
+#    - export UV_INDEX_URL="https://nexus.samberi.com/repository/py-pi-proxy/simple"
+#    - export UV_TRUSTED_HOST="nexus.samberi.com"
     - |
       if [[ "$ENV_TYPE" == "prod" ]]; then
         (uv pip install --system --no-cache -e ".[prod]" || \
          (echo "Nexus unavailable, falling back to PyPI" && \
-          unset UV_INDEX_URL UV_TRUSTED_HOST && \
+#          unset UV_INDEX_URL UV_TRUSTED_HOST && \
           uv pip install --system --no-cache -e ".[prod]"))
       else
         (uv pip install --system --no-cache -e ".[dev]" || \
          (echo "Nexus unavailable, falling back to PyPI" && \
-          unset UV_INDEX_URL UV_TRUSTED_HOST && \
+#          unset UV_INDEX_URL UV_TRUSTED_HOST && \
           uv pip install --system --no-cache -e ".[dev]"))
       fi
     - mkdir ./media && mkdir ./docs && mkdir ./logs
