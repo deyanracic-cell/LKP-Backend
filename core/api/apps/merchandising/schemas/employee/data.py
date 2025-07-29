@@ -17,6 +17,7 @@ class MerchandiserShortData(BaseModel):
     guid: UUID = Field(description="Уникальный идентификатор мерчендайзера")
     fio: str = Field(description="ФИО мерчендайзера")
     status: str = Field(description="Статус мерчендайзера")
+    not_all_required_fields_are_filled_in: str = Field(alias="notAllRequiredFieldsAreFilledIn")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
