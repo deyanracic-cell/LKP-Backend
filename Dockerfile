@@ -6,7 +6,7 @@ RUN pip install uv
 
 WORKDIR /app
 
-COPY pyproject.toml ./
+COPY pyproject.toml uv.lock ./
 
 RUN uv export --format=requirements-txt --output-file=requirements.txt --no-hashes
 
