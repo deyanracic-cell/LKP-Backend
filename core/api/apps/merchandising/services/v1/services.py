@@ -32,7 +32,3 @@ class MerchandiserService(abc.ABC):
     @abc.abstractmethod
     async def get_merchandiser_photo(self, merchandiser_guid: UUID) -> MerchandiserFotoData:
         """Получить фото мерчендайзера"""
-
-    @abc.abstractmethod
-    async def deactivate_merchandiser(self, merchandiser_guid: UUID, user: User) -> None:
-        """Деактивировать мерчендайзера"""

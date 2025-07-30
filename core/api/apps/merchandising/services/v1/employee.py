@@ -68,9 +68,3 @@ class MerchandiserServiceImpl(MerchandiserService):
         )
 
         return response.get("data")
-
-    async def deactivate_merchandiser(self, merchandiser_guid: UUID, user: User) -> None:
-        """Деактивировать мерчендайзера"""
-        params = {"userUuid": user.UUID, "userLogin": user.login}
-
-        await self._client1c.delete(f"{self._base_url}{merchandiser_guid}", params=params)

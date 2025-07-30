@@ -1,7 +1,5 @@
-import datetime
 from enum import Enum
 from typing import List, Optional
-from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -37,25 +35,6 @@ class MerchandiserUpdate(MerchandiserBase):
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
-
-
-class MerchandiserResponse(MerchandiserBase):
-    guid: UUID = Field(description="Уникальный идентификатор мерчендайзера")
-    created_at: datetime.datetime = Field(description="Дата создания", alias="createdAt")
-    updated_at: datetime.datetime = Field(description="Дата обновления", alias="updatedAt")
-
-
-class MerchandiserShortResponse(BaseModel):
-    fio: str = Field(description="ФИО мерчендайзера")
-    status: str = Field(description="Статус мерчендайзера")
-    reason_for_deactivation: Optional[str] = Field(
-        None, description="Причина деактивации", alias="reasonForDeactivation"
-    )
-
-
-class MerchandiserListResponse(BaseModel):
-    data: List[MerchandiserShortResponse] = Field(description="Список мерчендайзеров")
-    total: int = Field(description="Общее количество мерчендайзеров")
 
 
 class MerchandiserFilter(BaseModel):
