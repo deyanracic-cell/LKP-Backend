@@ -3,7 +3,8 @@ from typing import Dict, List
 from uuid import UUID
 
 from core.api.apps.auth.models import User
-from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserFotoData, MerchandiserShortData
+from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserFotoData, \
+    MerchandiserShortData
 from core.api.apps.merchandising.services.v1.services import MerchandiserService
 from core.api.apps.outsourcing import utils
 from core.srv.func.func import keys_to_camelcase
@@ -18,7 +19,7 @@ class MerchandiserServiceImpl(MerchandiserService):
     LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api"
 
     async def get_merchandisers_list(
-        self, start: int, size: int, filters: str, sorts: str, user: User
+            self, start: int, size: int, filters: str, sorts: str, user: User
     ) -> (List[MerchandiserShortData], int):
         """Получить список мерчендайзеров с пагинацией"""
         params = {"start": start, "size": size, "filter": filters, "sort": sorts}

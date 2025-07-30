@@ -35,12 +35,12 @@ v1_0_no_protection = APIRouter()
 )
 @inject
 async def get_merchandisers(
-    start: int = Query(0, description="Смещение для пагинации"),
-    size: int = Query(20, description="Количество записей на странице"),
-    filter: str = Query("[]", description="Фильтры в формате JSON"),
-    sort: str = Query("[]", description="Сортировка в формате JSON"),
-    service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
-    user: User = Depends(get_user),
+        start: int = Query(0, description="Смещение для пагинации"),
+        size: int = Query(20, description="Количество записей на странице"),
+        filter: str = Query("[]", description="Фильтры в формате JSON"),
+        sort: str = Query("[]", description="Сортировка в формате JSON"),
+        service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
+        user: User = Depends(get_user),
 ):
     """
     Получает список мерчендайзеров с пагинацией, фильтрацией и сортировкой
@@ -64,9 +64,9 @@ async def get_merchandisers(
 )
 @inject
 async def create_merchandiser(
-    body: MerchandiserCreate = Body(...),
-    user: User = Depends(get_user),
-    service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
+        body: MerchandiserCreate = Body(...),
+        user: User = Depends(get_user),
+        service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
     """
     Создает нового мерчендайзера
@@ -91,8 +91,8 @@ async def create_merchandiser(
 )
 @inject
 async def get_merchandiser(
-    merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
-    service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
+        merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
+        service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
     """
     Получает информацию о мерчендайзере по его GUID
@@ -117,10 +117,10 @@ async def get_merchandiser(
 )
 @inject
 async def update_merchandiser(
-    merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
-    body: MerchandiserUpdate = Body(...),
-    user: User = Depends(get_user),
-    service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
+        merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
+        body: MerchandiserUpdate = Body(...),
+        user: User = Depends(get_user),
+        service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
     """
     Обновляет информацию о мерчендайзере
@@ -147,8 +147,8 @@ async def update_merchandiser(
 )
 @inject
 async def get_merchandiser_foto(
-    merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
-    service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
+        merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
+        service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
     """
     Получает фото мерчендайзера
@@ -175,9 +175,9 @@ async def get_merchandiser_foto(
 )
 @inject
 async def delete_merchandiser(
-    merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
-    user: User = Depends(get_user),
-    service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
+        merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
+        user: User = Depends(get_user),
+        service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
     """
     Деактивирует мерчендайзера

@@ -14,10 +14,6 @@ class MerchandiserStatus(str, Enum):
 
 class MerchandiserBase(BaseModel):
     fio: str = Field(description="ФИО мерчендайзера")
-    status: str = Field(description="Статус мерчендайзера")
-    reason_for_deactivation: Optional[str] = Field(
-        None, description="Причина деактивации", alias="reasonForDeactivation"
-    )
     passport_series: Optional[str] = Field(None, description="Серия паспорта", alias="passportSeries")
     passport_number: Optional[str] = Field(None, description="Номер паспорта", alias="passportNumber")
     inn: Optional[str] = Field(None, description="ИНН")
@@ -37,7 +33,10 @@ class MerchandiserCreate(MerchandiserBase):
 
 
 class MerchandiserUpdate(MerchandiserBase):
-    pass
+    status: Optional[str] = Field(description="Статус мерчендайзера")
+    reason_for_deactivation: Optional[str] = Field(
+        None, description="Причина деактивации", alias="reasonForDeactivation"
+    )
 
 
 class MerchandiserResponse(MerchandiserBase):

@@ -4,13 +4,14 @@ from uuid import UUID
 
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.schemas.employee.body import MerchandiserCreate, MerchandiserUpdate
-from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserFotoData, MerchandiserShortData
+from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserFotoData, \
+    MerchandiserShortData
 
 
 class MerchandiserService(abc.ABC):
     @abc.abstractmethod
     async def get_merchandisers_list(
-        self, start: int, size: int, filters: str, sorts: str, user: User
+            self, start: int, size: int, filters: str, sorts: str, user: User
     ) -> (List[MerchandiserShortData], int):
         """Получить список мерчендайзеров с пагинацией"""
 
@@ -24,7 +25,7 @@ class MerchandiserService(abc.ABC):
 
     @abc.abstractmethod
     async def update_merchandiser(
-        self, merchandiser_guid: UUID, body: MerchandiserUpdate, user: User
+            self, merchandiser_guid: UUID, body: MerchandiserUpdate, user: User
     ) -> MerchandiserData:
         """Обновить данные мерчендайзера"""
 
