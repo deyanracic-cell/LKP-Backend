@@ -346,7 +346,7 @@ class FormSupplierService(AbstractFormSupplier):
             if data is None:
                 raise FormSupplierException("Анкета не найдена")
             filename_user = file.filename
-            filename = str(uuid.uuid4()) + "." + filename_user
+            filename = str(uuid.uuid4())  # удалил транслитерацию, т.к. исходное имя сохраняется в path_user
             path_user = self._path(filename_user)
             path = self._path(filename)
 
