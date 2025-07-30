@@ -24,7 +24,7 @@ class MerchandiserBase(BaseModel):
     responsible_name: Optional[str] = Field(None, description="ФИО ответственного", alias="responsibleName")
     responsible_phone: Optional[str] = Field(None, description="Телефон ответственного", alias="responsiblePhone")
     responsible_email: Optional[str] = Field(None, description="Email ответственного", alias="responsibleEmail")
-    stores: List[str] = Field([], description="Список магазинов")
+    stores: Optional[List[str]] = Field([], description="Список магазинов")
     foto: Optional[str] = Field(None, description="Фото в base64")
 
 
