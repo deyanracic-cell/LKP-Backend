@@ -62,6 +62,7 @@ class User(Model):
     questionnaire_required: Optional[bool] = False  # Необходимо заполнить анкету
     inn: Optional[str] = ""
     type: Optional[str] = ""
+    group: Optional[str] = ""
 
     async def check_authorization_code(self, code: str):
         if self.code != code:

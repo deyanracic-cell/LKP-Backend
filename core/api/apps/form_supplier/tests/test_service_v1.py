@@ -1,5 +1,6 @@
-"""Tests for FormSupplierService module."""
+"""Тесты для модуля FormSupplierService."""
 
+import asyncio
 import uuid
 from datetime import datetime
 from unittest.mock import AsyncMock, Mock, patch
@@ -21,11 +22,11 @@ from core.api.apps.form_supplier.service_v1 import FormSupplierService
 
 
 class TestFormSupplierService:
-    """Test FormSupplierService methods."""
+    """Тестирование методов FormSupplierService."""
 
     @pytest.fixture
     def mock_client_1c(self) -> AsyncMock:
-        """Mock 1C client."""
+        """Мок клиента 1C."""
         client = AsyncMock()
         client.get = AsyncMock()
         client.post = AsyncMock()
@@ -33,7 +34,7 @@ class TestFormSupplierService:
 
     @pytest.fixture
     def mock_client_corportal(self) -> AsyncMock:
-        """Mock corportal client."""
+        """Мок клиента корпортала."""
         client = AsyncMock()
         client.get = AsyncMock()
         client.post = AsyncMock()
@@ -41,24 +42,24 @@ class TestFormSupplierService:
 
     @pytest.fixture
     def mock_client_1c_container(self, mock_client_1c: AsyncMock) -> Mock:
-        """Mock 1C client container."""
+        """Мок контейнера клиента 1C."""
         container = Mock()
         container.service.return_value = mock_client_1c
         return container
 
     @pytest.fixture
     def service(self, mock_client_1c_container: Mock, mock_client_corportal: AsyncMock) -> FormSupplierService:
-        """Create FormSupplierService instance with mocked dependencies."""
+        """Создание экземпляра FormSupplierService с замокированными зависимостями."""
         return FormSupplierService(mock_client_1c_container, mock_client_corportal)
 
     @pytest.fixture
     def test_user(self) -> User:
-        """Create test user."""
+        """Создание тестового пользователя."""
         return User(login="test_user", email="test@test.com")
 
     @pytest.fixture
     def sample_first_step(self) -> FormSupplierFirstStep:
-        """Create sample FormSupplierFirstStep."""
+        """Создание примера FormSupplierFirstStep."""
         return FormSupplierFirstStep(
             ogrn="1234567890123",
             inn="1234567890",
@@ -95,7 +96,7 @@ class TestFormSupplierService:
 
     @pytest.fixture
     def sample_form_supplier_body(self, sample_first_step: FormSupplierFirstStep) -> FormSupplierBody:
-        """Create sample FormSupplierBody for testing."""
+        """Создание примера FormSupplierBody для тестирования."""
         return FormSupplierBody(
             id=None,
             user_login="test_user",
@@ -106,22 +107,61 @@ class TestFormSupplierService:
 
     @pytest.mark.asyncio
     async def test_get_data_by_name_success(self, service: FormSupplierService):
-        """Test successful data retrieval by name."""
-        expected_result = [{"value": "ООО Тестовая", "data": {"inn": "1234567890"}}]
+        """Тест успешного получения данных по названию."""
+        expected_response_data = {"suggestions": [{"value": "ООО Тестовая", "data": {"inn": "1234567890"}}]}
 
-        with patch("core.api.apps.form_supplier.service_v1.Dadata") as mock_dadata_class:
-            mock_dadata = Mock()
-            mock_dadata.suggest.return_value = expected_result
-            mock_dadata_class.return_value = mock_dadata
+        # Мокаем ответ AsyncBaseApi
+        mock_response = {"status_code": 200, "body": expected_response_data}
+
+        with patch.object(service, "_FormSupplierService__dadata_client") as mock_client:
+            mock_client.post = AsyncMock(return_value=mock_response)
 
             result = await service.get_data_by_name("Тестовая")
 
-            assert result == expected_result
-            mock_dadata.suggest.assert_called_once_with("party", "Тестовая", 10)
+            assert result == expected_response_data["suggestions"]
+            mock_client.post.assert_called_once_with(
+                url="https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/party",
+                json={"query": "Тестовая", "count": 10},
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_data_by_name_api_error(self, service: FormSupplierService):
+        """Тест обработки ошибок DaData API."""
+        mock_response = {"status_code": 400, "body": {"error": "Bad request"}}
+
+        with patch.object(service, "_FormSupplierService__dadata_client") as mock_client:
+            mock_client.post = AsyncMock(return_value=mock_response)
+
+            result = await service.get_data_by_name("Тестовая")
+
+            assert result == []
+            mock_client.post.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_get_data_by_name_timeout(self, service: FormSupplierService):
+        """Тест обработки таймаута DaData API."""
+        with patch.object(service, "_FormSupplierService__dadata_client") as mock_client:
+            mock_client.post = AsyncMock(side_effect=asyncio.TimeoutError())
+
+            result = await service.get_data_by_name("Тестовая")
+
+            assert result == []
+            mock_client.post.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_get_data_by_name_exception(self, service: FormSupplierService):
+        """Тест обработки общих исключений DaData API."""
+        with patch.object(service, "_FormSupplierService__dadata_client") as mock_client:
+            mock_client.post = AsyncMock(side_effect=Exception("Network error"))
+
+            result = await service.get_data_by_name("Тестовая")
+
+            assert result == []
+            mock_client.post.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_get_organization_types(self, service: FormSupplierService):
-        """Test getting organization types."""
+        """Тест получения типов организаций."""
         result = await service.get_organization_types()
 
         assert isinstance(result, list)
@@ -129,7 +169,7 @@ class TestFormSupplierService:
 
     @pytest.mark.asyncio
     async def test_get_cities_success(self, service: FormSupplierService, mock_client_1c: AsyncMock):
-        """Test successful cities retrieval."""
+        """Тест успешного получения городов."""
         expected_data = [{"id": "1", "name": "Москва"}, {"id": "2", "name": "СПб"}]
         mock_client_1c.get.return_value = {"data": expected_data}
 
@@ -140,7 +180,7 @@ class TestFormSupplierService:
 
     @pytest.mark.asyncio
     async def test_get_cities_error(self, service: FormSupplierService, mock_client_1c: AsyncMock):
-        """Test cities retrieval error handling."""
+        """Тест обработки ошибок при получении городов."""
         mock_client_1c.get.return_value = {"error": True, "messages": ["Test error"]}
 
         with pytest.raises(FormSupplierException):
@@ -148,7 +188,7 @@ class TestFormSupplierService:
 
     @pytest.mark.asyncio
     async def test_get_files_success(self, service: FormSupplierService):
-        """Test successful files retrieval."""
+        """Тест успешного получения файлов."""
         mock_files = [
             CommercialOfferFile(code="test", title="Test File", required=True),
         ]
@@ -163,7 +203,7 @@ class TestFormSupplierService:
 
     @pytest.mark.asyncio
     async def test_get_files_empty(self, service: FormSupplierService):
-        """Test files retrieval when no files exist."""
+        """Тест получения файлов когда файлы отсутствуют."""
         with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine:
             mock_engine.find = AsyncMock(return_value=None)
 
@@ -173,15 +213,15 @@ class TestFormSupplierService:
 
     @pytest.mark.asyncio
     async def test_post_file_success(self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep):
-        """Test successful file upload."""
-        # Create mock file
+        """Тест успешной загрузки файла."""
+        # Создаем мок файла
         mock_file = Mock(spec=UploadFile)
         mock_file.filename = "test.pdf"
         mock_file.read = AsyncMock(return_value=b"test content")
         mock_file.seek = AsyncMock()
         mock_file.close = AsyncMock()
 
-        # Create test form
+        # Создаем тестовую форму
         test_form = FormSupplier(
             id=ObjectId(),
             user_login="test_user",
@@ -217,8 +257,8 @@ class TestFormSupplierService:
                 mock_engine.save.assert_called_once()
 
     def test_repair_form_method(self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep):
-        """Test _repair_form method for fixing time ranges."""
-        # Create form with malformed time ranges
+        """Тест метода _repair_form для исправления временных диапазонов."""
+        # Создаем форму с неправильными временными диапазонами
         from core.api.apps.form_supplier.models import ContactOfProviderTable, FormSupplierSecondStep
 
         contact = ContactOfProviderTable(
@@ -228,7 +268,7 @@ class TestFormSupplierService:
             fio="Test",
             email="test@test.com",
             phone="123456789",
-            time_range=["2023-01-01 10:30:00", "15:45"],  # Mixed formats
+            time_range=["2023-01-01 10:30:00", "15:45"],  # Смешанные форматы
         )
 
         second_step = FormSupplierSecondStep(
@@ -249,12 +289,9 @@ class TestFormSupplierService:
             second_step=second_step,
         )
 
-        # Should not raise exception
+        # Не должно вызывать исключение
         service._repair_form(form)
 
-        # FIXME: #001 - Проверяем наличие time_range и его содержимого перед индексированием
-        # так как это Optional[List[str]] поле может быть None или пустым
         if contact.time_range and len(contact.time_range) >= 2:
-            # Time ranges should be fixed to HH:MM format
             assert contact.time_range[0] == "10:30"
             assert contact.time_range[1] == "15:45"

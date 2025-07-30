@@ -35,6 +35,7 @@
     - [Создание миграций](#создание-миграций)
     - [Применение миграций](#применение-миграций)
     - [Отмена миграций](#отмена-миграций)
+  - [Запуск тестов](#запуск-тестов)
   - [CI/CD процессы](#cicd-процессы)
     - [GitLab CI/CD пайплайн](#gitlab-cicd-пайплайн)
     - [Деплой на серверы](#деплой-на-серверы)
@@ -489,6 +490,12 @@ mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi --downgrade
 
 ```bash
 mongodb-migrate --url mongodb://127.0.0.1:27017/fastapi --downgrade --to_datetime 20250221101541
+```
+
+## Запуск тестов
+
+```bash
+python -m pytest core --cov=core --cov-report=term --cov-config=.coveragerc -v
 ```
 
 ## CI/CD процессы
