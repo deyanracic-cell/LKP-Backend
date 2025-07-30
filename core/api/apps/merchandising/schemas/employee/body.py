@@ -13,7 +13,7 @@ class MerchandiserStatus(str, Enum):
 
 
 class MerchandiserBase(BaseModel):
-    fio: str = Field(description="ФИО мерчендайзера")
+    fio: Optional[str] = Field(description="ФИО мерчендайзера")
     passport_series: Optional[str] = Field(None, description="Серия паспорта", alias="passportSeries")
     passport_number: Optional[str] = Field(None, description="Номер паспорта", alias="passportNumber")
     inn: Optional[str] = Field(None, description="ИНН")
