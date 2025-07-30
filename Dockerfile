@@ -1,12 +1,12 @@
 FROM python:3.10
 
+COPY .pip.conf /etc/pip.conf
+COPY .uv.toml /etc/uv/uv.toml
 RUN pip install uv
-
-RUN apt-get update
 
 WORKDIR /app
 
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml ./
 
 RUN uv export --format=requirements-txt --output-file=requirements.txt --no-hashes
 
