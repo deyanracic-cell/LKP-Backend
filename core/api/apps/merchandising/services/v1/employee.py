@@ -39,7 +39,7 @@ class MerchandiserServiceImpl(MerchandiserService):
         data: Dict = keys_to_camelcase(utils.add_user_body(body, user))
         response = await self._client1c.post(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
         if response["error"] == 0:
-            return "Сотрудник мерчендайзинга успешно создан"
+            return response.get("data")
         else:
             raise Exception(f"При создании сотрудника произошла ошибка: {response['messages']}")
 

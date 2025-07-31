@@ -1,14 +1,7 @@
-from enum import Enum
 from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
-
-
-class MerchandiserStatus(str, Enum):
-    ACTIVE = "active"
-    INACTIVE = "inactive"
-    PENDING = "pending"
 
 
 class MerchandiserShortData(BaseModel):
@@ -17,7 +10,8 @@ class MerchandiserShortData(BaseModel):
     guid: UUID = Field(description="Уникальный идентификатор мерчендайзера")
     fio: str = Field(description="ФИО мерчендайзера")
     status: str = Field(description="Статус мерчендайзера")
-    not_all_required_fields_are_filled_in: str = Field(alias="notAllRequiredFieldsAreFilledIn")
+    is_active: bool = Field(alias="isActive")
+    not_all_required_fields_are_filled_in: bool = Field(alias="notAllRequiredFieldsAreFilledIn")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
