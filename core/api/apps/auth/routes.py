@@ -99,10 +99,12 @@ async def api_login(
     try:
         health_data = await service.health_check(user=db_user)
     except Exception as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=[f"Health check failed: {str(e)}"])
 
     if health_data.get("overall_status") != "ok":
-        return ErrorResponseData(messages=[f"Health check failed: {health_data}"])
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(data=health_data, messages=["Health check failed."])
 
     return AuthLoginSuccessResponseData(data=data)
 

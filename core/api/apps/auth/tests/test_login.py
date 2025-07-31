@@ -72,60 +72,63 @@ class TestLogin:
         return AuthLoginBody(login="test_user", password="test_password")
 
     @pytest.mark.asyncio
-    @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
-    @patch("core.api.apps.auth.service_v1.AuthService._validate_login", new_callable=AsyncMock)
-    async def test_login_success(self, mock_validate_login, mock_get_user, auth_service, user, login_body):
+    async def test_login_success(self, auth_service, user, login_body):
         """Тест успешной авторизации."""
         # Arrange
         client_host = "127.0.0.1"
 
-        # Мокируем получение пользователя
-        mock_get_user.return_value = user
+        with patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock) as mock_get_user:
+            with patch(
+                "core.api.apps.auth.service_v1.AuthService._validate_login", new_callable=AsyncMock
+            ) as mock_validate_login:
+                # Мокируем получение пользователя
+                mock_get_user.return_value = user
 
-        # Мокируем валидацию логина (пропускаем проверку пароля)
-        mock_validate_login.return_value = None
+                # Мокируем валидацию логина (пропускаем проверку пароля)
+                mock_validate_login.return_value = None
 
-        # Мокируем токен данные
-        token_data = SecurityTokenData(
-            access_token="test_access_token", refresh_token="test_refresh_token", expires_in=3600
-        )
-        auth_service._login.return_value = token_data
+                # Мокируем токен данные
+                token_data = SecurityTokenData(
+                    access_token="test_access_token", refresh_token="test_refresh_token", expires_in=3600
+                )
+                auth_service._login.return_value = token_data
 
-        # Act
-        result_data, result_user = await auth_service.login(login_body, client_host)
+                # Act
+                result_data, result_user = await auth_service.login(login_body, client_host)
 
-        # Assert
-        assert result_data is not None
-        assert isinstance(result_data, TokenData)
-        assert result_data.access_token == "test_access_token"
-        assert result_data.refresh_token == "test_refresh_token"
-        assert result_data.expires_in == 3600
+                # Assert
+                assert result_data is not None
+                assert isinstance(result_data, TokenData)
+                assert result_data.access_token == "test_access_token"
+                assert result_data.refresh_token == "test_refresh_token"
+                assert result_data.expires_in == 3600
 
-        assert result_user is not None
-        assert isinstance(result_user, User)
+                assert result_user is not None
+                assert isinstance(result_user, User)
 
-        # Проверяем, что методы были вызваны
-        mock_get_user.assert_called_once_with(login_body.login)
-        mock_validate_login.assert_called_once_with(login_body.login, login_body.password, user, client_host)
-        auth_service._login.assert_called_once_with(user)
+                # Проверяем, что методы были вызваны
+                mock_get_user.assert_called_once_with(login_body.login)
+                mock_validate_login.assert_called_once_with(login_body.login, login_body.password, user, client_host)
+                auth_service._login.assert_called_once_with(user)
 
     @pytest.mark.asyncio
-    @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
-    async def test_login_user_not_found(self, mock_get_user, auth_service, login_body):
+    async def test_login_user_not_found(self, auth_service, login_body):
         """Тест авторизации для несуществующего пользователя."""
         # Arrange
         client_host = "127.0.0.1"
-        mock_get_user.return_value = None
 
-        # Act & Assert
-        # FIXME-005: login должен выбрасывать AuthException для несуществующего пользователя
-        with pytest.raises(HTTPException) as exc_info:
-            await auth_service.login(login_body, client_host)
+        with patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock) as mock_get_user:
+            mock_get_user.return_value = None
 
-        # Проверка сообщения об ошибке
-        assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
-        mock_get_user.assert_called_once_with(login_body.login)
-        auth_service._login.assert_not_called()
+            # Act & Assert
+            # FIXME-005: login должен выбрасывать AuthException для несуществующего пользователя
+            with pytest.raises(HTTPException) as exc_info:
+                await auth_service.login(login_body, client_host)
+
+            # Проверка сообщения об ошибке
+            assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
+            mock_get_user.assert_called_once_with(login_body.login)
+            auth_service._login.assert_not_called()
 
     @pytest.mark.asyncio
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)

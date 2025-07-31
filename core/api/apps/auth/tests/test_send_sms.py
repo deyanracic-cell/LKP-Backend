@@ -74,33 +74,31 @@ class TestSendSms:
         return BackgroundTasks()
 
     @pytest.mark.asyncio
-    @patch("core.api.apps.auth.service_v1.Phone")
-    @patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock)
-    async def test_send_sms_success(
-        self, mock_send_code, mock_phone_class, auth_service, user, sms_body, background_tasks
-    ):
+    async def test_send_sms_success(self, auth_service, user, sms_body, background_tasks):
         """Тест успешной отправки SMS."""
-        # Arrange
-        mock_phone = MagicMock()
-        mock_phone.number = "+79001234567"
-        mock_phone.is_valid_number.return_value = True
-        mock_phone_class.return_value = mock_phone
+        with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
+            with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
+                # Arrange
+                mock_phone = MagicMock()
+                mock_phone.number = "+79001234567"
+                mock_phone.is_valid_number.return_value = True
+                mock_phone_class.return_value = mock_phone
 
-        # Мокируем получение пользователя
-        auth_service._user_repository.get_user_by_login.return_value = user
+                # Мокируем получение пользователя
+                auth_service._user_repository.get_user_by_login.return_value = user
 
-        # Act
-        result = await auth_service.send_sms(sms_body, background_tasks)
+                # Act
+                result = await auth_service.send_sms(sms_body, background_tasks)
 
-        # Assert
-        assert result is not None
-        assert isinstance(result, AuthBySmsData)
+                # Assert
+                assert result is not None
+                assert isinstance(result, AuthBySmsData)
 
-        # Проверяем, что методы были вызваны
-        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)
-        mock_phone_class.assert_called_once_with(sms_body.phone)
-        mock_phone.is_valid_number.assert_called_once()
-        mock_send_code.assert_called_once_with(background_tasks, mock_phone.number)
+                # Проверяем, что методы были вызваны
+                auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)
+                mock_phone_class.assert_called_once_with(sms_body.phone)
+                mock_phone.is_valid_number.assert_called_once()
+                mock_send_code.assert_called_once_with(background_tasks, mock_phone.number)
 
     @pytest.mark.asyncio
     async def test_send_sms_user_not_found(self, auth_service, sms_body, background_tasks):
@@ -170,83 +168,80 @@ class TestSendSms:
         mock_send_code.assert_not_called()
 
     @pytest.mark.asyncio
-    @patch("core.api.apps.auth.service_v1.Phone")
-    @patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock)
-    async def test_send_sms_send_code_error(
-        self, mock_send_code, mock_phone_class, auth_service, user, sms_body, background_tasks
-    ):
+    async def test_send_sms_send_code_error(self, auth_service, user, sms_body, background_tasks):
         """Тест отправки SMS при ошибке отправки кода."""
-        # Arrange
-        mock_phone = MagicMock()
-        mock_phone.number = "+79001234567"
-        mock_phone.is_valid_number.return_value = True
-        mock_phone_class.return_value = mock_phone
 
-        auth_service._user_repository.get_user_by_login.return_value = user
+        with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
+            with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
+                # Arrange
+                mock_phone = MagicMock()
+                mock_phone.number = "+79001234567"
+                mock_phone.is_valid_number.return_value = True
+                mock_phone_class.return_value = mock_phone
 
-        # Мокируем ошибку при отправке кода
-        mock_send_code.side_effect = Exception("Ошибка отправки SMS")
+                auth_service._user_repository.get_user_by_login.return_value = user
 
-        # Act & Assert
-        with pytest.raises(Exception) as exc_info:
-            await auth_service.send_sms(sms_body, background_tasks)
+                # Мокируем ошибку при отправке кода
+                mock_send_code.side_effect = Exception("Ошибка отправки SMS")
 
-        assert "SMS" in str(exc_info.value)
-        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)
-        mock_phone.is_valid_number.assert_called_once()
-        mock_send_code.assert_called_once_with(background_tasks, mock_phone.number)
+                # Act & Assert
+                with pytest.raises(Exception) as exc_info:
+                    await auth_service.send_sms(sms_body, background_tasks)
+
+                assert "SMS" in str(exc_info.value)
+                auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)
+                mock_phone.is_valid_number.assert_called_once()
+                mock_send_code.assert_called_once_with(background_tasks, mock_phone.number)
 
     @pytest.mark.asyncio
-    @patch("core.api.apps.auth.service_v1.Phone")
-    @patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock)
-    async def test_send_sms_phone_parsing_error(
-        self, mock_send_code, mock_phone_class, auth_service, user, background_tasks
-    ):
+    async def test_send_sms_phone_parsing_error(self, auth_service, user, background_tasks):
         """Тест отправки SMS при ошибке парсинга номера телефона."""
-        # Arrange
-        invalid_sms_body = AuthBySmsBody(login="test_user", phone="123")
 
-        # Мокируем ошибку создания Phone объекта
-        mock_phone_class.side_effect = NumberParseException(
-            error_type=NumberParseException.TOO_SHORT_NSN, msg="Номер слишком короткий"
-        )
+        with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
+            with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
+                # Arrange
+                invalid_sms_body = AuthBySmsBody(login="test_user", phone="123")
 
-        auth_service._user_repository.get_user_by_login.return_value = user
+                # Мокируем ошибку создания Phone объекта
+                mock_phone_class.side_effect = NumberParseException(
+                    error_type=NumberParseException.TOO_SHORT_NSN, msg="Номер слишком короткий"
+                )
 
-        # Act & Assert
-        with pytest.raises(NumberParseException):
-            await auth_service.send_sms(invalid_sms_body, background_tasks)
+                auth_service._user_repository.get_user_by_login.return_value = user
 
-        # Phone() бросает исключение до вызова get_user_by_login, поэтому он не вызывается
-        mock_phone_class.assert_called_once_with(invalid_sms_body.phone)
-        mock_send_code.assert_not_called()
-        auth_service._user_repository.get_user_by_login.assert_not_called()
+                # Act & Assert
+                with pytest.raises(NumberParseException):
+                    await auth_service.send_sms(invalid_sms_body, background_tasks)
+
+                # Phone() бросает исключение до вызова get_user_by_login, поэтому он не вызывается
+                mock_phone_class.assert_called_once_with(invalid_sms_body.phone)
+                mock_send_code.assert_not_called()
+                auth_service._user_repository.get_user_by_login.assert_not_called()
 
     @pytest.mark.asyncio
-    @patch("core.api.apps.auth.service_v1.Phone")
-    @patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock)
-    async def test_send_sms_user_data_creation(
-        self, mock_send_code, mock_phone_class, auth_service, user, sms_body, background_tasks
-    ):
+    async def test_send_sms_user_data_creation(self, auth_service, user, sms_body, background_tasks):
         """Тест создания AuthUserData при успешной отправке SMS."""
-        # Arrange
-        mock_phone = MagicMock()
-        mock_phone.number = "+79001234567"
-        mock_phone.is_valid_number.return_value = True
-        mock_phone_class.return_value = mock_phone
 
-        auth_service._user_repository.get_user_by_login.return_value = user
+        with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
+            with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
+                with patch("core.api.apps.auth.service_v1.AuthUserData.create_from_user") as mock_create_from_user:
+                    # Arrange
+                    mock_phone = MagicMock()
+                    mock_phone.number = "+79001234567"
+                    mock_phone.is_valid_number.return_value = True
+                    mock_phone_class.return_value = mock_phone
 
-        # Мокируем создание AuthUserData
-        with patch("core.api.apps.auth.service_v1.AuthUserData.create_from_user") as mock_create_from_user:
-            mock_user_data = MagicMock()
-            mock_create_from_user.return_value = mock_user_data
+                    auth_service._user_repository.get_user_by_login.return_value = user
 
-            # Act
-            result = await auth_service.send_sms(sms_body, background_tasks)
+                    # Мокируем создание AuthUserData
+                    mock_user_data = MagicMock()
+                    mock_create_from_user.return_value = mock_user_data
 
-            # Assert
-            assert result == mock_user_data
-            mock_create_from_user.assert_called_once_with(user=user)
-            auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)
-            mock_send_code.assert_called_once_with(background_tasks, mock_phone.number)
+                    # Act
+                    result = await auth_service.send_sms(sms_body, background_tasks)
+
+                    # Assert
+                    assert result == mock_user_data
+                    mock_create_from_user.assert_called_once_with(user=user)
+                    auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)
+                    mock_send_code.assert_called_once_with(background_tasks, mock_phone.number)
