@@ -3,6 +3,7 @@ from uuid import UUID
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends
 from fastapi.params import Body, Path, Query
+from starlette.responses import JSONResponse
 
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.containers import MerchandisingContainer
@@ -162,7 +163,7 @@ async def get_merchandiser_photo(
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
-    return MerchandiserPhotoSuccessResponseData(data=data)
+    return data if isinstance(data, JSONResponse) else MerchandiserPhotoSuccessResponseData(data=data)
 
 
 @v1_0.delete(

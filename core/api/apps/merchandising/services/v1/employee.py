@@ -2,6 +2,8 @@ import dataclasses
 from typing import Dict, List
 from uuid import UUID
 
+from starlette.responses import JSONResponse
+
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, \
     MerchandiserShortData, MerchandiserPhotoData
@@ -67,4 +69,4 @@ class MerchandiserServiceImpl(MerchandiserService):
             f"{self.LKP_1C_URL}{self._base_url}{merchandiser_guid}/photo", MethodResult.Data
         )
 
-        return response.get("data")
+        return response if isinstance(response, JSONResponse) else response.get("data")
