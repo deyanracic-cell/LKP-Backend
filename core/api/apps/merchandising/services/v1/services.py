@@ -4,7 +4,7 @@ from uuid import UUID
 
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.schemas.employee.body import MerchandiserCreate, MerchandiserUpdate
-from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserFotoData, \
+from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserPhotoData, \
     MerchandiserShortData
 
 
@@ -30,5 +30,5 @@ class MerchandiserService(abc.ABC):
         """Обновить данные мерчендайзера"""
 
     @abc.abstractmethod
-    async def get_merchandiser_photo(self, merchandiser_guid: UUID) -> MerchandiserFotoData:
+    async def get_merchandiser_photo(self, merchandiser_guid: UUID) -> MerchandiserPhotoData:
         """Получить фото мерчендайзера"""

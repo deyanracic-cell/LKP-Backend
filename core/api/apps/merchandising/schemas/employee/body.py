@@ -23,7 +23,7 @@ class MerchandiserBase(BaseModel):
     responsible_phone: Optional[str] = Field(None, description="Телефон ответственного", alias="responsiblePhone")
     responsible_email: Optional[str] = Field(None, description="Email ответственного", alias="responsibleEmail")
     stores: Optional[List[str]] = Field([], description="Список магазинов")
-    foto: Optional[str] = Field(None, description="Фото в base64")
+    photo: Optional[str] = Field(None, description="Фото в base64")
 
 
 class MerchandiserCreate(MerchandiserBase):
@@ -54,6 +54,5 @@ class MerchandiserListParams(BaseModel):
     sort: List[MerchandiserSort] = Field([], description="Сортировка")
 
 
-class MerchandiserFotoResponse(BaseModel):
-    foto: str = Field(description="Фото в base64")
-    content_type: str = Field(description="Тип содержимого", alias="contentType")
+class MerchandiserPhotoResponse(BaseModel):
+    photo: str = Field(description="Фото в base64")

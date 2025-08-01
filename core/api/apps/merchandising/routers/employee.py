@@ -14,7 +14,7 @@ from core.api.apps.merchandising.exceptions import (
 from core.api.apps.merchandising.schemas.employee.body import MerchandiserCreate, MerchandiserUpdate
 from core.api.apps.merchandising.schemas.employee.responses import (
     MerchandiserCreateSuccessResponseData,
-    MerchandiserFotoSuccessResponseData,
+    MerchandiserPhotoSuccessResponseData,
     MerchandiserListSuccessResponseData,
     MerchandiserSuccessResponseData,
 )
@@ -140,13 +140,13 @@ async def update_merchandiser(
 @v1_0.get(
     "/merchandisers/{merchandiser_guid}/photo",
     responses={
-        200: {"model": MerchandiserFotoSuccessResponseData, "description": "OK"},
+        200: {"model": MerchandiserPhotoSuccessResponseData, "description": "OK"},
         404: {"model": ErrorResponseData, "description": "Not found"},
         400: {"model": ErrorResponseData, "description": "Api error"},
     },
 )
 @inject
-async def get_merchandiser_foto(
+async def get_merchandiser_photo(
         merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
         service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
@@ -162,7 +162,7 @@ async def get_merchandiser_foto(
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
-    return MerchandiserFotoSuccessResponseData(data=data)
+    return MerchandiserPhotoSuccessResponseData(data=data)
 
 
 @v1_0.delete(

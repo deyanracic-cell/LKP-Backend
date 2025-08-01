@@ -2,7 +2,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from core.base.schemas.responses import SuccessResponseData
-from .data import MerchandiserData, MerchandiserFotoData, MerchandiserShortData, MerchandiserStatusData
+from .data import MerchandiserData, MerchandiserPhotoData, MerchandiserShortData, MerchandiserStatusData
 
 
 class MerchandiserListSuccessResponseData(SuccessResponseData):
@@ -36,10 +36,10 @@ class MerchandiserStatusSuccessResponseData(SuccessResponseData):
     data: MerchandiserStatusData
 
 
-class MerchandiserFotoSuccessResponseData(SuccessResponseData):
+class MerchandiserPhotoSuccessResponseData(SuccessResponseData):
     """Фото мерчендайзера"""
 
-    data: MerchandiserFotoData
+    data: MerchandiserPhotoData
 
 
 class MerchandiserDeleteSuccessResponseData(SuccessResponseData):

@@ -3,8 +3,8 @@ from typing import Dict, List
 from uuid import UUID
 
 from core.api.apps.auth.models import User
-from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, MerchandiserFotoData, \
-    MerchandiserShortData
+from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, \
+    MerchandiserShortData, MerchandiserPhotoData
 from core.api.apps.merchandising.services.v1.services import MerchandiserService
 from core.api.apps.outsourcing import utils
 from core.srv.func.func import keys_to_camelcase
@@ -61,10 +61,10 @@ class MerchandiserServiceImpl(MerchandiserService):
 
         return response.get("data")
 
-    async def get_merchandiser_photo(self, merchandiser_guid: UUID) -> MerchandiserFotoData:
+    async def get_merchandiser_photo(self, merchandiser_guid: UUID) -> MerchandiserPhotoData:
         """Получить фото мерчендайзера"""
         response = await self._client1c.get(
-            f"{self.LKP_1C_URL}{self._base_url}{merchandiser_guid}/foto", MethodResult.Data
+            f"{self.LKP_1C_URL}{self._base_url}{merchandiser_guid}/photo", MethodResult.Data
         )
 
         return response.get("data")
