@@ -52,6 +52,4 @@ class MerchandiserStatusData(BaseModel):
 class MerchandiserFotoData(BaseModel):
     """Данные о фото мерчендайзера"""
 
-    guid: UUID = Field(description="Уникальный идентификатор мерчендайзера")
-    foto: str = Field(description="Фото в формате base64")
-    content_type: str = Field(description="Тип содержимого", alias="contentType")
+    foto: Optional[str] = Field(description="Фото в формате base64")
