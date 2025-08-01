@@ -32,7 +32,7 @@ class MerchandiserCreate(MerchandiserBase):
 
 
 class MerchandiserUpdate(MerchandiserBase):
-    status: Optional[str] = Field(description="Статус мерчендайзера")
+    status: Optional[str] = Field(None, description="Статус мерчендайзера")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
