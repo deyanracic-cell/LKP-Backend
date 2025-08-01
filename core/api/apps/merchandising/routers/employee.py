@@ -132,7 +132,7 @@ async def update_merchandiser(
     except MerchandiserEmployeeValidationException as e:
         return ErrorResponseData(messages=e.args)
     except Exception as e:
-        return ErrorResponseData(messages=e.args)
+        return ErrorResponseData(messages=[e.detail])
 
     return MerchandiserSuccessResponseData(data=data)
 
