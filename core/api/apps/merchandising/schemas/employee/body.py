@@ -11,7 +11,7 @@ class MerchandiserStatus(str, Enum):
 
 
 class MerchandiserBase(BaseModel):
-    fio: Optional[str] = Field(description="ФИО мерчендайзера")
+    fio: Optional[str] = Field(None, description="ФИО мерчендайзера")
     passport_series: Optional[str] = Field(None, description="Серия паспорта", alias="passportSeries")
     passport_number: Optional[str] = Field(None, description="Номер паспорта", alias="passportNumber")
     inn: Optional[str] = Field(None, description="ИНН")
@@ -24,7 +24,7 @@ class MerchandiserBase(BaseModel):
     responsible_email: Optional[str] = Field(None, description="Email ответственного", alias="responsibleEmail")
     stores: Optional[List[str]] = Field([], description="Список магазинов")
     photo: Optional[str] = Field(None, description="Фото в base64")
-    photo_name: Optional[str] = Field(alias="photoName")
+    photo_name: Optional[str] = Field(None, alias="photoName")
 
 
 class MerchandiserCreate(MerchandiserBase):
