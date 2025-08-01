@@ -52,4 +52,4 @@ class MerchandiserStatusData(BaseModel):
 class MerchandiserFotoData(BaseModel):
     """Данные о фото мерчендайзера"""
 
-    foto: Optional[str] = Field(description="Фото в формате base64")
+    photo: Optional[str] = Field(description="Фото в формате base64", alias="foto")
