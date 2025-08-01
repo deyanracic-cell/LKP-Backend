@@ -138,7 +138,7 @@ async def update_merchandiser(
 
 
 @v1_0.get(
-    "/merchandisers/{merchandiser_guid}/foto",
+    "/merchandisers/{merchandiser_guid}/photo",
     responses={
         200: {"model": MerchandiserFotoSuccessResponseData, "description": "OK"},
         404: {"model": ErrorResponseData, "description": "Not found"},
