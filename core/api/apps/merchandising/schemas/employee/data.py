@@ -37,6 +37,7 @@ class MerchandiserData(BaseModel):
     responsible_phone: Optional[str] = Field(None, description="Телефон ответственного", alias="responsiblePhone")
     responsible_email: Optional[str] = Field(None, description="Email ответственного", alias="responsibleEmail")
     stores: List[str] = Field([], description="Список магазинов")
+    residential_address: Optional[str] = Field(None, description="Адрес проживания", alias="residentialAddress")
 
 
 class MerchandiserStatusData(BaseModel):
