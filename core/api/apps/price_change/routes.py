@@ -169,15 +169,14 @@ async def api_application_get(
     """
     Получает заявку на изменение цен прайса
     """
-    print("AAAAAAAAAAAAAAAAAA")
-    # try:
-    data = await service.get_application(application_id, activity, searched_wares)
-    # except HTTPException as e:
-    #     response.status_code = e.status_code
-    #     return ErrorResponseData(messages=[e.detail])
-    # except PriceChangeException as e:
-    #     response.status_code = status.HTTP_400_BAD_REQUEST
-    #     return ErrorResponseData(messages=e.args)
+    try:
+        data = await service.get_application(application_id, activity, searched_wares)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+    except PriceChangeException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
 
     return ApplicationGetSuccessResponseData(data=data)
 
