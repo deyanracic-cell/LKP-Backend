@@ -25,6 +25,7 @@ class MerchandiserBase(BaseModel):
     stores: Optional[List[str]] = Field(None, description="Список магазинов")
     photo: Optional[str] = Field(None, description="Фото в base64")
     photo_name: Optional[str] = Field(None, alias="photoName")
+    residential_address: Optional[str] = Field(None, description="Адрес проживания", alias="residentialAddress")
 
 
 class MerchandiserCreate(MerchandiserBase):
@@ -35,6 +36,9 @@ class MerchandiserUpdate(MerchandiserBase):
     status: Optional[str] = Field(None, description="Статус мерчендайзера")
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
+    )
+    comment_for_deactivation: Optional[str] = Field(
+        "", description="Комментарий декативации", alias="commentForActivation"
     )
 
 
