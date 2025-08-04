@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 import aioredis
+from dadata import Dadata
 from loguru import logger
 from odmantic import ObjectId
 from pydantic.v1.json import pydantic_encoder
@@ -187,14 +188,6 @@ class FormSupplierService(AbstractFormSupplier):
     def __init__(self, client1c_container, client_corportal_container):
         self.__client1C = client1c_container.service()
         self.__client_corportal = client_corportal_container
-        # Initialize async HTTP client for DaData
-        self.__dadata_client = AsyncBaseApi(
-            headers={
-                "Authorization": f"Token {TOKEN_DADATA}",
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            }
-        )
 
     @staticmethod
     def _validate(content):
@@ -233,29 +226,9 @@ class FormSupplierService(AbstractFormSupplier):
         return {"abs_url": abs_url, "file_path": file_path}
 
     async def get_data_by_name(self, text):
-        """Получение данных компании по названию с использованием асинхронного HTTP клиента"""
-        try:
-            url = "https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/party"
-            payload = {"query": text, "count": DADATA_COUNT_RES}
-
-            logger.debug(f"Starting async DaData request for text: {text}")
-            response = await asyncio.wait_for(self.__dadata_client.post(url=url, json=payload), timeout=10.0)
-
-            if response.get("status_code") == 200:
-                response_data = json.loads(response["body"]) if isinstance(response["body"], str) else response["body"]
-                result = response_data.get("suggestions", [])
-                logger.debug(f"DaData async response length: {len(result)}")
-                return result
-            else:
-                logger.error(f"DaData API error for text: {text}, status: {response.get('status_code')}")
-                return []
-
-        except asyncio.TimeoutError:
-            logger.error(f"DaData API timeout for text: {text}")
-            return []
-        except Exception as e:
-            logger.error(f"DaData API error for text: {text}, error: {str(e)}")
-            return []
+        dadata = Dadata(TOKEN_DADATA)
+        result = dadata.suggest("party", text, DADATA_COUNT_RES)
+        return result
 
     async def get_organization_types(self):
         result = []
