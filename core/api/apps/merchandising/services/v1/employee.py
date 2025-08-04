@@ -5,6 +5,7 @@ from uuid import UUID
 from starlette.responses import JSONResponse
 
 from core.api.apps.auth.models import User
+from core.api.apps.merchandising.schemas.employee.body import MerchandiserUpdate
 from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, \
     MerchandiserShortData, MerchandiserPhotoData
 from core.api.apps.merchandising.services.v1.services import MerchandiserService
@@ -18,7 +19,7 @@ class MerchandiserServiceImpl(MerchandiserService):
     _client1c: AbstractClient1c
     _base_url: str
     # Для теста сервиса которого нет на тесте 1с
-    LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api"
+    LKP_1C_URL: str = "http://rn-smk-dev/test_LKP_olkhov/hs/api"
 
     async def get_merchandisers_list(
             self, start: int, size: int, filters: str, sorts: str, user: User
@@ -53,10 +54,10 @@ class MerchandiserServiceImpl(MerchandiserService):
 
         return data
 
-    async def update_merchandiser(self, merchandiser_guid: UUID, body: dict, user: User) -> MerchandiserData:
+    async def update_merchandiser(self, merchandiser_guid: UUID, body: MerchandiserUpdate, user: User) -> MerchandiserData:
         """Обновить данные мерчендайзера"""
         self._client1c.update_user_guid(str(user.UUID))
-        data: Dict = keys_to_camelcase(utils.add_user_body(body, user))
+        data: Dict = keys_to_camelcase(body.model_dump(exclude_none=True))
         response = await self._client1c.patch(f"{self.LKP_1C_URL}{self._base_url}{merchandiser_guid}", data=data)
         data = response.get("data")
         data["guid"] = merchandiser_guid
