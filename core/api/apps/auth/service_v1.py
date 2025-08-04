@@ -273,13 +273,14 @@ class AuthService(AbstractAuth):
         services_status = "ok"
         cities_status = "ok"
 
-        try:
-            # Проверяем доступность сервиса services
-            services_response = await self._client1C.get(services_url, MethodResult.Data)
-            if not services_response or services_response.get("error"):
+        if user.UUID:
+            try:
+                # Проверяем доступность сервиса services
+                services_response = await self._client1C.get(services_url, MethodResult.Data)
+                if not services_response or services_response.get("error"):
+                    services_status = "error"
+            except Exception:
                 services_status = "error"
-        except Exception:
-            services_status = "error"
 
         try:
             # Проверяем доступность сервиса cities
