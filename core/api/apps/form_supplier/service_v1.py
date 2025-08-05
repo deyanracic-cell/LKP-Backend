@@ -1,4 +1,5 @@
 import abc
+import asyncio
 import dataclasses
 import json
 import os
@@ -77,6 +78,7 @@ from core.srv.api.idoc_1c import Idoc1C
 from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
+from core.srv.func.http_client import AsyncBaseApi
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
@@ -317,7 +319,8 @@ class FormSupplierService(AbstractFormSupplier):
             if data is None:
                 raise FormSupplierException("Анкета не найдена")
             filename_user = file.filename
-            filename = str(uuid.uuid4())  # удалил транслитерацию, т.к. исходное имя сохраняется в path_user
+            filename = str(uuid.uuid4())
+            filename = filename + "." + filename_user.split(".")[-1]
             path_user = self._path(filename_user)
             path = self._path(filename)
 
