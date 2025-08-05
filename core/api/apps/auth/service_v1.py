@@ -273,7 +273,7 @@ class AuthService(AbstractAuth):
         services_status = "ok"
         cities_status = "ok"
 
-        if user.UUID:
+        if not (user.UUID is None or user.UUID == ""):
             try:
                 # Проверяем доступность сервиса services
                 services_response = await self._client1C.get(services_url, MethodResult.Data)
