@@ -73,12 +73,12 @@
       dest: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/data
       mode: '0777'
 
-#  - name: Symlink docs
-#    ansible.builtin.file:
-#      src: /var/lkp/docs
-#      dest: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docs
-#      mode: '0777'
-#      state: link
+  - name: Symlink docs
+    ansible.builtin.file:
+      src: /var/lkp/docs
+      dest: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docs
+      mode: '0777'
+      state: link
     # copy:
     #   remote_src: true
     #   src: /var/lkp/docs/
