@@ -23,7 +23,7 @@ class MerchandiserServiceImpl(MerchandiserService):
     _client1c: AbstractClient1c
     _base_url: str
     # Для теста сервиса которого нет на тесте 1с
-    LKP_1C_URL: str = "http://rn-smk-dev/test_LKP_olkhov/hs/api"
+    LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api"
 
     @update_user_guid_before_call
     async def get_merchandisers_list(
