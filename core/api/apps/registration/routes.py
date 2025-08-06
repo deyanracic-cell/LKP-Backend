@@ -9,6 +9,7 @@ from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.responses import (
     BankInfoSuccessResponseData,
     CheckSupplierExistsResponseData,
+    LegitimacySuccessResponseData,
     PartnerByInnSuccessResponseData,
     PartnerTypeSuccessResponseData,
     RegistrationResponseData,
@@ -56,7 +57,7 @@ async def api_get_partner_types(
 )
 @inject
 async def api_get_wares_groups(
-    service: RegistrationResponseData = Depends(Provide[RegistrationContainer.registration_service]),
+    service: RegistrationService = Depends(Provide[RegistrationContainer.registration_service]),
 ):
     """
     Получает группы товаров
@@ -65,6 +66,8 @@ async def api_get_wares_groups(
         data = await service.get_wares_groups()
     except RegistrationException as e:
         return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        return ErrorResponseData(messages=[str(e)])
 
     return WaresGroupSuccessResponseData(data=data)
 
@@ -122,7 +125,7 @@ async def api_get_partner_info_by_inn(
 @inject
 async def api_documents_check(
     body: RegistrationPartnerBody = Body(...),
-    service: RegistrationResponseData = Depends(Provide[RegistrationContainer.registration_service]),
+    service: RegistrationService = Depends(Provide[RegistrationContainer.registration_service]),
     service_user: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
     service_auth: AuthService = Depends(Provide[AuthContainer.auth_service]),
 ):
@@ -144,6 +147,7 @@ async def api_documents_check(
             questionnaire_required=questionnaire_required,
             inn=body.inn,
             roles=["supplier_form"],
+            type=body.type,
         )
         users = await service_user.create_users_handler([users_data])
         tokens = await service_auth.login_virtual(users[0].login)
@@ -212,3 +216,27 @@ async def api_check_supplier_exists(
         return ErrorResponseData(messages=[str(e)])
 
     return CheckSupplierExistsResponseData(data=result)
+
+
+@v1_0.get(
+    "/legitimacy",
+    responses={
+        200: {"model": LegitimacySuccessResponseData, "description": "Успешно получен список легитимности"},
+        400: {"model": ErrorResponseData, "description": "Ошибка при получении списка легитимности"},
+    },
+)
+@inject
+async def api_get_legitimacy_list(
+    service: RegistrationService = Depends(Provide[RegistrationContainer.registration_service]),
+):
+    """
+    Получает список активных элементов легитимности для регистрационной анкеты поставщика
+    """
+    try:
+        data = await service.get_legitimacy_list()
+    except RegistrationException as e:
+        return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        return ErrorResponseData(messages=[str(e)])
+
+    return LegitimacySuccessResponseData(data=data)

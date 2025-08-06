@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import List, Optional
 
 from core.api.apps.auth.models import User
 from core.base.schemas.base import _ProfileData, _TokenData
@@ -25,6 +25,7 @@ class ProfileData(BaseModelSchema, _ProfileData):
             uuid=user.UUID,
             questionnaire_required=user.questionnaire_required,
             lkp_1c_url=None,
+            type=user.type,
         )
 
 
@@ -64,3 +65,7 @@ class AuthUserData(BaseModelSchema):
     @classmethod
     def create_from_user(cls, user: User):
         return AuthBySmsData.from_odm(user)
+
+
+class LegitimacyData(BaseModelSchema):
+    legitimacy: List[int]

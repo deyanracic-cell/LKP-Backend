@@ -88,7 +88,7 @@ def mock_mongodb_engine():
     """Мок MongoDB engine для исключения реальных обращений к базе данных."""
     engine_mock = MagicMock()
     engine_mock.save = AsyncMock()
-    engine_mock.save_all = MagicMock()  # Not async in original code
+    engine_mock.save_all = AsyncMock()  # Now async in the service
     engine_mock.delete = AsyncMock()
     engine_mock.find = AsyncMock(return_value=[])
     engine_mock.find_one = AsyncMock(return_value=None)
@@ -124,3 +124,19 @@ def mock_upload_wares_groups_container():
         mock_mongo_service._wares_group_repository.get_by_segment_or_groupcode = AsyncMock()
         mock_service.return_value = mock_mongo_service
         yield mock_mongo_service
+
+
+@pytest.fixture
+def sample_legitimacy_item():
+    """Возвращает тестовый элемент легитимности"""
+    from datetime import datetime
+
+    from core.base.models import Legitimacy
+
+    return Legitimacy(
+        name="Тестовая лицензия",
+        innerHTML="<p>Тестовый HTML контент</p>",
+        priority=1,
+        date=datetime.now(),
+        enabled=True,
+    )

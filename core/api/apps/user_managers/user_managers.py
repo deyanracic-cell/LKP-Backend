@@ -150,6 +150,8 @@ class UserDBManagerForApi:
                     questionnaire_required=user_data.questionnaire_required,
                     roles=roles,
                     inn=user_data.inn,
+                    type=user_data.type,
+                    group=user_data.group,
                 )
             users_list.append(user)
 
@@ -258,6 +260,7 @@ class User1CApiManager:
             password=user.hashed_password,
             full_name=user.name,
             email=user.email or user.login,
+            group=user.group,
         )
 
     @staticmethod
