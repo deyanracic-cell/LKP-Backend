@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import List, Optional, Union
 
 from fastapi import File, Form, UploadFile
@@ -239,6 +240,9 @@ class FormSupplierBody(BaseModelSchemaODM):
     user_login: str = Field(description="Идентификатор/логин пользователя", alias="userLogin")
     current_supplier: Optional[str] = Field(None, description="Поставщик", alias="currentSupplier")
     status: str = Field(description="Статус анкеты")
+    created_at: Optional[datetime] = Field(None, description="Дата создания анкеты", alias="createdAt")
+    updated_at: Optional[datetime] = Field(None, description="Дата последнего обновления анкеты", alias="updatedAt")
+    sent_at: Optional[datetime] = Field(None, description="Дата отправки анкеты на проверку", alias="sentAt")
     first_step: Optional[FormSupplierFirstStep] = Field(description="данные первого шага", alias="firstStep")
     second_step: Optional[FormSupplierSecondStep] = Field(
         default=None, description="данные второго шага. Технические условия сотрудничества", alias="secondStep"

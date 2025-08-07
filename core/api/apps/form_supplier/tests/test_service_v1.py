@@ -187,7 +187,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -244,7 +245,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
             second_step=second_step,
         )
@@ -279,7 +281,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
             fourth_step=FormSupplierFourthStep(file_list=[test_file]),
         )
@@ -329,7 +332,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
             fourth_step=FormSupplierFourthStep(file_list=[test_file]),
         )
@@ -353,7 +357,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -366,7 +371,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.SENT.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -384,7 +390,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status="INVALID_STATUS",
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -401,7 +408,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -433,7 +441,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -458,7 +467,8 @@ class TestFormSupplierService:
 
             # Мокаем созданную форму
             form_data = sample_form_supplier_body.model_dump()
-            form_data["date"] = datetime.now()  # Добавляем обязательное поле date
+            form_data["created_at"] = datetime.now()  # Добавляем обязательные поля времени
+            form_data["updated_at"] = datetime.now()
             form_data["id"] = ObjectId()  # Устанавливаем id сразу при создании
             created_form = FormSupplier(**form_data)
             mock_engine.save.return_value = created_form
@@ -484,7 +494,8 @@ class TestFormSupplierService:
             user_login=test_user.login,
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step.model_dump(),
         )
         sample_form_supplier_body.id = str(existing_form.id)
@@ -512,7 +523,8 @@ class TestFormSupplierService:
             user_login="another_user",  # Другой пользователь
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step.model_dump(),
         )
         sample_form_supplier_body.id = str(existing_form.id)
@@ -537,7 +549,8 @@ class TestFormSupplierService:
             user_login=test_user.login,
             current_supplier=None,
             status=FormSupplierStatuses.SENT.value,  # Отправленная анкета
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step.model_dump(),
         )
         sample_form_supplier_body.id = str(existing_form.id)
@@ -567,7 +580,8 @@ class TestFormSupplierService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step.model_dump(),
         )
 

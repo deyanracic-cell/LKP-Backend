@@ -1,5 +1,4 @@
 import abc
-import asyncio
 import dataclasses
 import json
 import os
@@ -78,7 +77,6 @@ from core.srv.api.idoc_1c import Idoc1C
 from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
-from core.srv.func.http_client import AsyncBaseApi
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
@@ -342,6 +340,7 @@ class FormSupplierService(AbstractFormSupplier):
                 file_list.append(file_model)
 
             data.fourth_step = FormSupplierFourthStep(file_list=file_list)
+            data.updated_at = datetime.now()
 
             await engine.save(data)
         except Exception as e:
@@ -370,6 +369,7 @@ class FormSupplierService(AbstractFormSupplier):
             data.fourth_step = FormSupplierFourthStep(
                 file_list=list(filter(lambda x: x.id != ObjectId(id), data.fourth_step.file_list))
             )
+            data.updated_at = datetime.now()
             await engine.save(data)
         except Exception as e:
             raise FormSupplierException(f"Ошибка при удалении файла {e}")
@@ -386,8 +386,18 @@ class FormSupplierService(AbstractFormSupplier):
     async def registration_partner_steps(self, user: User, body: FormSupplierBody):
         try:
             id = body.id
-            data = body.dict()
-            data["date"] = datetime.now()
+            data = body.model_dump()
+            current_time = datetime.now()
+
+            # Устанавливаем временные метки
+            if id:
+                # При обновлении существующей анкеты
+                data["updated_at"] = current_time
+            else:
+                # При создании новой анкеты
+                data["created_at"] = current_time
+                data["updated_at"] = current_time
+
             del data["id"]
 
             if id:
@@ -399,6 +409,9 @@ class FormSupplierService(AbstractFormSupplier):
                 if not self.can_edit_form(model_form):
                     raise FormSupplierException("Вы не можете редактировать в этом статусе")
 
+                # Сохраняем оригинальный created_at для обновления существующей формы
+                data["created_at"] = model_form.created_at
+
                 model_form_data = FormSupplier(**data)
                 self._repair_form(model_form_data)
                 model_form.first_step = model_form_data.first_step
@@ -408,6 +421,10 @@ class FormSupplierService(AbstractFormSupplier):
                     model_form.third_step = model_form_data.third_step
                 if model_form_data.fourth_step:
                     model_form.fourth_step = model_form_data.fourth_step
+
+                # Обновляем время последнего изменения
+                model_form.updated_at = current_time
+
                 # model_form = model_form.dict().update(data)
             else:
                 # отменить предыдущие анкеты
@@ -442,7 +459,7 @@ class FormSupplierService(AbstractFormSupplier):
     async def save_form_corportal(self, body):
         # TODO убрать тест
         url = f"{LKP_CORPORTAL_URL}/api/lkp/formSupplier.php"
-        body_dict = body.dict()
+        body_dict = body.model_dump()
         third_step = body_dict.pop("third_step")
         data = keys_to_camelcase(body_dict)
         data["thirdStep"] = third_step
@@ -474,6 +491,7 @@ class FormSupplierService(AbstractFormSupplier):
                 offer_id = str(offer_id)
             form.offer_id = offer_id
             form.status = FormSupplierStatuses.SENT.value
+            form.sent_at = datetime.now()
             await engine.save(form)
 
         return True
@@ -638,6 +656,12 @@ class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
         status_name = FormSupplierStatuses(message.Status).status_name
 
         form.status = message.Status
+        form.updated_at = datetime.now()
+
+        # Устанавливаем sent_at если статус SENT и выше, и sent_at еще не установлен
+        if message.Status in ("2", "3", "4", "5", "6", "7", "8") and form.sent_at is None:
+            form.sent_at = datetime.now()
+
         await engine.save(form)
 
         # запись истории
