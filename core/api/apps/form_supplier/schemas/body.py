@@ -261,3 +261,11 @@ class FormSupplierActiveData(BaseModelSchema):
     )
     form_data: Optional[FormSupplierBody] = Field(title="сохраненная анкета", alias="formData")
     status_name: Optional[str] = Field(default=None, description="Название статуса анкеты", alias="statusName")
+
+
+class FormSupplierEditRequest(BaseModelSchema):
+    """Схема запроса для поиска анкеты по ИНН и наименованию"""
+
+    email: str = Field(None, description="Email пользователя")
+    inn: str = Field(None, description="ИНН компании")
+    name: str = Field(None, description="Наименование компании")

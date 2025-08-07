@@ -100,11 +100,18 @@ protected_router.include_router(
     dependencies=[Depends(RequestVerificationService.verify_token_header)],
 )
 
-protected_router.include_router(
+# protected_router.include_router(
+#     form_supplier_v_1_0,
+#     prefix=f"{API_VERSION}/form_supplier",
+#     tags=["form_supplier"],
+#     dependencies=[Depends(RequestVerificationService.verify_token_header)],
+# )
+
+public_router.include_router(
     form_supplier_v_1_0,
     prefix=f"{API_VERSION}/form_supplier",
     tags=["form_supplier"],
-    dependencies=[Depends(RequestVerificationService.verify_token_header)],
+    # dependencies=[Depends(RequestVerificationService.verify_token_header)],
 )
 
 auth_router.include_router(notifications_v_1_0, prefix=f"{API_VERSION}/notifications", tags=["notifications"])

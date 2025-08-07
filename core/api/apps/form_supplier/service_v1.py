@@ -69,6 +69,7 @@ from core.api.apps.form_supplier.schemas.data import (
     ValueLabelData,
 )
 from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
+from core.api.apps.form_supplier.schemas.responses import FormSupplierEditData
 from core.api.apps.notifications.schemas.body import NotificationCreateBody
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
@@ -455,6 +456,64 @@ class FormSupplierService(AbstractFormSupplier):
             params["status"] = status
         data = await engine.find_one(FormSupplier, params, FormSupplier.status != FormSupplierStatuses.DELETED.value)
         return data
+
+    async def find_form_for_edit(self, email: str, inn: str, name: str) -> FormSupplierEditData:
+        """
+        Поиск анкеты по ИНН и наименованию для предоставления доступа к редактированию
+        """
+
+        # Поиск анкеты по ИНН и наименованию в первом шаге
+        # query = {
+        #     "first_step.inn": inn,
+        #     "first_step.full_name": {"$regex": name, "$options": "i"},  # Поиск по части названия
+        #     "status": {"$ne": FormSupplierStatuses.DELETED.value},
+        #     "user_login": email,
+        # }
+        query = {}
+        if email:
+            query["user_login"] = email
+        if inn:
+            query["first_step.inn"] = inn
+        if name:
+            query["first_step.full_name"] = {"$regex": name, "$options": "i"}
+
+        form = await engine.find_one(FormSupplier, query)
+
+        if form is None:
+            raise FormSupplierException("Анкета с указанными ИНН и наименованием не найдена")
+
+        # # Проверяем связь через email - если в сотрудниках есть email
+        # email_found = False
+        # if form.first_step.employees:
+        #     for employee in form.first_step.employees:
+        #         if employee.email and employee.email.lower() == email.lower():
+        #             email_found = True
+        #             break
+
+        # if not email_found:
+        #     raise FormSupplierException("У вас нет прав доступа к данной анкете")
+
+        # Определяем статус для получения status_name
+        try:
+            status_obj = FormSupplierStatuses(form.status)
+            status_name = status_obj.status_name
+        except ValueError:
+            status_name = "Неизвестный статус"
+
+        form_data = keys_to_camelcase(form.model_dump())
+
+        return FormSupplierEditData(
+            email=email,
+            inn=form.first_step.inn,
+            login=form.user_login,
+            name=form.first_step.full_name,
+            form_date=form.created_at,
+            questionnaire_required=True,
+            questionnaire_can_edit=True,
+            status=form.status,
+            status_name=status_name,
+            form_data=form_data,
+        )
 
     async def save_form_corportal(self, body):
         # TODO убрать тест
