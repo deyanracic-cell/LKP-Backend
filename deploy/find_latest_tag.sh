@@ -20,21 +20,47 @@ if [ -z "$VALUE" ]; then
   exit 1
 fi
 
-# Делаем запрос к Nexus API
-RESPONSE=$(curl -s -X GET "https://nexus.samberi.com/service/rest/v1/search?repository=docker-hosted&name=${IMAGE_NAME}")
+TAGS_LIST=""
+CONTINUATION_TOKEN="null"
 
-if [ -z "$RESPONSE" ]; then
-  echo "Error: Failed to fetch data from Nexus" >&2
-  exit 1
-fi
+# Собираем из Nexus все тэги содержащие KEY
+while true
+do
+  if [ "$CONTINUATION_TOKEN" = "null" ]
+  then
+    RESPONSE=$(curl -s -X GET "https://nexus.samberi.com/service/rest/v1/search?repository=docker-hosted&name=${IMAGE_NAME}")
+  else
+    RESPONSE=$(curl -s -X GET "https://nexus.samberi.com/service/rest/v1/search?repository=docker-hosted&name=${IMAGE_NAME}&continuationToken=${CONTINUATION_TOKEN}")
+  fi
+  if [ -z "$RESPONSE" ]; then
+    echo "Error: Failed to fetch data from Nexus" >&2
+    exit 1
+  fi
+  CONTINUATION_TOKEN=$(echo "$RESPONSE" | jq -r '.continuationToken')
+  FOUNDED_TAGS=$(echo "$RESPONSE" | jq -r --arg val "$VALUE" --arg img "$IMAGE_NAME" '
+    .items[] | select(.name == $img and (.version // "" | tostring | contains($val))) | .version')
+  TAGS_LIST+=" ${FOUNDED_TAGS}"
+  if [ "$CONTINUATION_TOKEN" = "null" ]
+  then
+    break
+  fi
+done
 
-# Парсим JSON и ищем последний подходящий тег
-LATEST_TAG=$(echo "$RESPONSE" | jq -r --arg val "$VALUE" --arg img "$IMAGE_NAME" '
-  .items[]
-  | select(.name == $img and (.version // "" | tostring | contains($val)))
-  | .version
-  ' | sort -u | tail -n1)
+# Возвращаем тэг образа, который изменялся последним
+DATE_TIME_MAX="20000101000000000"
+LATEST_TAG=""
+for TAG in ${TAGS_LIST}
+do
+  DATE_TIME=$(curl -s "https://nexus.samberi.com/service/rest/v1/search?version=${TAG}" | jq --arg img "$IMAGE_NAME" -r '.items[] | select (.name == $img) | .assets[].lastModified 
+        | .[0:23] | gsub("-";"") | gsub(":";"") | gsub("T";"") | gsub("\\.";"")')
+  if [ ${DATE_TIME} -gt ${DATE_TIME_MAX} ]
+  then
+    DATE_TIME_MAX=${DATE_TIME}
+    LATEST_TAG=${TAG}
+  fi
+done
 
+# LATEST_TAG=$(echo "$TAGS_LIST" | sort -u | tail -n1)
 if [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" = "null" ]; then
   echo "Error: No tag containing '$VALUE' found for image '$IMAGE_NAME'" >&2
   exit 1
