@@ -9,9 +9,8 @@ x-lkp-environment: &lkp-environment
   MONGODB_PORT: 27017
 
 x-lkp-base: &lkp-base
-  build: .
-#  image: registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG
-#  pull_policy: always
+  image: registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG
+  pull_policy: always
   restart: unless-stopped
   environment:
     <<: *lkp-environment
