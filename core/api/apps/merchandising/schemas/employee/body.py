@@ -40,6 +40,7 @@ class MerchandiserUpdate(MerchandiserBase):
     comment_for_deactivation: Optional[str] = Field(
         "", description="Комментарий декативации", alias="commentForActivation"
     )
+    delete_mark: Optional[bool] = Field(False, description="Флаг удаления", alias="daleteMark")
 
 
 class MerchandiserFilter(BaseModel):
