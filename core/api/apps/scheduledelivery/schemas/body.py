@@ -5,29 +5,30 @@ from pydantic import BaseModel, Field, field_validator
 
 class ProductOrderDay(BaseModel):
     """Model for product order days."""
+
     day: str = Field(..., description="День недели (Пн, Вт, Ср, Чт, Пт, Сб, Вс)", alias="day")
     order_days: str = Field(..., description="Количество дней до заказа", alias="orderDays")
 
-    @field_validator('day')
+    @field_validator("day")
     @classmethod
     def validate_day(cls, v):
         """Validate day is one of allowed values."""
-        valid_days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+        valid_days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
         if v not in valid_days:
             raise ValueError(f'День должен быть одним из: {", ".join(valid_days)}')
         return v
 
-    @field_validator('order_days')
+    @field_validator("order_days")
     @classmethod
     def validate_order_days(cls, v):
         """Validate order_days is a valid non-negative number."""
         try:
             days = int(v)
             if days < 0:
-                raise ValueError('Количество дней до заказа не может быть отрицательным')
+                raise ValueError("Количество дней до заказа не может быть отрицательным")
         except ValueError as exc:
             if "invalid literal" in str(exc):
-                raise ValueError('Количество дней до заказа должно быть числом') from exc
+                raise ValueError("Количество дней до заказа должно быть числом") from exc
             raise
         return v
 

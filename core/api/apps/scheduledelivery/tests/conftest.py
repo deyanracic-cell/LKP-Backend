@@ -1,22 +1,15 @@
 """Conftest for schedule delivery tests."""
-from typing import Dict, Any
-import pytest
+
+from typing import Any, Dict
 from unittest.mock import AsyncMock
+
+import pytest
 
 
 @pytest.fixture
 def sample_product_order_days() -> list:
     """Sample product order days data."""
-    return [
-        {
-            "day": "Пн",
-            "orderDays": "1"
-        },
-        {
-            "day": "Чт", 
-            "orderDays": "1"
-        }
-    ]
+    return [{"day": "Пн", "orderDays": "1"}, {"day": "Чт", "orderDays": "1"}]
 
 
 @pytest.fixture
@@ -34,24 +27,10 @@ def sample_schedule_delivery_application_data() -> Dict[str, Any]:
         "dateFrom": "2024-01-01",
         "dateTo": "2024-12-31",
         "comment": "Test comment",
-        "deliveryDays": [
-            {
-                "day": "Пн",
-                "orderDays": "1"
-            }
-        ],
+        "deliveryDays": [{"day": "Пн", "orderDays": "1"}],
         "deliveryDaysLine": "Пн",
         "nearestDelivery": "2024-01-15",
-        "productOrderDays": [
-            {
-                "day": "Пн",
-                "orderDays": "1"
-            },
-            {
-                "day": "Чт", 
-                "orderDays": "1"
-            }
-        ]
+        "productOrderDays": [{"day": "Пн", "orderDays": "1"}, {"day": "Чт", "orderDays": "1"}],
     }
 
 
@@ -70,26 +49,12 @@ def sample_schedule_delivery_application_body() -> Dict[str, Any]:
         "dateFrom": "2024-01-01",
         "dateTo": "2024-12-31",
         "comment": "Test comment",
-        "deliveryDays": [
-            {
-                "day": "Пн",
-                "orderDays": "1"
-            }
-        ],
+        "deliveryDays": [{"day": "Пн", "orderDays": "1"}],
         "deliveryDaysLine": "Пн",
         "nearestDelivery": "2024-01-15",
-        "productOrderDays": [
-            {
-                "day": "Пн",
-                "orderDays": "1"
-            },
-            {
-                "day": "Чт", 
-                "orderDays": "1"
-            }
-        ]
+        "productOrderDays": [{"day": "Пн", "orderDays": "1"}, {"day": "Чт", "orderDays": "1"}],
     }
-    
+
     return {
         "oldData": app_data,
         "newData": app_data,
@@ -97,7 +62,7 @@ def sample_schedule_delivery_application_body() -> Dict[str, Any]:
         "sdApplicationId": "APP001",
         "userUuid": "user-uuid-123",
         "isTemporarySchedule": False,
-        "needSend": False
+        "needSend": False,
     }
 
 
