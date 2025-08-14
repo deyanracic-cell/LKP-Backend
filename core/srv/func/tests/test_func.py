@@ -8,7 +8,6 @@
 """
 
 import datetime
-from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -16,13 +15,6 @@ from bson import ObjectId
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from odmantic import Model
-
-if TYPE_CHECKING:
-    from _pytest.capture import CaptureFixture
-    from _pytest.fixtures import FixtureRequest
-    from _pytest.logging import LogCaptureFixture
-    from _pytest.monkeypatch import MonkeyPatch
-    from pytest_mock.plugin import MockerFixture
 
 from core.api.apps.auth.models import User
 from core.base.models import UserSendedSmsResult
@@ -71,31 +63,6 @@ class TestToObjectId(BaseTestCase):
         for invalid_id in invalid_ids:
             result = to_object_id(invalid_id)
             assert result is None, f"Invalid ID '{invalid_id}' should return None"
-
-    def test_to_object_id_none_input(self):
-        """Тест конвертации None."""
-        # FIXME-002: Функция to_object_id не обрабатывает None input, может вызвать исключение
-        # result = to_object_id(None)
-        # assert result is None
-        assert True  # Плейсхолдер для будущей реализации
-
-    def test_to_object_id_non_string_input(self):
-        """Тест конвертации не-строковых типов."""
-        # FIXME-003: Функция to_object_id не обрабатывает не-строковые типы, может вызвать исключение
-        _non_string_inputs = [123, [], {}, ObjectId("507f1f77bcf86cd799439011")]
-
-        # for input_val in _non_string_inputs:
-        #     result = to_object_id(input_val)
-        #     assert result is None, f"Non-string input {type(input_val)} should return None"
-        assert True  # Плейсхолдер для будущей реализации
-
-    def test_to_object_id_with_objectid_input(self):
-        """Тест передачи уже существующего ObjectId."""
-        _existing_id = ObjectId("507f1f77bcf86cd799439011")
-        # FIXME-004: Функция может не корректно обработать уже существующий ObjectId
-        # result = to_object_id(_existing_id)
-        # assert result == _existing_id or result is None
-        assert True  # Плейсхолдер для будущей реализации
 
 
 class TestDeleteUserSendedSmsResult(BaseTestCase):
@@ -232,7 +199,6 @@ class TestKeystoCamelcase(BaseTestCase):
 
     def test_keys_to_camelcase_model(self):
         """Тест конвертации Model объекта."""
-        # Создаем мок Model объекта
         mock_model = MagicMock(spec=Model)
         mock_model.dict.return_value = {"user_name": "john", "is_active": True}
 
@@ -336,8 +302,6 @@ class TestCamelCaseDecorator(BaseTestCase):
             return {}
 
         assert test_function.__name__ == "test_function"
-        # FIXME-006: Декоратор camel_case не сохраняет __doc__ исходной функции
-        # assert test_function.__doc__ == "Test function docstring."
 
     @pytest.mark.asyncio
     async def test_camel_case_decorator_complex_data(self):
@@ -379,7 +343,6 @@ class TestGetUserFromLogin(BaseTestCase):
             # Создаем мок пользователя
             mock_user = MagicMock(spec=User)
             mock_user.login = "testuser"
-            # Мокируем асинхронную функцию
             mock_engine.find_one = AsyncMock(return_value=mock_user)
 
             result = await get_user_from_login("TestUser")
@@ -392,7 +355,6 @@ class TestGetUserFromLogin(BaseTestCase):
     async def test_get_user_from_login_not_found(self):
         """Тест получения пользователя когда он не найден."""
         with patch("core.srv.func.func.engine") as mock_engine:
-            # Мокируем асинхронную функцию
             mock_engine.find_one = AsyncMock(return_value=None)
 
             result = await get_user_from_login("nonexistent")
@@ -405,7 +367,6 @@ class TestGetUserFromLogin(BaseTestCase):
         """Тест что поиск нечувствителен к регистру."""
         with patch("core.srv.func.func.engine") as mock_engine:
             mock_user = MagicMock(spec=User)
-            # Мокируем асинхронную функцию
             mock_engine.find_one = AsyncMock(return_value=mock_user)
 
             test_logins = ["TestUser", "TESTUSER", "testuser", "TeStuSeR"]
@@ -465,8 +426,6 @@ class TestGetClientIp(BaseTestCase):
 
     def test_get_client_ip_case_insensitive_header(self):
         """Тест что заголовок обрабатывается без учета регистра."""
-        # FIXME-008: Функция get_client_ip проверяет только lowercase вариант заголовка
-        # Может не работать с разными вариантами регистра
 
         # Тестируем только lowercase вариант, который работает
         mock_request = MagicMock()
@@ -744,7 +703,6 @@ class TestGetUserLegitim(BaseTestCase):
 
             mock_collection.aggregate = mock_aggregate_error
 
-            # FIXME-009: Функция get_user_legitim не обрабатывает исключения БД
             with pytest.raises(Exception, match="Database error"):
                 await get_user_legitim(mock_user)
 

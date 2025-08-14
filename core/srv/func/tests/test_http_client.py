@@ -8,18 +8,10 @@
 """
 
 import asyncio
-from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from aiohttp import ClientSession
-
-if TYPE_CHECKING:
-    from _pytest.capture import CaptureFixture
-    from _pytest.fixtures import FixtureRequest
-    from _pytest.logging import LogCaptureFixture
-    from _pytest.monkeypatch import MonkeyPatch
-    from pytest_mock.plugin import MockerFixture
 
 from core.base.test_base import BaseTestCase
 from core.srv.func.http_client import AbstractAsyncHTTP, AsyncBaseApi
@@ -165,10 +157,7 @@ class TestAsyncBaseApi(BaseTestCase):
     async def test_close_aiohttp_client_none(self):
         """Тест закрытия несуществующего aiohttp клиента."""
         AsyncBaseApi.aiohttp_client = None
-
-        # Должно пройти без ошибок
         await AsyncBaseApi.close_aiohttp_client()
-
         assert AsyncBaseApi.aiohttp_client is None
 
     @pytest.mark.asyncio

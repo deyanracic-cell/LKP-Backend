@@ -8,18 +8,10 @@
 """
 
 import re
-from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
 from starlette.requests import Request
-
-if TYPE_CHECKING:
-    from _pytest.capture import CaptureFixture
-    from _pytest.fixtures import FixtureRequest
-    from _pytest.logging import LogCaptureFixture
-    from _pytest.monkeypatch import MonkeyPatch
-    from pytest_mock.plugin import MockerFixture
 
 from core.base.test_base import BaseTestCase
 from core.srv.func.url import (

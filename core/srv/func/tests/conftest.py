@@ -1,7 +1,3 @@
-"""
-Конфигурация pytest для тестов функциональных модулей
-"""
-
 from unittest.mock import MagicMock
 
 import httpx
