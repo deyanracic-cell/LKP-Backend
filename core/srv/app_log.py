@@ -177,6 +177,10 @@ class AppLog:
                         _user = await self._user_service.get_user_by_request(request)
                         user = _user.phone
                     except (ValueError, AttributeError):
+                        app_logger.logger.opt(exception=True).error("Failed to get user info")
+                        pass
+                    except Exception:
+                        app_logger.logger.opt(exception=True).error("Failed to get user info (common exception)")
                         pass
 
             client = get_client_ip(request)
