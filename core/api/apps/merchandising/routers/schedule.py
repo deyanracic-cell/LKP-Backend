@@ -1,6 +1,7 @@
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Query, Depends
 from fastapi.params import Body
+from starlette.exceptions import HTTPException
 
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.containers import MerchandisingContainer
@@ -52,7 +53,9 @@ async def create_schedule(
         service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
 ):
     try:
-        data = service.create_schedule(body, user)
+        data = await service.create_schedule(body, user)
+    except HTTPException as e:
+        return ErrorResponseData(messages=[e.detail])
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 

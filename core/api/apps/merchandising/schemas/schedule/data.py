@@ -4,9 +4,9 @@ from pydantic import BaseModel, Field
 from typing import List, Optional
 
 class ProductGroupData(BaseModel):
-    product_group: str = Field(alias="productGroup")
-    name: str = Field()
-    guids: List[str] = Field()
+    product_group: Optional[str] = Field(default= None,alias="productGroup")
+    name: Optional[str] = Field(default= None)
+    guids: Optional[List[str]] = Field(default= None)
 
 class ScheduleData(BaseModel):
     day_number: int = Field(alias="dayNumber")
@@ -14,19 +14,19 @@ class ScheduleData(BaseModel):
     end: str = Field()
 
 class WorkingHoursData(BaseModel):
-    guid: str = Field()
-    merchandiser: str = Field()
-    merchandiser_name: str = Field(alias="merchandiserName")
-    store: str = Field()
-    storeName: str = Field()
-    schedule: List[ScheduleData] = Field(alias="schedule")
+    guid: Optional[str] = Field(default= None)
+    merchandiser: Optional[str] = Field(default= None)
+    merchandiser_name: Optional[str ]= Field(default= None, alias="merchandiserName")
+    store: Optional[str] = Field(default= None)
+    storeName: Optional[str] = Field(default= None)
+    schedule: Optional[List[ScheduleData]] = Field(default= None, alias="schedule")
 
 class MerchandisersScheduleData(BaseModel):
-    guid: str = Field()
-    status: str = Field()
-    comment: str = Field()
-    working_hours: List[WorkingHoursData] = Field(alias="workingHours")
-    product_groups: List[ProductGroupData] = Field(alias="productGroups")
+    guid: Optional[str] = Field(default= None)
+    status: Optional[str] = Field(default= None)
+    comment: Optional[str] = Field(default= None)
+    working_hours: Optional[List[WorkingHoursData]] = Field(default= None,alias="workingHours")
+    product_groups: Optional[List[ProductGroupData] ]= Field(default= None,alias="productGroups")
 
 class MerchandisersScheduleShortData(BaseModel):
     guid: str = Field()

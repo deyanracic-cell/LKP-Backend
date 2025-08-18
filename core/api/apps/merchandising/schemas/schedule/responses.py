@@ -11,3 +11,6 @@ class SchedulesListSuccessResponseData(SuccessResponseData):
 class ScheduleSuccessResponseData(SuccessResponseData):
     data: MerchandisersScheduleData
 
+class ScheduleCreateSuccessResponseData(SuccessResponseData):
+    data: str
+

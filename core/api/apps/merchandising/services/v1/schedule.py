@@ -1,10 +1,12 @@
 import dataclasses
+from starlette.exceptions import HTTPException
 from typing import List
 
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.schemas.schedule.body import ScheduleCreate, ScheduleUpdate
 from core.api.apps.merchandising.schemas.schedule.data import MerchandisersScheduleShortData, MerchandisersScheduleData
 from core.api.apps.outsourcing import utils
+from core.srv.api.decorators import update_user_guid_before_call
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
@@ -15,6 +17,7 @@ class MerchandiserScheduleService:
     # Для теста сервиса которого нет на тесте 1с
     LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api"
 
+    @update_user_guid_before_call
     async def get_schedules_list(
             self, start: int, size: int, filters: str, sorts: str, user: User
     ) -> (List[MerchandisersScheduleShortData], int):
@@ -28,20 +31,29 @@ class MerchandiserScheduleService:
 
         return data, total
 
+    @update_user_guid_before_call
     async def get_schedule(self, guid: str, user: User) -> MerchandisersScheduleData:
         response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data)
         data = response.get("data")
 
         return data
 
+    @update_user_guid_before_call
     async def create_schedule(self, body: ScheduleCreate, user: User) -> str:
-        data = keys_to_camelcase(utils.add_user_body(body, user))
-        response = await self._client1c.post(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
-        if response["error"] == 0:
-            return "График успешно создан"
-        else:
-            raise Exception(f"При создании графика произошла ошибка: {response['messages']}")
+        data = keys_to_camelcase(body.model_dump(exclude_none=True))
+        try:
+            response = await self._client1c.post(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
+            if response["body"]["error"] == 0:
+                return "График успешно создан"
+            else:
+                raise Exception(f"При создании графика произошла ошибка: {response['messages']}")
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ошибка сервера: {str(e)}"
+            )
 
+    @update_user_guid_before_call
     async def update_schedule(self, guid: str, body: ScheduleUpdate, user: User) -> str:
         data = keys_to_camelcase(utils.add_user_body(body, user))
         response = await self._client1c.patch(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
