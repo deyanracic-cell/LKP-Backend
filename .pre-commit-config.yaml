@@ -1,7 +1,7 @@
 repos:
   # Проверка добавления крупных файлов в репозиторий
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.5.0
+    rev: v6.0.0
     hooks:
       - id: check-added-large-files
         args: ["--maxkb=1024"] # лимит в 1 МБ
@@ -17,15 +17,13 @@ repos:
 
       - id: black
         name: black
-        entry: uv run python -m black --check core celery_mongo
+        entry: uv run python -m black core celery_mongo
         language: system
-        always_run: true
-        require_serial: true
-        pass_filenames: false
+        types: [python]
 
       - id: isort
         name: isort
-        entry: uv run python -m isort --check .
+        entry: uv run python -m isort .
         language: system
         types: [python]
 

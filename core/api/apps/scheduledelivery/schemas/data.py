@@ -3,6 +3,7 @@ from typing import List, Optional, Union
 
 from pydantic import Field
 
+from core.api.apps.scheduledelivery.schemas.body import ProductOrderDay
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
@@ -93,6 +94,9 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     )
     delivery_days_line: Optional[str] = Field(None, description="Дни поставки", alias="deliveryDaysLine")
     nearest_delivery: Optional[str] = Field(None, description="Ближайшая поставка", alias="nearestDelivery")
+    product_order_days: Optional[List[ProductOrderDay]] = Field(
+        None, description="Дни заказа продукции", alias="productOrderDays"
+    )
 
 
 class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):
