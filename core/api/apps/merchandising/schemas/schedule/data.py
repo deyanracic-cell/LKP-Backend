@@ -25,6 +25,7 @@ class MerchandisersScheduleData(BaseModel):
     guid: Optional[str] = Field(default= None)
     status: Optional[str] = Field(default= None)
     comment: Optional[str] = Field(default= None)
+    period: Optional[str] = Field(default= None)
     working_hours: Optional[List[WorkingHoursData]] = Field(default= None,alias="workingHours")
     product_groups: Optional[List[ProductGroupData] ]= Field(default= None,alias="productGroups")
 
