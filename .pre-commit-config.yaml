@@ -10,26 +10,26 @@ repos:
     hooks:
 #      - id: mypy
 #        name: mypy
-#        entry: uv run python -m mypy
+#        entry: venv/bin/python -m mypy
 #        language: system
 #        require_serial: true
 #        pass_filenames: false
 
       - id: black
         name: black
-        entry: uv run python -m black core celery_mongo
+        entry: venv/bin/python -m black core celery_mongo
         language: system
         types: [python]
 
       - id: isort
         name: isort
-        entry: uv run python -m isort .
+        entry: venv/bin/python -m isort .
         language: system
         types: [python]
 
       - id: flake8
         name: flake8
-        entry: uv run python -m flake8
+        entry: venv/bin/python -m flake8
         language: system
         always_run: true
         require_serial: true
