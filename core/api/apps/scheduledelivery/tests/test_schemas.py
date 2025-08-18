@@ -13,9 +13,9 @@ import pytest
 from pydantic import ValidationError
 
 from core.api.apps.scheduledelivery.schemas.body import (
-    ProductOrderDay,
     ScheduleDeliveryApplicationBody,
     ScheduleDeliveryApplicationData,
+    ScheduleDeliveryProductOrderDay,
 )
 
 # TYPE_CHECKING block removed - not needed for this test file
@@ -27,7 +27,7 @@ class TestProductOrderDay:
     def test_product_order_day_valid_data(self):
         """Test ProductOrderDay with valid data."""
         # Arrange & Act
-        product_order_day = ProductOrderDay(day="Пн", orderDays="1")
+        product_order_day = ScheduleDeliveryProductOrderDay(day="Пн", orderDays="1")
 
         # Assert
         assert product_order_day.day == "Пн"
@@ -38,14 +38,14 @@ class TestProductOrderDay:
         valid_days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
         for day in valid_days:
-            product_order_day = ProductOrderDay(day=day, orderDays="1")
+            product_order_day = ScheduleDeliveryProductOrderDay(day=day, orderDays="1")
             assert product_order_day.day == day
 
     def test_product_order_day_invalid_day(self):
         """Test ProductOrderDay with invalid day."""
         # Act & Assert
         with pytest.raises(ValidationError) as exc_info:
-            ProductOrderDay(day="Понедельник", orderDays="1")
+            ScheduleDeliveryProductOrderDay(day="Понедельник", orderDays="1")
 
         assert "День должен быть одним из" in str(exc_info.value)
 
@@ -53,7 +53,7 @@ class TestProductOrderDay:
         """Test ProductOrderDay with invalid order_days (non-numeric string)."""
         # Act & Assert
         with pytest.raises(ValidationError) as exc_info:
-            ProductOrderDay(day="Пн", orderDays="invalid")
+            ScheduleDeliveryProductOrderDay(day="Пн", orderDays="invalid")
 
         assert "Количество дней до заказа должно быть числом" in str(exc_info.value)
 
@@ -61,7 +61,7 @@ class TestProductOrderDay:
         """Test ProductOrderDay with negative order_days."""
         # Act & Assert
         with pytest.raises(ValidationError) as exc_info:
-            ProductOrderDay(day="Пн", orderDays="-1")
+            ScheduleDeliveryProductOrderDay(day="Пн", orderDays="-1")
 
         assert "Количество дней до заказа не может быть отрицательным" in str(exc_info.value)
 
@@ -70,7 +70,7 @@ class TestProductOrderDay:
         valid_order_days = ["0", "1", "7", "10", "365"]
 
         for order_days in valid_order_days:
-            product_order_day = ProductOrderDay(day="Пн", orderDays=order_days)
+            product_order_day = ScheduleDeliveryProductOrderDay(day="Пн", orderDays=order_days)
             assert product_order_day.order_days == order_days
 
     def test_product_order_day_with_alias(self):
@@ -79,7 +79,7 @@ class TestProductOrderDay:
         data = {"day": "Пн", "orderDays": "1"}
 
         # Act
-        product_order_day = ProductOrderDay(**data)
+        product_order_day = ScheduleDeliveryProductOrderDay(**data)
 
         # Assert
         assert product_order_day.day == "Пн"
@@ -88,7 +88,7 @@ class TestProductOrderDay:
     def test_product_order_day_model_dump(self):
         """Test ProductOrderDay model serialization."""
         # Arrange
-        product_order_day = ProductOrderDay(day="Пн", orderDays="1")
+        product_order_day = ScheduleDeliveryProductOrderDay(day="Пн", orderDays="1")
 
         # Act
         dumped = product_order_day.model_dump(by_alias=True)

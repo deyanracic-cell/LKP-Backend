@@ -178,10 +178,8 @@ class AppLog:
                         user = _user.phone
                     except (ValueError, AttributeError):
                         app_logger.logger.opt(exception=True).error("Failed to get user info")
-                        pass
                     except Exception:
                         app_logger.logger.opt(exception=True).error("Failed to get user info (common exception)")
-                        pass
 
             client = get_client_ip(request)
 

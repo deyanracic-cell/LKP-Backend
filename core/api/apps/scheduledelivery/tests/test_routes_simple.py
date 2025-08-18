@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from pydantic import ValidationError
 
-from core.api.apps.scheduledelivery.schemas.body import ProductOrderDay, ScheduleDeliveryApplicationBody
+from core.api.apps.scheduledelivery.schemas.body import ScheduleDeliveryApplicationBody, ScheduleDeliveryProductOrderDay
 
 
 class TestProductOrderDayIntegration:
@@ -28,7 +28,7 @@ class TestProductOrderDayIntegration:
         # Assert
         assert app_body.new_data.product_order_days is not None
         assert len(app_body.new_data.product_order_days) == 2
-        assert isinstance(app_body.new_data.product_order_days[0], ProductOrderDay)
+        assert isinstance(app_body.new_data.product_order_days[0], ScheduleDeliveryProductOrderDay)
         assert app_body.new_data.product_order_days[0].day == "Пн"
         assert app_body.new_data.product_order_days[0].order_days == "1"
 
