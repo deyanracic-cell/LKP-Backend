@@ -1,6 +1,6 @@
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Query, Depends
-from fastapi.params import Body
+from fastapi.params import Body, Param, Path
 from starlette.exceptions import HTTPException
 
 from core.api.apps.auth.models import User
@@ -24,6 +24,7 @@ v1_0_no_protection = APIRouter()
           )
 @inject
 async def get_schedules(
+        supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
         start: int = Query(0, description="Смещение для пагинации"),
         size: int = Query(20, description="Количество записей на странице"),
         filter: str = Query("[]", description="Фильтры в формате JSON"),
@@ -32,7 +33,7 @@ async def get_schedules(
         user: User = Depends(get_user),
 ):
     try:
-        data, total = await service.get_schedules_list(start, size, filter, sort, user)
+        data, total = await service.get_schedules_list(start, size, filter, sort, user, supplier_id)
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
@@ -71,12 +72,13 @@ async def create_schedule(
 )
 @inject
 async def get_schedule(
-        schedule_id: str,
+        supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
+        schedule_id: str =  Path(..., description="Идентификатор графика"),
         user: User = Depends(get_user),
         service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
 ):
     try:
-        data = await service.get_schedule(schedule_id, user)
+        data = await service.get_schedule(schedule_id, user, supplier_id)
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 

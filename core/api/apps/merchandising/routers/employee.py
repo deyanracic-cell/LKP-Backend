@@ -2,7 +2,7 @@ from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends
-from fastapi.params import Body, Path, Query
+from fastapi.params import Body, Path, Query, Param
 from starlette.responses import JSONResponse
 
 from core.api.apps.auth.models import User
@@ -36,6 +36,7 @@ v1_0_no_protection = APIRouter()
 )
 @inject
 async def get_merchandisers(
+        supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
         start: int = Query(0, description="Смещение для пагинации"),
         size: int = Query(20, description="Количество записей на странице"),
         filter: str = Query("[]", description="Фильтры в формате JSON"),
@@ -47,7 +48,7 @@ async def get_merchandisers(
     Получает список мерчендайзеров с пагинацией, фильтрацией и сортировкой
     """
     try:
-        data, total = await service.get_merchandisers_list(start, size, filter, sort, user)
+        data, total = await service.get_merchandisers_list(start, size, filter, sort, user, supplier_id)
     except MerchandiserEmployeeValidationException as e:
         return ErrorResponseData(messages=e.args)
     except Exception as e:
@@ -148,6 +149,7 @@ async def update_merchandiser(
 )
 @inject
 async def get_merchandiser_photo(
+        supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
         merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
         service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
@@ -155,7 +157,7 @@ async def get_merchandiser_photo(
     Получает фото мерчендайзера
     """
     try:
-        data = await service.get_merchandiser_photo(merchandiser_guid)
+        data = await service.get_merchandiser_photo(merchandiser_guid, supplier_id)
     except MerchandiserEmployeeNotFoundException as e:
         return ErrorResponseData(messages=e.args, status_code=404)
     except MerchandiserEmployeePhotoException as e:

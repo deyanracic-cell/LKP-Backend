@@ -11,7 +11,7 @@ from core.api.apps.merchandising.schemas.employee.data import MerchandiserData, 
 class MerchandiserService(abc.ABC):
     @abc.abstractmethod
     async def get_merchandisers_list(
-            self, start: int, size: int, filters: str, sorts: str, user: User
+            self, start: int, size: int, filters: str, sorts: str, user: User, supplier_id: str
     ) -> (List[MerchandiserShortData], int):
         """Получить список мерчендайзеров с пагинацией"""
 
@@ -20,7 +20,7 @@ class MerchandiserService(abc.ABC):
         """Создать нового мерчендайзера"""
 
     @abc.abstractmethod
-    async def get_merchandiser_details(self, merchandiser_guid: UUID) -> MerchandiserData:
+    async def get_merchandiser_details(self, merchandiser_guid: UUID, supplier_id: str) -> MerchandiserData:
         """Получить данные мерчендайзера"""
 
     @abc.abstractmethod
@@ -30,5 +30,5 @@ class MerchandiserService(abc.ABC):
         """Обновить данные мерчендайзера"""
 
     @abc.abstractmethod
-    async def get_merchandiser_photo(self, merchandiser_guid: UUID) -> MerchandiserPhotoData:
+    async def get_merchandiser_photo(self, merchandiser_guid: UUID, supplier_id: str) -> MerchandiserPhotoData:
         """Получить фото мерчендайзера"""

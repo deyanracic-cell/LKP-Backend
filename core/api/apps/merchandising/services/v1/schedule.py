@@ -19,9 +19,9 @@ class MerchandiserScheduleService:
 
     @update_user_guid_before_call
     async def get_schedules_list(
-            self, start: int, size: int, filters: str, sorts: str, user: User
+            self, start: int, size: int, filters: str, sorts: str, user: User, supplier_id: str
     ) -> (List[MerchandisersScheduleShortData], int):
-        params = {"start": start, "size": size, "filter": filters, "sort": sorts}
+        params = {"start": start, "size": size, "filter": filters, "sort": sorts, "supplierId": supplier_id}
 
         self._client1c.update_user_guid(str(user.UUID))
         response = await self._client1c.get(f"{self.LKP_1C_URL}/{self._base_url}", MethodResult.Data, params=params)
@@ -32,8 +32,9 @@ class MerchandiserScheduleService:
         return data, total
 
     @update_user_guid_before_call
-    async def get_schedule(self, guid: str, user: User) -> MerchandisersScheduleData:
-        response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data)
+    async def get_schedule(self, guid: str, user: User, supplier_id: str) -> MerchandisersScheduleData:
+        params = {"supplierId": supplier_id}
+        response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data, params)
         data = response.get("data")
 
         return data

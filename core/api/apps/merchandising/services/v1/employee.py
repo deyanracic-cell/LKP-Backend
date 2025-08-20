@@ -27,10 +27,10 @@ class MerchandiserServiceImpl(MerchandiserService):
 
     @update_user_guid_before_call
     async def get_merchandisers_list(
-        self, start: int, size: int, filters: str, sorts: str, user: User
+        self, start: int, size: int, filters: str, sorts: str, user: User, supplier_id: str
     ) -> (List[MerchandiserShortData], int):
         """Получить список мерчендайзеров с пагинацией"""
-        params = {"start": start, "size": size, "filter": filters, "sort": sorts}
+        params = {"start": start, "size": size, "filter": filters, "sort": sorts, "supplierId": supplier_id}
         response = await self._client1c.get(f"{self.LKP_1C_URL}/{self._base_url}", MethodResult.Data, params=params)
 
         data = [MerchandiserShortData(**item) for item in response.get("data").get("list")]
@@ -48,9 +48,10 @@ class MerchandiserServiceImpl(MerchandiserService):
         else:
             raise Exception(f"При создании сотрудника произошла ошибка: {response['messages']}")
 
-    async def get_merchandiser_details(self, merchandiser_guid: UUID) -> MerchandiserData:
+    async def get_merchandiser_details(self, merchandiser_guid: UUID, supplier_id: str) -> MerchandiserData:
         """Получить данные мерчендайзера"""
-        response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{merchandiser_guid}", MethodResult.Data)
+        params = {"supplierId": supplier_id}
+        response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{merchandiser_guid}", MethodResult.Data, params)
         data = response.get("data")
         data["guid"] = merchandiser_guid
 
@@ -68,10 +69,11 @@ class MerchandiserServiceImpl(MerchandiserService):
 
         return response.get("data")
 
-    async def get_merchandiser_photo(self, merchandiser_guid: UUID) -> MerchandiserPhotoData:
+    async def get_merchandiser_photo(self, merchandiser_guid: UUID, supplier_id: str) -> MerchandiserPhotoData:
         """Получить фото мерчендайзера"""
+        params = {"supplierId": supplier_id}
         response = await self._client1c.get(
-            f"{self.LKP_1C_URL}{self._base_url}{merchandiser_guid}/photo", MethodResult.Data
+            f"{self.LKP_1C_URL}{self._base_url}{merchandiser_guid}/photo", MethodResult.Data, params
         )
 
         return response if isinstance(response, JSONResponse) else response.get("data")
