@@ -29,7 +29,7 @@ class MerchandiserBase(BaseModel):
 
 
 class MerchandiserCreate(MerchandiserBase):
-    pass
+    supplier_id: Optional[str] = Field(None, description="Код контрагента", alias="supplierId")
 
 
 class MerchandiserUpdate(MerchandiserBase):
