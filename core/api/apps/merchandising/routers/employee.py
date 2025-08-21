@@ -93,6 +93,7 @@ async def create_merchandiser(
 )
 @inject
 async def get_merchandiser(
+        supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
         merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
         service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
@@ -100,7 +101,7 @@ async def get_merchandiser(
     Получает информацию о мерчендайзере по его GUID
     """
     try:
-        data = await service.get_merchandiser_details(merchandiser_guid)
+        data = await service.get_merchandiser_details(merchandiser_guid, supplier_id)
     except MerchandiserEmployeeNotFoundException as e:
         return ErrorResponseData(messages=e.args, status_code=404)
     except Exception as e:
