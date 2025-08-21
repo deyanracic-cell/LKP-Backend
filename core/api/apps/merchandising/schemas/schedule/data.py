@@ -29,6 +29,7 @@ class MerchandisersScheduleData(BaseModel):
     working_hours: Optional[List[WorkingHoursData]] = Field(default= None,alias="workingHours")
     product_groups: Optional[List[ProductGroupData] ]= Field(default= None,alias="productGroups")
     supplier_id: Optional[str] = Field(None, description="Код контрагента", alias="supplierId")
+    store: Optional[str] = Field(deafult= None)
 
 class MerchandisersScheduleShortData(BaseModel):
     guid: str = Field()
