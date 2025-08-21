@@ -34,7 +34,15 @@ class MerchandiserScheduleService:
     @update_user_guid_before_call
     async def get_schedule(self, guid: str, user: User, supplier_id: str) -> MerchandisersScheduleData:
         params = {"supplierId": supplier_id}
-        response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data, params)
+        try:
+            response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data, params)
+            if response["error"] != 0:
+                raise Exception(f"При создании графика произошла ошибка: {response['messages']}")
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ошибка сервера: {str(e)}"
+            )
         data = response.get("data")
 
         return data

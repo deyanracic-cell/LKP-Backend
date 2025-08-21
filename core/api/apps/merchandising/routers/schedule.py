@@ -79,6 +79,8 @@ async def get_schedule(
 ):
     try:
         data = await service.get_schedule(schedule_id, user, supplier_id)
+    except HTTPException as e:
+        return ErrorResponseData(messages=[e.detail])
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
