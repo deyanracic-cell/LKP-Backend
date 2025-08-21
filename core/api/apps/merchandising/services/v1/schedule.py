@@ -52,8 +52,8 @@ class MerchandiserScheduleService:
         data = keys_to_camelcase(body.model_dump(exclude_none=True))
         try:
             response = await self._client1c.post(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
-            if response["body"]["error"] == 0:
-                return "График успешно создан"
+            if response["error"] == 0:
+                return response["data"]
             else:
                 raise Exception(f"При создании графика произошла ошибка: {response['messages']}")
         except Exception as e:
