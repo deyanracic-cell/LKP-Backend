@@ -102,7 +102,7 @@ async def update_schedule(
     service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
 ):
     try:
-        data = service.update_schedule(schedule_id, body, user)
+        data = await service.update_schedule(schedule_id, body, user)
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 

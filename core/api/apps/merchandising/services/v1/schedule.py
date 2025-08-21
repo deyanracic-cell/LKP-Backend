@@ -65,8 +65,8 @@ class MerchandiserScheduleService:
     @update_user_guid_before_call
     async def update_schedule(self, guid: str, body: ScheduleUpdate, user: User) -> str:
         data = keys_to_camelcase(utils.add_user_body(body, user))
-        response = await self._client1c.patch(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
+        response = await self._client1c.patch(f"{self.LKP_1C_URL}/{self._base_url}{guid}", data=data)
         if response["error"] == 0:
-            return "График успешно обновлен"
+            return response["data"]
         else:
             raise Exception(f"При обновлении графика произошла ошибка: {response['messages']}")
