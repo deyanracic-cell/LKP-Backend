@@ -41,6 +41,7 @@ class MerchandiserUpdate(MerchandiserBase):
         "", description="Комментарий декативации", alias="commentForActivation"
     )
     delete_mark: Optional[bool] = Field(False, description="Флаг удаления", alias="deleteMark")
+    supplier_id: Optional[str] = Field(None, description="Код контрагента", alias="supplierId")
 
 
 class MerchandiserFilter(BaseModel):
