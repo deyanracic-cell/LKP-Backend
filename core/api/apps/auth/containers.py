@@ -1,7 +1,7 @@
 from dependency_injector import containers, providers
 
 from core.api.apps.auth.service_v1 import AuthService
-from core.srv.config import LKP_AUTHORIZATION
+from core.srv.config import LKP_AUTHORIZATION, LKP_CORPORTAL_AUTHORIZATION
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
@@ -32,9 +32,17 @@ class AuthContainer(containers.DeclarativeContainer):
         Client1cService, authorization=f"Basic {LKP_AUTHORIZATION}", api_client=AsyncBaseApi(), logger=MessagesLog()
     )
 
+    _client_corportal = providers.Factory(
+        Client1cService,
+        authorization=f"Basic {LKP_CORPORTAL_AUTHORIZATION}",
+        api_client=AsyncBaseApi(),
+        logger=MessagesLog(),
+    )
+
     auth_service = providers.Factory(
         AuthService,
         _user_repository=providers.Singleton(UserMongoRepository),
         _user_security_service=SecurityAppContainer.user_security_service,
         _client1C=_client1C,
+        _client_corportal=_client_corportal,
     )

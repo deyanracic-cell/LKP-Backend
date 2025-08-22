@@ -28,7 +28,6 @@ from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
-from core.srv.func.http_client import AsyncBaseApi
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 from core.srv.services.security.schemas.token import SecurityTokenData
@@ -40,6 +39,7 @@ class AbstractAuth(abc.ABC):
     _user_repository: UserMongoRepository
     _user_security_service: UserSecurityService
     _client1C: AbstractClient1c
+    _client_corportal: AbstractClient1c
 
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str = None) -> List[str]:
@@ -312,64 +312,58 @@ class AuthService(AbstractAuth):
 
     async def check_portal(self) -> None:
         """Проверка доступности Bitrix портала эндпоинтов"""
-        http_client = AsyncBaseApi()
 
         # Проверка waresGroups.php
+        url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
         try:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
-            response = await http_client.get(url)
+            response = await self._client_corportal.get(url, MethodResult.Data)
             if not (response and response.get("status_code") == 200):
                 raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
         except WaresGroupsException:
             raise
         except Exception:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
             raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
 
         # Проверка registrationSupplier.php
+        url = f"{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php"
         try:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php"
-            response = await http_client.get(url)
+            response = await self._client_corportal.get(url, MethodResult.Data)
             if not (response and response.get("status_code") == 200):
                 raise RegistrationSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
         except RegistrationSupplierException:
             raise
         except Exception:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php"
             raise RegistrationSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
 
         # Проверка formSupplier.php
+        url = f"{LKP_CORPORTAL_URL}api/lkp/formSupplier.php"
         try:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/formSupplier.php"
-            response = await http_client.get(url)
+            response = await self._client_corportal.get(url, MethodResult.Data)
             if not (response and response.get("status_code") == 200):
                 raise FormSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
         except FormSupplierException:
             raise
         except Exception:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/formSupplier.php"
             raise FormSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
 
         # Проверка checkSupplier.php
+        url = f"{LKP_CORPORTAL_URL}api/lkp/checkSupplier.php"
         try:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/checkSupplier.php"
-            response = await http_client.get(url)
+            response = await self._client_corportal.get(url, MethodResult.Data)
             if not (response and response.get("status_code") == 200):
                 raise CheckSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
         except CheckSupplierException:
             raise
         except Exception:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/checkSupplier.php"
             raise CheckSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
 
         # Проверка checkForm.php
+        url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
         try:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
-            response = await http_client.get(url)
+            response = await self._client_corportal.get(url, MethodResult.Data)
             if not (response and response.get("status_code") == 200):
                 raise CheckFormException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
         except CheckFormException:
             raise
         except Exception:
-            url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
             raise CheckFormException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
