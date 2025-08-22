@@ -36,21 +36,16 @@ class TestCheckPortal:
         # Arrange
         success_response = {"status_code": 200, "body": {"data": "ok"}}
 
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            # Все 5 эндпоинтов отвечают успешно
-            mock_http_client.get = AsyncMock(return_value=success_response)
-
+        with patch.object(
+            auth_service._client_corportal, "get", new=AsyncMock(return_value=success_response)
+        ) as mocked_get:
             # Act
-            # Не должно быть исключений
             await auth_service.check_portal()
 
             # Assert
-            # Проверяем что были вызваны все 5 эндпоинтов
-            assert mock_http_client.get.call_count == 5
+            assert mocked_get.call_count == 5
 
-            calls = mock_http_client.get.call_args_list
+            calls = mocked_get.call_args_list
             expected_endpoints = [
                 "api/lkp/waresGroups.php",
                 "api/lkp/registrationSupplier.php",
@@ -68,11 +63,9 @@ class TestCheckPortal:
         # Arrange
         error_response = {"status_code": 401, "body": {"error": "Unauthorized"}}
 
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            mock_http_client.get = AsyncMock(return_value=error_response)
-
+        with patch.object(
+            auth_service._client_corportal, "get", new=AsyncMock(return_value=error_response)
+        ) as mocked_get:
             # Act & Assert
             with pytest.raises(WaresGroupsException) as excinfo:
                 await auth_service.check_portal()
@@ -83,8 +76,8 @@ class TestCheckPortal:
             assert "api/lkp/waresGroups.php" in error_message
 
             # Проверяем fail-fast: только первый эндпоинт был вызван
-            assert mock_http_client.get.call_count == 1
-            calls = mock_http_client.get.call_args_list
+            assert mocked_get.call_count == 1
+            calls = mocked_get.call_args_list
             assert "api/lkp/waresGroups.php" in calls[0][0][0]
 
     @pytest.mark.asyncio
@@ -94,12 +87,9 @@ class TestCheckPortal:
         success_response = {"status_code": 200, "body": {"data": "ok"}}
         error_response = {"status_code": 404, "body": {"error": "Not found"}}
 
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            # Первый успешен, второй падает
-            mock_http_client.get = AsyncMock(side_effect=[success_response, error_response])
-
+        with patch.object(
+            auth_service._client_corportal, "get", new=AsyncMock(side_effect=[success_response, error_response])
+        ) as mocked_get:
             # Act & Assert
             with pytest.raises(RegistrationSupplierException) as excinfo:
                 await auth_service.check_portal()
@@ -110,7 +100,7 @@ class TestCheckPortal:
             assert "api/lkp/registrationSupplier.php" in error_message
 
             # Проверяем fail-fast: только два эндпоинта были вызваны
-            assert mock_http_client.get.call_count == 2
+            assert mocked_get.call_count == 2
 
     @pytest.mark.asyncio
     async def test_check_portal_form_supplier_fails_third(self, auth_service: AuthService):
@@ -119,12 +109,11 @@ class TestCheckPortal:
         success_response = {"status_code": 200, "body": {"data": "ok"}}
         error_response = {"status_code": 500, "body": {"error": "Internal error"}}
 
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            # Первые два успешны, третий падает
-            mock_http_client.get = AsyncMock(side_effect=[success_response, success_response, error_response])
-
+        with patch.object(
+            auth_service._client_corportal,
+            "get",
+            new=AsyncMock(side_effect=[success_response, success_response, error_response]),
+        ) as mocked_get:
             # Act & Assert
             with pytest.raises(FormSupplierException) as excinfo:
                 await auth_service.check_portal()
@@ -135,7 +124,7 @@ class TestCheckPortal:
             assert "api/lkp/formSupplier.php" in error_message
 
             # Проверяем fail-fast: только три эндпоинта были вызваны
-            assert mock_http_client.get.call_count == 3
+            assert mocked_get.call_count == 3
 
     @pytest.mark.asyncio
     async def test_check_portal_check_supplier_fails_fourth(self, auth_service: AuthService):
@@ -144,14 +133,11 @@ class TestCheckPortal:
         success_response = {"status_code": 200, "body": {"data": "ok"}}
         error_response = {"status_code": 403, "body": {"error": "Forbidden"}}
 
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            # Первые три успешны, четвертый падает
-            mock_http_client.get = AsyncMock(
-                side_effect=[success_response, success_response, success_response, error_response]
-            )
-
+        with patch.object(
+            auth_service._client_corportal,
+            "get",
+            new=AsyncMock(side_effect=[success_response, success_response, success_response, error_response]),
+        ) as mocked_get:
             # Act & Assert
             with pytest.raises(CheckSupplierException) as excinfo:
                 await auth_service.check_portal()
@@ -162,7 +148,7 @@ class TestCheckPortal:
             assert "api/lkp/checkSupplier.php" in error_message
 
             # Проверяем fail-fast: только четыре эндпоинта были вызваны
-            assert mock_http_client.get.call_count == 4
+            assert mocked_get.call_count == 4
 
     @pytest.mark.asyncio
     async def test_check_portal_check_form_fails_fifth(self, auth_service: AuthService):
@@ -171,14 +157,13 @@ class TestCheckPortal:
         success_response = {"status_code": 200, "body": {"data": "ok"}}
         error_response = {"status_code": 502, "body": {"error": "Bad gateway"}}
 
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            # Первые четыре успешны, пятый падает
-            mock_http_client.get = AsyncMock(
+        with patch.object(
+            auth_service._client_corportal,
+            "get",
+            new=AsyncMock(
                 side_effect=[success_response, success_response, success_response, success_response, error_response]
-            )
-
+            ),
+        ) as mocked_get:
             # Act & Assert
             with pytest.raises(CheckFormException) as excinfo:
                 await auth_service.check_portal()
@@ -189,18 +174,15 @@ class TestCheckPortal:
             assert "api/lkp/checkForm.php" in error_message
 
             # Проверяем fail-fast: все пять эндпоинтов были вызваны
-            assert mock_http_client.get.call_count == 5
+            assert mocked_get.call_count == 5
 
     @pytest.mark.asyncio
     async def test_check_portal_connection_exception(self, auth_service: AuthService):
         """Тест обработки исключений соединения."""
         # Arrange
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            # Исключение соединения на первом эндпоинте
-            mock_http_client.get = AsyncMock(side_effect=ConnectionError("Connection refused"))
-
+        with patch.object(
+            auth_service._client_corportal, "get", new=AsyncMock(side_effect=ConnectionError("Connection refused"))
+        ) as mocked_get:
             # Act & Assert
             with pytest.raises(WaresGroupsException) as excinfo:
                 await auth_service.check_portal()
@@ -211,18 +193,13 @@ class TestCheckPortal:
             assert "api/lkp/waresGroups.php" in error_message
 
             # Проверяем fail-fast: только один эндпоинт был вызван
-            assert mock_http_client.get.call_count == 1
+            assert mocked_get.call_count == 1
 
     @pytest.mark.asyncio
     async def test_check_portal_none_response(self, auth_service: AuthService):
         """Тест обработки пустого ответа."""
         # Arrange
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            # Пустой ответ
-            mock_http_client.get = AsyncMock(return_value=None)
-
+        with patch.object(auth_service._client_corportal, "get", new=AsyncMock(return_value=None)):
             # Act & Assert
             with pytest.raises(WaresGroupsException) as excinfo:
                 await auth_service.check_portal()
@@ -238,11 +215,7 @@ class TestCheckPortal:
         # Arrange
         malformed_response = {"invalid": "response"}  # Нет status_code
 
-        with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            mock_http_client.get = AsyncMock(return_value=malformed_response)
-
+        with patch.object(auth_service._client_corportal, "get", new=AsyncMock(return_value=malformed_response)):
             # Act & Assert
             with pytest.raises(WaresGroupsException) as excinfo:
                 await auth_service.check_portal()
@@ -261,11 +234,7 @@ class TestCheckPortal:
         for status_code in http_statuses:
             error_response = {"status_code": status_code, "body": {"error": f"HTTP {status_code}"}}
 
-            with patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class:
-                mock_http_client = AsyncMock()
-                mock_http_class.return_value = mock_http_client
-                mock_http_client.get = AsyncMock(return_value=error_response)
-
+            with patch.object(auth_service._client_corportal, "get", new=AsyncMock(return_value=error_response)):
                 # Act & Assert
                 with pytest.raises(WaresGroupsException) as excinfo:
                     await auth_service.check_portal()
@@ -282,19 +251,16 @@ class TestCheckPortal:
         success_response = {"status_code": 200, "body": {"data": "ok"}}
 
         with (
-            patch("core.api.apps.auth.service_v1.AsyncBaseApi") as mock_http_class,
             patch("core.api.apps.auth.service_v1.LKP_CORPORTAL_URL", "https://test-portal.com/"),
+            patch.object(
+                auth_service._client_corportal, "get", new=AsyncMock(return_value=success_response)
+            ) as mocked_get,
         ):
-
-            mock_http_client = AsyncMock()
-            mock_http_class.return_value = mock_http_client
-            mock_http_client.get = AsyncMock(return_value=success_response)
-
             # Act
             await auth_service.check_portal()
 
             # Assert
-            calls = mock_http_client.get.call_args_list
+            calls = mocked_get.call_args_list
             expected_urls = [
                 "https://test-portal.com/api/lkp/waresGroups.php",
                 "https://test-portal.com/api/lkp/registrationSupplier.php",
