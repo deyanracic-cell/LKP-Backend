@@ -1,5 +1,4 @@
 import abc
-import asyncio
 import dataclasses
 import json
 import os
@@ -78,7 +77,6 @@ from core.srv.api.idoc_1c import Idoc1C
 from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL, TOKEN_DADATA
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
-from core.srv.func.http_client import AsyncBaseApi
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
