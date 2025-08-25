@@ -140,7 +140,7 @@
 
   - name: Restore mongoDB
     shell:
-      cmd: "docker exec lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}-mongodb-1 mongorestore /tmp/mongodb_copy/"
+      cmd: "docker exec lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}-mongodb-1 mongorestore /tmp/mongodb_copy/backup/"
 
   - name: Приложение доступно
     debug:
