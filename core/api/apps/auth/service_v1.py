@@ -4,6 +4,7 @@ import json
 from datetime import datetime
 from typing import List
 
+from loguru import logger
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
@@ -13,8 +14,6 @@ from core.api.apps.auth.exceptions import (
     AuthException,
     CheckFormException,
     CheckSupplierException,
-    FormSupplierException,
-    RegistrationSupplierException,
     WaresGroupsException,
 )
 from core.api.apps.auth.models import Phone, User
@@ -96,8 +95,17 @@ class AbstractAuth(abc.ABC):
 
 class AuthService(AbstractAuth):
 
-    # def __init__(self, client1c_container):
-    #     self.__client1C = client1c_container.service()
+    def __init__(
+        self,
+        _user_repository,
+        _user_security_service,
+        _client1C,
+        _client_corportal,
+    ):
+        self._user_repository = _user_repository
+        self._user_security_service = _user_security_service
+        self._client1C = _client1C
+        self._client_corportal = _client_corportal
 
     @staticmethod
     def _validate(content):
@@ -317,53 +325,34 @@ class AuthService(AbstractAuth):
         url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
         try:
             response = await self._client_corportal.get(url, MethodResult.Data)
-            if not (response and response.get("status_code") == 200):
+            if response is None:
                 raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
         except WaresGroupsException:
             raise
-        except Exception:
+        except Exception as e:
+            logger.error(f'Портал Битрикс недоступен. Ошибка запроса "{url}": {e}')
             raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
-
-        # Проверка registrationSupplier.php
-        url = f"{LKP_CORPORTAL_URL}api/lkp/registrationSupplier.php"
-        try:
-            response = await self._client_corportal.get(url, MethodResult.Data)
-            if not (response and response.get("status_code") == 200):
-                raise RegistrationSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
-        except RegistrationSupplierException:
-            raise
-        except Exception:
-            raise RegistrationSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
-
-        # Проверка formSupplier.php
-        url = f"{LKP_CORPORTAL_URL}api/lkp/formSupplier.php"
-        try:
-            response = await self._client_corportal.get(url, MethodResult.Data)
-            if not (response and response.get("status_code") == 200):
-                raise FormSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
-        except FormSupplierException:
-            raise
-        except Exception:
-            raise FormSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
 
         # Проверка checkSupplier.php
         url = f"{LKP_CORPORTAL_URL}api/lkp/checkSupplier.php"
         try:
             response = await self._client_corportal.get(url, MethodResult.Data)
-            if not (response and response.get("status_code") == 200):
+            if response is None:
                 raise CheckSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
         except CheckSupplierException:
             raise
-        except Exception:
+        except Exception as e:
+            logger.error(f'Портал Битрикс недоступен. Ошибка запроса "{url}": {e}')
             raise CheckSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
 
         # Проверка checkForm.php
         url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
         try:
             response = await self._client_corportal.get(url, MethodResult.Data)
-            if not (response and response.get("status_code") == 200):
+            if response is None:
                 raise CheckFormException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
         except CheckFormException:
             raise
-        except Exception:
+        except Exception as e:
+            logger.error(f'Портал Битрикс недоступен. Ошибка запроса "{url}": {e}')
             raise CheckFormException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')

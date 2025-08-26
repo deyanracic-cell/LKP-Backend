@@ -162,25 +162,27 @@ class TestAuthRoutesSimple:
         """Тест для увеличения покрытия routes через паттерн мокирования."""
         # Этот тест проверяет что мы можем правильно мокировать зависимости для routes
 
-        with patch("core.api.apps.auth.routes.AuthContainer") as mock_container:
-            with patch("core.api.apps.auth.routes.get_user") as mock_get_user:
-                with patch("core.api.apps.auth.routes.SecurityAppContainer"):
-                    with patch("core.api.apps.auth.routes.FormSupplierContainer"):
-                        with patch("core.api.apps.auth.routes.PromoContainer"):
+        # Используем контекстный менеджер с несколькими моками одновременно
+        with (
+            patch("core.api.apps.auth.routes.AuthContainer") as mock_container,
+            patch("core.api.apps.auth.routes.get_user") as mock_get_user,
+            patch("core.api.apps.auth.routes.SecurityAppContainer"),
+            patch("core.api.apps.auth.routes.FormSupplierContainer"),
+            patch("core.api.apps.auth.routes.PromoContainer"),
+        ):
+            # Мокируем сервисы
+            mock_auth_service = AsyncMock(spec=AuthService)
+            mock_container.auth_service = mock_auth_service
 
-                            # Мокируем сервисы
-                            mock_auth_service = AsyncMock(spec=AuthService)
-                            mock_container.auth_service = mock_auth_service
+            mock_user = User(login="test_user")
+            mock_get_user.return_value = mock_user
 
-                            mock_user = User(login="test_user")
-                            mock_get_user.return_value = mock_user
+            # Проверяем что моки настроены корректно
+            assert mock_container.auth_service == mock_auth_service
+            assert mock_get_user.return_value == mock_user
 
-                            # Проверяем что моки настроены корректно
-                            assert mock_container.auth_service == mock_auth_service
-                            assert mock_get_user.return_value == mock_user
-
-                            # Assert
-                            assert True  # Паттерн мокирования работает
+            # Assert
+            assert True  # Паттерн мокирования работает
 
     @pytest.mark.asyncio
     async def test_route_error_handling_patterns(self):

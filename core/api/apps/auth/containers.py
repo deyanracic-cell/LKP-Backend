@@ -29,7 +29,10 @@ class AuthContainer(containers.DeclarativeContainer):
     _client1c_container = providers.Container(Client1cContainer)
 
     _client1C = providers.Factory(
-        Client1cService, authorization=f"Basic {LKP_AUTHORIZATION}", api_client=AsyncBaseApi(), logger=MessagesLog()
+        Client1cService,
+        authorization=f"Basic {LKP_AUTHORIZATION}",
+        api_client=AsyncBaseApi(),
+        logger=MessagesLog(),
     )
 
     _client_corportal = providers.Factory(
