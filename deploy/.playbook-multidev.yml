@@ -53,12 +53,21 @@
     register: latest_tag
     changed_when: false
 
-  - name: Найти первый свободный порт после 8050
+  - name: Найти два свободных порта после 8050
     shell: |
+      ports_found=0
+      free_ports=""
       for port in $(seq 8051 8100); do
-        ss -ltn | awk '{print $4}' | grep -q ":$port$" || { echo $port; break; }
+        if ! ss -ltn | awk '{print $4}' | grep -q ":$port$"; then
+          free_ports="$free_ports$port "
+          ports_found=$((ports_found + 1))
+          if [ $ports_found -eq 2 ]; then
+            break
+          fi
+        fi
       done
-    register: free_port_result
+      echo $free_ports
+    register: free_ports_result
     changed_when: false
 
   - name: Copy docker compose back
@@ -66,12 +75,20 @@
       src: "{{ lookup('env', 'CI_PROJECT_DIR') }}/deploy/docker-compose_back.yml.j2"
       dest: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml
 
-  - name: Copy mongo DB
-    copy:
-      remote_src: true
-      src: /var/lkp/mongo_data
-      dest: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/data
-      mode: '0777'
+  # - name: Copy mongo DB
+  #   copy:
+  #     remote_src: true
+  #     src: /var/lkp/mongo_data
+  #     dest: /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/data
+  #     mode: '0777'
+
+  - name: Backup dev mongoDB base
+    shell: 
+      cmd: docker exec lkp_fa-mongodb-1 mongodump --out /tmp/backup
+
+  - name: Copy dev mongoDB base
+    shell:
+      cmd: "docker cp lkp_fa-mongodb-1:/tmp/backup /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/deploy/mongodb_copy/"
 
   - name: Symlink docs
     ansible.builtin.file:
@@ -117,7 +134,17 @@
     shell:
       cmd: 'docker compose -f /var/lkp/lkp_front_{{ ansible_env.CI_COMMIT_REF_SLUG }}/docker-compose.yml up -d'
 
+  - name: Copy dev mongoDB base to new container
+    shell:
+      cmd: "docker cp /var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/deploy/mongodb_copy/ lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}-mongodb-1:/tmp/mongodb_copy/"
+
+  - name: Restore mongoDB
+    shell:
+      cmd: "docker exec lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}-mongodb-1 mongorestore /tmp/mongodb_copy/backup/"
+
   - name: Приложение доступно
     debug:
-      msg: "✅ Приложение доступно по адресу: http://{{ inventory_hostname }}.samberi.com:{{ free_port_result.stdout }}"
+      msg: |
+        ✅ Приложение доступно по адресу: http://{{ inventory_hostname }}.samberi.com:{{ free_ports_result.stdout.split()[0] }}
+        ✅ МонгоДБ доступна по адресу: http://{{ inventory_hostname }}.samberi.com:{{ free_ports_result.stdout.split()[1] }}
     changed_when: false

@@ -10,8 +10,8 @@ x-lkp-environment: &lkp-environment
 
 x-lkp-base: &lkp-base
   image: registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG
-  restart: unless-stopped
   pull_policy: always
+  restart: unless-stopped
   environment:
     <<: *lkp-environment
   networks:

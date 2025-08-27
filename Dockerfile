@@ -1,22 +1,21 @@
 FROM python:3.10
 
-ARG REQUIREMENTS_FILE=requirements.txt
-
-RUN apt-get update
+COPY .pip.conf /etc/pip.conf
+COPY .uv.toml /etc/uv/uv.toml
+RUN pip install uv
 
 WORKDIR /app
 
+COPY pyproject.toml uv.lock ./
+
+RUN uv export --format=requirements-txt --output-file=requirements.txt --no-hashes
+
+RUN uv pip install --system -r requirements.txt
+RUN uv pip install --system gunicorn
+
 COPY ./ /app
 
-# Пробуем установить с корпоративным репозиторием, при неудаче - используем публичный PyPI
-RUN (cp .pip.conf /etc/pip.conf && pip install -r ${REQUIREMENTS_FILE}) || \
-    (echo "Nexus недоступен, переключаемся на PyPI" && \
-     rm -f /etc/pip.conf && \
-     pip install -r ${REQUIREMENTS_FILE})
-
-RUN pip install gunicorn
-
-EXPOSE 8080
+EXPOSE 8009
 
 RUN mkdir -p /app/media
 RUN mkdir -p /app/logs

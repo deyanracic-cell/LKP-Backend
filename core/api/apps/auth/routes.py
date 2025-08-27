@@ -87,13 +87,24 @@ async def api_login(
     Авторизация
     """
     try:
-        data = await service.login(user, request.client.host)
+        data, db_user = await service.login(user, request.client.host)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
     except AuthException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
+
+    # Проверка работоспособности интеграций
+    try:
+        health_data = await service.health_check(user=db_user)
+    except Exception as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=[f"Health check failed: {str(e)}"])
+
+    if health_data.get("overall_status") != "ok":
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(data=health_data, messages=["Health check failed."])
 
     return AuthLoginSuccessResponseData(data=data)
 

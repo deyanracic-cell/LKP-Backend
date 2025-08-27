@@ -126,7 +126,7 @@ UV - это быстрая замена инструментам pip/pip-tools, 
 - Значительно более быстрая установка зависимостей (до 100 раз быстрее pip)
 - Улучшенное кэширование пакетов для повторного использования
 - Нативная поддержка современных инструментов (pyproject.toml)
-- Полная совместимость с pip/requirements.txt
+- Прямая работа с pyproject.toml без requirements.txt
 - Встроенная поддержка виртуальных окружений
 - Генерация lock-файлов для гарантии воспроизводимости окружения
 
@@ -263,19 +263,22 @@ rm temp.txt   # Удалить временный файл
 uv pip sync
 ```
 
-### Создание lock-файлов
+### Работа с зависимостями
 
-Для создания lock-файлов из pyproject.toml:
+UV автоматически создает и поддерживает uv.lock файл при синхронизации:
 
 ```bash
-# Основные зависимости
-uv pip compile pyproject.toml -o requirements-lock.txt
+# Установка всех зависимостей
+uv sync
 
-# С dev-зависимостями
-uv pip compile pyproject.toml --extra=dev -o requirements-dev-lock.txt
+# Установка с dev-зависимостями
+uv sync --extra dev
 
-# С prod-зависимостями
-uv pip compile pyproject.toml --extra=prod -o requirements-prod-lock.txt
+# Установка с prod-зависимостями  
+uv sync --extra prod
+
+# Установка всех extras
+uv sync --all-extras
 ```
 
 ### Pre-commit хуки
