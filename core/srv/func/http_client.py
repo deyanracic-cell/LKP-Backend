@@ -202,6 +202,7 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                 response["body"] = body
                 response["status_code"] = http_response.status
 
+                # Логируем запрос и ответ
                 with logger.contextualize(
                     method=method,
                     status=http_response.status,
@@ -212,7 +213,8 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                     request_data=request_data,
                     response_data=body,
                 ):
-                    logger.info(None)
+                    logger.info(f"Запрос: {method} {url} {params} {headers} {body} {json}")
+                    logger.info(f"Ответ: {http_response.status} {body}")
 
                 http_response.raise_for_status()
         except asyncio.TimeoutError:

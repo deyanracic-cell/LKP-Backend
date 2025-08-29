@@ -183,7 +183,7 @@ class SecurityService(BaseServiceNoLogging):
         """
         full_token = request.headers.get(AUTH_HEADER_NAME)
         if full_token is None:
-            msg_err = "В HTTP запросе не найден заголовок аутентификации"
+            msg_err = f"В HTTP запросе: {request.url} не найден заголовок аутентификации: {AUTH_HEADER_NAME}"
             self.app_logger.logger.warning(msg_err)
             raise NoAuthHeaderInRequestException(msg_err)
 
