@@ -15,6 +15,12 @@ class MerchandiserShortData(BaseModel):
     reason_for_deactivation: Optional[str] = Field(
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
+    comment_for_deactivation: Optional[str] = Field(
+        "", description="Комментарий деактивации", alias="commentForDeactivation"
+    )
+    comment_for_activation: Optional[str] = Field(
+        "", description="Комментарий активации", alias="commentForActivation"
+    )
 
 
 class MerchandiserData(BaseModel):
