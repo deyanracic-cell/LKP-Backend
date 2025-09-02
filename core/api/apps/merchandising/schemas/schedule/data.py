@@ -1,10 +1,11 @@
 import datetime
 
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Union
+
 
 class ProductGroupData(BaseModel):
-    product_group: Optional[str] = Field(default= None,alias="productGroup")
+    product_group: Union[str, int, None] = Field(default= None,alias="productGroup")
     name: Optional[str] = Field(default= None)
     guids: Optional[List[str]] = Field(default= None)
 
