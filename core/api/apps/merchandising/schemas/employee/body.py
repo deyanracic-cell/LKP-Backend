@@ -38,7 +38,10 @@ class MerchandiserUpdate(MerchandiserBase):
         None, description="Причина деактивации", alias="reasonForDeactivation"
     )
     comment_for_deactivation: Optional[str] = Field(
-        "", description="Комментарий декативации", alias="commentForActivation"
+        "", description="Комментарий деактивации", alias="commentForDeactivation"
+    )
+    comment_for_activation: Optional[str] = Field(
+        "", description="Комментарий активации", alias="commentForActivation"
     )
     delete_mark: Optional[bool] = Field(False, description="Флаг удаления", alias="deleteMark")
     supplier_id: Optional[str] = Field(None, description="Код контрагента", alias="supplierId")
