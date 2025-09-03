@@ -2,7 +2,14 @@ import abc
 import json
 from typing import List
 
-from core.api.apps.price_change.exceptions import PriceChangeException
+from loguru import logger
+
+from core.api.apps.price_change.exceptions import (
+    ApplicationGetException,
+    ApplicationSendException,
+    ExternalServiceException,
+    PriceChangeException,
+)
 from core.api.apps.price_change.schemas.body import (
     IDBody,
     PriceChangeApplicationAdd,
@@ -148,140 +155,310 @@ class PriceChangeService(AbstractPriceChange):
             raise PriceChangeException(*content.get("messages"))
 
     async def get_wares_groups(self, supplier_id=None, show_disabled=None):
-        params = {}
-        # params = self._add_parameter('showDisable', int(show_disabled), params)
-        params["showDisabled"] = int(show_disabled)
-        url = f"{LKP_1C_URL}price/priceGroups/{supplier_id}/"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-        self._validate(content)
+        try:
+            params = {}
+            # params = self._add_parameter('showDisable', int(show_disabled), params)
+            params["showDisabled"] = int(show_disabled)
+            url = f"{LKP_1C_URL}price/priceGroups/{supplier_id}/"
+            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(
+                f"Ошибка при получении групп товаров: {e}, supplier_id={supplier_id}, show_disabled={show_disabled}"
+            )
+            raise ExternalServiceException(f"Ошибка получения групп товаров: {str(e)}") from e
+
+    async def get_applications(self, supplier_id=None, application_id: str = None) -> List:
+        try:
+            url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
+            content = await self.__client1C.get(
+                url=url, method_result=MethodResult.Data, params={"priceChangeAppId": application_id}
+            )
+            self._validate(content)
+            if content["error"]:
+                raise ApplicationGetException(
+                    status_code=content.status_code, detail="Ошибка при получении данных заявки из 1С"
+                )
+        except ApplicationGetException as e:
+            logger.error(f"Ошибка при получении ответа из 1С: {e}, {content}")
+            raise
+        except Exception as e:
+            logger.error(f"Ошибка при получении ответа из 1С: {e}")
+            raise PriceChangeException(e) from e
         return content.get("data")
 
-    async def get_applications(self, supplier_id=None, application_id=None):
-        params = {}
-        params = self._add_parameter("priceChangeAppId", application_id, params)
-        url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-        self._validate(content)
-        return content.get("data")
+    async def get_created_applications(self, supplier_id=None, application_id: List[str] = None) -> List:
+        res = []
+        try:
+            for i, app_id in enumerate(application_id):
+                url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
+                content = await self.__client1C.get(
+                    url=url, method_result=MethodResult.Data, params={"priceChangeAppId": app_id}
+                )
+                self._validate(content)
+                if content["error"]:
+                    raise ApplicationSendException(
+                        status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
+                    )
+                res += content.get("data")
+                logger.info(f"Заявка #{i+1} успешно получена: app_id={app_id}")
+        except ApplicationSendException as e:
+            logger.error(f"Ошибка получения созданной заявки: {e}, supplier_id={supplier_id}")
+            raise
+        except Exception as e:
+            logger.error(f"Неожиданная ошибка при получении созданных заявок: {e}, supplier_id={supplier_id}")
+            raise ExternalServiceException(f"Ошибка получения созданных заявок: {str(e)}") from e
+        return res
+
+    async def get_applications_of_send(self, supplier_id=None, application_id: List[str] = None):
+        res = []
+        try:
+            for i, app_id in enumerate(application_id):
+                url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
+                content = await self.__client1C.get(
+                    url=url, method_result=MethodResult.Data, params={"priceChangeAppId": app_id if app_id else ""}
+                )
+                self._validate(content)
+                if content["error"]:
+                    raise ApplicationSendException(
+                        status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
+                    )
+                res.append(content.get("data")[0])
+                logger.info(f"Заявка #{i+1} для отправки успешно получена: app_id={app_id}")
+        except ApplicationSendException as e:
+            logger.error(f"Ошибка получения заявки для отправки: {e}, supplier_id={supplier_id}")
+            raise
+        except Exception as e:
+            logger.error(f"Неожиданная ошибка при получении заявок для отправки: {e}, supplier_id={supplier_id}")
+            raise ExternalServiceException(f"Ошибка получения заявок для отправки: {str(e)}") from e
+        return res
 
     async def get_excel(self, supplier_id=None, wares_group=None):
-        url = f"{LKP_1C_URL}price/excel/{supplier_id}/{wares_group}"
-        content = await self.__client1C.get(url, MethodResult.Data)
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/excel/{supplier_id}/{wares_group}"
+            content = await self.__client1C.get(url, MethodResult.Data)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при получении Excel файла: {e}, supplier_id={supplier_id}, wares_group={wares_group}")
+            raise ExternalServiceException(f"Ошибка получения Excel: {str(e)}") from e
 
     async def get_wares_group_list_wares(self, supplier_id=None, wares_group=None, activity=None, searched_wares=None):
-        params = {}
-        params["activity"] = int(activity)
-        params = self._add_parameter("searchedWares", searched_wares, params)
-        url = f"{LKP_1C_URL}price/waresList/{supplier_id}/{wares_group}"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-        self._validate(content)
-        return content.get("data")
+        try:
+            params = {}
+            params["activity"] = int(activity)
+            params = self._add_parameter("searchedWares", searched_wares, params)
+            url = f"{LKP_1C_URL}price/waresList/{supplier_id}/{wares_group}"
+            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(
+                f"Ошибка при получении списка товаров: {e}, supplier_id={supplier_id}, wares_group={wares_group}"
+            )
+            raise ExternalServiceException(f"Ошибка получения списка товаров: {str(e)}") from e
 
     async def get_directions(self):
-        url = f"{LKP_1C_URL}price/directions"
-        content = await self.__client1C.get(url, MethodResult.Data)
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/directions"
+            content = await self.__client1C.get(url, MethodResult.Data)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при получении направлений: {e}")
+            raise ExternalServiceException(f"Ошибка получения направлений: {str(e)}") from e
 
     async def application_add(self, body):
-        url = f"{LKP_1C_URL}price/application/new"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        data = content.get("data")
-        return IdData(id=data)
+        try:
+            url = f"{LKP_1C_URL}price/application/new"
+            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+            self._validate(content)
+            data = content.get("data")
+            logger.info(f"Заявка успешно создана: {data}")
+            return data
+        except Exception as e:
+            logger.error(f"Ошибка при создании заявки: {e}, body={body}")
+            raise ExternalServiceException(f"Ошибка создания заявки: {str(e)}") from e
 
     async def application_chg(self, application_id, body):
-        url = f"{LKP_1C_URL}price/application/{application_id}"
-        content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        data = content.get("data")
-        return IdData(id=data)
+        try:
+            url = f"{LKP_1C_URL}price/application/{application_id}"
+            content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
+            self._validate(content)
+            data = content.get("data")
+            logger.info(f"Заявка успешно обновлена: application_id={application_id}")
+            return IdData(id=data)
+        except Exception as e:
+            logger.error(f"Ошибка при обновлении заявки: {e}, application_id={application_id}")
+            raise ExternalServiceException(f"Ошибка обновления заявки: {str(e)}") from e
 
     async def get_wares_history(self, supplier_id, wares, wares_group):
-        url = f"{LKP_1C_URL}price/history/wares/{wares}/{supplier_id}/{wares_group}"
-        content = await self.__client1C.get(url, MethodResult.Data)
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/history/wares/{wares}/{supplier_id}/{wares_group}"
+            content = await self.__client1C.get(url, MethodResult.Data)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при получении истории товара: {e}, wares={wares}, supplier_id={supplier_id}")
+            raise ExternalServiceException(f"Ошибка получения истории товара: {str(e)}") from e
 
     async def get_wares_history_excel(self, supplier_id, wares, wares_group):
-        url = f"{LKP_1C_URL}price/history/excel/wares/{wares}/{supplier_id}/{wares_group}"
-        content = await self.__client1C.get(url, MethodResult.Data)
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/history/excel/wares/{wares}/{supplier_id}/{wares_group}"
+            content = await self.__client1C.get(url, MethodResult.Data)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при получении Excel истории товара: {e}, wares={wares}, supplier_id={supplier_id}")
+            raise ExternalServiceException(f"Ошибка получения Excel истории товара: {str(e)}") from e
 
     async def get_application(self, application_id=None, activity=None, searched_wares=None):
-        params = {}
-        params["activity"] = int(activity)
-        params = self._add_parameter("searchedWares", searched_wares, params)
-        url = f"{LKP_1C_URL}price/application/{application_id}"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-        self._validate(content)
-        return content.get("data")
+        try:
+            params = {}
+            params["activity"] = int(activity)
+            params = self._add_parameter("searchedWares", searched_wares, params)
+            url = f"{LKP_1C_URL}price/application/{application_id}"
+            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при получении заявки: {e}, application_id={application_id}")
+            raise ExternalServiceException(f"Ошибка получения заявки: {str(e)}") from e
 
     async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, body=None):
-        params = {}
-        params = self._add_parameter("applicationId", application_id, params)
-        url = f"{LKP_1C_URL}price/application/excel/{supplier_id}/{wares_group}"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()), params=params)
-        self._validate(content)
-        return content.get("data")
+        try:
+            params = {}
+            params = self._add_parameter("applicationId", application_id, params)
+            url = f"{LKP_1C_URL}price/application/excel/{supplier_id}/{wares_group}"
+            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()), params=params)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(
+                f"Ошибка при получении товаров из Excel: {e}, supplier_id={supplier_id}, "
+                f"application_id={application_id}"
+            )
+            raise ExternalServiceException(f"Ошибка получения товаров из Excel: {str(e)}") from e
 
     async def get_excel_application(self, application_id=None):
-        url = f"{LKP_1C_URL}price/application/{application_id}/excel/"
-        content = await self.__client1C.get(url, MethodResult.Data)
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/application/{application_id}/excel/"
+            content = await self.__client1C.get(url, MethodResult.Data)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при получении Excel заявки: {e}, application_id={application_id}")
+            raise ExternalServiceException(f"Ошибка получения Excel заявки: {str(e)}") from e
 
     async def application_re_approve(self, body):
-        url = f"{LKP_1C_URL}price/application/reApprove/"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/application/reApprove/"
+            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при повторном согласовании заявки: {e}, body={body}")
+            raise ExternalServiceException(f"Ошибка повторного согласования: {str(e)}") from e
 
-    async def application_send_to_approve(self, body):
-        await self.application_chg(body.price_change_app_id, body.data)
-        url = f"{LKP_1C_URL}price/application/sendToApprove/"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get("data")
+    async def application_send_to_approve(self, body) -> List:
+        res = []
+        try:
+            for i, data in enumerate(body.data):
+                try:
+                    await self.application_chg(data.price_change_app_id, data)
+                    data_dict = data.dict()
+                    data_dict["user_uuid"] = body.user_uuid
+                    url = f"{LKP_1C_URL}price/application/sendToApprove/"
+                    content = await self.__client1C.post(url=url, data=keys_to_camelcase(data_dict))
+                    self._validate(content)
+                    if content["error"]:
+                        raise ApplicationSendException(
+                            status_code=content.status_code, detail="Ошибка при отправке заявки на согласование из 1С"
+                        )
+                    res.append(content.get("data"))
+                    logger.info(f"Заявка #{i+1} успешно отправлена на согласование: app_id={data.price_change_app_id}")
+                except ApplicationSendException as e:
+                    logger.error(
+                        f"Ошибка отправки заявки #{i+1} на согласование: {e}, app_id={data.price_change_app_id}, "
+                        f"user_uuid={body.user_uuid}"
+                    )
+                    raise
+                except Exception as e:
+                    logger.error(
+                        f"Неожиданная ошибка при отправке заявки #{i+1}: {e}, app_id={data.price_change_app_id}"
+                    )
+                    raise ExternalServiceException(f"Ошибка отправки заявки на согласование: {str(e)}") from e
+        except Exception as e:
+            logger.error(
+                f"Критическая ошибка в application_send_to_approve: {e}, "
+                f"всего заявок: {len(body.data) if body and hasattr(body, 'data') else 0}"
+            )
+            raise
+        return res
 
     async def application_cancel_formation(self, body):
-        url = f"{LKP_1C_URL}price/application/cancelFormation/"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/application/cancelFormation/"
+            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при отмене формирования заявки: {e}, body={body}")
+            raise ExternalServiceException(f"Ошибка отмены формирования заявки: {str(e)}") from e
 
     async def get_application_attachments(self, application_id, file_id=None):
-        params = {}
-        params = self._add_parameter("fileId", file_id, params)
-        url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-        self._validate(content)
-        return content.get("data")
+        try:
+            params = {}
+            params = self._add_parameter("fileId", file_id, params)
+            url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
+            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(
+                f"Ошибка при получении вложений заявки: {e}, application_id={application_id}, file_id={file_id}"
+            )
+            raise ExternalServiceException(f"Ошибка получения вложений: {str(e)}") from e
 
     async def post_application_attachment(self, application_id, body):
-        url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
+            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при добавлении вложения: {e}, application_id={application_id}")
+            raise ExternalServiceException(f"Ошибка добавления вложения: {str(e)}") from e
 
     async def del_application_attachment(self, application_id, body):
-        url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
-        params = {}
-        params = self._add_parameter("fileId", body.id, params)
-        content = await self.__client1C.delete(url, params=params)
-        self._validate(content)
+        try:
+            url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
+            params = {}
+            params = self._add_parameter("fileId", body.id, params)
+            content = await self.__client1C.delete(url, params=params)
+            self._validate(content)
+            logger.info(f"Вложение успешно удалено: application_id={application_id}, file_id={body.id}")
+        except Exception as e:
+            logger.error(f"Ошибка при удалении вложения: {e}, application_id={application_id}, file_id={body.id}")
+            raise ExternalServiceException(f"Ошибка удаления вложения: {str(e)}") from e
 
     async def get_wares_rules(self):
-        url = f"{LKP_1C_URL}price/wares/rules"
-        content = await self.__client1C.get(url, MethodResult.Data)
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/wares/rules"
+            content = await self.__client1C.get(url, MethodResult.Data)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при получении правил товаров: {e}")
+            raise ExternalServiceException(f"Ошибка получения правил товаров: {str(e)}") from e
 
     async def get_applications_statistics(self, supplier_id=None):
-        url = f"{LKP_1C_URL}price/applicationsStatistics/{supplier_id}"
-        content = await self.__client1C.get(url, MethodResult.Data)
-        self._validate(content)
-        return content.get("data")
+        try:
+            url = f"{LKP_1C_URL}price/applicationsStatistics/{supplier_id}"
+            content = await self.__client1C.get(url, MethodResult.Data)
+            self._validate(content)
+            return content.get("data")
+        except Exception as e:
+            logger.error(f"Ошибка при получении статистики заявок: {e}, supplier_id={supplier_id}")
+            raise ExternalServiceException(f"Ошибка получения статистики заявок: {str(e)}") from e

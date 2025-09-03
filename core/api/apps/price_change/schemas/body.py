@@ -48,5 +48,9 @@ class PriceChangeApplicationReApproveData(BaseModel):
     price_change_app_id: str = Field(description="Идентификатор заявки", alias="priceChangeAppId")
 
 
+class PriceChangeApplicationSend(PriceChangeApplicationAdd):
+    price_change_app_id: str = Field(description="Идентификатор заявки", alias="priceChangeAppId")
+
+
 class PriceChangeApplicationSendToApproveData(PriceChangeApplicationReApproveData):
-    data: Optional[PriceChangeApplicationAdd] = Field(description="Данные заявки", alias="data")
+    data: List[PriceChangeApplicationSend] = Field(description="Данные заявки", alias="data")
