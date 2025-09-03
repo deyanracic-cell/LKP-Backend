@@ -50,11 +50,11 @@ class Migration(BaseMigration):
                 "6551d478bd04174dc7bcadc2",
                 "676924a146c39a6df6ea7f06",
                 "676924b5d8474d2c2dee3f51",
-                "676924bc9e8520f9b9d41705"
+                "676924bc9e8520f9b9d41705",
             ],
             "disabled": False,
             "name": "admin",
-            "excluded": True
+            "excluded": True,
         },
         {
             "_id": "60ae394ab957c8c10489c407",
@@ -62,11 +62,11 @@ class Migration(BaseMigration):
                 "60ae38e5b957c8c10489c402",
                 "60ae38ebb957c8c10489c403",
                 "60ae38f4b957c8c10489c404",
-                "60ae38feb957c8c10489c405"
+                "60ae38feb957c8c10489c405",
             ],
             "disabled": False,
             "name": "comm",
-            "excluded": True
+            "excluded": True,
         },
         {
             "_id": "60aeff7e9efb72d55bce4a47",
@@ -77,10 +77,10 @@ class Migration(BaseMigration):
                 "60ae3c1cb957c8c10489c40c",
                 "676924a146c39a6df6ea7f06",
                 "676924b5d8474d2c2dee3f51",
-                "676924bc9e8520f9b9d41705"
+                "676924bc9e8520f9b9d41705",
             ],
             "disabled": False,
-            "name": "promo"
+            "name": "promo",
         },
         {
             "_id": "611c73bad97deeada3b56295",
@@ -92,10 +92,10 @@ class Migration(BaseMigration):
                 "611c7389d97deeada3b56291",
                 "611c738ed97deeada3b56292",
                 "611c7394d97deeada3b56293",
-                "611c7399d97deeada3b56294"
+                "611c7399d97deeada3b56294",
             ],
             "disabled": False,
-            "name": "undersupply"
+            "name": "undersupply",
         },
         {
             "_id": "620af037a3cec7ef3627401e",
@@ -103,10 +103,10 @@ class Migration(BaseMigration):
                 "61f9f65c35df545fcc9e3a8d",
                 "61f9f66d35df545fcc9e3a8e",
                 "6232aa86db04889814742104",
-                "6232aa8ddb04889814742105"
+                "6232aa8ddb04889814742105",
             ],
             "disabled": False,
-            "name": "invoices"
+            "name": "invoices",
         },
         {
             "_id": "620b0450315c624f312794b4",
@@ -118,10 +118,10 @@ class Migration(BaseMigration):
                 "620aed0bc3e4d5d2204fdedc",
                 "620aed10f279ccb398fe6175",
                 "620aed14a3cec7ef3627401d",
-                "620aed18f279ccb398fe6176"
+                "620aed18f279ccb398fe6176",
             ],
             "disabled": False,
-            "name": "schedule_delivery"
+            "name": "schedule_delivery",
         },
         {
             "_id": "6294b85072204eee4eab4fc3",
@@ -133,20 +133,16 @@ class Migration(BaseMigration):
                 "6294b9bfe51e3ee42fe9d39b",
                 "6294b9c5e51e3ee42fe9d39c",
                 "6294b9cae51e3ee42fe9d39d",
-                "6294b9cee51e3ee42fe9d39e"
+                "6294b9cee51e3ee42fe9d39e",
             ],
             "disabled": False,
-            "name": "price_change"
+            "name": "price_change",
         },
         {
             "_id": "6374667c19f14f2d133c7285",
-            "access": [
-                "6374665e19f14f2d133c7284",
-                "637466647a1bc644afd68968",
-                "637466707a1bc644afd68969"
-            ],
+            "access": ["6374665e19f14f2d133c7284", "637466647a1bc644afd68968", "637466707a1bc644afd68969"],
             "disabled": False,
-            "name": "merchandisers"
+            "name": "merchandisers",
         },
         {
             "_id": "6385cb561a822d8c21fad9f3",
@@ -154,21 +150,17 @@ class Migration(BaseMigration):
                 "6385cb1d1a822d8c21fad9ef",
                 "6385cb241a822d8c21fad9f0",
                 "6385cb2b1a822d8c21fad9f1",
-                "6385cb331a822d8c21fad9f2"
+                "6385cb331a822d8c21fad9f2",
             ],
             "disabled": False,
-            "name": "wares"
+            "name": "wares",
         },
         {
             "_id": "644108505d206462133668ae",
-            "access": [
-                "61e611e1e88fb173c5eaa374",
-                "62049e299a7906652285bcfe",
-                "62049e2f9a7906652285bcff"
-            ],
+            "access": ["61e611e1e88fb173c5eaa374", "62049e299a7906652285bcfe", "62049e2f9a7906652285bcff"],
             "disabled": False,
             "name": "user_handlers",
-            "excluded": True
+            "excluded": True,
         },
         {
             "_id": "6488338e0a354c6993e8d4da",
@@ -177,11 +169,11 @@ class Migration(BaseMigration):
                 "6488336a0a354c6993e8d4d9",
                 "648833731c0af6a7e22cb429",
                 "6488337c1c0af6a7e22cb42a",
-                "66ecf5bb64ec057327bf9198"
+                "66ecf5bb64ec057327bf9198",
             ],
             "disabled": False,
             "excluded": False,
-            "name": "outsourcing"
+            "name": "outsourcing",
         },
         {
             "_id": "653b5f20685d5f08c0c40caf",
@@ -192,11 +184,11 @@ class Migration(BaseMigration):
                 "6551d478bd04174dc7bcadc2",
                 "676924a146c39a6df6ea7f06",
                 "676924b5d8474d2c2dee3f51",
-                "676924bc9e8520f9b9d41705"
+                "676924bc9e8520f9b9d41705",
             ],
             "disabled": False,
             "excluded": False,
-            "name": "supplier_form"
+            "name": "supplier_form",
         },
         {
             "_id": "6678f33021736a85eb8817dc",
@@ -208,11 +200,11 @@ class Migration(BaseMigration):
                 "6678f33021736a85eb8817d7",
                 "6678f33021736a85eb8817d8",
                 "6678f33021736a85eb8817d9",
-                "6678f33021736a85eb8817da"
+                "6678f33021736a85eb8817da",
             ],
             "disabled": False,
             "excluded": False,
-            "name": "common"
+            "name": "common",
         },
         {
             "_id": "6678f33021736a85eb8817db",
@@ -273,11 +265,11 @@ class Migration(BaseMigration):
                 "6678f33021736a85eb8817d7",
                 "6678f33021736a85eb8817d8",
                 "6678f33021736a85eb8817d9",
-                "6678f33021736a85eb8817da"
+                "6678f33021736a85eb8817da",
             ],
             "disabled": False,
             "excluded": False,
-            "name": "admin"
+            "name": "admin",
         },
         {
             "_id": "667b4e7781a4d35cf5c753b6",
@@ -293,11 +285,11 @@ class Migration(BaseMigration):
                 "667b4e7781a4d35cf5c753b1",
                 "667b4e7781a4d35cf5c753b2",
                 "667b4e7781a4d35cf5c753b3",
-                "667b4e7781a4d35cf5c753b4"
+                "667b4e7781a4d35cf5c753b4",
             ],
             "disabled": False,
             "excluded": False,
-            "name": "common"
+            "name": "common",
         },
         {
             "_id": "667b4e7781a4d35cf5c753b5",
@@ -366,11 +358,11 @@ class Migration(BaseMigration):
                 "667b4e7781a4d35cf5c753b1",
                 "667b4e7781a4d35cf5c753b2",
                 "667b4e7781a4d35cf5c753b3",
-                "667b4e7781a4d35cf5c753b4"
+                "667b4e7781a4d35cf5c753b4",
             ],
             "disabled": False,
             "excluded": False,
-            "name": "admin"
+            "name": "admin",
         },
         {
             "_id": "66eb88c09675d79e1e4640cf",
@@ -390,11 +382,11 @@ class Migration(BaseMigration):
                 "66eb88b59675d79e1e4640ca",
                 "66eb88b59675d79e1e4640cb",
                 "66eb88b59675d79e1e4640cc",
-                "66eb88b59675d79e1e4640cd"
+                "66eb88b59675d79e1e4640cd",
             ],
             "disabled": False,
             "excluded": False,
-            "name": "common"
+            "name": "common",
         },
         {
             "_id": "66eb88c09675d79e1e4640ce",
@@ -471,12 +463,12 @@ class Migration(BaseMigration):
                 "66eb88b59675d79e1e4640ca",
                 "66eb88b59675d79e1e4640cb",
                 "66eb88b59675d79e1e4640cc",
-                "66eb88b59675d79e1e4640cd"
+                "66eb88b59675d79e1e4640cd",
             ],
             "disabled": False,
             "excluded": False,
-            "name": "admin"
-        }
+            "name": "admin",
+        },
     ]
 
     def upgrade(self):
@@ -487,10 +479,7 @@ class Migration(BaseMigration):
             existing = self.db.role.find_one({"_id": role["_id"]})
 
             if existing:
-                self.db.role.update_one(
-                    {"_id": role["_id"]},
-                    {"$set": role}
-                )
+                self.db.role.update_one({"_id": role["_id"]}, {"$set": role})
             else:
                 self.db.role.insert_one(role)
 
