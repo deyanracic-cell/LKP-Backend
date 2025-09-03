@@ -183,9 +183,12 @@ class AbstractFormSupplier(abc.ABC):
 
 class FormSupplierService(AbstractFormSupplier):
 
-    def __init__(self, client1c_container, client_corportal_container):
+    def __init__(self, client1c_container, client_corportal_container, documents_container=None):
         self.__client1C = client1c_container.service()
         self.__client_corportal = client_corportal_container
+        self.__document_code_mapping_service = None
+        if documents_container:
+            self.__document_code_mapping_service = documents_container.document_code_mapping_service()
 
     @staticmethod
     def _validate(content):
@@ -222,6 +225,38 @@ class FormSupplierService(AbstractFormSupplier):
 
         file_path = os.path.join(DOCS_DIR, filename)
         return {"abs_url": abs_url, "file_path": file_path}
+
+    @staticmethod
+    def _get_organization_type_code(organization_type_value: str, inn: str = None) -> str:
+        """
+        Получить код типа организации по типу организации и ИНН
+
+        Args:
+            organization_type_value: Тип организации из формы
+            inn: ИНН для дополнительной валидации (12 цифр = ИП, 10 цифр = Юридическое лицо)
+
+        Returns:
+            Код типа организации (LEGAL, INDIVIDUAL, FARMING, PERSON)
+        """
+        # Сначала пытаемся сопоставить по типу организации из формы
+        for org_type in OrganizationsTypes:
+            if org_type.value == organization_type_value:
+                if org_type == OrganizationsTypes.LEGAL:
+                    return "LEGAL"
+                elif org_type == OrganizationsTypes.INDIVIDUAL:
+                    return "INDIVIDUAL"
+                elif org_type == OrganizationsTypes.FARMING:
+                    return "FARMING"
+                elif org_type == OrganizationsTypes.PERSON:
+                    return "PERSON"
+
+        if inn and inn.isdigit():
+            if len(inn) == 10:
+                return "LEGAL"  # Юридическое лицо
+            elif len(inn) == 12:
+                return "INDIVIDUAL"  # ИП (по умолчанию для физлиц)
+
+        return "INDIVIDUAL"
 
     async def get_data_by_name(self, text):
         dadata = Dadata(TOKEN_DADATA)
@@ -444,6 +479,35 @@ class FormSupplierService(AbstractFormSupplier):
         third_step = body_dict.pop("third_step")
         data = keys_to_camelcase(body_dict)
         data["thirdStep"] = third_step
+
+        # Сопоставить коды документов, если сервис доступен
+        if (
+            self.__document_code_mapping_service
+            and body.fourth_step
+            and body.fourth_step.file_list
+            and body.first_step
+            and body.first_step.type
+        ):
+
+            # Получить код типа организации (с валидацией по ИНН)
+            org_type_code = self._get_organization_type_code(body.first_step.type, body.first_step.inn)
+
+            # Сопоставить коды файлов для СЭД системы
+            try:
+                mapped_files = await self.__document_code_mapping_service.map_file_codes_for_sed(
+                    body.fourth_step.file_list, org_type_code
+                )
+                # Обновить данные с сопоставленными кодами файлов
+                if "fourthStep" in data and "fileList" in data["fourthStep"]:
+                    for i, mapped_file in enumerate(mapped_files):
+                        if i < len(data["fourthStep"]["fileList"]):
+                            data["fourthStep"]["fileList"][i]["codeFile"] = mapped_file.code_file
+
+                logger.info(
+                    f"Успешно сопоставлено {len(mapped_files)} кодов файлов для типа организации {org_type_code}"
+                )
+            except Exception as e:
+                logger.error(f"Ошибка сопоставления кодов документов: {e}")
 
         # diadoc
         diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
