@@ -11,7 +11,7 @@ class Migration(BaseMigration):
             "order_history",
             "provider_edo",
             "standard_form_contract",
-            "upload_file_form_supplier_history"
+            "upload_file_form_supplier_history",
         ]
 
         for collection in collections:

@@ -69,6 +69,11 @@ class ScheduleDeliveryDaysData(BaseModelSchemaODM):
     order_days: Optional[int] = Field(description="За сколько дней заказ", alias="orderDays")
 
 
+class ScheduleDeliveryOrderDaysData(BaseModelSchemaODM):
+    day: Optional[str] = Field(description="День недели доставки")
+    order_days: Optional[int] = Field(description="За сколько дней заказ", alias="orderDays")
+
+
 class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     store_list: List[StoresData] = Field(description="Список магазинов", alias="storeList")
     wares_groups: List[WaresGroupData] = Field(description="Список товарных групп", alias="waresGroups")
@@ -93,6 +98,9 @@ class ScheduleDeliveryConditionData(BaseModelSchemaODM):
     )
     delivery_days_line: Optional[str] = Field(None, description="Дни поставки", alias="deliveryDaysLine")
     nearest_delivery: Optional[str] = Field(None, description="Ближайшая поставка", alias="nearestDelivery")
+    product_order_days: Optional[List[ScheduleDeliveryOrderDaysData]] = Field(
+        None, description="Дни заказа продукции", alias="productOrderDays"
+    )
 
 
 class ScheduleDeliveryApplicationsData(BaseModelSchemaODM):

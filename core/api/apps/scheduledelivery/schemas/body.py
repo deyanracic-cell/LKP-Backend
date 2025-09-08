@@ -1,6 +1,36 @@
 from typing import List, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+class ScheduleDeliveryProductOrderDay(BaseModel):
+    """Model for product order days."""
+
+    day: str = Field(..., description="День недели (Пн, Вт, Ср, Чт, Пт, Сб, Вс)", alias="day")
+    order_days: Union[int, str, None] = Field(description="Кол-во дней до заказа", alias="orderDays")
+
+    @field_validator("day")
+    @classmethod
+    def validate_day(cls, v):
+        """Validate day is one of allowed values."""
+        valid_days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+        if v not in valid_days:
+            raise ValueError(f'День должен быть одним из: {", ".join(valid_days)}')
+        return v
+
+    @field_validator("order_days")
+    @classmethod
+    def validate_order_days(cls, v):
+        """Validate order_days is a valid non-negative number."""
+        try:
+            days = int(v)
+            if days < 0:
+                raise ValueError("Количество дней до заказа не может быть отрицательным")
+        except ValueError as exc:
+            if "invalid literal" in str(exc):
+                raise ValueError("Количество дней до заказа должно быть числом") from exc
+            raise
+        return v
 
 
 class SupplierBody(BaseModel):
@@ -29,6 +59,9 @@ class ScheduleDeliveryApplicationData(BaseModel):
     )
     delivery_days_line: Optional[str] = Field(None, description="Дни поставки", alias="deliveryDaysLine")
     nearest_delivery: Optional[str] = Field(None, description="Ближайшая поставка", alias="nearestDelivery")
+    product_order_days: Optional[List[ScheduleDeliveryProductOrderDay]] = Field(
+        None, description="Дни заказа продукции", alias="productOrderDays"
+    )
 
 
 class ScheduleDeliveryApplicationBody(BaseModel):
