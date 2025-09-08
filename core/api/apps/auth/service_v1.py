@@ -324,6 +324,7 @@ class AuthService(AbstractAuth):
         # Проверка waresGroups.php
         url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
         try:
+            raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
             response = await self._client_corportal.get(url, MethodResult.Data)
             if response is None:
                 raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
