@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
 from fastapi import UploadFile
@@ -47,9 +47,23 @@ class TestFormSupplierService:
         return container
 
     @pytest.fixture
-    def service(self, mock_client_1c_container: Mock, mock_client_corportal: AsyncMock) -> FormSupplierService:
-        """Create FormSupplierService instance with mocked dependencies."""
-        return FormSupplierService(mock_client_1c_container, mock_client_corportal)
+    def service(self, mock_client_1c: AsyncMock, mock_client_corportal: AsyncMock) -> FormSupplierService:
+        """Создать экземпляр FormSupplierService с замоканными протоколами."""
+        # Создаём mock для DaData протокола
+        mock_dadata = MagicMock()
+        mock_dadata.suggest_party = AsyncMock()
+        mock_dadata.find_bank = AsyncMock()
+
+        service = FormSupplierService(
+            client1c_service=mock_client_1c, corportal_service=mock_client_corportal, dadata_service=mock_dadata
+        )
+
+        # Устанавливаем моки для атрибутов сервиса
+        service._client1c = mock_client_1c
+        service._corportal = mock_client_corportal
+        service._dadata = mock_dadata
+
+        return service
 
     @pytest.fixture
     def test_user(self) -> User:
@@ -106,18 +120,16 @@ class TestFormSupplierService:
 
     @pytest.mark.asyncio
     async def test_get_data_by_name_success(self, service: FormSupplierService):
-        """Test successful data retrieval by name."""
+        """Тест успешного получения данных по названию компании."""
         expected_result = [{"value": "ООО Тестовая", "data": {"inn": "1234567890"}}]
 
-        with patch("core.api.apps.form_supplier.service_v1.Dadata") as mock_dadata_class:
-            mock_dadata = Mock()
-            mock_dadata.suggest.return_value = expected_result
-            mock_dadata_class.return_value = mock_dadata
+        # Мокаем протокол DaData вместо прямого класса
+        service._dadata.suggest_party.return_value = expected_result
 
-            result = await service.get_data_by_name("Тестовая")
+        result = await service.get_data_by_name("Тестовая")
 
-            assert result == expected_result
-            mock_dadata.suggest.assert_called_once_with("party", "Тестовая", 10)
+        assert result == expected_result
+        service._dadata.suggest_party.assert_called_once_with("Тестовая", count=10)
 
     @pytest.mark.asyncio
     async def test_get_organization_types(self, service: FormSupplierService):
@@ -131,17 +143,17 @@ class TestFormSupplierService:
     async def test_get_cities_success(self, service: FormSupplierService, mock_client_1c: AsyncMock):
         """Test successful cities retrieval."""
         expected_data = [{"id": "1", "name": "Москва"}, {"id": "2", "name": "СПб"}]
-        mock_client_1c.get.return_value = {"data": expected_data}
+        service._client1c.get.return_value = {"data": expected_data}
 
         result = await service.get_cities()
 
         assert result == expected_data
-        mock_client_1c.get.assert_called_once()
+        service._client1c.get.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_get_cities_error(self, service: FormSupplierService, mock_client_1c: AsyncMock):
         """Test cities retrieval error handling."""
-        mock_client_1c.get.return_value = {"error": True, "messages": ["Test error"]}
+        service._client1c.get.return_value = {"error": True, "messages": ["Test error"]}
 
         with pytest.raises(FormSupplierException):
             await service.get_cities()
@@ -174,14 +186,14 @@ class TestFormSupplierService:
     @pytest.mark.asyncio
     async def test_post_file_success(self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep):
         """Test successful file upload."""
-        # Create mock file
+        # Создаём mock файл
         mock_file = Mock(spec=UploadFile)
         mock_file.filename = "test.pdf"
         mock_file.read = AsyncMock(return_value=b"test content")
         mock_file.seek = AsyncMock()
         mock_file.close = AsyncMock()
 
-        # Create test form
+        # Создаём тестовую форму
         test_form = FormSupplier(
             id=ObjectId(),
             user_login="test_user",
@@ -218,7 +230,7 @@ class TestFormSupplierService:
 
     def test_repair_form_method(self, service: FormSupplierService, sample_first_step: FormSupplierFirstStep):
         """Test _repair_form method for fixing time ranges."""
-        # Create form with malformed time ranges
+        # Создаём форму с неправильными временными диапазонами
         from core.api.apps.form_supplier.models import ContactOfProviderTable, FormSupplierSecondStep
 
         contact = ContactOfProviderTable(
@@ -228,7 +240,7 @@ class TestFormSupplierService:
             fio="Test",
             email="test@test.com",
             phone="123456789",
-            time_range=["2023-01-01 10:30:00", "15:45"],  # Mixed formats
+            time_range=["2023-01-01 10:30:00", "15:45"],  # Смешанные форматы
         )
 
         second_step = FormSupplierSecondStep(
@@ -249,13 +261,13 @@ class TestFormSupplierService:
             second_step=second_step,
         )
 
-        # Should not raise exception
+        # Не должно вызывать исключение
         service._repair_form(form)
 
         # FIXME: #001 - Проверяем наличие time_range и его содержимого перед индексированием
         # так как это Optional[List[str]] поле может быть None или пустым
         if contact.time_range and len(contact.time_range) >= 2:
-            # Time ranges should be fixed to HH:MM format
+            # временные диапазоны должны быть исправлены в формат HH:MM
             assert contact.time_range[0] == "10:30"
             assert contact.time_range[1] == "15:45"
 
@@ -571,8 +583,8 @@ class TestFormSupplierService:
             first_step=sample_first_step.model_dump(),
         )
 
-        # Мокаем успешный ответ от корпортала
-        mock_client_corportal.post.return_value = {"error": False, "offer_id": "12345"}
+        # Мокаем успешный ответ от корпоративного портала через протокол
+        service._corportal.save_form.return_value = {"error": False, "offer_id": "12345"}
 
         with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine:
             mock_engine.find_one = AsyncMock(return_value=existing_form)
@@ -581,7 +593,7 @@ class TestFormSupplierService:
             result = await service.save_form_corportal(sample_form_supplier_body)
 
             assert result is True
-            mock_client_corportal.post.assert_called_once()
+            service._corportal.save_form.assert_called_once()
             mock_engine.save.assert_called_once()
             # Проверяем, что статус изменился на SENT
             assert existing_form.status == FormSupplierStatuses.SENT.value
@@ -594,8 +606,8 @@ class TestFormSupplierService:
         sample_form_supplier_body: FormSupplierBody,
         mock_client_corportal: AsyncMock,
     ):
-        """Тест обработки ошибки при отправке анкеты на корпортал."""
-        mock_client_corportal.post.return_value = {"error": True, "messages": ["Ошибка валидации"]}
+        """Тест обработки ошибки при отправке анкеты на корпоративный портал."""
+        service._corportal.save_form.return_value = {"error": True, "messages": ["Ошибка валидации"]}
 
         with pytest.raises(FormSupplierException):
             await service.save_form_corportal(sample_form_supplier_body)
@@ -606,21 +618,21 @@ class TestFormSupplierService:
     ):
         """Тест успешной проверки статуса анкеты на корпортале."""
         expected_data = {"status": "approved", "message": "Анкета одобрена"}
-        mock_client_corportal.get.return_value = (
+        service._corportal.get.return_value = (
             '{"error": false, "data": {"status": "approved", "message": "Анкета одобрена"}}'
         )
 
         result = await service.check_status_form_corportal("test@test.com")
 
         assert result == expected_data
-        mock_client_corportal.get.assert_called_once()
+        service._corportal.get.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_check_status_form_corportal_empty_response(
         self, service: FormSupplierService, mock_client_corportal: AsyncMock
     ):
         """Тест проверки статуса анкеты с пустым ответом."""
-        mock_client_corportal.get.return_value = ""
+        service._corportal.get.return_value = ""
 
         result = await service.check_status_form_corportal("test@test.com")
 
@@ -631,7 +643,7 @@ class TestFormSupplierService:
         self, service: FormSupplierService, mock_client_corportal: AsyncMock
     ):
         """Тест обработки ошибки при проверке статуса анкеты."""
-        mock_client_corportal.get.return_value = '{"error": true, "messages": ["Ошибка сервера"]}'
+        service._corportal.get.return_value = '{"error": true, "messages": ["Ошибка сервера"]}'
 
         with pytest.raises(FormSupplierException):
             await service.check_status_form_corportal("test@test.com")

@@ -43,17 +43,15 @@ class TestPriceChangeService:
     @pytest.mark.asyncio
     async def test_get_applications_success(self, service: PriceChangeService, mock_client_1c: AsyncMock):
         """Тест успешного получения заявок."""
-        # Arrange
+
         expected_data = [{"id": "123", "name": "Test Application"}]
         mock_client_1c.get.return_value = {
             "data": expected_data,
             "error": False,
         }
 
-        # Act
         result = await service.get_applications(supplier_id="supplier_123", application_id="app_456")
 
-        # Assert
         assert result == expected_data
         mock_client_1c.get.assert_called_once()
         call_args = mock_client_1c.get.call_args
@@ -64,7 +62,7 @@ class TestPriceChangeService:
     async def test_get_applications_with_error(self, service: PriceChangeService, mock_client_1c: AsyncMock):
         """Тест получения заявок с ошибкой."""
 
-        # Arrange - используем тестовые данные с корректными messages
+        # используем тестовые данные с корректными messages
         mock_client_1c.get.return_value = {
             "data": [],
             "error": True,
@@ -72,7 +70,7 @@ class TestPriceChangeService:
             "status_code": 404,
         }
 
-        # Act & Assert - ожидаем PriceChangeException из _validate, а не ApplicationGetException
+        # ожидаем PriceChangeException из _validate, а не ApplicationGetException
         with pytest.raises(PriceChangeException):
             await service.get_applications(supplier_id="supplier_123")
 
@@ -82,20 +80,18 @@ class TestPriceChangeService:
         self, mock_logger: Mock, service: PriceChangeService, mock_client_1c: AsyncMock, mock_send_body: Mock
     ):
         """Тест успешной отправки заявки на согласование."""
-        # Arrange
+
         mock_client_1c.post.return_value = {
             "data": "success_result",
             "error": False,
         }
 
-        # Mock application_chg method
+        # мокаем метод application_chg
         with patch.object(service, "application_chg", new_callable=AsyncMock) as mock_app_chg:
             mock_app_chg.return_value = IdData(id="updated_id")
 
-            # Act
             result = await service.application_send_to_approve(mock_send_body)
 
-            # Assert
             assert result == ["success_result"]
             mock_app_chg.assert_called_once()
             mock_client_1c.post.assert_called_once()
@@ -113,7 +109,7 @@ class TestPriceChangeService:
     ):
         """Тест ошибки при отправке заявки на согласование."""
 
-        # Arrange - добавляем messages для корректной работы _validate
+        # добавляем messages для корректной работы _validate
         mock_client_1c.post.return_value = {
             "data": None,
             "error": True,
@@ -121,11 +117,11 @@ class TestPriceChangeService:
             "status_code": 500,
         }
 
-        # Mock application_chg method
+        # мокаем метод application_chg
         with patch.object(service, "application_chg", new_callable=AsyncMock) as mock_app_chg:
             mock_app_chg.return_value = IdData(id="updated_id")
 
-            # Act & Assert - ожидаем ExternalServiceException из-за обертки в application_send_to_approve
+            # ожидаем ExternalServiceException из-за обертки в application_send_to_approve
             with pytest.raises(ExternalServiceException) as exc_info:
                 await service.application_send_to_approve(mock_send_body)
 
@@ -140,17 +136,15 @@ class TestPriceChangeService:
     @pytest.mark.asyncio
     async def test_get_wares_groups_success(self, service: PriceChangeService, mock_client_1c: AsyncMock):
         """Тест успешного получения групп товаров."""
-        # Arrange
+
         expected_data = [{"id": "group_1", "name": "Test Group"}]
         mock_client_1c.get.return_value = {
             "data": expected_data,
             "error": False,
         }
 
-        # Act
         result = await service.get_wares_groups(supplier_id="supplier_123", show_disabled=True)
 
-        # Assert
         assert result == expected_data
         mock_client_1c.get.assert_called_once()
         call_args = mock_client_1c.get.call_args
@@ -163,17 +157,15 @@ class TestPriceChangeService:
         self, mock_logger: Mock, service: PriceChangeService, mock_client_1c: AsyncMock, mock_body: Mock
     ):
         """Тест успешного создания заявки."""
-        # Arrange
+
         expected_data = "new_application_id_123"
         mock_client_1c.post.return_value = {
             "data": expected_data,
             "error": False,
         }
 
-        # Act
         result = await service.application_add(mock_body)
 
-        # Assert
         assert result == expected_data
         mock_client_1c.post.assert_called_once()
 
@@ -187,10 +179,9 @@ class TestPriceChangeService:
     @patch("core.api.apps.price_change.service_v1.logger")
     async def test_get_excel_error(self, mock_logger: Mock, service: PriceChangeService, mock_client_1c: AsyncMock):
         """Тест ошибки при получении Excel файла."""
-        # Arrange
+
         mock_client_1c.get.side_effect = Exception("1C service error")
 
-        # Act & Assert
         with pytest.raises(ExternalServiceException) as exc_info:
             await service.get_excel(supplier_id="supplier_123", wares_group="group_456")
 
@@ -205,29 +196,24 @@ class TestPriceChangeService:
 
     def test_add_parameter_with_value(self, service: PriceChangeService):
         """Тест добавления параметра с значением."""
-        # Arrange
+
         params = {}
 
-        # Act
         result = service._add_parameter("test_param", "test_value", params)
 
-        # Assert
         assert result["test_param"] == "test_value"
 
     def test_add_parameter_without_value(self, service: PriceChangeService):
         """Тест добавления параметра без значения."""
-        # Arrange
+
         params = {}
 
-        # Act
         result = service._add_parameter("test_param", None, params)
 
-        # Assert
         assert "test_param" not in result
 
     def test_validate_empty_content(self, service: PriceChangeService):
         """Тест валидации пустого контента."""
-        # Act & Assert
         with pytest.raises(Exception) as exc_info:
             service._validate(None)
 
@@ -235,10 +221,9 @@ class TestPriceChangeService:
 
     def test_validate_content_with_error(self, service: PriceChangeService):
         """Тест валидации контента с ошибкой."""
-        # Arrange
+
         content = {"error": True, "messages": ["Test error message"]}
 
-        # Act & Assert
         with pytest.raises(PriceChangeException) as exc_info:
             service._validate(content)
 
@@ -246,8 +231,8 @@ class TestPriceChangeService:
 
     def test_validate_success_content(self, service: PriceChangeService):
         """Тест валидации успешного контента."""
-        # Arrange
+
         content = {"data": "test_data", "error": False}
 
-        # Act (не должно выбросить исключение)
+        # не должно выбросить исключение
         service._validate(content)

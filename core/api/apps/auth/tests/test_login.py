@@ -74,7 +74,7 @@ class TestLogin:
     @pytest.mark.asyncio
     async def test_login_success(self, auth_service, user, login_body):
         """Тест успешной авторизации."""
-        # Arrange
+
         client_host = "127.0.0.1"
 
         with patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock) as mock_get_user:
@@ -93,10 +93,8 @@ class TestLogin:
                 )
                 auth_service._login.return_value = token_data
 
-                # Act
                 result_data, result_user = await auth_service.login(login_body, client_host)
 
-                # Assert
                 assert result_data is not None
                 assert isinstance(result_data, TokenData)
                 assert result_data.access_token == "test_access_token"
@@ -114,13 +112,12 @@ class TestLogin:
     @pytest.mark.asyncio
     async def test_login_user_not_found(self, auth_service, login_body):
         """Тест авторизации для несуществующего пользователя."""
-        # Arrange
+
         client_host = "127.0.0.1"
 
         with patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock) as mock_get_user:
             mock_get_user.return_value = None
 
-            # Act & Assert
             # FIXME-005: login должен выбрасывать AuthException для несуществующего пользователя
             with pytest.raises(HTTPException) as exc_info:
                 await auth_service.login(login_body, client_host)
@@ -134,7 +131,7 @@ class TestLogin:
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
     async def test_login_disabled_user(self, mock_get_user, auth_service, login_body):
         """Тест авторизации для заблокированного пользователя."""
-        # Arrange
+
         client_host = "127.0.0.1"
         disabled_user = User(
             login="test_user",
@@ -150,7 +147,6 @@ class TestLogin:
         )
         mock_get_user.return_value = disabled_user
 
-        # Act & Assert
         # FIXME-006: login должен выбрасывать AuthException для заблокированного пользователя
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.login(login_body, client_host)
@@ -166,7 +162,7 @@ class TestLogin:
         self, mock_validate_login, mock_get_user, auth_service, user, login_body
     ):
         """Тест авторизации при превышении лимита попыток входа."""
-        # Arrange
+
         client_host = "127.0.0.1"
         mock_get_user.return_value = user
 
@@ -175,7 +171,6 @@ class TestLogin:
             status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Превышен лимит попыток входа"
         )
 
-        # Act & Assert
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.login(login_body, client_host)
 
@@ -189,7 +184,7 @@ class TestLogin:
     @patch("core.api.apps.auth.service_v1.AuthService._validate_login", new_callable=AsyncMock)
     async def test_login_wrong_password(self, mock_validate_login, mock_get_user, auth_service, user, login_body):
         """Тест авторизации с неправильным паролем."""
-        # Arrange
+
         client_host = "127.0.0.1"
         mock_get_user.return_value = user
 
@@ -198,7 +193,6 @@ class TestLogin:
             status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный логин или пароль"
         )
 
-        # Act & Assert
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.login(login_body, client_host)
 
@@ -213,7 +207,7 @@ class TestLogin:
     @patch("core.api.apps.auth.service_v1.AuthService._validate_login", new_callable=AsyncMock)
     async def test_login_client1c_error(self, mock_validate_login, mock_get_user, auth_service, user, login_body):
         """Тест авторизации при ошибке подключения к 1C."""
-        # Arrange
+
         client_host = "127.0.0.1"
         mock_get_user.return_value = user
 
@@ -223,7 +217,6 @@ class TestLogin:
         # Мокируем ошибку от 1C сервиса в _login
         auth_service._login.side_effect = Exception("Ошибка подключения к 1C")
 
-        # Act & Assert
         with pytest.raises(Exception) as exc_info:
             await auth_service.login(login_body, client_host)
 
@@ -237,7 +230,7 @@ class TestLogin:
     @patch("core.api.apps.auth.service_v1.AuthService._validate_login", new_callable=AsyncMock)
     async def test_login_auth_exception(self, mock_validate_login, mock_get_user, auth_service, user, login_body):
         """Тест авторизации при возникновении AuthException."""
-        # Arrange
+
         client_host = "127.0.0.1"
         mock_get_user.return_value = user
 
@@ -247,7 +240,6 @@ class TestLogin:
         # Мокируем AuthException в _login
         auth_service._login.side_effect = AuthException("Ошибка авторизации")
 
-        # Act & Assert
         with pytest.raises(AuthException) as exc_info:
             await auth_service.login(login_body, client_host)
 

@@ -7,7 +7,6 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 import aioredis
-from dadata import Dadata
 from loguru import logger
 from odmantic import ObjectId
 from pydantic.v1.json import pydantic_encoder
@@ -74,12 +73,13 @@ from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
 from core.srv.api.diadoc import Diadoc
 from core.srv.api.idoc_1c import Idoc1C
-from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL, TOKEN_DADATA
+from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
+from core.srv.services.protocols import Client1cProtocol, CorPortalProtocol, DaDataProtocol
 from core.srv.settings import settings
 
 
@@ -183,9 +183,19 @@ class AbstractFormSupplier(abc.ABC):
 
 class FormSupplierService(AbstractFormSupplier):
 
-    def __init__(self, client1c_container, client_corportal_container):
-        self.__client1C = client1c_container.service()
-        self.__client_corportal = client_corportal_container
+    def __init__(
+        self, client1c_service: Client1cProtocol, corportal_service: CorPortalProtocol, dadata_service: DaDataProtocol
+    ):
+        """Инициализация сервиса с протоколами внешних сервисов.
+
+        Args:
+            client1c_service: Протокол для взаимодействия с 1C
+            corportal_service: Протокол для взаимодействия с корпоративным порталом
+            dadata_service: Протокол для взаимодействия с DaData
+        """
+        self._client1c = client1c_service
+        self._corportal = corportal_service
+        self._dadata = dadata_service
 
     @staticmethod
     def _validate(content):
@@ -203,7 +213,6 @@ class FormSupplierService(AbstractFormSupplier):
         if form.second_step is not None and form.second_step.contact_of_provider_table is not None:
             for contact in form.second_step.contact_of_provider_table:
                 if contact.time_range is not None and len(contact.time_range) > 0:
-                    # try to replace time range to proper format
                     values = []
                     for value in contact.time_range:
                         for format in ("%H:%M", "%Y-%m-%d %H:%M:%S"):
@@ -224,9 +233,14 @@ class FormSupplierService(AbstractFormSupplier):
         return {"abs_url": abs_url, "file_path": file_path}
 
     async def get_data_by_name(self, text):
-        dadata = Dadata(TOKEN_DADATA)
-        result = dadata.suggest("party", text, DADATA_COUNT_RES)
-        return result
+        """Получение данных компании по названию через DaData протокол."""
+        try:
+            # Используем протокол вместо прямого вызова DaData
+            result = await self._dadata.suggest_party(text, count=DADATA_COUNT_RES)
+            return result
+        except Exception as e:
+            logger.error(f"Ошибка получения данных по названию '{text}': {str(e)}")
+            return []
 
     async def get_organization_types(self):
         result = []
@@ -290,7 +304,7 @@ class FormSupplierService(AbstractFormSupplier):
 
     async def get_cities(self):
         url = f"{LKP_1C_URL}core/cities"
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get(url, MethodResult.Data)
         self._validate(content)
         return content.get("data")
 
@@ -438,48 +452,52 @@ class FormSupplierService(AbstractFormSupplier):
         return data
 
     async def save_form_corportal(self, body):
-        # TODO убрать тест
-        url = f"{LKP_CORPORTAL_URL}/api/lkp/formSupplier.php"
-        body_dict = body.dict()
-        third_step = body_dict.pop("third_step")
-        data = keys_to_camelcase(body_dict)
-        data["thirdStep"] = third_step
+        """Сохранение формы поставщика в корпоративном портале через протокол."""
+        try:
+            body_dict = body.dict()
+            third_step = body_dict.pop("third_step")
+            data = keys_to_camelcase(body_dict)
+            data["thirdStep"] = third_step
 
-        # diadoc
-        diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
-        data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
-        if data["firstStep"].get("documentManagerNumber") != "Б/Н":
-            data["firstStep"]["documentManager"] = (
-                f"{data['firstStep'].get('documentManager')} "
-                f"№ {data['firstStep'].get('documentManagerNumber')} "
-                f"от {data['firstStep'].get('dateBegin')}"
-            )
+            # diadoc
+            diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
+            data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
+            if data["firstStep"].get("documentManagerNumber") != "Б/Н":
+                data["firstStep"]["documentManager"] = (
+                    f"{data['firstStep'].get('documentManager')} "
+                    f"№ {data['firstStep'].get('documentManagerNumber')} "
+                    f"от {data['firstStep'].get('dateBegin')}"
+                )
 
-        if data["firstStep"].get("documentViceManagerNumber") != "Б/Н":
-            data["firstStep"]["documentViceManager"] = (
-                f"{data['firstStep'].get('documentViceManager')} "
-                f"№ {data['firstStep'].get('documentViceManagerNumber')} "
-                f"от {data['firstStep'].get('dateBeginDover')}"
-            )
+            if data["firstStep"].get("documentViceManagerNumber") != "Б/Н":
+                data["firstStep"]["documentViceManager"] = (
+                    f"{data['firstStep'].get('documentViceManager')} "
+                    f"№ {data['firstStep'].get('documentViceManagerNumber')} "
+                    f"от {data['firstStep'].get('dateBeginDover')}"
+                )
 
-        content = await self.__client_corportal.post(url, data)
-        self._validate(content)
-        if not content.get("error") and body.id:
-            # change status to sent
-            form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.id))
-            offer_id = content.get("offer_id")
-            if isinstance(offer_id, int):
-                offer_id = str(offer_id)
-            form.offer_id = offer_id
-            form.status = FormSupplierStatuses.SENT.value
-            await engine.save(form)
+            # Используем протокол вместо прямого HTTP-вызова
+            content = await self._corportal.save_form(data)
+            self._validate(content)
+            if not content.get("error") and body.id:
+                # измним статус на  sent
+                form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.id))
+                offer_id = content.get("offer_id")
+                if isinstance(offer_id, int):
+                    offer_id = str(offer_id)
+                form.offer_id = offer_id
+                form.status = FormSupplierStatuses.SENT.value
+                await engine.save(form)
 
-        return True
+            return True
+        except Exception as e:
+            logger.error(f"Ошибка сохранения формы в корпоративном портале: {str(e)}")
+            raise FormSupplierException(f"Не удалось сохранить форму: {str(e)}")
 
     async def check_status_form_corportal(self, email):
         url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
         params = {"email": email}
-        content = await self.__client_corportal.get(url, MethodResult.Data, params=params)
+        content = await self._corportal.get(url, MethodResult.Data, params=params)
         if content == "":
             return
         content = json.loads(content)

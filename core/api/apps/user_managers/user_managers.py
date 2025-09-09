@@ -243,7 +243,7 @@ class User1CApiManager:
             for sup in user.suppliers:
                 code = dict(sup).get("supplier_code") or dict(sup).get("id")
                 if code:
-                    supplier_codes.append(code)
+                    supplier_codes.append(int(code))
                 else:
                     raise User1CApiManagerException(f"Отсутствует код поставщика для {user.login}: {user.suppliers}")
 

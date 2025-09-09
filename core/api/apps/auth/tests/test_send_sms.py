@@ -78,7 +78,7 @@ class TestSendSms:
         """Тест успешной отправки SMS."""
         with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
             with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
-                # Arrange
+
                 mock_phone = MagicMock()
                 mock_phone.number = "+79001234567"
                 mock_phone.is_valid_number.return_value = True
@@ -87,10 +87,8 @@ class TestSendSms:
                 # Мокируем получение пользователя
                 auth_service._user_repository.get_user_by_login.return_value = user
 
-                # Act
                 result = await auth_service.send_sms(sms_body, background_tasks)
 
-                # Assert
                 assert result is not None
                 assert isinstance(result, AuthBySmsData)
 
@@ -103,10 +101,9 @@ class TestSendSms:
     @pytest.mark.asyncio
     async def test_send_sms_user_not_found(self, auth_service, sms_body, background_tasks):
         """Тест отправки SMS для несуществующего пользователя."""
-        # Arrange
+
         auth_service._user_repository.get_user_by_login.return_value = None
 
-        # Act & Assert
         # FIXME-007: send_sms должен выбрасывать AuthException для несуществующего пользователя
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.send_sms(sms_body, background_tasks)
@@ -117,7 +114,7 @@ class TestSendSms:
     @pytest.mark.asyncio
     async def test_send_sms_disabled_user(self, auth_service, sms_body, background_tasks):
         """Тест отправки SMS для заблокированного пользователя."""
-        # Arrange
+
         disabled_user = User(
             login="test_user",
             disabled=True,
@@ -132,10 +129,10 @@ class TestSendSms:
         )
         auth_service._user_repository.get_user_by_login.return_value = disabled_user
 
-        # Act - FIXME-008: send_sms НЕ проверяет поле disabled пользователя, поэтому тест успешно проходит
+        # FIXME-008: send_sms НЕ проверяет поле disabled пользователя, поэтому тест успешно проходит
         result = await auth_service.send_sms(sms_body, background_tasks)
 
-        # Assert - FIXME-009: Пока метод не проверяет disabled, тест проверяет успешное выполнение
+        # FIXME-009: Пока метод не проверяет disabled, тест проверяет успешное выполнение
         assert result is not None
         assert isinstance(result, AuthBySmsData)
         auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)
@@ -147,7 +144,7 @@ class TestSendSms:
         self, mock_send_code, mock_phone_class, auth_service, user, background_tasks
     ):
         """Тест отправки SMS с невалидным номером телефона."""
-        # Arrange
+
         invalid_sms_body = AuthBySmsBody(login="test_user", phone="invalid_phone")
 
         mock_phone = MagicMock()
@@ -158,7 +155,6 @@ class TestSendSms:
 
         auth_service._user_repository.get_user_by_login.return_value = user
 
-        # Act & Assert
         with pytest.raises(NumberParseException):
             await auth_service.send_sms(invalid_sms_body, background_tasks)
 
@@ -173,7 +169,7 @@ class TestSendSms:
 
         with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
             with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
-                # Arrange
+
                 mock_phone = MagicMock()
                 mock_phone.number = "+79001234567"
                 mock_phone.is_valid_number.return_value = True
@@ -184,7 +180,6 @@ class TestSendSms:
                 # Мокируем ошибку при отправке кода
                 mock_send_code.side_effect = Exception("Ошибка отправки SMS")
 
-                # Act & Assert
                 with pytest.raises(Exception) as exc_info:
                     await auth_service.send_sms(sms_body, background_tasks)
 
@@ -199,7 +194,7 @@ class TestSendSms:
 
         with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
             with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
-                # Arrange
+
                 invalid_sms_body = AuthBySmsBody(login="test_user", phone="123")
 
                 # Мокируем ошибку создания Phone объекта
@@ -209,7 +204,6 @@ class TestSendSms:
 
                 auth_service._user_repository.get_user_by_login.return_value = user
 
-                # Act & Assert
                 with pytest.raises(NumberParseException):
                     await auth_service.send_sms(invalid_sms_body, background_tasks)
 
@@ -225,7 +219,7 @@ class TestSendSms:
         with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
             with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
                 with patch("core.api.apps.auth.service_v1.AuthUserData.create_from_user") as mock_create_from_user:
-                    # Arrange
+
                     mock_phone = MagicMock()
                     mock_phone.number = "+79001234567"
                     mock_phone.is_valid_number.return_value = True
@@ -237,10 +231,8 @@ class TestSendSms:
                     mock_user_data = MagicMock()
                     mock_create_from_user.return_value = mock_user_data
 
-                    # Act
                     result = await auth_service.send_sms(sms_body, background_tasks)
 
-                    # Assert
                     assert result == mock_user_data
                     mock_create_from_user.assert_called_once_with(user=user)
                     auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)

@@ -21,7 +21,8 @@ from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.client_1c.services.client_1c import MethodResult
+from core.srv.services.protocols import Client1cProtocol
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 from core.srv.services.security.schemas.token import SecurityTokenData
 from core.srv.services.security.services.user_security import UserSecurityService
@@ -31,7 +32,7 @@ from core.srv.services.security.services.user_security import UserSecurityServic
 class AbstractAuth(abc.ABC):
     _user_repository: UserMongoRepository
     _user_security_service: UserSecurityService
-    _client1C: AbstractClient1c
+    _client1c_service: Client1cProtocol
 
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str = None) -> List[str]:
@@ -125,8 +126,9 @@ class AuthService(AbstractAuth):
             )
 
     async def get_user_segments(self, user_id=None):
+        """Получение сегментов пользователя из 1C через протокол."""
         url = f"{LKP_1C_URL}core/user/segments/{user_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c_service.get(url, MethodResult.Data)
         self._validate(content)
         return content.get("data")
 
@@ -135,7 +137,7 @@ class AuthService(AbstractAuth):
         services = []
         if user.need_chk_legitimacy is False:
             url = f"{LKP_1C_URL}core/services/{user.UUID}"
-            content = await self._client1C.get(url, MethodResult.Data)
+            content = await self._client1c_service.get(url, MethodResult.Data)
             self._validate_services(self, content)
             services = content.get("data")
         return services
@@ -150,7 +152,7 @@ class AuthService(AbstractAuth):
             user_service_manager = UserServiceManager(user=user, new_services=services)
             await user_service_manager.get_started_with_services()
 
-            content = await self._client1C.get(self._supplier_url(user), MethodResult.Data)
+            content = await self._client1c_service.get(self._supplier_url(user), MethodResult.Data)
             self._validate(content)
             suppliers = content
             if suppliers.get("error") == 1:
@@ -276,7 +278,7 @@ class AuthService(AbstractAuth):
         if not (user.UUID is None or user.UUID == ""):
             try:
                 # Проверяем доступность сервиса services
-                services_response = await self._client1C.get(services_url, MethodResult.Data)
+                services_response = await self._client1c_service.get(services_url, MethodResult.Data)
                 if not services_response or services_response.get("error"):
                     services_status = "error"
             except Exception:
@@ -284,7 +286,7 @@ class AuthService(AbstractAuth):
 
         try:
             # Проверяем доступность сервиса cities
-            cities_response = await self._client1C.get(cities_url, MethodResult.Data)
+            cities_response = await self._client1c_service.get(cities_url, MethodResult.Data)
             if not cities_response or cities_response.get("error"):
                 cities_status = "error"
         except Exception:

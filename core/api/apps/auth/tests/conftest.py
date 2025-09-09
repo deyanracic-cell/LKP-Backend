@@ -67,7 +67,7 @@ def auth_service() -> AuthService:
 
     # Создаём экземпляр сервиса с моками
     service = AuthService(
-        _user_repository=mock_user_repo, _user_security_service=mock_security_service, _client1C=mock_client1c
+        _user_repository=mock_user_repo, _user_security_service=mock_security_service, _client1c_service=mock_client1c
     )
 
     return service

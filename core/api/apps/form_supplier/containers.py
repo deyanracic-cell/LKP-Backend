@@ -1,12 +1,10 @@
 from dependency_injector import containers, providers
 
 from core.api.apps.form_supplier.service_v1 import FormSupplierService, RedisCacheService
-from core.srv.config import LKP_AUTHORIZATION, LKP_CORPORTAL_AUTHORIZATION, REDIS_TIMEOUT
-from core.srv.func.http_client import AsyncBaseApi
-from core.srv.messages_log import MessagesLog
+from core.srv.config import REDIS_TIMEOUT
 from core.srv.services.client_1c.containers import Client1cContainer
-from core.srv.services.client_1c.services.client_1c import Client1cService
 from core.srv.services.core.containers.core import ServiceCoreContainer
+from core.srv.services.external_services_container import ExternalServicesContainer
 from core.srv.services.radis.containers import RedisCache, RedisCacheCoreContainer
 
 
@@ -26,19 +24,14 @@ class FormSupplierContainer(containers.DeclarativeContainer):
 
     _client1c_container = providers.Container(Client1cContainer)
 
-    _client1C = providers.Factory(
-        Client1cService, authorization=f"Basic {LKP_AUTHORIZATION}", api_client=AsyncBaseApi(), logger=MessagesLog()
-    )
-
-    _client_corportal = providers.Factory(
-        Client1cService,
-        authorization=f"Basic {LKP_CORPORTAL_AUTHORIZATION}",
-        api_client=AsyncBaseApi(),
-        logger=MessagesLog(),
-    )
+    # Контейнер внешних сервисов с протоколами
+    _external_services = providers.Container(ExternalServicesContainer)
 
     form_supplier_service = providers.Factory(
-        FormSupplierService, client1c_container=_client1c_container, client_corportal_container=_client_corportal
+        FormSupplierService,
+        client1c_service=_client1c_container.service,
+        corportal_service=_external_services.corportal_service,
+        dadata_service=_external_services.dadata_service,
     )
 
 
