@@ -103,7 +103,7 @@ class Migration(BaseMigration):
         {"_id": "674febef8bccdb77e6b67a16", "endpoint": "comm", "method": "DELETE"},
         {"_id": "676924a146c39a6df6ea7f06", "endpoint": "notifications", "method": "GET"},
         {"_id": "676924b5d8474d2c2dee3f51", "endpoint": "notifications", "method": "POST"},
-        {"_id": "676924bc9e8520f9b9d41705", "endpoint": "notifications", "method": "PATCH"}
+        {"_id": "676924bc9e8520f9b9d41705", "endpoint": "notifications", "method": "PATCH"},
     ]
 
     def upgrade(self):
@@ -114,10 +114,7 @@ class Migration(BaseMigration):
             existing = self.db.permission.find_one({"_id": permission["_id"]})
 
             if existing:
-                self.db.permission.update_one(
-                    {"_id": permission["_id"]},
-                    {"$set": permission}
-                )
+                self.db.permission.update_one({"_id": permission["_id"]}, {"$set": permission})
             else:
                 self.db.permission.insert_one(permission)
 

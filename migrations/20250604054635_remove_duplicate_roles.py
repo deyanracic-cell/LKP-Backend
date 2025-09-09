@@ -24,8 +24,10 @@ class Migration(BaseMigration):
         unused_removed = self._cleanup_unused()
 
         final_stats = self._collect_initial_stats()
-        logger.info(f"Миграция завершена. Permissions удалено: {perms_removed}, "
-                    f"Roles удалено: {roles_removed}, Неиспользуемых: {unused_removed}")
+        logger.info(
+            f"Миграция завершена. Permissions удалено: {perms_removed}, "
+            f"Roles удалено: {roles_removed}, Неиспользуемых: {unused_removed}"
+        )
         logger.info(f"Финальное состояние: {final_stats}")
 
     def _collect_initial_stats(self):
@@ -34,7 +36,7 @@ class Migration(BaseMigration):
             "users": self.db.user.count_documents({}),
             "services": self.db.service.count_documents({}),
             "roles": self.db.role.count_documents({}),
-            "permissions": self.db.permission.count_documents({})
+            "permissions": self.db.permission.count_documents({}),
         }
 
     def _normalize_all_types(self):
@@ -44,66 +46,72 @@ class Migration(BaseMigration):
         # Нормализация User.roles
         user_pipeline = [
             {"$match": {"roles": {"$exists": True, "$ne": []}}},
-            {"$addFields": {
-                "roles": {
-                    "$map": {
-                        "input": "$roles",
-                        "as": "role",
-                        "in": {
-                            "$cond": {
-                                "if": {"$eq": [{"$type": "$$role"}, "string"]},
-                                "then": {"$toObjectId": "$$role"},
-                                "else": "$$role"
-                            }
+            {
+                "$addFields": {
+                    "roles": {
+                        "$map": {
+                            "input": "$roles",
+                            "as": "role",
+                            "in": {
+                                "$cond": {
+                                    "if": {"$eq": [{"$type": "$$role"}, "string"]},
+                                    "then": {"$toObjectId": "$$role"},
+                                    "else": "$$role",
+                                }
+                            },
                         }
                     }
                 }
-            }},
-            {"$merge": {"into": "user", "whenMatched": "replace"}}
+            },
+            {"$merge": {"into": "user", "whenMatched": "replace"}},
         ]
         list(self.db.user.aggregate(user_pipeline))
 
         # Нормализация Service.roles
         service_pipeline = [
             {"$match": {"roles": {"$exists": True, "$ne": []}}},
-            {"$addFields": {
-                "roles": {
-                    "$map": {
-                        "input": "$roles",
-                        "as": "role",
-                        "in": {
-                            "$cond": {
-                                "if": {"$eq": [{"$type": "$$role"}, "string"]},
-                                "then": {"$toObjectId": "$$role"},
-                                "else": "$$role"
-                            }
+            {
+                "$addFields": {
+                    "roles": {
+                        "$map": {
+                            "input": "$roles",
+                            "as": "role",
+                            "in": {
+                                "$cond": {
+                                    "if": {"$eq": [{"$type": "$$role"}, "string"]},
+                                    "then": {"$toObjectId": "$$role"},
+                                    "else": "$$role",
+                                }
+                            },
                         }
                     }
                 }
-            }},
-            {"$merge": {"into": "service", "whenMatched": "replace"}}
+            },
+            {"$merge": {"into": "service", "whenMatched": "replace"}},
         ]
         list(self.db.service.aggregate(service_pipeline))
 
         # Нормализация Role.access
         role_pipeline = [
             {"$match": {"access": {"$exists": True, "$ne": []}}},
-            {"$addFields": {
-                "access": {
-                    "$map": {
-                        "input": "$access",
-                        "as": "perm",
-                        "in": {
-                            "$cond": {
-                                "if": {"$eq": [{"$type": "$$perm"}, "string"]},
-                                "then": {"$toObjectId": "$$perm"},
-                                "else": "$$perm"
-                            }
+            {
+                "$addFields": {
+                    "access": {
+                        "$map": {
+                            "input": "$access",
+                            "as": "perm",
+                            "in": {
+                                "$cond": {
+                                    "if": {"$eq": [{"$type": "$$perm"}, "string"]},
+                                    "then": {"$toObjectId": "$$perm"},
+                                    "else": "$$perm",
+                                }
+                            },
                         }
                     }
                 }
-            }},
-            {"$merge": {"into": "role", "whenMatched": "replace"}}
+            },
+            {"$merge": {"into": "role", "whenMatched": "replace"}},
         ]
         list(self.db.role.aggregate(role_pipeline))
 
@@ -119,10 +127,10 @@ class Migration(BaseMigration):
                 "$group": {
                     "_id": {"endpoint": "$endpoint", "method": "$method"},
                     "docs": {"$push": {"id": "$_id", "full_doc": "$$ROOT"}},
-                    "count": {"$sum": 1}
+                    "count": {"$sum": 1},
                 }
             },
-            {"$match": {"count": {"$gt": 1}}}
+            {"$match": {"count": {"$gt": 1}}},
         ]
 
         duplicates = list(self.db.permission.aggregate(pipeline))
@@ -136,15 +144,9 @@ class Migration(BaseMigration):
             logger.info(f"Объединение {len(docs)} дубликатов permission {group['_id']}")
 
             # Обновляем ссылки в Role.access
-            self.db.role.update_many(
-                {"access": {"$in": duplicate_ids}},
-                {"$addToSet": {"access": main_perm["id"]}}
-            )
+            self.db.role.update_many({"access": {"$in": duplicate_ids}}, {"$addToSet": {"access": main_perm["id"]}})
 
-            self.db.role.update_many(
-                {"access": {"$in": duplicate_ids}},
-                {"$pullAll": {"access": duplicate_ids}}
-            )
+            self.db.role.update_many({"access": {"$in": duplicate_ids}}, {"$pullAll": {"access": duplicate_ids}})
 
             # Удаляем дубликаты
             result = self.db.permission.delete_many({"_id": {"$in": duplicate_ids}})
@@ -162,10 +164,10 @@ class Migration(BaseMigration):
                 "$group": {
                     "_id": "$name",
                     "docs": {"$push": {"id": "$_id", "access": {"$ifNull": ["$access", []]}}},
-                    "count": {"$sum": 1}
+                    "count": {"$sum": 1},
                 }
             },
-            {"$match": {"count": {"$gt": 1}}}
+            {"$match": {"count": {"$gt": 1}}},
         ]
 
         duplicates = list(self.db.role.aggregate(pipeline))
@@ -184,29 +186,14 @@ class Migration(BaseMigration):
             logger.info(f"Объединение {len(docs)} дубликатов роли '{group['_id']}'")
 
             # Обновляем главную роль с объединенными правами
-            self.db.role.update_one(
-                {"_id": main_role_id},
-                {"$set": {"access": list(all_access)}}
-            )
+            self.db.role.update_one({"_id": main_role_id}, {"$set": {"access": list(all_access)}})
 
             # Заменяем ссылки в User.roles и Service.roles одним запросом
-            self.db.user.update_many(
-                {"roles": {"$in": duplicate_ids}},
-                {"$addToSet": {"roles": main_role_id}}
-            )
-            self.db.user.update_many(
-                {"roles": {"$in": duplicate_ids}},
-                {"$pullAll": {"roles": duplicate_ids}}
-            )
+            self.db.user.update_many({"roles": {"$in": duplicate_ids}}, {"$addToSet": {"roles": main_role_id}})
+            self.db.user.update_many({"roles": {"$in": duplicate_ids}}, {"$pullAll": {"roles": duplicate_ids}})
 
-            self.db.service.update_many(
-                {"roles": {"$in": duplicate_ids}},
-                {"$addToSet": {"roles": main_role_id}}
-            )
-            self.db.service.update_many(
-                {"roles": {"$in": duplicate_ids}},
-                {"$pullAll": {"roles": duplicate_ids}}
-            )
+            self.db.service.update_many({"roles": {"$in": duplicate_ids}}, {"$addToSet": {"roles": main_role_id}})
+            self.db.service.update_many({"roles": {"$in": duplicate_ids}}, {"$pullAll": {"roles": duplicate_ids}})
 
             # Удаляем дубликаты
             result = self.db.role.delete_many({"_id": {"$in": duplicate_ids}})
@@ -222,7 +209,7 @@ class Migration(BaseMigration):
         used_roles_pipeline = [
             {"$match": {"roles": {"$exists": True, "$ne": []}}},
             {"$unwind": "$roles"},
-            {"$group": {"_id": None, "used": {"$addToSet": "$roles"}}}
+            {"$group": {"_id": None, "used": {"$addToSet": "$roles"}}},
         ]
 
         used_in_users = set()
@@ -248,7 +235,7 @@ class Migration(BaseMigration):
         used_perms_pipeline = [
             {"$match": {"access": {"$exists": True, "$ne": []}}},
             {"$unwind": "$access"},
-            {"$group": {"_id": None, "used": {"$addToSet": "$access"}}}
+            {"$group": {"_id": None, "used": {"$addToSet": "$access"}}},
         ]
 
         perm_result = list(self.db.role.aggregate(used_perms_pipeline))

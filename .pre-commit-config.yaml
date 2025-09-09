@@ -1,38 +1,35 @@
 repos:
   # Проверка добавления крупных файлов в репозиторий
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.5.0
+    rev: v6.0.0
     hooks:
       - id: check-added-large-files
         args: ["--maxkb=1024"] # лимит в 1 МБ
 
   - repo: local
     hooks:
-# Временно отключено
-      # - id: mypy
-      #   name: mypy
-      #   entry: python -m mypy core celery_mongo
-      #   language: system
-      #   require_serial: true
-      #   pass_filenames: false
+#      - id: mypy
+#        name: mypy
+#        entry: uv run python -m mypy
+#        language: system
+#        require_serial: true
+#        pass_filenames: false
 
       - id: black
         name: black
-        entry: python -m black --check core celery_mongo
+        entry: uv run python -m black core celery_mongo
         language: system
-        always_run: true
-        require_serial: true
-        pass_filenames: false
+        types: [python]
 
       - id: isort
         name: isort
-        entry: python -m isort --check .
+        entry: uv run python -m isort .
         language: system
         types: [python]
 
       - id: flake8
         name: flake8
-        entry: python -m flake8
+        entry: uv run python -m flake8
         language: system
         always_run: true
         require_serial: true
