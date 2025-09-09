@@ -1,14 +1,17 @@
 import dataclasses
 from starlette.exceptions import HTTPException
-from typing import List
+from typing import List, Tuple, Optional
+from uuid import UUID
 
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.schemas.schedule.body import ScheduleCreate, ScheduleUpdate
-from core.api.apps.merchandising.schemas.schedule.data import MerchandisersScheduleShortData, MerchandisersScheduleData
+from core.api.apps.merchandising.schemas.schedule.data import MerchandisersScheduleShortData, MerchandisersScheduleData, \
+    TemplateCreate, TemplateUpdate
 from core.api.apps.outsourcing import utils
 from core.srv.api.decorators import update_user_guid_before_call
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+
 
 @dataclasses.dataclass
 class MerchandiserScheduleService:
@@ -70,3 +73,90 @@ class MerchandiserScheduleService:
             return response["data"]
         else:
             raise Exception(f"При обновлении графика произошла ошибка: {response['messages']}")
+
+    @update_user_guid_before_call
+    async def get_schedule_templates_list(
+            self, supplier_id: str
+    ) -> Tuple[List[dict], int]:
+        params = {"supplierId": supplier_id}
+        try:
+            response = await self._client1c.get(
+                f"{self.LKP_1C_URL}/{self._base_url}templates",
+                MethodResult.Data,
+                params=params
+            )
+            if response["error"] != 0:
+                raise Exception(f"При получении списка шаблонов произошла ошибка: {response['messages']}")
+            data = response.get("data")
+            return data
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ошибка при получении списка шаблонов: {str(e)}"
+            )
+
+    @update_user_guid_before_call
+    async def create_schedule_template(self, body: TemplateCreate, user: User, supplier_id: str) -> dict:
+        data = keys_to_camelcase(body.model_dump(exclude_none=True))
+        params = {"supplierId": supplier_id}
+
+        try:
+            response = await self._client1c.post(
+                f"{self.LKP_1C_URL}/{self._base_url}templates",
+                params=params,
+                data=data
+            )
+
+            if response["error"] == 0:
+                return response["data"]
+            else:
+                raise Exception(f"При создании шаблона произошла ошибка: {response['messages']}")
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ошибка при создании шаблона: {str(e)}"
+            )
+
+    @update_user_guid_before_call
+    async def get_schedule_template(self, guid: UUID, user: User, supplier_id: str) -> dict:
+        params = {"supplierId": supplier_id}
+
+        try:
+            response = await self._client1c.get(
+                f"{self.LKP_1C_URL}/{self._base_url}templates/{guid}",
+                MethodResult.Data,
+                params=params
+            )
+
+            if response["error"] != 0:
+                raise Exception(f"При получении шаблона произошла ошибка: {response['messages']}")
+
+            return response.get("data", {})
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ошибка при получении шаблона: {str(e)}"
+            )
+
+    @update_user_guid_before_call
+    async def update_schedule_template(self, guid: UUID, body: TemplateUpdate, user: User) -> dict:
+        data = keys_to_camelcase(body.model_dump(exclude_none=True))
+
+        try:
+            response = await self._client1c.patch(
+                f"{self.LKP_1C_URL}/{self._base_url}templates/{guid}",
+                data=data
+            )
+
+            if response["error"] == 0:
+                return response["data"]
+            else:
+                raise Exception(f"При обновлении шаблона произошла ошибка: {response['messages']}")
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ошибка при обновлении шаблона: {str(e)}"
+            )

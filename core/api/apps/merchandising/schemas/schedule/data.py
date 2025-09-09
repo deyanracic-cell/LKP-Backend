@@ -36,3 +36,25 @@ class MerchandisersScheduleShortData(BaseModel):
     period: str = Field()
     status: str = Field()
     comment: str = Field()
+
+class TemplateWorkScheduleItem(BaseModel):
+    start: str
+    end: str
+
+class TemplateCreate(BaseModel):
+    supplier_id: str = Field(None, description="Код контрагента", alias="supplierId")
+    name: str
+    fillingMethod: str  # "ПоНеделям" или "ПоЦикламПроизвольнойДлины"
+    workSchedule: List[TemplateWorkScheduleItem]
+
+class TemplateUpdate(BaseModel):
+    supplier_id: str = Field(None, description="Код контрагента", alias="supplierId")
+    name: Optional[str] = None
+    fillingMethod: Optional[str] = None
+    workSchedule: Optional[List[TemplateWorkScheduleItem]] = None
+
+class TemplateResponse(BaseModel):
+    guid: str
+    code: str
+    name: str
+    fillingMethod: str
