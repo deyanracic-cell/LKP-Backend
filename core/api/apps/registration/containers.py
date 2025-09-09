@@ -20,7 +20,6 @@ class RegistrationContainer(containers.DeclarativeContainer):
     wiring_config = containers.WiringConfiguration(
         modules=[
             ".routes",
-            ".routes_inheritance",
             # "core.srv.security.dependencies",
             # "core.srv.login_redirect",
             # "core.srv.func.func",
