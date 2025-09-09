@@ -2,7 +2,6 @@ from dependency_injector import containers, providers
 
 from core.api.apps.comm.service_v1 import CommService
 from core.api.apps.registration.service_v1 import RegistrationService
-from core.api.apps.registration.service_v2_inheritance import RegistrationServiceInheritance
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.srv.services.core.containers.core import ServiceCoreContainer
@@ -53,12 +52,3 @@ class RegistrationContainer(containers.DeclarativeContainer):
     dadata_http_client = providers.Factory(DaDataHttpClient)
     idoc_http_client = providers.Factory(IdocHttpClient)
     client1c_http_client = providers.Factory(Client1cHttpClient)
-
-    # Альтернативный сервис регистрации (подход с наследованием)
-    registration_service_inheritance = providers.Factory(
-        RegistrationServiceInheritance,
-        corportal_client=corportal_http_client,
-        dadata_client=dadata_http_client,
-        idoc_client=idoc_http_client,
-        client1c_client=client1c_http_client,
-    )
