@@ -5,12 +5,13 @@ import os
 import time
 from dataclasses import dataclass, field
 from socket import AF_INET
-from typing import Dict, Optional, Union
+from typing import Any, Dict, Optional, Union
 
 from aiohttp import ClientSession, ClientTimeout, TCPConnector
 from loguru import logger
 
 from core.srv.config import COUNT_HTTP_REQUEST_RETRIES, LOGS_DIR, VERIFY_SSL
+from core.srv.settings import settings
 
 http_client_logger = logger.add(
     os.path.join(LOGS_DIR, "http_client.tsv"),
@@ -21,6 +22,81 @@ http_client_logger = logger.add(
     filter=__name__,
     enqueue=True,
 )
+
+
+def _truncate_data(data: Any, max_length: int = 1000) -> Any:
+    """Ограничить размер данных для логирования (учитывает DEBUG флаг)"""
+    if data is None:
+        return data
+
+    # Если DEBUG включен, возвращаем данные без ограничений
+    if settings.DEBUG:
+        return data
+
+    data_str = str(data)
+    if len(data_str) <= max_length:
+        return data
+
+    if isinstance(data, (dict, list)):
+        try:
+            json_str = JSON.dumps(data, ensure_ascii=False)
+            if len(json_str) <= max_length:
+                return data
+            return f"{json_str[:max_length]}...[TRUNCATED:{len(json_str)-max_length} chars]"
+        except (TypeError, ValueError):
+            pass
+
+    return f"{data_str[:max_length]}...[TRUNCATED:{len(data_str)-max_length} chars]"
+
+
+def _mask_sensitive_data(data: Any) -> Any:
+    """Замаскировать чувствительные данные (учитывает MASK_SENSITIVE_DATA флаг)"""
+    # Если маскировка отключена, возвращаем данные как есть
+    if not settings.MASK_SENSITIVE_DATA:
+        return data
+
+    if not isinstance(data, (dict, list)):
+        return data
+
+    sensitive_keys = {
+        "passport",
+        "passportSeries",
+        "passportNumber",
+        "passportIssueDate",
+        "inn",
+        "phone",
+        "address",
+        "birthdate",
+        "fileData",
+        "password",
+        "token",
+        "auth",
+        "credential",
+        "secret",
+        "key",
+    }
+
+    if isinstance(data, dict):
+        masked = {}
+        for key, value in data.items():
+            key_lower = str(key).lower()
+            if any(sens in key_lower for sens in sensitive_keys):
+                masked[key] = "***MASKED***"
+            elif isinstance(value, (dict, list)):
+                masked[key] = _mask_sensitive_data(value)
+            else:
+                masked[key] = value
+        return masked
+
+    elif isinstance(data, list):
+        # В DEBUG режиме или когда маскировка отключена - не ограничиваем размер массивов
+        if settings.DEBUG or not settings.MASK_SENSITIVE_DATA:
+            return [_mask_sensitive_data(item) for item in data]
+        elif len(data) > 5:  # Если массив большой, показываем только первые 5 элементов
+            return [_mask_sensitive_data(item) for item in data[:5]] + [f"...[+{len(data)-5} more items]"]
+        return [_mask_sensitive_data(item) for item in data]
+
+    return data
 
 
 class AbstractAsyncHTTP(abc.ABC):
@@ -202,6 +278,11 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                 response["body"] = body
                 response["status_code"] = http_response.status
 
+                # Подготавливаем данные для безопасного логирования
+                safe_request_data = _truncate_data(_mask_sensitive_data(request_data))
+                safe_response_data = _truncate_data(_mask_sensitive_data(body))
+                safe_headers = _truncate_data(dict(headers) if headers else {}, 200)
+
                 # Логируем запрос и ответ
                 with logger.contextualize(
                     method=method,
@@ -209,12 +290,27 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                     host=http_response.url.host,
                     path=http_response.url.path,
                     duration=duration,
-                    headers=headers,
-                    request_data=request_data,
-                    response_data=body,
+                    headers=safe_headers,
+                    request_data=safe_request_data,
+                    response_data=safe_response_data,
                 ):
-                    logger.info(f"Запрос: {method} {url} {params} {headers} {body} {json}")
-                    logger.info(f"Ответ: {http_response.status} {body}")
+                    params_info = f" params={_truncate_data(params, 100)}" if params else ""
+                    logger.info(
+                        f"HTTP {method} {http_response.url.host}{http_response.url.path}{params_info} -> {http_response.status} ({duration}s)"
+                    )
+
+                    # В DEBUG режиме всегда логируем детали запроса и ответа
+                    if settings.DEBUG:
+                        if safe_request_data:
+                            logger.info(f"Request data: {safe_request_data}")
+                        if safe_response_data:
+                            logger.info(f"Response data: {safe_response_data}")
+                    else:
+                        # В обычном режиме логируем детали только на уровне DEBUG
+                        if safe_request_data:
+                            logger.debug(f"Request data: {safe_request_data}")
+                        if safe_response_data and http_response.status >= 400:  # Ответы только при ошибках
+                            logger.debug(f"Response data: {safe_response_data}")
 
                 http_response.raise_for_status()
         except asyncio.TimeoutError:
