@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     ALLOWED_HOSTS: List[str] = []
     MAX_CONNECTIONS_COUNT: int = 10
     MIN_CONNECTIONS_COUNT: int = 10
-    
+
     # Debug and logging settings
     DEBUG: bool = False
     MASK_SENSITIVE_DATA: bool = False

@@ -28,15 +28,15 @@ def _truncate_data(data: Any, max_length: int = 1000) -> Any:
     """Ограничить размер данных для логирования (учитывает DEBUG флаг)"""
     if data is None:
         return data
-    
+
     # Если DEBUG включен, возвращаем данные без ограничений
     if settings.DEBUG:
         return data
-    
+
     data_str = str(data)
     if len(data_str) <= max_length:
         return data
-    
+
     if isinstance(data, (dict, list)):
         try:
             json_str = JSON.dumps(data, ensure_ascii=False)
@@ -45,7 +45,7 @@ def _truncate_data(data: Any, max_length: int = 1000) -> Any:
             return f"{json_str[:max_length]}...[TRUNCATED:{len(json_str)-max_length} chars]"
         except (TypeError, ValueError):
             pass
-    
+
     return f"{data_str[:max_length]}...[TRUNCATED:{len(data_str)-max_length} chars]"
 
 
@@ -54,16 +54,28 @@ def _mask_sensitive_data(data: Any) -> Any:
     # Если маскировка отключена, возвращаем данные как есть
     if not settings.MASK_SENSITIVE_DATA:
         return data
-        
+
     if not isinstance(data, (dict, list)):
         return data
-    
+
     sensitive_keys = {
-        'passport', 'passportSeries', 'passportNumber', 'passportIssueDate',
-        'inn', 'phone', 'address', 'birthdate', 'fileData',
-        'password', 'token', 'auth', 'credential', 'secret', 'key'
+        "passport",
+        "passportSeries",
+        "passportNumber",
+        "passportIssueDate",
+        "inn",
+        "phone",
+        "address",
+        "birthdate",
+        "fileData",
+        "password",
+        "token",
+        "auth",
+        "credential",
+        "secret",
+        "key",
     }
-    
+
     if isinstance(data, dict):
         masked = {}
         for key, value in data.items():
@@ -75,7 +87,7 @@ def _mask_sensitive_data(data: Any) -> Any:
             else:
                 masked[key] = value
         return masked
-    
+
     elif isinstance(data, list):
         # В DEBUG режиме или когда маскировка отключена - не ограничиваем размер массивов
         if settings.DEBUG or not settings.MASK_SENSITIVE_DATA:
@@ -83,7 +95,7 @@ def _mask_sensitive_data(data: Any) -> Any:
         elif len(data) > 5:  # Если массив большой, показываем только первые 5 элементов
             return [_mask_sensitive_data(item) for item in data[:5]] + [f"...[+{len(data)-5} more items]"]
         return [_mask_sensitive_data(item) for item in data]
-    
+
     return data
 
 
@@ -283,8 +295,10 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                     response_data=safe_response_data,
                 ):
                     params_info = f" params={_truncate_data(params, 100)}" if params else ""
-                    logger.info(f"HTTP {method} {http_response.url.host}{http_response.url.path}{params_info} -> {http_response.status} ({duration}s)")
-                    
+                    logger.info(
+                        f"HTTP {method} {http_response.url.host}{http_response.url.path}{params_info} -> {http_response.status} ({duration}s)"
+                    )
+
                     # В DEBUG режиме всегда логируем детали запроса и ответа
                     if settings.DEBUG:
                         if safe_request_data:

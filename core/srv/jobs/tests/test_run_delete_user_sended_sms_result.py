@@ -7,19 +7,22 @@
     python -m pytest core/srv/jobs/tests/test_run_delete_user_sended_sms_result.py --cov=core/srv/jobs --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
 """
 
-import pytest
 from unittest.mock import AsyncMock, patch
 
+import pytest
+
 from core.srv.jobs.run_delete_user_sended_sms_result import run_delete_user_sended_sms_result
+
+
 class TestRunDeleteUserSendedSmsResult:
     """Unit-тесты для run_delete_user_sended_sms_result.py.
-    
+
     Запуск тестов этого класса:
     python -m pytest core/srv/jobs/tests/test_run_delete_user_sended_sms_result.py::TestRunDeleteUserSendedSmsResult --cov=core/srv/jobs --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
     """
 
     @pytest.mark.asyncio
-    @patch('core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result')
+    @patch("core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result")
     async def test_run_delete_user_sended_sms_result_success(self, mock_delete_func):
         """Тест успешного выполнения run_delete_user_sended_sms_result."""
         mock_delete_func.return_value = None
@@ -29,7 +32,7 @@ class TestRunDeleteUserSendedSmsResult:
         mock_delete_func.assert_called_once()
 
     @pytest.mark.asyncio
-    @patch('core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result')
+    @patch("core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result")
     async def test_run_delete_user_sended_sms_result_exception(self, mock_delete_func):
         """Тест обработки исключения в delete_user_sended_sms_result."""
         mock_delete_func.side_effect = Exception("Database connection error")
@@ -40,7 +43,7 @@ class TestRunDeleteUserSendedSmsResult:
         mock_delete_func.assert_called_once()
 
     @pytest.mark.asyncio
-    @patch('core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result')
+    @patch("core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result")
     async def test_run_delete_user_sended_sms_result_async_call(self, mock_delete_func):
         """Тест проверки асинхронного вызова функции."""
         mock_delete_func.return_value = AsyncMock()
@@ -51,7 +54,7 @@ class TestRunDeleteUserSendedSmsResult:
         assert mock_delete_func.call_count == 1
 
     @pytest.mark.asyncio
-    @patch('core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result')
+    @patch("core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result")
     async def test_run_delete_user_sended_sms_result_function_import(self, mock_delete_func):
         """Тест корректности импорта функции delete_user_sended_sms_result."""
         mock_delete_func.return_value = None
@@ -60,6 +63,7 @@ class TestRunDeleteUserSendedSmsResult:
 
         # Проверяем, что функция была импортирована из правильного модуля
         from core.srv.func.func import delete_user_sended_sms_result
+
         assert delete_user_sended_sms_result is not None
         mock_delete_func.assert_called_once()
 
@@ -70,13 +74,13 @@ class TestRunDeleteUserSendedSmsResult:
         try:
             # Проверяем, что функция определена
             assert callable(run_delete_user_sended_sms_result)
-            assert run_delete_user_sended_sms_result.__name__ == 'run_delete_user_sended_sms_result'
-            
+            assert run_delete_user_sended_sms_result.__name__ == "run_delete_user_sended_sms_result"
+
         except ImportError as e:
             pytest.fail(f"Не удалось импортировать функцию: {e}")
 
     @pytest.mark.asyncio
-    @patch('core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result')
+    @patch("core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result")
     async def test_run_delete_user_sended_sms_result_return_value(self, mock_delete_func):
         """Тест возвращаемого значения функции."""
         mock_delete_func.return_value = None
@@ -87,7 +91,7 @@ class TestRunDeleteUserSendedSmsResult:
         mock_delete_func.assert_called_once()
 
     @pytest.mark.asyncio
-    @patch('core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result')
+    @patch("core.srv.jobs.run_delete_user_sended_sms_result.delete_user_sended_sms_result")
     async def test_run_delete_user_sended_sms_result_multiple_calls(self, mock_delete_func):
         """Тест множественных вызовов функции."""
         mock_delete_func.return_value = None
@@ -103,9 +107,9 @@ class TestRunDeleteUserSendedSmsResult:
         import inspect
 
         signature = inspect.signature(run_delete_user_sended_sms_result)
-        
+
         # Проверяем, что функция не принимает параметров
         assert len(signature.parameters) == 0
-        
+
         # Проверяем, что функция асинхронная
         assert inspect.iscoroutinefunction(run_delete_user_sended_sms_result)

@@ -94,7 +94,7 @@ class AuthService(AbstractAuth):
 
         if isinstance(content, str):
             raise AuthException(content)
-        
+
         if not isinstance(content, dict) and content.status_code >= 400:
             raise AuthException(*json.loads(content.body).get("messages"))
 

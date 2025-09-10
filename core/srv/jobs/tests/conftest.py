@@ -4,8 +4,9 @@
 python -m pytest core/srv/jobs/tests/ --cov=core/srv/jobs --cov-report=html --cov-report=term --cov-config=.coveragerc -v
 """
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 
 @pytest.fixture
@@ -64,16 +65,13 @@ def sample_xml_attachment():
     attachment = MagicMock()
     attachment.content_type = "text/xml"
     attachment.name = "test.xml"
-    attachment.content = b'<?xml version="1.0"?><catalog><delegatePublic heading="test" publicIdStartString="test123"/></catalog>'
+    attachment.content = (
+        b'<?xml version="1.0"?><catalog><delegatePublic heading="test" publicIdStartString="test123"/></catalog>'
+    )
     return attachment
 
 
 @pytest.fixture
 def sample_kafka_message():
     """Фикстура примера Kafka сообщения."""
-    return {
-        "id": "test_id",
-        "status": "processed",
-        "timestamp": "2024-01-01T10:00:00Z",
-        "data": {"key": "value"}
-    }
+    return {"id": "test_id", "status": "processed", "timestamp": "2024-01-01T10:00:00Z", "data": {"key": "value"}}
