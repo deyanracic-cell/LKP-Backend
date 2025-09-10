@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     ALLOWED_HOSTS: List[str] = []
     MAX_CONNECTIONS_COUNT: int = 10
     MIN_CONNECTIONS_COUNT: int = 10
+    
+    # Debug and logging settings
+    DEBUG: bool = False
+    MASK_SENSITIVE_DATA: bool = False
+    ENVIRONMENT: str = "prod"
 
     # Subnets
     LOCAL_SUBNETS: str = """
@@ -101,6 +106,7 @@ class Settings(BaseSettings):
     VERIFY_SSL: bool = False
 
     @validator("ALLOWED_HOSTS", pre=True)
+    @classmethod
     def parse_allowed_hosts(cls, v):
         if isinstance(v, str) and v:
             return [host.strip() for host in v.split(",")]
