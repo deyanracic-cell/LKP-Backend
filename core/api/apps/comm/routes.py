@@ -15,7 +15,7 @@ from core.api.apps.scheduledelivery.schemas.responces import (
     AvailableProducersSuccessResponseData,
     AvailableStoresSuccessResponseData,
     AvailableTempModeSuccessResponseData,
-    AvailableWaresGroupsSuccessResponseData,
+    AvailableWaresGroupsSuccessResponseData, WaresGroupsFromSupplierResponseData,
 )
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.services.users.containers import UsersAppContainer
@@ -250,3 +250,29 @@ async def api_set_current_supplier(
         return ErrorResponseData(messages=e.args)
 
     return SuccessResponseData()
+
+
+@v1_0.get(
+    "/supplier/wares_groups/{supplier_id}",
+    responses={
+        200: {"model": AvailableTempModeSuccessResponseData, "description": "Success api available temp_modes"},
+        400: {"model": ErrorResponseData, "description": "Api available temp_modes error"},
+    },
+)
+@inject
+async def wares_groups_of_supplier(
+    request: Request,
+    user_service: UserService = Depends(Provide[UsersAppContainer.user_service]),
+    service: CommService = Depends(Provide[CommContainer.comm_service]),
+    supplier_id: str = Path(..., description="Код поставщика"),
+):
+    """
+    Получает список температурных режимов доступных поставщику
+    """
+    try:
+        user = await user_service.get_user_by_request(request)
+        data = await service.get_wares_groups_from_suppliers(supplier_id ,user)
+    except CommException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return WaresGroupsFromSupplierResponseData(data=data)
