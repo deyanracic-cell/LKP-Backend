@@ -32,6 +32,8 @@ class FormSupplierContainer(containers.DeclarativeContainer):
         client1c_service=_client1c_container.service,
         corportal_service=_external_services.corportal_service,
         dadata_service=_external_services.dadata_service,
+        diadoc_service=_external_services.diadoc_service,
+        idoc_service=_external_services.idoc_service,
     )
 
 

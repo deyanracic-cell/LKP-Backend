@@ -16,13 +16,13 @@ from core.api.apps.auth.schemas.data import AuthBySmsData, AuthUserData, Profile
 from core.api.apps.user_managers.user_services_managers import UserServiceManager
 from core.base.schemas.responses import ErrorResponseData
 from core.containers import containers
-from core.srv.api.sms import get_info_sms
+from core.srv.api.sms import get_info_sms  # Временно оставляем - это DB функция, не API
 from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
 from core.srv.services.client_1c.services.client_1c import MethodResult
-from core.srv.services.protocols import Client1cProtocol
+from core.srv.services.protocols import Client1cProtocol, SmsProtocol
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 from core.srv.services.security.schemas.token import SecurityTokenData
 from core.srv.services.security.services.user_security import UserSecurityService
@@ -33,6 +33,7 @@ class AbstractAuth(abc.ABC):
     _user_repository: UserMongoRepository
     _user_security_service: UserSecurityService
     _client1c_service: Client1cProtocol
+    _sms_service: SmsProtocol
 
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str = None) -> List[str]:

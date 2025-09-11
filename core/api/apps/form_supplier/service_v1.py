@@ -71,15 +71,21 @@ from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageD
 from core.api.apps.notifications.schemas.body import NotificationCreateBody
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
-from core.srv.api.diadoc import Diadoc
-from core.srv.api.idoc_1c import Idoc1C
+
+# Удалены прямые импорты старых API - используем протоколы
 from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
-from core.srv.services.protocols import Client1cProtocol, CorPortalProtocol, DaDataProtocol
+from core.srv.services.protocols import (
+    Client1cProtocol,
+    CorPortalProtocol,
+    DaDataProtocol,
+    DiadocProtocol,
+    IdocProtocol,
+)
 from core.srv.settings import settings
 
 
@@ -184,7 +190,12 @@ class AbstractFormSupplier(abc.ABC):
 class FormSupplierService(AbstractFormSupplier):
 
     def __init__(
-        self, client1c_service: Client1cProtocol, corportal_service: CorPortalProtocol, dadata_service: DaDataProtocol
+        self,
+        client1c_service: Client1cProtocol,
+        corportal_service: CorPortalProtocol,
+        dadata_service: DaDataProtocol,
+        diadoc_service: DiadocProtocol,
+        idoc_service: IdocProtocol,
     ):
         """Инициализация сервиса с протоколами внешних сервисов.
 
@@ -192,10 +203,14 @@ class FormSupplierService(AbstractFormSupplier):
             client1c_service: Протокол для взаимодействия с 1C
             corportal_service: Протокол для взаимодействия с корпоративным порталом
             dadata_service: Протокол для взаимодействия с DaData
+            diadoc_service: Протокол для взаимодействия с Diadoc
+            idoc_service: Протокол для взаимодействия с Idoc 1C
         """
         self._client1c = client1c_service
         self._corportal = corportal_service
         self._dadata = dadata_service
+        self._diadoc = diadoc_service
+        self._idoc = idoc_service
 
     @staticmethod
     def _validate(content):
@@ -565,9 +580,7 @@ class FormSupplierService(AbstractFormSupplier):
         return StandardFormContractData.many_from_odm(data) if data else []
 
     async def diadoc_get_counteragents(self, query):
-        diadoc = Diadoc()
-
-        data = diadoc.get_my_counteragents(query)
+        data = await self._diadoc.get_my_counteragents(query)
 
         results = []
         for contr in data.get("Counteragents", []):
@@ -598,8 +611,7 @@ class FormSupplierService(AbstractFormSupplier):
         return results
 
     async def get_transport_cities(self):
-        idoc = Idoc1C()
-        data = idoc.get_transport_cities()
+        data = await self._idoc.get_transport_cities()
         return data
 
 

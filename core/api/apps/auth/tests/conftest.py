@@ -65,9 +65,16 @@ def auth_service() -> AuthService:
     mock_client1c = MagicMock(spec=Client1cService)
     mock_client1c.get = AsyncMock()
 
+    mock_sms_service = MagicMock()
+    mock_sms_service.send_sms = AsyncMock()
+    mock_sms_service.get_sms_status = AsyncMock()
+
     # Создаём экземпляр сервиса с моками
     service = AuthService(
-        _user_repository=mock_user_repo, _user_security_service=mock_security_service, _client1c_service=mock_client1c
+        _user_repository=mock_user_repo,
+        _user_security_service=mock_security_service,
+        _client1c_service=mock_client1c,
+        _sms_service=mock_sms_service,
     )
 
     return service

@@ -54,14 +54,30 @@ class TestFormSupplierService:
         mock_dadata.suggest_party = AsyncMock()
         mock_dadata.find_bank = AsyncMock()
 
+        # Создаём mock для Diadoc протокола
+        mock_diadoc = MagicMock()
+        mock_diadoc.get_my_counteragents = AsyncMock()
+        mock_diadoc.authenticate = AsyncMock()
+
+        # Создаём mock для Idoc протокола
+        mock_idoc = MagicMock()
+        mock_idoc.get_transport_cities = AsyncMock()
+        mock_idoc.check_supplier_status = AsyncMock()
+
         service = FormSupplierService(
-            client1c_service=mock_client_1c, corportal_service=mock_client_corportal, dadata_service=mock_dadata
+            client1c_service=mock_client_1c,
+            corportal_service=mock_client_corportal,
+            dadata_service=mock_dadata,
+            diadoc_service=mock_diadoc,
+            idoc_service=mock_idoc,
         )
 
         # Устанавливаем моки для атрибутов сервиса
         service._client1c = mock_client_1c
         service._corportal = mock_client_corportal
         service._dadata = mock_dadata
+        service._diadoc = mock_diadoc
+        service._idoc = mock_idoc
 
         return service
 

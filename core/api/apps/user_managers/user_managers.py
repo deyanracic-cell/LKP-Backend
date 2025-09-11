@@ -16,9 +16,8 @@ from core.api.apps.user_managers.schemas.responses import (
 )
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
-from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
-from core.srv.services.client_1c.containers import Client1cContainer
+from core.srv.services.protocols import Client1cProtocol
 
 # ToDo Необходимо все роуты заявязать на зависимость от сервиса. В серисе будет клиент 1С
 from core.srv.services.tasks.containers import (
@@ -29,8 +28,6 @@ from core.srv.services.tasks.containers import (
 from core.srv.services.tasks.exceptions import OutdatedTaskException
 from core.srv.services.tasks.models import UpdateAccessGroupIn1CTaskData, UploadUserTo1CTaskData
 from core.srv.services.tasks.services import TasksService
-
-client1c = Client1cContainer().service()
 
 
 class UserDBManagerForApi:
@@ -215,8 +212,8 @@ class User1CApiManager:
     _update_user_tasks_service: TasksService = UpdateUserIn1CTasksContainer().service()
     _update_access_groups_tasks_service: TasksService = UpdateAccessGroupsIn1CTasksContainer().service()
 
-    def __init__(self):
-        self.async_api_client = AsyncBaseApi()
+    def __init__(self, client1c_service: Client1cProtocol):
+        self._client1c = client1c_service
         self.messages_log = MessagesLog()
         self.base_url = f"{LKP_1C_URL}core/"
 
@@ -291,7 +288,7 @@ class User1CApiManager:
                 if not new_user.supplier_codes:
                     raise User1CApiManagerException("Отсутствуют поставщики")
 
-                res = await client1c.post(f"{self.base_url}user/", new_user.dict(by_alias=True))
+                res = await self._client1c.post(f"{self.base_url}user/", new_user.dict(by_alias=True))
                 self._error_handler(res)
                 await self._set_guid_in_user(res=res, user=user)
                 await self._upload_user_tasks_service.delete(task)
@@ -311,7 +308,9 @@ class User1CApiManager:
             try:
                 user = await self._get_user_by_task(task)
                 new_user = self._generate_data_to_send_on_update(user)
-                res = await client1c.put(f"{self.base_url}user/", new_user.dict(by_alias=True), {"guid": user.UUID})
+                res = await self._client1c.put(
+                    f"{self.base_url}user/", new_user.dict(by_alias=True), {"guid": user.UUID}
+                )
                 self._error_handler(res)
                 await self._update_user_tasks_service.delete(task)
             except OutdatedTaskException as e:
@@ -338,7 +337,7 @@ class User1CApiManager:
 
                 user_access_groups_operations = UserAccessGroupsOperations1CScheme(operation=operations)
 
-                res = await client1c.put(
+                res = await self._client1c.put(
                     f"{self.base_url}user/{user.UUID}/accessGroups", user_access_groups_operations.dict(by_alias=True)
                 )
                 self._error_handler(res)

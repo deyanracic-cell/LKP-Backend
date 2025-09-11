@@ -16,4 +16,4 @@ class UserManagersContainer(containers.DeclarativeContainer):
 
     _client1c_container = providers.Container(Client1cContainer)
 
-    user_managers_service = providers.Factory(UserManagersService, client1c_container=_client1c_container)
+    user_managers_service = providers.Factory(UserManagersService, client1c_service=_client1c_container.service)
