@@ -926,16 +926,16 @@ class TestFormSupplierService:
             ]
         }
 
-        with patch("core.api.apps.form_supplier.service_v1.Diadoc") as MockDiadoc:
-            mock_diadoc_instance = MockDiadoc.return_value
-            mock_diadoc_instance.get_my_counteragents.return_value = mock_response
+        # Используем мок из фикстуры service вместо патчинга
+        service._diadoc.get_my_counteragents.return_value = mock_response
 
-            result = await service.diadoc_get_counteragents("тест")
+        result = await service.diadoc_get_counteragents("тест")
 
-            assert isinstance(result, list)
-            assert len(result) == 1
-            assert result[0]["box_id"] == "box123"
-            assert result[0]["title"] == "ООО Тестовая компания"
+        assert isinstance(result, list)
+        assert len(result) == 1
+        assert result[0]["box_id"] == "box123"
+        assert result[0]["title"] == "ООО Тестовая компания"
+        service._diadoc.get_my_counteragents.assert_called_once_with("тест")
 
     @pytest.mark.asyncio
     async def test_diadoc_get_counteragents_no_boxes(self, service: FormSupplierService):
@@ -949,25 +949,24 @@ class TestFormSupplierService:
             ]
         }
 
-        with patch("core.api.apps.form_supplier.service_v1.Diadoc") as MockDiadoc:
-            mock_diadoc_instance = MockDiadoc.return_value
-            mock_diadoc_instance.get_my_counteragents.return_value = mock_response
+        # Используем мок из фикстуры service вместо патчинга
+        service._diadoc.get_my_counteragents.return_value = mock_response
 
-            result = await service.diadoc_get_counteragents("тест")
+        result = await service.diadoc_get_counteragents("тест")
 
-            assert isinstance(result, list)
-            assert len(result) == 0  # Должен отфильтровать контрагентов без боксов
+        assert isinstance(result, list)
+        assert len(result) == 0  # Должен отфильтровать контрагентов без боксов
+        service._diadoc.get_my_counteragents.assert_called_once_with("тест")
 
     @pytest.mark.asyncio
     async def test_get_transport_cities_success(self, service: FormSupplierService):
         """Тест успешного получения транспортных городов."""
         expected_cities = [{"id": "1", "name": "Москва"}, {"id": "2", "name": "СПб"}]
 
-        with patch("core.api.apps.form_supplier.service_v1.Idoc1C") as MockIdoc1C:
-            mock_idoc_instance = MockIdoc1C.return_value
-            mock_idoc_instance.get_transport_cities.return_value = expected_cities
+        # Используем мок из фикстуры service вместо патчинга
+        service._idoc.get_transport_cities.return_value = expected_cities
 
-            result = await service.get_transport_cities()
+        result = await service.get_transport_cities()
 
-            assert result == expected_cities
-            mock_idoc_instance.get_transport_cities.assert_called_once()
+        assert result == expected_cities
+        service._idoc.get_transport_cities.assert_called_once()
