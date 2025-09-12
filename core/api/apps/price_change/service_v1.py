@@ -2,7 +2,7 @@ import abc
 import json
 from typing import List
 
-from loguru import logger  # type: ignore
+from loguru import logger
 
 from core.api.apps.price_change.exceptions import (
     ApplicationGetException,
