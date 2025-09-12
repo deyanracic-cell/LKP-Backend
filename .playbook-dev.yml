@@ -13,7 +13,8 @@
       delete: yes
       recursive: yes
       rsync_opts:
-      - "--exclude=.*"
+      # Потому что нужно копировать .pip.conf
+      #- "--exclude=.*"
       - "--exclude-from=.gitignore"
       - "--exclude=data/"
       #- "--chmod=F777,D777"

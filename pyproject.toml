@@ -1,9 +1,119 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lkp_fa"
+version = "1.0.0"
+description = "FastAPI backend with MongoDB, Redis, Celery"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    {name = "Team", email = "team@samberi.com"}
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+]
+
+dependencies = [
+    "aiofiles==23.2.1",
+    "aiohttp==3.9.3",
+    "aioredis==2.0.1",
+    "dadata==21.10.1",
+    "email-validator==2.1.1",
+    "exchangelib==5.2.0",
+    "celery==5.3.6",
+    "dependency-injector==4.41.0",
+    "gunicorn==21.2.0",
+    "jinja2==3.1.3",
+    "fastapi==0.110.0",
+    "flower==2.0.1",
+    "itsdangerous==2.1.2",
+    "loguru==0.7.2",
+    "odmantic==1.0.2",
+    "openpyxl==3.1.3",
+    "pandas==2.2.1",
+    "passlib==1.7.4",
+    "pillow==10.3.0",
+    "phonenumbers==8.13.33",
+    "pycparser==2.21",
+    "python-multipart==0.0.9",
+    "PyJWT==2.8.0",
+    "PyYAML==6.0.1",
+    "redis==5.0.3",
+    "requests==2.31.0",
+    "stringcase==1.2.0",
+    "tzlocal==5.2",
+    "confluent-kafka==2.8.0",
+    "mongodb-migrations==1.3.1",
+    "setuptools==75.8.0",
+    "python-dotenv==1.1.0",
+    "pydantic==2.10.6",
+    "uvicorn==0.29.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "anyio",
+    "black==24.10.0",
+    "flake8==7.1.0",
+    "pre-commit==4.1.0",
+    "isort==5.13.0",
+    "mypy==1.14.0",
+    "pytest==8.0.2",
+    "pytest-cov==4.1.0",
+    "pytest-asyncio==0.23.5",
+    "pytest-mock==3.12.0",
+    "pytest-env==1.1.3",
+    "pytest-tornasync",
+    "pytest-trio",
+    "pytest-twisted",
+    "twisted",
+    "coverage==7.4.3",
+    "httpx==0.27.0",
+    "starlette==0.36.3",
+]
+
+prod = [
+    "anyio",
+    "pytest==8.0.2",
+    "pytest-cov==4.1.0",
+    "pytest-asyncio==0.23.5",
+    "pytest-mock==3.12.0",
+    "pytest-env==1.1.3",
+    "pytest-tornasync",
+    "pytest-trio",
+    "pytest-twisted",
+    "twisted",
+    "coverage==7.4.3",
+    "httpx==0.27.0",
+    "starlette==0.36.3",
+]
+
+[project.urls]
+Homepage = "https://gitlab.samberi.com/samberi/lkp_fa"
+Repository = "https://gitlab.samberi.com/samberi/lkp_fa.git"
+
 [tool.pytest.ini_options]
 pythonpath = [
-  ".", "core",
+    ".", "core",
 ]
-asyncio_mode="auto"
-
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_functions = ["test_*"]
+python_classes = ["Test*"]
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "--cov=core",
+    "--cov-report=html",
+    "--cov-report=term",
+    "--cov-config=.coveragerc",
+]
 
 [tool.black]
 line-length = 120
@@ -25,3 +135,56 @@ exclude = '''
   | migrations
 )/
 '''
+
+[tool.isort]
+profile = "black"
+line_length = 120
+multi_line_output = 3
+include_trailing_comma = true
+force_grid_wrap = 0
+use_parentheses = true
+ensure_newline_before_comments = true
+skip_glob = ["migrations/*"]
+
+[tool.mypy]
+python_version = "3.10"
+check_untyped_defs = true
+disallow_any_generics = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+no_implicit_optional = true
+show_error_codes = true
+strict_equality = true
+warn_redundant_casts = true
+warn_return_any = true
+warn_unreachable = true
+warn_unused_configs = true
+
+[tool.coverage.run]
+source = ["core"]
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "*/venv/*",
+    "*/.venv/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if self.debug:",
+    "if settings.DEBUG",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if 0:",
+    "if __name__ == .__main__.:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["core*"]
+exclude = ["tests*", "logs*", "media*", "static*", "deploy*", "configs*", "templates*", "migrations*", "htmlcov*", "venv*", "_dev*"]

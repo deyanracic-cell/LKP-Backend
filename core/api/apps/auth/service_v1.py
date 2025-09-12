@@ -92,6 +92,9 @@ class AuthService(AbstractAuth):
         if not content:
             raise Exception("при получении данных произошла ошибка")
 
+        if isinstance(content, str):
+            raise AuthException(content)
+
         if not isinstance(content, dict) and content.status_code >= 400:
             raise AuthException(*json.loads(content.body).get("messages"))
 
@@ -273,13 +276,14 @@ class AuthService(AbstractAuth):
         services_status = "ok"
         cities_status = "ok"
 
-        try:
-            # Проверяем доступность сервиса services
-            services_response = await self._client1C.get(services_url, MethodResult.Data)
-            if not services_response or services_response.get("error"):
+        if not (user.UUID is None or user.UUID == ""):
+            try:
+                # Проверяем доступность сервиса services
+                services_response = await self._client1C.get(services_url, MethodResult.Data)
+                if not services_response or services_response.get("error"):
+                    services_status = "error"
+            except Exception:
                 services_status = "error"
-        except Exception:
-            services_status = "error"
 
         try:
             # Проверяем доступность сервиса cities

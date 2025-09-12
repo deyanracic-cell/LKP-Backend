@@ -48,12 +48,14 @@ before_script:
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" ]]; then
           tag=:$IMAGE_TAG
-          mv .env.prod .env && rm .env.dev && mv requirements-prod.txt requirements.txt
+          mv .env.prod .env && rm .env.dev
+          export ENV_TYPE=prod
           echo -e "\033[1;32m=== PRODUCTION MODE ===\033[0m"
           echo -e "Running on default branch '\033[1;33m$CI_DEFAULT_BRANCH\033[0m': tag = '\033[1;33mlatest\033[0m'"
       else
           tag=:$IMAGE_TAG
-          mv .env.dev .env && rm .env.prod && cat requirements-dev.txt >> requirements.txt
+          mv .env.dev .env && rm .env.prod
+          export ENV_TYPE=dev
           echo -e "\033[1;36m=== DEVELOPMENT MODE ===\033[0m"
           echo -e "Running on branch '\033[1;33m$CI_COMMIT_BRANCH\033[0m': tag = \033[1;33m$tag\033[0m"
       fi
@@ -63,7 +65,16 @@ test:
   stage: test
   image: python:3.10
   script:
-    - pip install -r requirements.txt
+    # Install UV
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - export PATH="/root/.local/bin:$PATH"
+    # Install dependencies with UV
+    - |
+      if [[ "$ENV_TYPE" == "prod" ]]; then
+        uv pip install --system --no-cache -e ".[prod]"
+      else
+        uv pip install --system --no-cache -e ".[dev]"
+      fi
     - mkdir ./media && mkdir ./docs && mkdir ./logs
     - python -m pytest core
       --cov=core 
@@ -86,7 +97,7 @@ buildImage:
   stage: buildImage
   script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
-    - docker build -t "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}" -f Dockerfile .
+    - docker build --build-arg ENV_TYPE="$ENV_TYPE" -t "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}" -f Dockerfile .
     - docker push "$CI_REGISTRY/samberi/rn-lkp02/$CI_PROJECT_NAME${tag}"
 
   rules:

@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Union
 
 from pydantic import Field
 
@@ -57,7 +57,7 @@ class WaresGroupListWaresData(BaseModelSchemaODM):
 
 
 class IdData(BaseModelSchemaODM):
-    id: str = Field(description="Идентификатор заявки", alias="id")
+    id: Union[List[str], str] = Field(description="Идентификатор заявки", alias="id")
 
 
 class ApplicationWaresListData(WaresGroupListWaresData):

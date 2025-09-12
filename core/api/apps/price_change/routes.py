@@ -4,7 +4,7 @@ from fastapi.params import Path, Query
 from starlette.exceptions import HTTPException
 
 from core.api.apps.price_change.containers import PriceChangeContainer
-from core.api.apps.price_change.exceptions import PriceChangeException
+from core.api.apps.price_change.exceptions import ApplicationSendException, PriceChangeException
 from core.api.apps.price_change.schemas.body import (
     IDBody,
     PriceChangeApplicationAdd,
@@ -67,7 +67,7 @@ async def api_wares_groups(
 @inject
 async def api_applications(
     supplier_id: str = Path(..., description="Код поставщика"),
-    application_id: str = Query(None, description="Идентификатор заявки", alias="applicationId"),
+    application_id: str = Query("", description="Идентификатор заявки", alias="applicationId"),
     service: PriceChangeService = Depends(Provide[PriceChangeContainer.price_change_service]),
 ):
     """
@@ -199,12 +199,14 @@ async def api_application_add(
     """
     try:
         application_id = await service.application_add(body)
-        data = await service.get_applications(body.supplier_code, application_id.id)
+        data = await service.get_created_applications(body.supplier_code, application_id)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
     except PriceChangeException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+    except ApplicationSendException as e:
         return ErrorResponseData(messages=e.args)
 
     return ApplicationsSuccessResponseData(data=data)
@@ -235,6 +237,8 @@ async def api_application_chg(
         return ErrorResponseData(messages=[e.detail])
     except PriceChangeException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+    except ApplicationSendException as e:
         return ErrorResponseData(messages=e.args)
 
     return ApplicationsSuccessResponseData(data=data)
@@ -365,6 +369,8 @@ async def api_application_re_approve(
         data = await service.get_applications(supplier_id, application_id)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
+    except ApplicationSendException as e:
+        return ErrorResponseData(messages=e.args)
 
     return ApplicationsSuccessResponseData(data=data)
 
@@ -386,8 +392,10 @@ async def api_application_send_to_approve(
     """
     try:
         application_id = await service.application_send_to_approve(body)
-        data = await service.get_applications(body.data.supplier_code, application_id)
+        data = await service.get_applications(body.data[0].supplier_code, application_id)
     except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+    except ApplicationSendException as e:
         return ErrorResponseData(messages=e.args)
 
     return ApplicationsSuccessResponseData(data=data)
@@ -413,6 +421,8 @@ async def api_application_cancel_formation(
         application_id = await service.application_cancel_formation(body)
         data = await service.get_applications(supplier_id, application_id)
     except PriceChangeException as e:
+        return ErrorResponseData(messages=e.args)
+    except ApplicationSendException as e:
         return ErrorResponseData(messages=e.args)
 
     return ApplicationsSuccessResponseData(data=data)
