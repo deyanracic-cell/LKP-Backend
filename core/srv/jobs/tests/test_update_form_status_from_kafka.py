@@ -4,7 +4,9 @@
     python -m pytest core/srv/jobs/tests/test_update_form_status_from_kafka.py -v
 
 Запуск с отчетом о покрытии:
-    python -m pytest core/srv/jobs/tests/test_update_form_status_from_kafka.py --cov=core/srv/jobs --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
+    python -m pytest core/srv/jobs/tests/test_update_form_status_from_kafka.py \
+        --cov=core/srv/jobs --cov-report=html --cov-report=term \
+        --cov-config=.coveragerc --junit-xml=junit.xml
 """
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -18,7 +20,8 @@ class TestUpdateFormStatusFromKafka:
     """Unit-тесты для update_form_status_from_kafka.py.
 
     Запуск тестов этого класса:
-    python -m pytest core/srv/jobs/tests/test_update_form_status_from_kafka.py::TestUpdateFormStatusFromKafka --cov=core/srv/jobs --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
+    python -m pytest core/srv/jobs/tests/test_update_form_status_from_kafka.py::TestUpdateFormStatusFromKafka\
+     --cov=core/srv/jobs --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
     """
 
     def test_container_configuration(self):

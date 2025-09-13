@@ -296,7 +296,10 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                 ):
                     params_info = f" params={_truncate_data(params, 100)}" if params else ""
                     logger.info(
-                        f"HTTP {method} {http_response.url.host}{http_response.url.path}{params_info} -> {http_response.status} ({duration}s)"
+                        (
+                            f"HTTP {method} {http_response.url.host}{http_response.url.path}{params_info} -> "
+                            f"{http_response.status} ({duration}s)"
+                        )
                     )
 
                     # В DEBUG режиме всегда логируем детали запроса и ответа
