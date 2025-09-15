@@ -194,3 +194,23 @@ class CorPortalService(CorPortalProtocol):
         except Exception as e:
             logger.error(f"Ошибка сохранения формы в корпоративном портале: {str(e)}")
             return {"error": True, "messages": [str(e)]}
+
+    async def get(self, url: str, result_type: Any, params: Dict[str, Any] = None) -> Any:
+        """Выполнить GET запрос к корпоративному порталу."""
+        try:
+            logger.debug(f"GET запрос к корпоративному порталу: {url}")
+            response = await self._http_client.get(url, params=params)
+
+            # Если ответ - строка, возвращаем как есть для совместимости
+            if isinstance(response, str):
+                return response
+
+            # Если ответ - словарь с body, извлекаем body
+            if isinstance(response, dict) and "body" in response:
+                return response["body"]
+
+            return response
+
+        except Exception as e:
+            logger.error(f"Ошибка GET запроса к корпоративному порталу: {str(e)}")
+            raise

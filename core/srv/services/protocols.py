@@ -91,6 +91,10 @@ class CorPortalProtocol(Protocol):
         """Сохранить данные формы поставщика в корпоративном портале."""
         ...
 
+    async def get(self, url: str, result_type: Any, params: Dict[str, Any] = None) -> Any:
+        """Выполнить GET запрос к корпоративному порталу."""
+        ...
+
 
 class DaDataProtocol(Protocol):
     """Протокол для DaData сервиса."""
