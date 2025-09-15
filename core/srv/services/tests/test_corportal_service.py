@@ -20,7 +20,7 @@ def mock_http_client():
 @pytest.fixture
 def corportal_service(mock_http_client):
     """Создание CorPortal сервиса с мок HTTP клиентом."""
-    return CorPortalService(http_client=mock_http_client, base_url="https://test.corportal.com")
+    return CorPortalService(http_client=mock_http_client, base_url="https://cp-sand.samberi.com")
 
 
 class TestCorPortalService:
@@ -38,7 +38,7 @@ class TestCorPortalService:
 
         assert result == mock_response
         mock_http_client.post.assert_called_once_with(
-            "https://test.corportal.com/api/supplier/registration", json=registration_data
+            "https://cp-sand.samberi.com/api/supplier/registration", json=registration_data
         )
 
     @pytest.mark.asyncio
@@ -68,7 +68,7 @@ class TestCorPortalService:
 
         assert result == mock_response["data"]
         mock_http_client.get.assert_called_once_with(
-            "https://test.corportal.com/api/supplier/check", params={"inn": "1234567890"}
+            "https://cp-sand.samberi.com/api/supplier/check", params={"inn": "1234567890"}
         )
 
     @pytest.mark.asyncio
@@ -105,7 +105,7 @@ class TestCorPortalService:
         result = await corportal_service.get_wares_groups()
 
         assert result == mock_response["data"]
-        mock_http_client.get.assert_called_once_with("https://test.corportal.com/waresGroups.php")
+        mock_http_client.get.assert_called_once_with("https://cp-sand.samberi.com/api/lkp/waresGroups.php")
 
     @pytest.mark.asyncio
     async def test_get_wares_groups_endpoint_not_implemented(self, corportal_service, mock_http_client):

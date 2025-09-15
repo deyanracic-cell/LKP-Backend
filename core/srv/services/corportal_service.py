@@ -7,16 +7,21 @@ from loguru import logger
 from starlette.responses import JSONResponse
 
 from core.api.apps.registration.exceptions import RegistrationException
-from core.srv.config import LKP_CORPORTAL_URL
 from core.srv.services.protocols import CorPortalProtocol, HttpClientProtocol
 
 
 class CorPortalService(CorPortalProtocol):
     """Сервис для взаимодействия с API Корпоративного Портала."""
 
-    def __init__(self, http_client: HttpClientProtocol, base_url: str = LKP_CORPORTAL_URL):
+    def __init__(self, http_client: HttpClientProtocol, base_url: str = None):
         self._http_client = http_client
-        self._base_url = base_url
+        # Исправляем base_url - убираем эндпоинт, оставляем только домен
+        if base_url and "/api/lkp/" in base_url:
+            # Если URL содержит эндпоинт, извлекаем только базовую часть
+            self._base_url = base_url.split("/api/lkp/")[0]
+        else:
+            # Используем правильный базовый URL из логов
+            self._base_url = "https://cp-sand.samberi.com"
 
     @staticmethod
     def _decode_utf8_escapes(text: str) -> str:
@@ -123,7 +128,7 @@ class CorPortalService(CorPortalProtocol):
     async def get_wares_groups(self) -> List[Dict[str, Any]]:
         """Получение групп товаров из корпоративного портала."""
         try:
-            url = self._get_url("waresGroups.php")
+            url = self._get_url("api/lkp/waresGroups.php")
 
             logger.info(f"Получение групп товаров из CorPortal: {url}")
 
@@ -195,11 +200,23 @@ class CorPortalService(CorPortalProtocol):
             logger.error(f"Ошибка сохранения формы в корпоративном портале: {str(e)}")
             return {"error": True, "messages": [str(e)]}
 
-    async def get(self, url: str, result_type: Any, params: Dict[str, Any] = None) -> Any:
+    async def get(self, url: str, result_type: Any = None, params: Dict[str, Any] = None) -> Any:
         """Выполнить GET запрос к корпоративному порталу."""
         try:
             logger.debug(f"GET запрос к корпоративному порталу: {url}")
             response = await self._http_client.get(url, params=params)
+
+            # Обработка ответа в зависимости от типа результата
+            if hasattr(result_type, "Data") and result_type.Data == 1:
+                # Возвращаем только данные (для совместимости с MethodResult.Data)
+                if isinstance(response, dict) and "body" in response:
+                    body = response["body"]
+                    if isinstance(body, str):
+                        return body
+                    elif isinstance(body, dict) and "data" in body:
+                        return body["data"]
+                    return body
+                return response
 
             # Если ответ - строка, возвращаем как есть для совместимости
             if isinstance(response, str):
