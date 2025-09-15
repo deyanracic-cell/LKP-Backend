@@ -11,7 +11,6 @@ from core.srv.config import (
     SMS_LOGIN,
     SMS_PASSWORD,
     SMS_URL,
-    TOKEN_DADATA,
 )
 from core.srv.services.corportal_service import CorPortalService
 from core.srv.services.dadata_service import DaDataService
@@ -29,14 +28,7 @@ class ExternalServicesContainer(containers.DeclarativeContainer):
         HttpClientAdapter, headers={"Authorization": f"Basic {LKP_CORPORTAL_AUTHORIZATION}"}
     )
 
-    dadata_http_client = providers.Factory(
-        HttpClientAdapter,
-        headers={
-            "Authorization": f"Token {TOKEN_DADATA}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-    )
+    # DaData HTTP-клиент больше не нужен - используем библиотеку напрямую
 
     # Общий HTTP-клиент для других сервисов
     general_http_client = providers.Factory(HttpClientAdapter)
@@ -44,7 +36,7 @@ class ExternalServicesContainer(containers.DeclarativeContainer):
     # Внешние сервисы
     corportal_service = providers.Factory(CorPortalService, http_client=corportal_http_client)
 
-    dadata_service = providers.Factory(DaDataService, http_client=dadata_http_client)
+    dadata_service = providers.Factory(DaDataService)
 
     idoc_service = providers.Factory(IdocService)
 
