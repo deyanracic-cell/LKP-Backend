@@ -62,3 +62,10 @@ class TemplateResponse(BaseModel):
     code: str
     name: str
     fillingMethod: str
+
+class TemplateFullInfoData(BaseModel):
+    guid: str
+    code: str
+    name: str
+    fillingMethod: str  # "ПоНеделям" или "ПоЦикламПроизвольнойДлины"
+    workSchedule: List[TemplateWorkScheduleItem]

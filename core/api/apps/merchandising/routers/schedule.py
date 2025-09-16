@@ -9,7 +9,7 @@ from core.api.apps.merchandising.schemas.schedule.body import ScheduleCreate, Sc
 from core.api.apps.merchandising.schemas.schedule.data import TemplateCreate, TemplateUpdate
 from core.api.apps.merchandising.schemas.schedule.responses import SchedulesListSuccessResponseData, \
     ScheduleSuccessResponseData, TemplatesListSuccessResponseData, TemplateSuccessResponseData, \
-    TemplateCreateSuccessResponseData
+    TemplateCreateSuccessResponseData, TemplateSuccessFullInfoResponseData
 from core.api.apps.merchandising.services.v1.schedule import MerchandiserScheduleService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
@@ -134,7 +134,7 @@ async def get_schedule_templates(
 @v1_0.post(
     "/schedules/templates/create",
     responses={
-        200: {"model": TemplateSuccessResponseData, "description": "Success"},
+        200: {"model": TemplateCreateSuccessResponseData, "description": "Success"},
         400: {"model": ErrorResponseData, "description": "Bad request"},
     },
 )
@@ -160,7 +160,7 @@ async def create_schedule_template(
 @v1_0.get(
     "/schedules/templates/template/{guid}",
     responses={
-        200: {"model": TemplateSuccessResponseData, "description": "Success"},
+        200: {"model": TemplateSuccessFullInfoResponseData, "description": "Success"},
         400: {"model": ErrorResponseData, "description": "Bad request"},
     },
 )
@@ -181,7 +181,7 @@ async def get_schedule_template(
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
-    return TemplateSuccessResponseData(data=data)
+    return TemplateSuccessFullInfoResponseData(data=data)
 
 @v1_0.patch(
     "/schedules/templates/template/{guid}",
