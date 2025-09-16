@@ -8,7 +8,8 @@ from core.api.apps.merchandising.containers import MerchandisingContainer
 from core.api.apps.merchandising.schemas.schedule.body import ScheduleCreate, ScheduleUpdate
 from core.api.apps.merchandising.schemas.schedule.data import TemplateCreate, TemplateUpdate
 from core.api.apps.merchandising.schemas.schedule.responses import SchedulesListSuccessResponseData, \
-    ScheduleSuccessResponseData, TemplatesListSuccessResponseData, TemplateSuccessResponseData
+    ScheduleSuccessResponseData, TemplatesListSuccessResponseData, TemplateSuccessResponseData, \
+    TemplateCreateSuccessResponseData
 from core.api.apps.merchandising.services.v1.schedule import MerchandiserScheduleService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
@@ -154,7 +155,7 @@ async def create_schedule_template(
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
-    return TemplateSuccessResponseData(data=data)
+    return TemplateCreateSuccessResponseData(data=data)
 
 @v1_0.get(
     "/schedules/templates/template/{guid}",

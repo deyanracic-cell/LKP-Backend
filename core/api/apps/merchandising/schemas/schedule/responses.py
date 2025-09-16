@@ -1,7 +1,7 @@
 from typing import List
 
 from core.api.apps.merchandising.schemas.schedule.data import MerchandisersScheduleData, MerchandisersScheduleShortData, \
-    TemplateWorkScheduleItem, TemplateResponse
+    TemplateWorkScheduleItem, TemplateResponse, TemplateWorkScheduleCreateItem
 from core.base.schemas.responses import SuccessResponseData
 
 
@@ -16,7 +16,6 @@ class ScheduleCreateSuccessResponseData(SuccessResponseData):
     data: str
 
 class TemplateDetailResponse(SuccessResponseData):
-    guid: str
     workSchedule: List[TemplateWorkScheduleItem]
 
 class TemplatesListSuccessResponseData(SuccessResponseData):
@@ -24,4 +23,7 @@ class TemplatesListSuccessResponseData(SuccessResponseData):
 
 class TemplateSuccessResponseData(SuccessResponseData):
     data: TemplateDetailResponse
+
+class TemplateCreateSuccessResponseData(SuccessResponseData):
+    data: TemplateWorkScheduleCreateItem
 

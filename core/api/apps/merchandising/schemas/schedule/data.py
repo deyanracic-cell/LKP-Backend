@@ -41,6 +41,10 @@ class TemplateWorkScheduleItem(BaseModel):
     start: str
     end: str
 
+class TemplateWorkScheduleCreateItem(BaseModel):
+    workSchedule: List[TemplateWorkScheduleItem]
+    guid: str
+
 class TemplateCreate(BaseModel):
     supplier_id: str = Field(None, description="Код контрагента", alias="supplierId")
     name: str
