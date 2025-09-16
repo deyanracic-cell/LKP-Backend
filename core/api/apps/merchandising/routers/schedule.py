@@ -118,20 +118,15 @@ async def update_schedule(
 @inject
 async def get_schedule_templates(
         supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
-        start: int = Query(0, description="Смещение для пагинации"),
-        size: int = Query(20, description="Количество записей на странице"),
-        filter: str = Query("[]", description="Фильтры в формате JSON"),
-        sort: str = Query("[]", description="Сортировка в формате JSON"),
         service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
-        user: User = Depends(get_user),
 ):
     """
     Получение списка шаблонов графиков
     """
-    # try:
-    data = await service.get_schedule_templates_list(supplier_id)
-    # except Exception as e:
-    #     return ErrorResponseData(messages=e.args)
+    try:
+        data = await service.get_schedule_templates_list(supplier_id)
+    except Exception as e:
+        return ErrorResponseData(messages=e.args)
 
     return TemplatesListSuccessResponseData(data=data)
 

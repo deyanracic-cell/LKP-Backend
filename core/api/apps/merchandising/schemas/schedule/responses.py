@@ -16,6 +16,7 @@ class ScheduleCreateSuccessResponseData(SuccessResponseData):
     data: str
 
 class TemplateDetailResponse(SuccessResponseData):
+    guid: str
     workSchedule: List[TemplateWorkScheduleItem]
 
 class TemplatesListSuccessResponseData(SuccessResponseData):
