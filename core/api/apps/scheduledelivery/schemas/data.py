@@ -174,3 +174,4 @@ class PeriodData(BaseModelSchemaODM):
 class WaresGroupsFromSupplier(BaseModel):
     guid: Optional[str] = Field(description="Идентификатор товарной группы")
     name: Optional[str] = Field(description="Наименование товарной группы")
+    code: Optional[int] = Field(description="Код товарной группы")
