@@ -28,7 +28,7 @@ from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
 from core.srv.services.client_1c.services.client_1c import MethodResult
-from core.srv.services.protocols import Client1cProtocol, SmsProtocol, CorPortalProtocol
+from core.srv.services.protocols import Client1cProtocol, CorPortalProtocol, SmsProtocol
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 from core.srv.services.security.schemas.token import SecurityTokenData
 from core.srv.services.security.services.user_security import UserSecurityService
@@ -101,13 +101,15 @@ class AuthService(AbstractAuth):
         self,
         _user_repository,
         _user_security_service,
-        _client1C,
-        _client_corportal,
+        _client1c_service,
+        _sms_service,
+        _corportal_service,
     ):
         self._user_repository = _user_repository
         self._user_security_service = _user_security_service
-        self._client1C = _client1C
-        self._client_corportal = _client_corportal
+        self._client1c_service = _client1c_service
+        self._sms_service = _sms_service
+        self._corportal_service = _corportal_service
 
     @staticmethod
     def _validate(content):
@@ -331,24 +333,24 @@ class AuthService(AbstractAuth):
         try:
             await self._corportal_service.get_wares_groups()
         except Exception as e:
-            logger.error(f'Портал Битрикс недоступен. Ошибка waresGroups: {e}')
-            raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса waresGroups')
+            logger.error(f"Портал Битрикс недоступен. Ошибка waresGroups: {e}")
+            raise WaresGroupsException("Портал Битрикс недоступен. Ошибка запроса waresGroups")
 
         # Проверка checkSupplier.php через протокол
         try:
             await self._corportal_service.check_supplier_exists(inn="test")
         except Exception as e:
-            logger.error(f'Портал Битрикс недоступен. Ошибка checkSupplier: {e}')
-            raise CheckSupplierException(f'Портал Битрикс недоступен. Ошибка запроса checkSupplier')
+            logger.error(f"Портал Битрикс недоступен. Ошибка checkSupplier: {e}")
+            raise CheckSupplierException("Портал Битрикс недоступен. Ошибка запроса checkSupplier")
 
         # Проверка checkForm.php через протокол
         try:
             url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
             response = await self._corportal_service.get(url, MethodResult.Data)
             if response is None:
-                raise CheckFormException(f'Портал Битрикс недоступен. Ошибка запроса checkForm')
+                raise CheckFormException("Портал Битрикс недоступен. Ошибка запроса checkForm")
         except CheckFormException:
             raise
         except Exception as e:
-            logger.error(f'Портал Битрикс недоступен. Ошибка checkForm: {e}')
-            raise CheckFormException(f'Портал Битрикс недоступен. Ошибка запроса checkForm')
+            logger.error(f"Портал Битрикс недоступен. Ошибка checkForm: {e}")
+            raise CheckFormException("Портал Битрикс недоступен. Ошибка запроса checkForm")
