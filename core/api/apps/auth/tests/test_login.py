@@ -118,15 +118,21 @@ class TestLogin:
         client_host = "127.0.0.1"
 
         with patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock) as mock_get_user:
-            mock_get_user.return_value = None
+            with patch("core.api.apps.auth.service_v1.containers") as mock_containers:
+                # Мокируем security service
+                mock_login_service = AsyncMock()
+                mock_containers.__getitem__.return_value.login_service.return_value = mock_login_service
 
-            # FIXME-005: login должен выбрасывать AuthException для несуществующего пользователя
-            # Но сейчас _validate_login закомментирован, поэтому _login(None) вызовет ошибку
-            with pytest.raises(Exception):  # Ожидаем любое исключение от _login(None)
-                await auth_service.login(login_body, client_host)
+                mock_get_user.return_value = None
 
-            mock_get_user.assert_called_once_with(login_body.login)
-            auth_service._login.assert_called_once_with(None)
+                # _validate_login выбросит HTTPException для None пользователя
+                with pytest.raises(HTTPException) as exc_info:
+                    await auth_service.login(login_body, client_host)
+
+                assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
+                assert "Неверный логин или пароль" in exc_info.value.detail
+                mock_get_user.assert_called_once_with(login_body.login)
+                auth_service._login.assert_not_called()
 
     @pytest.mark.asyncio
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
@@ -148,20 +154,20 @@ class TestLogin:
         )
         mock_get_user.return_value = disabled_user
 
-        # FIXME-006: Логика disabled пользователя должна быть в _validate_login
-        # Но сейчас _validate_login закомментирован, поэтому disabled пользователь может пройти авторизацию
-        token_data = SecurityTokenData(
-            access_token="test_access_token", refresh_token="test_refresh_token", expires_in=3600
-        )
-        auth_service._login.return_value = token_data
+        with patch("core.api.apps.auth.service_v1.containers") as mock_containers:
+            # Мокируем security service - verify_password вернет False для disabled пользователя
+            mock_login_service = AsyncMock()
+            mock_login_service.verify_password.return_value = False  # Пароль не пройдет проверку
+            mock_containers.__getitem__.return_value.login_service.return_value = mock_login_service
 
-        # Тест должен пройти успешно, так как валидация отключена
-        result_data, result_user = await auth_service.login(login_body, client_host)
+            # FIXME-006: Логика disabled пользователя должна быть в _validate_login
+            with pytest.raises(HTTPException) as exc_info:
+                await auth_service.login(login_body, client_host)
 
-        assert result_data is not None
-        assert result_user == disabled_user
-        mock_get_user.assert_called_once_with(login_body.login)
-        auth_service._login.assert_called_once_with(disabled_user)
+            assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
+            assert "Неверный логин или пароль" in exc_info.value.detail
+            mock_get_user.assert_called_once_with(login_body.login)
+            auth_service._login.assert_not_called()
 
     @pytest.mark.asyncio
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
@@ -171,19 +177,21 @@ class TestLogin:
         client_host = "127.0.0.1"
         mock_get_user.return_value = user
 
-        # FIXME-007: _validate_login закомментирован, поэтому лимиты не проверяются
-        # Тест должен пройти успешно
-        token_data = SecurityTokenData(
-            access_token="test_access_token", refresh_token="test_refresh_token", expires_in=3600
-        )
-        auth_service._login.return_value = token_data
+        with patch("core.api.apps.auth.service_v1.containers") as mock_containers:
+            # Мокируем security service чтобы выбросить SecurityExceedingLimitLoginException
+            from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 
-        result_data, result_user = await auth_service.login(login_body, client_host)
+            mock_login_service = AsyncMock()
+            mock_login_service.verify_password.side_effect = SecurityExceedingLimitLoginException("Limit exceeded")
+            mock_containers.__getitem__.return_value.login_service.return_value = mock_login_service
 
-        assert result_data is not None
-        assert result_user == user
-        mock_get_user.assert_called_once_with(login_body.login)
-        auth_service._login.assert_called_once_with(user)
+            with pytest.raises(HTTPException) as exc_info:
+                await auth_service.login(login_body, client_host)
+
+            assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
+            assert "Превышен лимит" in exc_info.value.detail or "минут" in exc_info.value.detail
+            mock_get_user.assert_called_once_with(login_body.login)
+            auth_service._login.assert_not_called()
 
     @pytest.mark.asyncio
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
@@ -193,19 +201,19 @@ class TestLogin:
         client_host = "127.0.0.1"
         mock_get_user.return_value = user
 
-        # FIXME-008: _validate_login закомментирован, поэтому неправильный пароль не проверяется
-        # Тест должен пройти успешно
-        token_data = SecurityTokenData(
-            access_token="test_access_token", refresh_token="test_refresh_token", expires_in=3600
-        )
-        auth_service._login.return_value = token_data
+        with patch("core.api.apps.auth.service_v1.containers") as mock_containers:
+            # Мокируем security service чтобы verify_password вернул False (неправильный пароль)
+            mock_login_service = AsyncMock()
+            mock_login_service.verify_password.return_value = False
+            mock_containers.__getitem__.return_value.login_service.return_value = mock_login_service
 
-        result_data, result_user = await auth_service.login(login_body, client_host)
+            with pytest.raises(HTTPException) as exc_info:
+                await auth_service.login(login_body, client_host)
 
-        assert result_data is not None
-        assert result_user == user
-        mock_get_user.assert_called_once_with(login_body.login)
-        auth_service._login.assert_called_once_with(user)
+            assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
+            assert "Неверный логин или пароль" in exc_info.value.detail
+            mock_get_user.assert_called_once_with(login_body.login)
+            auth_service._login.assert_not_called()
 
     @pytest.mark.asyncio
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
