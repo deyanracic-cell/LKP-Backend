@@ -513,7 +513,6 @@ class FormSupplierService(AbstractFormSupplier):
         url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
         params = {"email": email}
         content = await self._corportal.get(url, MethodResult.Data, params=params)
-        logger.error(f"api/lkp/checkForm.php: {str(content)}")
         if content == "":
             return
         content = json.loads(content)
