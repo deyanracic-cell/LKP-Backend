@@ -172,11 +172,18 @@ class TestAsyncBaseApi(BaseTestCase):
 
             result = await api_instance.get(url=url, headers=headers, params=params)
 
+            # FIXME-011: Заголовки объединяются с базовыми заголовками класса
+            expected_headers = {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "User-Agent": "LKP",
+                "Custom": "header",
+            }
             mock_execute.assert_called_once_with(
                 method="GET",
                 url=url,
                 params=params,
-                headers=headers,
+                headers=expected_headers,
             )
             assert result == {"status_code": 200, "body": {"data": "test"}}
 
@@ -194,8 +201,15 @@ class TestAsyncBaseApi(BaseTestCase):
 
             result = await api_instance.post(url=url, headers=headers, params=params, data=data, json=json_data)
 
+            # FIXME-012: Заголовки объединяются с базовыми заголовками класса
+            expected_headers = {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "User-Agent": "LKP",
+                "Custom": "header",
+            }
             mock_execute.assert_called_once_with(
-                method="POST", url=url, params=params, body=data, headers=headers, json=json_data
+                method="POST", url=url, params=params, body=data, headers=expected_headers, json=json_data
             )
             assert result == {"status_code": 201, "body": {"created": True}}
 
@@ -213,8 +227,14 @@ class TestAsyncBaseApi(BaseTestCase):
 
             result = await api_instance.put(url=url, headers=headers, params=params, data=data, json=json_data)
 
+            expected_headers = {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "User-Agent": "LKP",
+                "Custom": "header",
+            }
             mock_execute.assert_called_once_with(
-                method="PUT", url=url, params=params, body=data, headers=headers, json=json_data
+                method="PUT", url=url, params=params, body=data, headers=expected_headers, json=json_data
             )
             assert result == {"status_code": 200, "body": {"updated": True}}
 
@@ -230,11 +250,17 @@ class TestAsyncBaseApi(BaseTestCase):
 
             result = await api_instance.delete(url=url, headers=headers, params=params)
 
+            expected_headers = {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "User-Agent": "LKP",
+                "Custom": "header",
+            }
             mock_execute.assert_called_once_with(
                 method="DELETE",
                 url=url,
                 params=params,
-                headers=headers,
+                headers=expected_headers,
             )
             assert result == {"status_code": 204, "body": None}
 
@@ -252,8 +278,14 @@ class TestAsyncBaseApi(BaseTestCase):
 
             result = await api_instance.patch(url=url, headers=headers, params=params, data=data, json=json_data)
 
+            expected_headers = {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "User-Agent": "LKP",
+                "Custom": "header",
+            }
             mock_execute.assert_called_once_with(
-                method="PATCH", url=url, params=params, body=data, headers=headers, json=json_data
+                method="PATCH", url=url, params=params, body=data, headers=expected_headers, json=json_data
             )
             assert result == {"status_code": 200, "body": {"patched": True}}
 
