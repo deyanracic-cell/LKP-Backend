@@ -69,12 +69,19 @@ def auth_service() -> AuthService:
     mock_sms_service.send_sms = AsyncMock()
     mock_sms_service.get_sms_status = AsyncMock()
 
+    # Мок для CorPortal протокола
+    mock_corportal_service = MagicMock()
+    mock_corportal_service.get_wares_groups = AsyncMock()
+    mock_corportal_service.check_supplier_exists = AsyncMock()
+    mock_corportal_service.get = AsyncMock()
+
     # Создаём экземпляр сервиса с моками
     service = AuthService(
         _user_repository=mock_user_repo,
         _user_security_service=mock_security_service,
         _client1c_service=mock_client1c,
         _sms_service=mock_sms_service,
+        _corportal_service=mock_corportal_service,
     )
 
     return service

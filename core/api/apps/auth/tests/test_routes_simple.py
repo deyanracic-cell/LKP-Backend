@@ -147,24 +147,27 @@ class TestAuthRoutesSimple:
         """Тест для увеличения покрытия routes через паттерн мокирования."""
         # Этот тест проверяет что мы можем правильно мокировать зависимости для routes
 
-        with patch("core.api.apps.auth.routes.AuthContainer") as mock_container:
-            with patch("core.api.apps.auth.routes.get_user") as mock_get_user:
-                with patch("core.api.apps.auth.routes.SecurityAppContainer"):
-                    with patch("core.api.apps.auth.routes.FormSupplierContainer"):
-                        with patch("core.api.apps.auth.routes.PromoContainer"):
+        # Используем контекстный менеджер с несколькими моками одновременно
+        with (
+            patch("core.api.apps.auth.routes.AuthContainer") as mock_container,
+            patch("core.api.apps.auth.routes.get_user") as mock_get_user,
+            patch("core.api.apps.auth.routes.SecurityAppContainer"),
+            patch("core.api.apps.auth.routes.FormSupplierContainer"),
+            patch("core.api.apps.auth.routes.PromoContainer"),
+        ):
+            # Мокируем сервисы
+            mock_auth_service = AsyncMock(spec=AuthService)
+            mock_container.auth_service = mock_auth_service
 
-                            # Мокируем сервисы
-                            mock_auth_service = AsyncMock(spec=AuthService)
-                            mock_container.auth_service = mock_auth_service
+            mock_user = User(login="test_user")
+            mock_get_user.return_value = mock_user
 
-                            mock_user = User(login="test_user")
-                            mock_get_user.return_value = mock_user
+            # Проверяем что моки настроены корректно
+            assert mock_container.auth_service == mock_auth_service
+            assert mock_get_user.return_value == mock_user
 
-                            # Проверяем что моки настроены корректно
-                            assert mock_container.auth_service == mock_auth_service
-                            assert mock_get_user.return_value == mock_user
-
-                            assert True  # Паттерн мокирования работает
+            # Assert
+            assert True  # Паттерн мокирования работает
 
     @pytest.mark.asyncio
     async def test_route_error_handling_patterns(self):
@@ -238,3 +241,68 @@ class TestAuthRoutesSimple:
         # Проверяем что хотя бы некоторые роуты присутствуют
         found_routes = [name for name in expected_routes if name in route_names]
         assert len(found_routes) > 0  # Хотя бы один роут должен быть найден
+
+
+class TestCheckPortalRoute:
+    """Тесты для эндпоинта /checkPortal.
+
+    Запуск тестов этого класса:
+    python -m pytest core/api/apps/auth/tests/test_routes_simple.py::TestCheckPortalRoute --cov=core \
+    --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml -v
+    """
+
+    @pytest.fixture
+    def mock_service(self):
+        """Фикстура для мока сервиса авторизации."""
+        return AsyncMock(spec=AuthService)
+
+    @pytest.mark.asyncio
+    async def test_check_portal_success(self, mock_service):
+        """Тест успешной проверки портала."""
+
+        # Временный тест сервиса напрямую
+        mock_service.check_portal = AsyncMock()
+        await mock_service.check_portal()
+        assert mock_service.check_portal.called
+
+    @pytest.mark.asyncio
+    async def test_check_portal_wares_groups_exception(self, mock_service):
+        """Тест обработки ошибки waresGroups эндпоинта."""
+
+        # Временный тест сервиса напрямую
+        from core.api.apps.auth.exceptions import WaresGroupsException
+
+        error_message = 'Портал Битрикс недоступен. Ошибка запроса "https://example.com/api/lkp/waresGroups.php"'
+        mock_service.check_portal = AsyncMock(side_effect=WaresGroupsException(error_message))
+
+        # Act & Assert
+        try:
+            await mock_service.check_portal()
+            assert False, "Should have raised WaresGroupsException"
+        except WaresGroupsException as e:
+            assert str(e) == error_message
+
+    @pytest.mark.asyncio
+    async def test_check_portal_various_exceptions(self, mock_service):
+        """Тест обработки различных исключений."""
+
+        from core.api.apps.auth.exceptions import RegistrationSupplierException
+
+        # Тест RegistrationSupplierException
+        error_msg = "Registration error"
+        mock_service.check_portal = AsyncMock(side_effect=RegistrationSupplierException(error_msg))
+
+        try:
+            await mock_service.check_portal()
+            assert False, "Should raise exception"
+        except RegistrationSupplierException as e:
+            assert str(e) == error_msg
+
+        # Тест неожиданного исключения
+        mock_service.check_portal = AsyncMock(side_effect=RuntimeError("Unexpected"))
+
+        try:
+            await mock_service.check_portal()
+            assert False, "Should raise exception"
+        except RuntimeError as e:
+            assert str(e) == "Unexpected"

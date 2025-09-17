@@ -32,4 +32,5 @@ class AuthContainer(containers.DeclarativeContainer):
         _user_security_service=SecurityAppContainer.user_security_service,
         _client1c_service=_client1c_container.service,
         _sms_service=_external_services.sms_service,
+        _corportal_service=_external_services.corportal_service,
     )
