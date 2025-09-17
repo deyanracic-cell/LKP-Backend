@@ -10,6 +10,8 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi import status  # noqa: F401
+from starlette.exceptions import HTTPException  # noqa: F401
 
 from core.api.apps.auth.exceptions import AuthException
 from core.api.apps.auth.models import User
@@ -76,31 +78,38 @@ class TestLogin:
         client_host = "127.0.0.1"
 
         with patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock) as mock_get_user:
-            # Мокируем получение пользователя
-            mock_get_user.return_value = user
+            with patch(
+                "core.api.apps.auth.service_v1.AuthService._validate_login", new_callable=AsyncMock
+            ) as mock_validate_login:  # noqa: F841
+                with patch("core.api.apps.auth.service_v1.containers") as mock_containers:
+                    # Мокируем security service для проверки пароля
+                    mock_login_service = AsyncMock()
+                    mock_login_service.verify_password.return_value = True
+                    mock_containers.__getitem__.return_value.login_service.return_value = mock_login_service
 
-            # Мокируем токен данные
-            token_data = SecurityTokenData(
-                access_token="test_access_token", refresh_token="test_refresh_token", expires_in=3600
-            )
-            auth_service._login.return_value = token_data
+                    # Мокируем получение пользователя
+                    mock_get_user.return_value = user
 
-            result_data, result_user = await auth_service.login(login_body, client_host)
+                    # Мокируем токен данные
+                    token_data = SecurityTokenData(
+                        access_token="test_access_token", refresh_token="test_refresh_token", expires_in=3600
+                    )
+                    auth_service._login.return_value = token_data
 
-            assert result_data is not None
-            assert isinstance(result_data, TokenData)
-            assert result_data.access_token == "test_access_token"  # Используем snake_case имена полей
-            assert result_data.refresh_token == "test_refresh_token"
-            assert result_data.expires_in == 3600
+                    result_data, result_user = await auth_service.login(login_body, client_host)
 
-            assert result_user is not None
-            assert isinstance(result_user, User)
+                    assert result_data is not None
+                    assert isinstance(result_data, TokenData)
+                    assert result_data.access_token == "test_access_token"
+                    assert result_data.refresh_token == "test_refresh_token"
+                    assert result_data.expires_in == 3600
 
-            # Проверяем, что методы были вызваны
-            mock_get_user.assert_called_once_with(login_body.login)
-            # FIXME-004: _validate_login закомментирован в service_v1.py:199, поэтому не проверяем его вызов
-            # mock_validate_login.assert_called_once_with(login_body.login, login_body.password, user, client_host)
-            auth_service._login.assert_called_once_with(user)
+                    assert result_user is not None
+                    assert isinstance(result_user, User)
+
+                    # Проверяем, что методы были вызваны
+                    mock_get_user.assert_called_once_with(login_body.login)
+                    auth_service._login.assert_called_once_with(user)
 
     @pytest.mark.asyncio
     async def test_login_user_not_found(self, auth_service, login_body):
@@ -112,7 +121,7 @@ class TestLogin:
             mock_get_user.return_value = None
 
             # FIXME-005: login должен выбрасывать AuthException для несуществующего пользователя
-            # Но текущий код вызывает _login(None), что должно привести к ошибке
+            # Но сейчас _validate_login закомментирован, поэтому _login(None) вызовет ошибку
             with pytest.raises(Exception):  # Ожидаем любое исключение от _login(None)
                 await auth_service.login(login_body, client_host)
 
@@ -139,9 +148,8 @@ class TestLogin:
         )
         mock_get_user.return_value = disabled_user
 
-        # FIXME-006: login должен выбрасывать AuthException для заблокированного пользователя
-        # Но сейчас _validate_login закомментирован, поэтому заблокированный пользователь может пройти авторизацию
-        # Мокируем _login чтобы он прошел успешно
+        # FIXME-006: Логика disabled пользователя должна быть в _validate_login
+        # Но сейчас _validate_login закомментирован, поэтому disabled пользователь может пройти авторизацию
         token_data = SecurityTokenData(
             access_token="test_access_token", refresh_token="test_refresh_token", expires_in=3600
         )
@@ -207,17 +215,21 @@ class TestLogin:
         client_host = "127.0.0.1"
         mock_get_user.return_value = user
 
-        # Мокируем ошибку от 1C сервиса в _login
-        auth_service._login.side_effect = Exception("Ошибка подключения к 1C")
+        with patch("core.api.apps.auth.service_v1.containers") as mock_containers:
+            # Мокируем security service для прохождения валидации
+            mock_login_service = AsyncMock()
+            mock_login_service.verify_password.return_value = True
+            mock_containers.__getitem__.return_value.login_service.return_value = mock_login_service
 
-        with pytest.raises(Exception) as exc_info:
-            await auth_service.login(login_body, client_host)
+            # Мокируем ошибку от 1C сервиса в _login
+            auth_service._login.side_effect = Exception("Ошибка подключения к 1C")
 
-        assert "1C" in str(exc_info.value)
-        mock_get_user.assert_called_once_with(login_body.login)
-        # FIXME-009: _validate_login закомментирован, поэтому не проверяем его вызов
-        # mock_validate_login.assert_called_once_with(login_body.login, login_body.password, user, client_host)
-        auth_service._login.assert_called_once_with(user)
+            with pytest.raises(Exception) as exc_info:
+                await auth_service.login(login_body, client_host)
+
+            assert "1C" in str(exc_info.value)
+            mock_get_user.assert_called_once_with(login_body.login)
+            auth_service._login.assert_called_once_with(user)
 
     @pytest.mark.asyncio
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
@@ -227,14 +239,18 @@ class TestLogin:
         client_host = "127.0.0.1"
         mock_get_user.return_value = user
 
-        # Мокируем AuthException в _login
-        auth_service._login.side_effect = AuthException("Ошибка авторизации")
+        with patch("core.api.apps.auth.service_v1.containers") as mock_containers:
+            # Мокируем security service для прохождения валидации
+            mock_login_service = AsyncMock()
+            mock_login_service.verify_password.return_value = True
+            mock_containers.__getitem__.return_value.login_service.return_value = mock_login_service
 
-        with pytest.raises(AuthException) as exc_info:
-            await auth_service.login(login_body, client_host)
+            # Мокируем AuthException в _login
+            auth_service._login.side_effect = AuthException("Ошибка авторизации")
 
-        assert "авторизации" in str(exc_info.value)
-        mock_get_user.assert_called_once_with(login_body.login)
-        # FIXME-010: _validate_login закомментирован, поэтому не проверяем его вызов
-        # mock_validate_login.assert_called_once_with(login_body.login, login_body.password, user, client_host)
-        auth_service._login.assert_called_once_with(user)
+            with pytest.raises(AuthException) as exc_info:
+                await auth_service.login(login_body, client_host)
+
+            assert "авторизации" in str(exc_info.value)
+            mock_get_user.assert_called_once_with(login_body.login)
+            auth_service._login.assert_called_once_with(user)
