@@ -117,7 +117,7 @@ class AppLog:
 
     def get_log_message(self, request: Request, response: any, path: str, message: str) -> str:
         res = [x for x in self._detailed_methods if re.search(x, path)]
-        if len(res) > 0:
+        if res:
             # d = await self._response_detail_starlett(response.__dict__['body_iterator'])
             return f"{message}. Request: {str(request)}. Response: {str(response)}"
 
