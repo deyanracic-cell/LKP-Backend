@@ -150,13 +150,30 @@ class PriceChangeService(AbstractPriceChange):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception("при получении данных произошла ошибка")
+            raise PriceChangeException("при получении данных произошла ошибка")
 
         if not isinstance(content, dict) and content.status_code == 400:
             raise PriceChangeException(*json.loads(content.body).get("messages"))
 
         if content.get("error"):
             raise PriceChangeException(*content.get("messages"))
+
+    @staticmethod
+    def _normalize_last_price_in_body(body) -> None:
+        """Fill missing or blank last_price with 0.00 in-place prior to sending to 1C."""
+        try:
+            if hasattr(body, "change_wares") and body.change_wares:
+                for item in body.change_wares:
+                    if hasattr(item, "regions") and item.regions:
+                        for region in item.regions:
+                            value = getattr(region, "last_price", None)
+                            if value is None:
+                                setattr(region, "last_price", 0.00)
+                                continue
+                            if isinstance(value, str) and value.strip() == "":
+                                setattr(region, "last_price", 0.00)
+        except (AttributeError, TypeError, ValueError) as e:
+            logger.warning(f"Normalization warning (last_price): {e}")
 
     async def get_wares_groups(self, supplier_id=None, show_disabled=None):
         try:
@@ -275,6 +292,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def application_add(self, body):
         try:
+            # normalize last_price: fill missing with 0 before sending to 1C
+            self._normalize_last_price_in_body(body)
             url = f"{LKP_1C_URL}price/application/new"
             content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
             self._validate(content)
