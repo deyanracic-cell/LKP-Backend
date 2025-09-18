@@ -136,7 +136,7 @@ class CorPortalService(CorPortalProtocol):
 
             # Обработка успешного ответа
             if isinstance(response, dict) and not response.get("error", False):
-                data = response.get("data", [])
+                data = response.get("body", [])
                 if isinstance(data, list):
                     return data
 

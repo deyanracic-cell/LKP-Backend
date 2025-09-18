@@ -1,5 +1,6 @@
 """Idoc 1C сервис с использованием HTTP-протокола."""
 
+import json
 from typing import Any, Dict, List, Optional
 
 from loguru import logger
@@ -72,7 +73,18 @@ class IdocService(IdocProtocol):
                 logger.error(f"Idoc1C API error getting transport cities: {response.get('status_code')}")
                 return None
 
-            result = response.get("body")
+            body = response.get("body")
+
+            # Парсим JSON вручную, так как Idoc API возвращает text/html Content-Type
+            if isinstance(body, str):
+                try:
+                    result = json.loads(body)
+                except json.JSONDecodeError as e:
+                    logger.error(f"Ошибка парсинга JSON ответа Idoc1C: {e}")
+                    return None
+            else:
+                result = body
+
             logger.debug(f"Получено {len(result) if result else 0} городов из Idoc1C")
             return result
 
