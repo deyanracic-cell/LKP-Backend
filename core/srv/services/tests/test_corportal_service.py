@@ -89,7 +89,7 @@ class TestCorPortalService:
 
         mock_response = {
             "error": False,
-            "data": [
+            "body": [
                 {
                     "group_id": "1",
                     "group_name": "Electronics",
@@ -104,7 +104,7 @@ class TestCorPortalService:
 
         result = await corportal_service.get_wares_groups()
 
-        assert result == mock_response["data"]
+        assert result == mock_response["body"]
         mock_http_client.get.assert_called_once_with("https://cp-sand.samberi.com/api/lkp/waresGroups.php")
 
     @pytest.mark.asyncio
