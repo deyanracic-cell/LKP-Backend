@@ -92,7 +92,8 @@ class TestRemoveOldFormsService:
             user_login="test_user_old",
             current_supplier=None,
             status=FormSupplierStatuses.REJECTED.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -104,7 +105,8 @@ class TestRemoveOldFormsService:
             user_login="test_user_recent",
             current_supplier=None,
             status=FormSupplierStatuses.REJECTED.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -116,7 +118,8 @@ class TestRemoveOldFormsService:
             user_login="test_user_review_failed",
             current_supplier=None,
             status=FormSupplierStatuses.REVIEW_FAILED.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -128,7 +131,8 @@ class TestRemoveOldFormsService:
             user_login="test_user_active",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=sample_first_step,
         )
 
@@ -301,7 +305,8 @@ class TestRemoveOldFormsService:
             user_login="user1",
             current_supplier=None,
             status=FormSupplierStatuses.REJECTED.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=first_step,
         )
         form2 = FormSupplier(
@@ -309,7 +314,8 @@ class TestRemoveOldFormsService:
             user_login="user2",
             current_supplier=None,
             status=FormSupplierStatuses.REVIEW_FAILED.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=first_step,
         )
 
@@ -428,7 +434,8 @@ class TestRemoveOldFormsService:
             user_login="boundary_user",
             current_supplier=None,
             status=FormSupplierStatuses.REJECTED.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             first_step=first_step,
         )
 

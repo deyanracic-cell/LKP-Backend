@@ -123,7 +123,8 @@ class TestUpdateFormStatusService:
             user_login="test_user",
             current_supplier=None,
             status=FormSupplierStatuses.ACTIVE.value,
-            date=datetime.now(),
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
             offer_id="12345",
             first_step=sample_first_step,
         )
