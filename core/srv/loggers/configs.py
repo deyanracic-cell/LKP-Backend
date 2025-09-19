@@ -2,7 +2,7 @@ from typing import Dict
 
 import yaml
 from loguru import logger
-from pydantic import BaseModel, field_validator, root_validator
+from pydantic import BaseModel, field_validator, model_validator
 from yaml import SafeLoader
 
 
@@ -25,7 +25,8 @@ class LoggingConfigs(BaseModel):
 
     loggers: Dict[str, LoggerConfigItem]
 
-    @root_validator(pre=True)
+    @model_validator(mode="before")
+    @classmethod
     def check_loggers(cls, values):
         if "loggers" not in values:
             raise ValueError("Нет информации по логгерам")

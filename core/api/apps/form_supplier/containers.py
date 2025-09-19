@@ -4,6 +4,7 @@ from core.api.apps.form_supplier.service_v1 import FormSupplierService, RedisCac
 from core.srv.config import REDIS_TIMEOUT
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.srv.services.core.containers.core import ServiceCoreContainer
+from core.srv.services.documents.containers import DocumentsContainer
 from core.srv.services.external_services_container import ExternalServicesContainer
 from core.srv.services.radis.containers import RedisCache, RedisCacheCoreContainer
 
@@ -26,6 +27,8 @@ class FormSupplierContainer(containers.DeclarativeContainer):
 
     # Контейнер внешних сервисов с протоколами
     _external_services = providers.Container(ExternalServicesContainer)
+    # Новая функциональность - контейнер документов
+    _documents_container = providers.Container(DocumentsContainer)
 
     form_supplier_service = providers.Factory(
         FormSupplierService,
@@ -34,6 +37,7 @@ class FormSupplierContainer(containers.DeclarativeContainer):
         dadata_service=_external_services.dadata_service,
         diadoc_service=_external_services.diadoc_service,
         idoc_service=_external_services.idoc_service,
+        documents_container=_documents_container,
     )
 
 
