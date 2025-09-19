@@ -15,7 +15,12 @@ from core.api.apps.auth.service_v1 import AuthService
 
 
 class TestHealthCheck:
-    """Тесты для health check функциональности."""
+    """Тесты для health check функциональности.
+
+    Запуск тестов этого класса:
+    python -m pytest core/api/apps/auth/tests/test_health_check.py::TestHealthCheck --cov=core --cov-report=term \
+    --cov-report=html --cov-config=.coveragerc -v
+    """
 
     @pytest.mark.asyncio
     async def test_health_check_all_services_ok(self, auth_service: AuthService, user):

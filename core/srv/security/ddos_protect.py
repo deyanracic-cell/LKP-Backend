@@ -95,6 +95,7 @@ class DdosProtectorCache:
         await self._set_value(key, self._salt_expires, 1)
 
 
+# TODO: DEPRECATED - DdosProtectorService не используется в проекте и может быть удален.
 class DdosProtectorService:
     # ToDo На данный момент этот сервис был быстро сделан для /auth/sms и он работает.
     #  Если его использовать и для других роутов, то все поламается, т.к. не учитывается URL
@@ -205,4 +206,5 @@ class DdosProtectorService:
         return _sign == sign
 
 
+# TODO: DEPRECATED - Этот экземпляр не используется в проекте и может быть удален
 ddos_protector_service = DdosProtectorService(LOCAL_SUBNETS, WHITE_SUBNETS, SMS_SECRET_KEY)

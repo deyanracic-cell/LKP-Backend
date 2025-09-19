@@ -69,6 +69,7 @@ from core.api.apps.form_supplier.schemas.data import (
     ValueLabelData,
 )
 from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
+from core.api.apps.form_supplier.schemas.responses import FormSupplierEditData
 from core.api.apps.notifications.schemas.body import NotificationCreateBody
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
@@ -375,6 +376,7 @@ class FormSupplierService(AbstractFormSupplier):
                 file_list.append(file_model)
 
             data.fourth_step = FormSupplierFourthStep(file_list=file_list)
+            data.updated_at = datetime.now()
 
             await engine.save(data)
         except Exception as e:
@@ -403,6 +405,7 @@ class FormSupplierService(AbstractFormSupplier):
             data.fourth_step = FormSupplierFourthStep(
                 file_list=list(filter(lambda x: x.id != ObjectId(id), data.fourth_step.file_list))
             )
+            data.updated_at = datetime.now()
             await engine.save(data)
         except Exception as e:
             raise FormSupplierException(f"Ошибка при удалении файла {e}")
@@ -419,8 +422,18 @@ class FormSupplierService(AbstractFormSupplier):
     async def registration_partner_steps(self, user: User, body: FormSupplierBody):
         try:
             id = body.id
-            data = body.dict()
-            data["date"] = datetime.now()
+            data = body.model_dump()
+            current_time = datetime.now()
+
+            # Устанавливаем временные метки
+            if id:
+                # При обновлении существующей анкеты
+                data["updated_at"] = current_time
+            else:
+                # При создании новой анкеты
+                data["created_at"] = current_time
+                data["updated_at"] = current_time
+
             del data["id"]
 
             if id:
@@ -432,6 +445,9 @@ class FormSupplierService(AbstractFormSupplier):
                 if not self.can_edit_form(model_form):
                     raise FormSupplierException("Вы не можете редактировать в этом статусе")
 
+                # Сохраняем оригинальный created_at для обновления существующей формы
+                data["created_at"] = model_form.created_at
+
                 model_form_data = FormSupplier(**data)
                 self._repair_form(model_form_data)
                 model_form.first_step = model_form_data.first_step
@@ -441,6 +457,10 @@ class FormSupplierService(AbstractFormSupplier):
                     model_form.third_step = model_form_data.third_step
                 if model_form_data.fourth_step:
                     model_form.fourth_step = model_form_data.fourth_step
+
+                # Обновляем время последнего изменения
+                model_form.updated_at = current_time
+
                 # model_form = model_form.dict().update(data)
             else:
                 # отменить предыдущие анкеты
@@ -472,10 +492,68 @@ class FormSupplierService(AbstractFormSupplier):
         data = await engine.find_one(FormSupplier, params, FormSupplier.status != FormSupplierStatuses.DELETED.value)
         return data
 
+    async def find_form_for_edit(self, email: str, inn: str, name: str) -> FormSupplierEditData:
+        """
+        Поиск анкеты по ИНН и наименованию для предоставления доступа к редактированию
+        """
+
+        # Поиск анкеты по ИНН и наименованию в первом шаге
+        # query = {
+        #     "first_step.inn": inn,
+        #     "first_step.full_name": {"$regex": name, "$options": "i"},  # Поиск по части названия
+        #     "status": {"$ne": FormSupplierStatuses.DELETED.value},
+        #     "user_login": email,
+        # }
+        query = {}
+        if email:
+            query["user_login"] = email
+        if inn:
+            query["first_step.inn"] = inn
+        if name:
+            query["first_step.full_name"] = {"$regex": name, "$options": "i"}
+
+        form = await engine.find_one(FormSupplier, query)
+
+        if form is None:
+            raise FormSupplierException("Анкета с указанными ИНН и наименованием не найдена")
+
+        # # Проверяем связь через email - если в сотрудниках есть email
+        # email_found = False
+        # if form.first_step.employees:
+        #     for employee in form.first_step.employees:
+        #         if employee.email and employee.email.lower() == email.lower():
+        #             email_found = True
+        #             break
+
+        # if not email_found:
+        #     raise FormSupplierException("У вас нет прав доступа к данной анкете")
+
+        # Определяем статус для получения status_name
+        try:
+            status_obj = FormSupplierStatuses(form.status)
+            status_name = status_obj.status_name
+        except ValueError:
+            status_name = "Неизвестный статус"
+
+        form_data = keys_to_camelcase(form.model_dump())
+
+        return FormSupplierEditData(
+            email=email,
+            inn=form.first_step.inn,
+            login=form.user_login,
+            name=form.first_step.full_name,
+            form_date=form.created_at,
+            questionnaire_required=True,
+            questionnaire_can_edit=True,
+            status=form.status,
+            status_name=status_name,
+            form_data=form_data,
+        )
+
     async def save_form_corportal(self, body):
         # TODO убрать тест
         url = f"{LKP_CORPORTAL_URL}/api/lkp/formSupplier.php"
-        body_dict = body.dict()
+        body_dict = body.model_dump()
         third_step = body_dict.pop("third_step")
         data = keys_to_camelcase(body_dict)
         data["thirdStep"] = third_step
@@ -536,6 +614,7 @@ class FormSupplierService(AbstractFormSupplier):
                 offer_id = str(offer_id)
             form.offer_id = offer_id
             form.status = FormSupplierStatuses.SENT.value
+            form.sent_at = datetime.now()
             await engine.save(form)
 
         return True
@@ -700,6 +779,12 @@ class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
         status_name = FormSupplierStatuses(message.Status).status_name
 
         form.status = message.Status
+        form.updated_at = datetime.now()
+
+        # Устанавливаем sent_at если статус SENT и выше, и sent_at еще не установлен
+        if message.Status in ("2", "3", "4", "5", "6", "7", "8") and form.sent_at is None:
+            form.sent_at = datetime.now()
+
         await engine.save(form)
 
         # запись истории

@@ -4,12 +4,18 @@ import json
 from datetime import datetime
 from typing import List
 
+from loguru import logger
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
 from starlette.exceptions import HTTPException
 
-from core.api.apps.auth.exceptions import AuthException
+from core.api.apps.auth.exceptions import (
+    AuthException,
+    CheckFormException,
+    CheckSupplierException,
+    WaresGroupsException,
+)
 from core.api.apps.auth.models import Phone, User
 from core.api.apps.auth.schemas.body import AuthBySmsBody, AuthLoginBody, ConfirmSmsBody, LegitimacyBody
 from core.api.apps.auth.schemas.data import AuthBySmsData, AuthUserData, ProfileData, SmsResultData, TokenData
@@ -17,7 +23,7 @@ from core.api.apps.user_managers.user_services_managers import UserServiceManage
 from core.base.schemas.responses import ErrorResponseData
 from core.containers import containers
 from core.srv.api.sms import get_info_sms
-from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1C_URL
+from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1C_URL, LKP_CORPORTAL_URL
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
@@ -32,6 +38,7 @@ class AbstractAuth(abc.ABC):
     _user_repository: UserMongoRepository
     _user_security_service: UserSecurityService
     _client1C: AbstractClient1c
+    _client_corportal: AbstractClient1c
 
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str = None) -> List[str]:
@@ -81,16 +88,32 @@ class AbstractAuth(abc.ABC):
     async def health_check(self, user: User) -> dict:
         """Метод для проверки работоспособности системы"""
 
+    @abc.abstractmethod
+    async def check_portal(self) -> None:
+        """Метод для проверки доступности Bitrix портала"""
+
 
 class AuthService(AbstractAuth):
 
-    # def __init__(self, client1c_container):
-    #     self.__client1C = client1c_container.service()
+    def __init__(
+        self,
+        _user_repository,
+        _user_security_service,
+        _client1C,
+        _client_corportal,
+    ):
+        self._user_repository = _user_repository
+        self._user_security_service = _user_security_service
+        self._client1C = _client1C
+        self._client_corportal = _client_corportal
 
     @staticmethod
     def _validate(content):
         if not content:
             raise Exception("при получении данных произошла ошибка")
+
+        if isinstance(content, str):
+            raise AuthException(content)
 
         if not isinstance(content, dict) and content.status_code >= 400:
             raise AuthException(*json.loads(content.body).get("messages"))
@@ -297,3 +320,43 @@ class AuthService(AbstractAuth):
             "cities_status": cities_status,
             "overall_status": overall_status,
         }
+
+    async def check_portal(self) -> None:
+        """Проверка доступности Bitrix портала эндпоинтов"""
+
+        # Проверка waresGroups.php
+        url = f"{LKP_CORPORTAL_URL}api/lkp/waresGroups.php"
+        try:
+            raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
+            response = await self._client_corportal.get(url, MethodResult.Data)
+            if response is None:
+                raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
+        except WaresGroupsException:
+            raise
+        except Exception as e:
+            logger.error(f'Портал Битрикс недоступен. Ошибка запроса "{url}": {e}')
+            raise WaresGroupsException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
+
+        # Проверка checkSupplier.php
+        url = f"{LKP_CORPORTAL_URL}api/lkp/checkSupplier.php"
+        try:
+            response = await self._client_corportal.get(url, MethodResult.Data)
+            if response is None:
+                raise CheckSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
+        except CheckSupplierException:
+            raise
+        except Exception as e:
+            logger.error(f'Портал Битрикс недоступен. Ошибка запроса "{url}": {e}')
+            raise CheckSupplierException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
+
+        # Проверка checkForm.php
+        url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
+        try:
+            response = await self._client_corportal.get(url, MethodResult.Data)
+            if response is None:
+                raise CheckFormException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
+        except CheckFormException:
+            raise
+        except Exception as e:
+            logger.error(f'Портал Битрикс недоступен. Ошибка запроса "{url}": {e}')
+            raise CheckFormException(f'Портал Битрикс недоступен. Ошибка запроса "{url}"')
