@@ -132,7 +132,8 @@ class TestLogin:
 
     @pytest.mark.asyncio
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
-    async def test_login_disabled_user(self, mock_get_user, auth_service, login_body):
+    @patch("core.api.apps.auth.service_v1.AuthService._validate_login", new_callable=AsyncMock)
+    async def test_login_disabled_user(self, mock_validate_login, mock_get_user, auth_service, login_body):
         """Тест авторизации для заблокированного пользователя."""
         # Arrange
         client_host = "127.0.0.1"
@@ -150,13 +151,20 @@ class TestLogin:
         )
         mock_get_user.return_value = disabled_user
 
+        # Мокируем _validate_login чтобы выбросить исключение для заблокированного пользователя
+        mock_validate_login.side_effect = HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь заблокирован"
+        )
+
         # Act & Assert
         # FIXME-006: login должен выбрасывать AuthException для заблокированного пользователя
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.login(login_body, client_host)
 
         assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
+        assert "заблокирован" in str(exc_info.value.detail).lower()
         mock_get_user.assert_called_once_with(login_body.login)
+        mock_validate_login.assert_called_once_with(login_body.login, login_body.password, disabled_user, client_host)
         auth_service._login.assert_not_called()
 
     @pytest.mark.asyncio

@@ -65,9 +65,16 @@ def auth_service() -> AuthService:
     mock_client1c = MagicMock(spec=Client1cService)
     mock_client1c.get = AsyncMock()
 
+    # Дополнительный клиент для Корпортала
+    mock_client_corportal = MagicMock(spec=Client1cService)
+    mock_client_corportal.get = AsyncMock()
+
     # Создаём экземпляр сервиса с моками
     service = AuthService(
-        _user_repository=mock_user_repo, _user_security_service=mock_security_service, _client1C=mock_client1c
+        _user_repository=mock_user_repo,
+        _user_security_service=mock_security_service,
+        _client1C=mock_client1c,
+        _client_corportal=mock_client_corportal,
     )
 
     return service
