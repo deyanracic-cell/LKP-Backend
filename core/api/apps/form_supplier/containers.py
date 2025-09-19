@@ -7,6 +7,7 @@ from core.srv.messages_log import MessagesLog
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.srv.services.client_1c.services.client_1c import Client1cService
 from core.srv.services.core.containers.core import ServiceCoreContainer
+from core.srv.services.documents.containers import DocumentsContainer
 from core.srv.services.radis.containers import RedisCache, RedisCacheCoreContainer
 
 
@@ -26,6 +27,8 @@ class FormSupplierContainer(containers.DeclarativeContainer):
 
     _client1c_container = providers.Container(Client1cContainer)
 
+    _documents_container = providers.Container(DocumentsContainer)
+
     _client1C = providers.Factory(
         Client1cService, authorization=f"Basic {LKP_AUTHORIZATION}", api_client=AsyncBaseApi(), logger=MessagesLog()
     )
@@ -38,7 +41,10 @@ class FormSupplierContainer(containers.DeclarativeContainer):
     )
 
     form_supplier_service = providers.Factory(
-        FormSupplierService, client1c_container=_client1c_container, client_corportal_container=_client_corportal
+        FormSupplierService,
+        client1c_container=_client1c_container,
+        client_corportal_container=_client_corportal,
+        documents_container=_documents_container,
     )
 
 
