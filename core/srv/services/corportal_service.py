@@ -231,3 +231,8 @@ class CorPortalService(CorPortalProtocol):
         except Exception as e:
             logger.error(f"Ошибка GET запроса к корпоративному порталу: {str(e)}")
             raise
+
+    async def check_form_status(self, email: str) -> Any:
+        """Проверить статус формы поставщика в корпоративном портале."""
+        url = self._get_url("api/lkp/checkForm.php")
+        return await self.get(url, None, {"email": email})

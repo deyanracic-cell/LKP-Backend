@@ -9,7 +9,6 @@ from httpx import AsyncClient
 from core.api.apps.auth.models import User
 from core.api.apps.auth.service_v1 import AuthService
 from core.srv.db.repositories.users import UserMongoRepository
-from core.srv.services.client_1c.services.client_1c import Client1cService
 from core.srv.services.security.services.user_security import UserSecurityService
 
 
@@ -62,8 +61,11 @@ def auth_service() -> AuthService:
     mock_security_service.create_token_data_by_user = MagicMock()
     mock_security_service.delete_user_tokens = AsyncMock()
 
-    mock_client1c = MagicMock(spec=Client1cService)
+    mock_client1c = MagicMock()
     mock_client1c.get = AsyncMock()
+    mock_client1c.get_user_services = AsyncMock()
+    mock_client1c.get_cities = AsyncMock()
+    mock_client1c.get_user_suppliers = AsyncMock()
 
     mock_sms_service = MagicMock()
     mock_sms_service.send_sms = AsyncMock()

@@ -71,6 +71,24 @@ class Client1cProtocol(Protocol):
         """Выполнить PATCH запрос к 1C сервису."""
         ...
 
+    # === ОБЩИЕ МЕТОДЫ ДЛЯ УСТРАНЕНИЯ ДУБЛИРОВАНИЯ ===
+
+    async def get_cities(self) -> Any:
+        """Получить список городов из 1C."""
+        ...
+
+    async def get_user_segments(self, user_id: str) -> Any:
+        """Получить сегменты пользователя из 1C."""
+        ...
+
+    async def get_user_services(self, user_uuid: str) -> Any:
+        """Получить сервисы пользователя из 1C."""
+        ...
+
+    async def get_user_suppliers(self, user_uuid: str) -> Any:
+        """Получить поставщиков пользователя из 1C."""
+        ...
+
 
 class CorPortalProtocol(Protocol):
     """Протокол для Корпоративного Портала."""
@@ -93,6 +111,10 @@ class CorPortalProtocol(Protocol):
 
     async def get(self, url: str, result_type: Any, params: Dict[str, Any] = None) -> Any:
         """Выполнить GET запрос к корпоративному порталу."""
+        ...
+
+    async def check_form_status(self, email: str) -> Any:
+        """Проверить статус формы поставщика в корпоративном портале."""
         ...
 
 

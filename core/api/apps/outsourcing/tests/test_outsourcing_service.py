@@ -1,9 +1,4 @@
-<<<<<<< HEAD
-"""
-Unit-тесты для OutsourcingServiceImpl.
-=======
 """Модульные тесты для OutsourcingServiceImpl.
->>>>>>> develop
 """
 
 import pytest
@@ -29,11 +24,7 @@ class TestOutsourcingServiceImpl:
 
     @pytest.fixture
     def service(self, mock_client_1c, mock_employee_service) -> OutsourcingServiceImpl:
-<<<<<<< HEAD
-        """Создание экземпляра OutsourcingServiceImpl для тестирования."""
-=======
         """Создать экземпляр OutsourcingServiceImpl для тестирования."""
->>>>>>> develop
         return OutsourcingServiceImpl(_client1C=mock_client_1c, _employee_service=mock_employee_service)
 
     @pytest.mark.asyncio
@@ -43,12 +34,7 @@ class TestOutsourcingServiceImpl:
         mock_client_1c,
         sample_applications_data: list,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное получение заявок."""
-
-=======
         """Тест успешного получения заявок."""
->>>>>>> develop
         supplier_id = "11508"
         mock_client_1c.get.return_value = {"data": sample_applications_data}
 
@@ -67,12 +53,7 @@ class TestOutsourcingServiceImpl:
         mock_client_1c,
         sample_applications_data: list,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное получение заявок с фильтрами."""
-
-=======
         """Тест получения заявок с фильтрами."""
->>>>>>> develop
         supplier_id = "11508"
         date_from = "2023-12-01"
         date_to = "2023-12-31"
@@ -105,12 +86,7 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_client_1c,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное получение сотрудников на день."""
-
-=======
         """Тест успешного получения сотрудников на день."""
->>>>>>> develop
         supplier_id = "11508"
         expected_data = [{"employee": "test-employee"}]
         mock_client_1c.get.return_value = {"data": expected_data}
@@ -139,12 +115,7 @@ class TestOutsourcingServiceImpl:
         test_user: User,
         sample_employee_statuses: dict,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное добавление строки заявки."""
-
-=======
         """Тест успешного добавления строки заявки."""
->>>>>>> develop
         supplier_id = "11508"
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = {
             "employee-guid-1": sample_employee_statuses["employee-guid-1"]
@@ -167,19 +138,12 @@ class TestOutsourcingServiceImpl:
         sample_employee_statuses: dict,
     ) -> None:
         """Тест добавления строки заявки с плохим статусом сотрудника."""
-<<<<<<< HEAD
-
-=======
->>>>>>> develop
         supplier_id = "11508"
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = {
             "employee-guid-1": sample_employee_statuses["employee-guid-2"]  # статус REJECTION
         }
 
-<<<<<<< HEAD
-=======
         # Выполнение и проверка
->>>>>>> develop
         with pytest.raises(OutsourcingBadStatusException) as exc_info:
             await service.add_application_row(supplier_id, sample_application_add_row_body, test_user)
 
@@ -196,12 +160,7 @@ class TestOutsourcingServiceImpl:
         test_user: User,
         sample_employee_statuses: dict,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное добавление дня заявки."""
-
-=======
         """Тест успешного добавления дня заявки."""
->>>>>>> develop
         supplier_id = "11508"
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = {
             "employee-guid-1": sample_employee_statuses["employee-guid-1"]
@@ -222,12 +181,7 @@ class TestOutsourcingServiceImpl:
         mock_employee_service,
         test_user: User,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное добавление дня заявки с пустым GUID сотрудника."""
-
-=======
         """Тест добавления дня заявки с пустым GUID сотрудника."""
->>>>>>> develop
         from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddDay
 
         supplier_id = "11508"
@@ -263,12 +217,7 @@ class TestOutsourcingServiceImpl:
         mock_client_1c,
         sample_statistic_data: dict,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное получение статистики сервиса."""
-
-=======
         """Тест успешного получения статистики аутсорсинга."""
->>>>>>> develop
         supplier_id = "11508"
         mock_client_1c.get.return_value = {"data": sample_statistic_data}
 
@@ -284,12 +233,7 @@ class TestOutsourcingServiceImpl:
         mock_client_1c,
         sample_work_types_data: list,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное получение типов работ сотрудников."""
-
-=======
         """Тест успешного получения типов работ сотрудников."""
->>>>>>> develop
         mock_client_1c.get.return_value = {"data": sample_work_types_data}
 
         result = await service.get_employees_work_type()
@@ -306,12 +250,7 @@ class TestOutsourcingServiceImpl:
         sample_application_complete_body: OutsourcingApplicationCompleteBody,
         test_user: User,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на успешное завершение заявки."""
-
-=======
         """Тест успешного завершения заявки."""
->>>>>>> develop
         supplier_id = "11508"
         expected_status = True
         mock_client_1c.post.return_value = {"data": [{"status": expected_status}]}
@@ -327,12 +266,7 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_employee_service,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на проверку статуса сотрудников с несколькими проблемами."""
-
-=======
         """Тест проверки статуса сотрудников с несколькими проблемными сотрудниками."""
->>>>>>> develop
         supplier_id = "11508"
         employee_guids = ["guid-1", "guid-2", "guid-3"]
 
@@ -365,21 +299,14 @@ class TestOutsourcingServiceImpl:
 
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = statuses
 
-<<<<<<< HEAD
-=======
         # Выполнение и проверка
->>>>>>> develop
         with pytest.raises(OutsourcingBadStatusException) as exc_info:
             await service._check_employees_status(supplier_id, employee_guids)
 
         error_message = str(exc_info.value)
         assert "Employee 1: Неблагонадежный" in error_message
         assert "Employee 2: Отправлено на доработку" in error_message
-<<<<<<< HEAD
-        assert "Employee 3" not in error_message  # этот должен пройти проверку
-=======
         assert "Employee 3" not in error_message  # Этот должен пройти
->>>>>>> develop
 
     @pytest.mark.asyncio
     async def test_check_employees_status_all_passed(
@@ -387,12 +314,7 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_employee_service,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на проверку статуса сотрудников когда все сотрудники прошли верификацию."""
-
-=======
         """Тест проверки статуса сотрудников, когда все сотрудники проходят проверку."""
->>>>>>> develop
         supplier_id = "11508"
         employee_guids = ["guid-1", "guid-2"]
 
@@ -417,12 +339,6 @@ class TestOutsourcingServiceImpl:
 
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = statuses
 
-<<<<<<< HEAD
-        await service._check_employees_status(supplier_id, employee_guids)
-        mock_employee_service.employee_unreliable_statuses_by_guids.assert_called_once_with(supplier_id, employee_guids)
-
-    # FIXME-009: Функция validate в utils.py имеет несогласованную обработку ошибок
-=======
         # Выполнение - не должно выбрасывать исключение
         await service._check_employees_status(supplier_id, employee_guids)
 
@@ -430,7 +346,6 @@ class TestOutsourcingServiceImpl:
         mock_employee_service.employee_unreliable_statuses_by_guids.assert_called_once_with(supplier_id, employee_guids)
 
     # FIXME-009: Функция validate в utils.py имеет непоследовательную обработку ошибок
->>>>>>> develop
     # Она проверяет как атрибут status_code, так и структуру словаря, что может привести к конфликтам
     @pytest.mark.asyncio
     async def test_validate_error_handling(
@@ -438,13 +353,8 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_client_1c,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на обработку ошибок в функции validate."""
-        # test case for dict with error
-=======
         """Тест обработки ошибок в функции validate."""
         # тестовый случай для словаря с ошибкой
->>>>>>> develop
         supplier_id = "11508"
         error_response = {"error": True, "messages": ["Test error message"]}
         mock_client_1c.get.return_value = error_response
@@ -460,12 +370,7 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_client_1c,
     ) -> None:
-<<<<<<< HEAD
-        """Тест на обработку ошибок для пустого контента."""
-
-=======
         """Тест обработки ошибок для пустого содержимого."""
->>>>>>> develop
         supplier_id = "11508"
         mock_client_1c.get.return_value = None
 

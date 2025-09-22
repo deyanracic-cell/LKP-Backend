@@ -28,7 +28,7 @@ class TestAuthContainer(BaseTestCase):
         assert container is not None
         assert hasattr(container, "auth_service")
         assert hasattr(container, "_core")
-        assert hasattr(container, "_client1c_container")
+        assert hasattr(container, "_external_services")
 
     @patch("core.api.apps.auth.containers.UserMongoRepository")
     @patch("core.api.apps.auth.containers.SecurityAppContainer.user_security_service")

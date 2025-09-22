@@ -2,7 +2,6 @@ from dependency_injector import containers, providers
 
 from core.api.apps.form_supplier.service_v1 import FormSupplierService, RedisCacheService
 from core.srv.config import REDIS_TIMEOUT
-from core.srv.services.client_1c.containers import Client1cContainer
 from core.srv.services.core.containers.core import ServiceCoreContainer
 from core.srv.services.documents.containers import DocumentsContainer
 from core.srv.services.external_services_container import ExternalServicesContainer
@@ -23,8 +22,6 @@ class FormSupplierContainer(containers.DeclarativeContainer):
 
     _core = providers.Container(ServiceCoreContainer, app_name=providers.Object("Security"))
 
-    _client1c_container = providers.Container(Client1cContainer)
-
     # Контейнер внешних сервисов с протоколами
     _external_services = providers.Container(ExternalServicesContainer)
     # Новая функциональность - контейнер документов
@@ -32,7 +29,7 @@ class FormSupplierContainer(containers.DeclarativeContainer):
 
     form_supplier_service = providers.Factory(
         FormSupplierService,
-        client1c_service=_client1c_container.service,
+        client1c_service=_external_services.client1c_service,
         corportal_service=_external_services.corportal_service,
         dadata_service=_external_services.dadata_service,
         diadoc_service=_external_services.diadoc_service,

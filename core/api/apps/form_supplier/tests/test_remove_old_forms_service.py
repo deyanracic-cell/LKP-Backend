@@ -362,10 +362,13 @@ class TestRemoveOldFormsService:
             mock_engine.find_one = AsyncMock(return_value=None)  # Нет истории
             mock_engine.delete = AsyncMock()
 
-            # FIXME-003: Код должен проверять form_history на None и пропускать такие формы
-            # Пока код падает с AttributeError, но когда исправят - форма не должна удаляться
-            with pytest.raises(AttributeError, match="'NoneType' object has no attribute 'created_at'"):
-                await service.remove_outdated_forms()
+            # FIXME-021: Код теперь корректно проверяет form_history на None и пропускает такие формы
+            # Форма без истории не должна удаляться
+            await service.remove_outdated_forms()
+
+            # Проверяем, что ничего не было удалено (форма пропущена из-за отсутствия истории)
+            mock_engine.delete.assert_not_called()
+            mock_notifications.create_notification.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_remove_outdated_forms_empty_result(

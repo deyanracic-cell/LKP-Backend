@@ -114,30 +114,6 @@ class TestSendSms:
     @pytest.mark.asyncio
     async def test_send_sms_disabled_user(self, auth_service, sms_body, background_tasks):
         """Тест отправки SMS для заблокированного пользователя."""
-<<<<<<< HEAD
-
-        disabled_user = User(
-            login="test_user",
-            disabled=True,
-            hashed_password="hashed_password",
-            UUID="disabled-uuid",
-            phone="+79001234567",
-            email="disabled@example.com",
-            services=[],
-            suppliers=[],
-            current_supplier={"id": "supplier-id"},
-            need_chk_legitimacy=False,
-        )
-        auth_service._user_repository.get_user_by_login.return_value = disabled_user
-
-        # FIXME-008: send_sms НЕ проверяет поле disabled пользователя, поэтому тест успешно проходит
-        result = await auth_service.send_sms(sms_body, background_tasks)
-
-        # FIXME-009: Пока метод не проверяет disabled, тест проверяет успешное выполнение
-        assert result is not None
-        assert isinstance(result, AuthBySmsData)
-        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=sms_body.login)
-=======
 
         with patch("core.api.apps.auth.service_v1.Phone") as mock_phone_class:
             with patch("core.api.apps.auth.models.User.send_code", new_callable=AsyncMock) as mock_send_code:
@@ -173,7 +149,6 @@ class TestSendSms:
                 mock_phone_class.assert_called_once_with(sms_body.phone)
                 mock_phone.is_valid_number.assert_called_once()
                 mock_send_code.assert_called_once_with(background_tasks, mock_phone.number)
->>>>>>> develop
 
     @pytest.mark.asyncio
     @patch("core.api.apps.auth.service_v1.Phone")

@@ -28,7 +28,8 @@ class TestHealthCheck:
         services_response = {"data": "ok"}
         cities_response = {"data": "ok"}
 
-        auth_service._client1c_service.get = AsyncMock(side_effect=[services_response, cities_response])
+        auth_service._client1c_service.get_user_services.return_value = services_response
+        auth_service._client1c_service.get_cities.return_value = cities_response
 
         result = await auth_service.health_check(user=user)
         assert result is not None
@@ -37,11 +38,9 @@ class TestHealthCheck:
         assert result["cities_status"] == "ok"
         assert result["overall_status"] == "ok"
 
-        # Проверяем что были вызваны правильные URL
-        calls = auth_service._client1c_service.get.call_args_list
-        assert len(calls) == 2
-        assert f"core/services/{user.UUID}" in calls[0][0][0]
-        assert "core/cities" in calls[1][0][0]
+        # Проверяем что были вызваны правильные методы
+        auth_service._client1c_service.get_user_services.assert_called_once_with(user.UUID)
+        auth_service._client1c_service.get_cities.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_health_check_services_error(self, auth_service: AuthService, user):
@@ -50,7 +49,8 @@ class TestHealthCheck:
         services_response = {"error": True, "messages": ["Service unavailable"]}
         cities_response = {"data": "ok"}
 
-        auth_service._client1c_service.get = AsyncMock(side_effect=[services_response, cities_response])
+        auth_service._client1c_service.get_user_services.return_value = services_response
+        auth_service._client1c_service.get_cities.return_value = cities_response
 
         result = await auth_service.health_check(user=user)
 
@@ -67,7 +67,8 @@ class TestHealthCheck:
         services_response = {"data": "ok"}
         cities_response = {"error": True, "messages": ["Cities service unavailable"]}
 
-        auth_service._client1c_service.get = AsyncMock(side_effect=[services_response, cities_response])
+        auth_service._client1c_service.get_user_services.return_value = services_response
+        auth_service._client1c_service.get_cities.return_value = cities_response
 
         result = await auth_service.health_check(user=user)
 
@@ -100,7 +101,8 @@ class TestHealthCheck:
 
         cities_response = {"data": "ok"}
 
-        auth_service._client1c_service.get = AsyncMock(side_effect=[Exception("Connection failed"), cities_response])
+        auth_service._client1c_service.get_user_services.side_effect = Exception("Connection failed")
+        auth_service._client1c_service.get_cities.return_value = cities_response
 
         result = await auth_service.health_check(user=user)
 
@@ -116,7 +118,8 @@ class TestHealthCheck:
 
         services_response = {"data": "ok"}
 
-        auth_service._client1c_service.get = AsyncMock(side_effect=[services_response, Exception("Connection failed")])
+        auth_service._client1c_service.get_user_services.return_value = services_response
+        auth_service._client1c_service.get_cities.side_effect = Exception("Connection failed")
 
         result = await auth_service.health_check(user=user)
 
@@ -158,16 +161,16 @@ class TestHealthCheck:
 
     @pytest.mark.asyncio
     async def test_health_check_user_uuid_in_url(self, auth_service: AuthService, user):
-        """Тест что UUID пользователя правильно подставляется в URL."""
+        """Тест что UUID пользователя правильно передается в вызовы."""
 
         services_response = {"data": "ok"}
         cities_response = {"data": "ok"}
 
-        auth_service._client1c_service.get = AsyncMock(side_effect=[services_response, cities_response])
+        auth_service._client1c_service.get_user_services.return_value = services_response
+        auth_service._client1c_service.get_cities.return_value = cities_response
 
         await auth_service.health_check(user=user)
 
-        calls = auth_service._client1c_service.get.call_args_list
-        services_url = calls[0][0][0]
-        assert user.UUID in services_url
-        assert "core/services" in services_url
+        # Проверяем что get_user_services был вызван с UUID пользователя
+        auth_service._client1c_service.get_user_services.assert_called_once_with(user.UUID)
+        auth_service._client1c_service.get_cities.assert_called_once()

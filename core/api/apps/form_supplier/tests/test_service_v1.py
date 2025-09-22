@@ -159,17 +159,17 @@ class TestFormSupplierService:
     async def test_get_cities_success(self, service: FormSupplierService, mock_client_1c: AsyncMock):
         """Test successful cities retrieval."""
         expected_data = [{"id": "1", "name": "Москва"}, {"id": "2", "name": "СПб"}]
-        service._client1c.get.return_value = {"data": expected_data}
+        service._client1c.get_cities.return_value = {"data": expected_data}
 
         result = await service.get_cities()
 
         assert result == expected_data
-        service._client1c.get.assert_called_once()
+        service._client1c.get_cities.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_get_cities_error(self, service: FormSupplierService, mock_client_1c: AsyncMock):
         """Test cities retrieval error handling."""
-        service._client1c.get.return_value = {"error": True, "messages": ["Test error"]}
+        service._client1c.get_cities.return_value = {"error": True, "messages": ["Test error"]}
 
         with pytest.raises(FormSupplierException):
             await service.get_cities()
@@ -648,32 +648,33 @@ class TestFormSupplierService:
     ):
         """Тест успешной проверки статуса анкеты на корпортале."""
         expected_data = {"status": "approved", "message": "Анкета одобрена"}
-        service._corportal.get.return_value = (
+        service._corportal.check_form_status.return_value = (
             '{"error": false, "data": {"status": "approved", "message": "Анкета одобрена"}}'
         )
 
         result = await service.check_status_form_corportal("test@test.com")
 
         assert result == expected_data
-        service._corportal.get.assert_called_once()
+        service._corportal.check_form_status.assert_called_once_with("test@test.com")
 
     @pytest.mark.asyncio
     async def test_check_status_form_corportal_empty_response(
         self, service: FormSupplierService, mock_client_corportal: AsyncMock
     ):
         """Тест проверки статуса анкеты с пустым ответом."""
-        service._corportal.get.return_value = ""
+        service._corportal.check_form_status.return_value = ""
 
         result = await service.check_status_form_corportal("test@test.com")
 
         assert result is None
+        service._corportal.check_form_status.assert_called_once_with("test@test.com")
 
     @pytest.mark.asyncio
     async def test_check_status_form_corportal_error(
         self, service: FormSupplierService, mock_client_corportal: AsyncMock
     ):
         """Тест обработки ошибки при проверке статуса анкеты."""
-        service._corportal.get.return_value = '{"error": true, "messages": ["Ошибка сервера"]}'
+        service._corportal.check_form_status.return_value = '{"error": true, "messages": ["Ошибка сервера"]}'
 
         with pytest.raises(FormSupplierException):
             await service.check_status_form_corportal("test@test.com")
