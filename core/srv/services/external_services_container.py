@@ -2,17 +2,7 @@
 
 from dependency_injector import containers, providers
 
-from core.srv.config import (
-    DIADOC_CLIENT_ID,
-    DIADOC_LOGIN,
-    DIADOC_MY_BOX_ID,
-    DIADOC_PASSWORD,
-    LKP_AUTHORIZATION,
-    LKP_CORPORTAL_AUTHORIZATION,
-    SMS_LOGIN,
-    SMS_PASSWORD,
-    SMS_URL,
-)
+from core.srv.config import LKP_AUTHORIZATION, LKP_CORPORTAL_AUTHORIZATION, SMS_LOGIN, SMS_PASSWORD, SMS_URL
 from core.srv.services.client1c_service import Client1cService
 from core.srv.services.corportal_service import CorPortalService
 from core.srv.services.dadata_service import DaDataService
@@ -50,14 +40,7 @@ class ExternalServicesContainer(containers.DeclarativeContainer):
 
     idoc_service = providers.Factory(IdocService)
 
-    diadoc_service = providers.Factory(
-        DiadocService,
-        http_client=general_http_client,
-        client_id=DIADOC_CLIENT_ID,
-        login=DIADOC_LOGIN,
-        password=DIADOC_PASSWORD,
-        box_id=DIADOC_MY_BOX_ID,
-    )
+    diadoc_service = providers.Factory(DiadocService)
 
     sms_service = providers.Factory(
         SmsService, http_client=general_http_client, base_url=SMS_URL, login=SMS_LOGIN, password=SMS_PASSWORD
