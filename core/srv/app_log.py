@@ -174,6 +174,7 @@ class AppLog:
                     user = request.cookies.get("userlogin")
                 else:
                     try:
+                        logger.info("HEADERS: %s", request.headers)
                         _user = await self._user_service.get_user_by_request(request)
                         user = _user.phone
                     except (ValueError, AttributeError):
