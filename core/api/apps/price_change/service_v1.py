@@ -352,14 +352,6 @@ class PriceChangeService(AbstractPriceChange):
     async def get_wares_from_excel(self, supplier_id=None, wares_group=None, application_id=None, body=None):
         try:
             params = {}
-            result = self.validate_excel_from_base64(body.data)
-
-            if not result["is_valid"]:
-                error_message = ""
-                if result["missing_columns"]:
-                    error_message += f"Отсутствуют колонки: {', '.join(result['missing_columns'])}. "
-
-                raise HTTPException(status_code=400, detail=error_message)
             params = self._add_parameter("applicationId", application_id, params)
             url = f"{LKP_1C_URL}price/application/excel/{supplier_id}/{wares_group}"
             content = await self.__client1C.post(url, keys_to_camelcase(body.dict()), params=params)
@@ -493,76 +485,3 @@ class PriceChangeService(AbstractPriceChange):
         except Exception as e:
             logger.error(f"Ошибка при получении статистики заявок: {e}, supplier_id={supplier_id}")
             raise ExternalServiceException(f"Ошибка получения статистики заявок: {str(e)}") from e
-
-    REQUIRED_COLUMNS = [
-        "Полное наименование товара",
-        "Штрихкод",
-        "Базовая ед.измерения",
-        "Цена с НДС без всех скидок",
-        "при отгрузке транспортной компанией поставщика на РЦ Покупателя в Хабаровске",
-        "Вложимость в единицу поставки базовых единиц",
-        "Предлагаемая отсрочка платежа",
-    ]
-
-    @classmethod
-    def validate_excel_from_base64(cls, base64_string: str) -> dict:
-        """
-        Валидация с улучшенным поиском подстрок
-        """
-        try:
-            all_headers = cls._get_all_headers_from_base64(base64_string)
-            missing_columns, found_columns = cls._check_with_substring_search(all_headers)
-
-            return {
-                "is_valid": len(missing_columns) == 0,
-                "missing_columns": missing_columns,
-                "found_columns": found_columns,
-            }
-
-        except Exception as e:
-            return {"is_valid": False, "error": f"Ошибка обработки файла: {str(e)}"}
-
-    @classmethod
-    def _get_all_headers_from_base64(cls, base64_string: str) -> List[str]:
-        """Получение всех заголовков из первых 25 строк"""
-        try:
-            if "," in base64_string:
-                base64_string = base64_string.split(",", 1)[1]
-
-            excel_bytes = base64.b64decode(base64_string)
-            workbook = load_workbook(io.BytesIO(excel_bytes))
-            worksheet = workbook.active
-
-            all_headers = []
-            for row_num in range(1, 26):  # Первые 25 строк
-                for cell in worksheet[row_num]:
-                    if cell.value and str(cell.value).strip():
-                        all_headers.append(str(cell.value).strip())
-
-            return all_headers
-
-        except Exception as e:
-            raise Exception(f"Ошибка чтения Excel файла: {str(e)}")
-
-    @classmethod
-    def _check_with_substring_search(cls, all_headers: List[str]) -> tuple[List[str], List[str]]:
-        """Проверка с поиском подстрок"""
-        missing_columns = []
-        found_columns = []
-
-        all_headers_lower = [header.lower() for header in all_headers]
-
-        for required_column in cls.REQUIRED_COLUMNS:
-            required_lower = required_column.lower()
-            found = False
-
-            for header_lower in all_headers_lower:
-                if required_lower in header_lower:
-                    found = True
-                    found_columns.append(required_column)
-                    break
-
-            if not found:
-                missing_columns.append(required_column)
-
-        return missing_columns, found_columns

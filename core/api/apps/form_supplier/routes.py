@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, Form, Path, Query, UploadFile
 
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.containers import CacheContainer, FormSupplierContainer
-from core.api.apps.form_supplier.exceptions import FormSupplierException
+from core.api.apps.form_supplier.exceptions import FormSupplierException, FormSupplierFileUploadException
 from core.api.apps.form_supplier.models import FormSupplierStatuses
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFileAdd
 from core.api.apps.form_supplier.schemas.data import TransportCity
@@ -432,6 +432,8 @@ async def post_file(
                 user_id=user.login, code_file=code_file, form_id=form_id, supplier_id=supplier_id, file=file
             )
         )
+    except FormSupplierFileUploadException as e:
+        return ErrorResponseData(messages=[e.detail])
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
