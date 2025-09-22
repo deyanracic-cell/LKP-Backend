@@ -20,7 +20,7 @@ class MerchandiserService(abc.ABC):
         """Создать нового мерчендайзера"""
 
     @abc.abstractmethod
-    async def get_merchandiser_details(self, merchandiser_guid: UUID, supplier_id: str) -> MerchandiserData:
+    async def get_merchandiser_details(self, merchandiser_guid: UUID, supplier_id: str, user: User) -> MerchandiserData:
         """Получить данные мерчендайзера"""
 
     @abc.abstractmethod
@@ -30,5 +30,5 @@ class MerchandiserService(abc.ABC):
         """Обновить данные мерчендайзера"""
 
     @abc.abstractmethod
-    async def get_merchandiser_photo(self, merchandiser_guid: UUID, supplier_id: str) -> MerchandiserPhotoData:
+    async def get_merchandiser_photo(self, merchandiser_guid: UUID, supplier_id: str, user: User) -> MerchandiserPhotoData:
         """Получить фото мерчендайзера"""

@@ -14,6 +14,11 @@ class ScheduleData(BaseModel):
     start: str = Field()
     end: str = Field()
 
+class ResponsibleData(BaseModel):
+    name: Optional[str] = Field(default=None)
+    phone: Optional[str] = Field(default=None)
+    email: Optional[str] = Field(default=None)
+
 class WorkingHoursData(BaseModel):
     guid: Optional[str] = Field(default= None)
     merchandiser: Optional[str] = Field(default= None)
@@ -21,6 +26,7 @@ class WorkingHoursData(BaseModel):
     store: Optional[str] = Field(default= None)
     storeName: Optional[str] = Field(default= None)
     schedule: Optional[List[ScheduleData]] = Field(default= None, alias="schedule")
+    responsible: Optional[ResponsibleData] = Field(default= None)
 
 class MerchandisersScheduleData(BaseModel):
     guid: Optional[str] = Field(default= None)
