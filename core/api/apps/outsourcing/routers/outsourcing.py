@@ -1,7 +1,7 @@
 from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.params import Body, Path
 
 from core.api.apps.auth.models import User
@@ -53,7 +53,7 @@ async def api_get_outsourcing_statistic(
 
 
 @v1_0.get(
-    "/applications/{supplier_id}/{date_from}/{date_to}/{stores}",
+    "/applications/{supplier_id}",
     responses={
         200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
         400: {"model": ErrorResponseData, "description": "Api error"},
@@ -62,20 +62,32 @@ async def api_get_outsourcing_statistic(
 @inject
 async def api_applications(
     supplier_id: str = Path(..., description="Код поставщика"),
-    date_from: Optional[str] = Path(..., description="Период с..."),
-    date_to: Optional[str] = Path(..., description="Период по..."),
-    stores: Optional[str] = Path(..., description="Список магазинов"),
+    date_from: Optional[str] = Query(None, alias="dateFrom", description="Период с..."),
+    date_to: Optional[str] = Query(None, alias="dateTo", description="Период по..."),
+    stores: Optional[str] = Query(None, description="Список магазинов", alias="stores"),
+    start: int = Query(1, description="Начальный индекс (1-based)", alias="start", ge=1),
+    size: int = Query(20, description="Размер страницы", alias="size", ge=1),
     service: OutsourcingService = Depends(Provide[OutsourcingContainer.outsourcing_service]),
 ):
     """
-    Получает заявки на аутсорс
+    Получает заявки на аутсорс (пагинация: start/size)
     """
     try:
-        data = await service.get_applications(supplier_id, date_from, date_to, stores)
+        data = await service.get_applications(
+            supplier_id,
+            date_from,
+            date_to,
+            stores,
+            start=start,
+            size=size,
+        )
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
     return ApplicationsSuccessResponseData(data=data)
+
+
+# legacy маршрут удален по требованию
 
 
 @v1_0.get(
@@ -111,14 +123,14 @@ async def api_application_day_employees(
 
 
 @v1_0.post(
-    "/applications/{supplier_id}/{date_from}/{date_to}",
+    "/applications/appoint/{supplier_id}/{date_from}/{date_to}",
     responses={
         200: {"model": ApplicationsSuccessResponseData, "description": "Ok"},
         400: {"model": ErrorResponseData, "description": "Api error"},
     },
 )
 @inject
-async def api_add_application_row(
+async def api_add_application_row_appoint(
     supplier_id: str = Path(..., description="Код поставщика"),
     date_from: Optional[str] = Path(..., description="Период с..."),
     date_to: Optional[str] = Path(..., description="Период по..."),

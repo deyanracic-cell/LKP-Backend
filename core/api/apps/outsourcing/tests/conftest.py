@@ -1,5 +1,5 @@
 """
-Test fixtures for outsourcing module.
+Тестовые фикстуры для модуля аутсорсинга.
 """
 
 from unittest.mock import AsyncMock
@@ -22,7 +22,7 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 @pytest.fixture
 def test_user() -> User:
-    """Test user fixture for outsourcing tests."""
+    """Тестовая фикстура пользователя для тестов аутсорсинга."""
     return User(
         login="test_supplier",
         hashed_password="hashed_password",
@@ -39,7 +39,7 @@ def test_user() -> User:
 
 @pytest.fixture
 def mock_client_1c() -> AsyncMock:
-    """Mock 1C client for testing."""
+    """Мок клиента 1C для тестирования."""
     mock = AsyncMock(spec=AbstractClient1c)
     mock.get = AsyncMock()
     mock.post = AsyncMock()
@@ -48,7 +48,7 @@ def mock_client_1c() -> AsyncMock:
 
 @pytest.fixture
 def mock_employee_service() -> AsyncMock:
-    """Mock employee service for testing."""
+    """Мок сервиса сотрудников для тестирования."""
     mock = AsyncMock(spec=OutsourcingEmployeeService)
     mock.employee_unreliable_statuses_by_guids = AsyncMock()
     mock.employee_unreliable_status = AsyncMock()
@@ -58,7 +58,7 @@ def mock_employee_service() -> AsyncMock:
 
 @pytest.fixture
 def mock_outsourcing_service() -> AsyncMock:
-    """Mock outsourcing service for testing."""
+    """Мок сервиса аутсорсинга для тестирования."""
     mock = AsyncMock(spec=OutsourcingService)
     mock.get_outsourcing_statistic = AsyncMock()
     mock.get_applications = AsyncMock()
@@ -72,9 +72,9 @@ def mock_outsourcing_service() -> AsyncMock:
 
 @pytest.fixture
 def test_container(mock_outsourcing_service, mock_employee_service) -> OutsourcingContainer:
-    """Test container with mocked services."""
+    """Тестовый контейнер с мок-сервисами."""
     container = OutsourcingContainer()
-    # Override providers with mocks
+    # Переопределяем провайдеры моками
     container.outsourcing_service.override(mock_outsourcing_service)
     container.employee_service.override(mock_employee_service)
     return container
@@ -84,13 +84,13 @@ def test_container(mock_outsourcing_service, mock_employee_service) -> Outsourci
 def test_app(
     test_container, sample_statistic_data, sample_applications_data, sample_work_types_data, sample_employee_statuses
 ) -> FastAPI:
-    """Test FastAPI application with mocked dependencies."""
+    """Тестовое приложение FastAPI с мок-зависимостями."""
     app = FastAPI()
 
-    # Set up the test container
+    # Настраиваем тестовый контейнер
     app.containers = {"outsourcing": test_container}
 
-    # Mock get_user dependency
+    # Мокаем зависимость get_user
     from core.srv.dependencies import get_user
 
     def override_get_user():
@@ -107,11 +107,11 @@ def test_app(
             UUID="test-supplier-uuid",
         )
 
-    # Configure mocks with test data
+    # Настраиваем моки с тестовыми данными
     outsourcing_service = test_container.outsourcing_service()
     employee_service = test_container.employee_service()
 
-    # Set up return values for mocks
+    # Устанавливаем возвращаемые значения для моков
     outsourcing_service.get_outsourcing_statistic.return_value = sample_statistic_data
     outsourcing_service.get_applications.return_value = sample_applications_data
     outsourcing_service.get_employees_work_type.return_value = sample_work_types_data
@@ -123,15 +123,15 @@ def test_app(
     employee_service.employee_unreliable_status.return_value = sample_employee_statuses["employee-guid-1"]
     employee_service.get_employees_work_time.return_value = []
 
-    # Import and include router after container setup
+    # Импортируем и включаем роутер после настройки контейнера
     from core.api.apps.outsourcing.routers.outsourcing import v1_0
 
     app.include_router(v1_0, prefix="/api/v1.0/outsourcing")
 
-    # Override dependencies
+    # Переопределяем зависимости
     app.dependency_overrides[get_user] = override_get_user
 
-    # Wire the container
+    # Связываем контейнер
     test_container.wire(packages=["core.api.apps.outsourcing.routers"])
 
     return app
@@ -139,13 +139,13 @@ def test_app(
 
 @pytest.fixture
 def test_client(test_app) -> TestClient:
-    """Test client with proper dependency injection mocking."""
+    """Тестовый клиент с правильным мокингом внедрения зависимостей."""
     return TestClient(test_app)
 
 
 @pytest.fixture
 def sample_applications_data() -> list:
-    """Sample applications data for testing."""
+    """Примерные данные заявок для тестирования."""
     return [
         {
             "id": None,
@@ -176,7 +176,7 @@ def sample_applications_data() -> list:
 
 @pytest.fixture
 def sample_employee_statuses() -> dict:
-    """Sample employee statuses for testing."""
+    """Примерные статусы сотрудников для тестирования."""
     return {
         "employee-guid-1": OutsourcingEmployeeStatusData(
             id="1",
@@ -199,7 +199,7 @@ def sample_employee_statuses() -> dict:
 
 @pytest.fixture
 def sample_work_types_data() -> list:
-    """Sample work types data for testing."""
+    """Примерные данные типов работы для тестирования."""
     return [
         {"id": None, "guid": "work-type-1", "value": "Stocking"},
         {"id": None, "guid": "work-type-2", "value": "Cleaning"},
@@ -208,13 +208,13 @@ def sample_work_types_data() -> list:
 
 @pytest.fixture
 def sample_statistic_data() -> dict:
-    """Sample statistic data for testing."""
+    """Примерные статистические данные для тестирования."""
     return {"id": None, "creating": 5, "toBeAgreed": 3}
 
 
 @pytest.fixture
 def sample_application_add_row_body() -> OutsourcingApplicationAddRowBody:
-    """Sample application add row body for testing."""
+    """Примерное тело добавления строки заявки для тестирования."""
     from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddRow
 
     return OutsourcingApplicationAddRowBody(
@@ -236,7 +236,7 @@ def sample_application_add_row_body() -> OutsourcingApplicationAddRowBody:
 
 @pytest.fixture
 def sample_application_add_day_body() -> OutsourcingApplicationAddDayBody:
-    """Sample application add day body for testing."""
+    """Примерное тело добавления дня заявки для тестирования."""
     from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddDay
 
     return OutsourcingApplicationAddDayBody(
@@ -258,7 +258,7 @@ def sample_application_add_day_body() -> OutsourcingApplicationAddDayBody:
 
 @pytest.fixture
 def sample_application_complete_body() -> OutsourcingApplicationCompleteBody:
-    """Sample application complete body for testing."""
+    """Примерное тело завершения заявки для тестирования."""
     return OutsourcingApplicationCompleteBody(
         dateFrom="2023-12-01",
         store="store-1",
