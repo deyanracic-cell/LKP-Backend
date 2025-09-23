@@ -79,7 +79,7 @@ class TestOutsourcingRouter:
         test_client: TestClient,
     ) -> None:
         """Тест получения статистики аутсорсинга с ошибкой."""
- - тест с недоступным сервисом
+        # тест с недоступным сервисом
         supplier_id = "invalid-supplier"
 
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
@@ -109,7 +109,7 @@ class TestOutsourcingRouter:
                 "stores": stores,
                 "start": start,
                 "size": size,
-            }
+            },
         )
 
         assert response.status_code == 200
@@ -148,7 +148,7 @@ class TestOutsourcingRouter:
         """Тест получения заявок со значениями пагинации по умолчанию."""
         supplier_id = "11508"
 
- - используем значения по умолчанию start=1, size=20
+        # используем значения по умолчанию start=1, size=20
         response = test_client.get(f"/api/v1.0/outsourcing/applications/{supplier_id}")
 
         assert response.status_code == 200
@@ -171,7 +171,7 @@ class TestOutsourcingRouter:
             params={
                 "start": start,
                 "size": size,
-            }
+            },
         )
 
         assert response.status_code == 200
@@ -187,13 +187,13 @@ class TestOutsourcingRouter:
         """Тест валидации параметров пагинации."""
         supplier_id = "11508"
 
- - тест недопустимого значения start (должно быть >= 1)
+        # тест недопустимого значения start (должно быть >= 1)
         response = test_client.get(
             f"/api/v1.0/outsourcing/applications/{supplier_id}",
             params={
                 "start": 0,  # Недопустимо: должно быть >= 1
                 "size": 20,
-            }
+            },
         )
 
         assert response.status_code == 422  # Ошибка валидации
@@ -323,12 +323,12 @@ class TestOutsourcingRouter:
         test_client: TestClient,
     ) -> None:
         """Тест эндпоинта с недопустимым форматом supplier_id."""
- - тест с недопустимым supplier_id
+        # тест с недопустимым supplier_id
         supplier_id = "invalid-supplier-id"
 
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
 
- - В настоящее время принимает любую строку, должен валидировать формат
+        # В настоящее время принимает любую строку, должен валидировать формат
         # Этот тест документирует текущее поведение, которое может потребовать исправления
         assert response.status_code == 200
 
@@ -343,7 +343,7 @@ class TestOutsourcingRouter:
 
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
 
- - В настоящее время возвращает 200, должен возвращать 400 или 500
+        # В настоящее время возвращает 200, должен возвращать 400 или 500
         assert response.status_code == 200  # Это проблематично - должен быть код ошибки
         response_data = response.json()
         assert "messages" in response_data
