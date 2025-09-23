@@ -1,5 +1,5 @@
 """
-Unit tests for schedule delivery schemas.
+Юнит-тесты для схем доставки по расписанию.
 
 Запуск:
     python -m pytest core/api/apps/scheduledelivery/tests/test_schemas.py -v
@@ -17,8 +17,6 @@ from core.api.apps.scheduledelivery.schemas.body import (
     ScheduleDeliveryApplicationData,
     ScheduleDeliveryProductOrderDay,
 )
-
-# TYPE_CHECKING block removed - not needed for this test file
 
 
 class TestProductOrderDay:
@@ -94,7 +92,7 @@ class TestScheduleDeliveryApplicationData:
 
     @pytest.fixture
     def base_application_data(self) -> dict:
-        """Base application data without productOrderDays."""
+        """Базовые данные заявки без productOrderDays."""
         return {
             "storeList": "1,2,3",
             "waresGroups": "10,20,30",
@@ -111,7 +109,7 @@ class TestScheduleDeliveryApplicationData:
         }
 
     def test_application_data_with_product_order_days(self, base_application_data: dict):
-        """Test ScheduleDeliveryApplicationData with productOrderDays."""
+        """Тест ScheduleDeliveryApplicationData с productOrderDays."""
 
         base_application_data["productOrderDays"] = [{"day": "Пн", "orderDays": "1"}, {"day": "Чт", "orderDays": "2"}]
 
@@ -125,14 +123,14 @@ class TestScheduleDeliveryApplicationData:
         assert app_data.product_order_days[1].order_days == "2"
 
     def test_application_data_without_product_order_days(self, base_application_data: dict):
-        """Test ScheduleDeliveryApplicationData without productOrderDays."""
+        """Тест ScheduleDeliveryApplicationData без productOrderDays."""
 
         app_data = ScheduleDeliveryApplicationData(**base_application_data)
 
         assert app_data.product_order_days is None
 
     def test_application_data_with_empty_product_order_days(self, base_application_data: dict):
-        """Test ScheduleDeliveryApplicationData with empty productOrderDays list."""
+        """Тест ScheduleDeliveryApplicationData с пустым списком productOrderDays."""
 
         base_application_data["productOrderDays"] = []
 
@@ -141,7 +139,7 @@ class TestScheduleDeliveryApplicationData:
         assert app_data.product_order_days == []
 
     def test_application_data_with_invalid_product_order_days(self, base_application_data: dict):
-        """Test ScheduleDeliveryApplicationData with invalid productOrderDays."""
+        """Тест ScheduleDeliveryApplicationData с невалидными productOrderDays."""
 
         base_application_data["productOrderDays"] = [{"day": "InvalidDay", "orderDays": "1"}]
 
@@ -152,11 +150,11 @@ class TestScheduleDeliveryApplicationData:
 
 
 class TestScheduleDeliveryApplicationBody:
-    """Test class for ScheduleDeliveryApplicationBody schema."""
+    """Класс тестов для схемы ScheduleDeliveryApplicationBody."""
 
     @pytest.fixture
     def application_data(self) -> dict:
-        """Sample application data."""
+        """Пример данных заявки."""
         return {
             "storeList": "1,2,3",
             "waresGroups": "10,20,30",
@@ -174,7 +172,7 @@ class TestScheduleDeliveryApplicationBody:
         }
 
     def test_application_body_with_product_order_days(self, application_data: dict):
-        """Test ScheduleDeliveryApplicationBody with productOrderDays in both old and new data."""
+        """Тест ScheduleDeliveryApplicationBody с productOrderDays в both old и new data."""
 
         body_data = {
             "oldData": application_data,
@@ -182,6 +180,8 @@ class TestScheduleDeliveryApplicationBody:
             "supplierCode": "SUP001",
             "sdApplicationId": "APP001",
             "userUuid": "user-uuid-123",
+            "email": "test@example.com",
+            "phone": "+7-900-123-45-67",
             "isTemporarySchedule": False,
             "needSend": False,
         }
@@ -197,7 +197,7 @@ class TestScheduleDeliveryApplicationBody:
         assert len(app_body.new_data.product_order_days) == 2  # type: ignore
 
     def test_application_body_serialization_with_aliases(self, application_data: dict):
-        """Test ScheduleDeliveryApplicationBody serialization with field aliases."""
+        """Тест ScheduleDeliveryApplicationBody сериализации с алиасами полей."""
 
         body_data = {
             "oldData": application_data,
@@ -205,6 +205,8 @@ class TestScheduleDeliveryApplicationBody:
             "supplierCode": "SUP001",
             "sdApplicationId": "APP001",
             "userUuid": "user-uuid-123",
+            "email": "test@example.com",
+            "phone": "+7-900-123-45-67",
             "isTemporarySchedule": False,
             "needSend": False,
         }
@@ -215,3 +217,64 @@ class TestScheduleDeliveryApplicationBody:
         assert "productOrderDays" in serialized["newData"]
         assert "productOrderDays" in serialized["oldData"]
         assert serialized["newData"]["productOrderDays"][0]["orderDays"] == "1"
+
+    def test_application_body_with_email_and_phone(self, application_data: dict):
+        """Тест ScheduleDeliveryApplicationBody с email и phone полями."""
+
+        body_data = {
+            "oldData": application_data,
+            "newData": application_data,
+            "supplierCode": "SUP001",
+            "sdApplicationId": "APP001",
+            "userUuid": "user-uuid-123",
+            "email": "test@example.com",
+            "phone": "+7-900-123-45-67",
+            "isTemporarySchedule": False,
+            "needSend": False,
+        }
+
+        app_body = ScheduleDeliveryApplicationBody(**body_data)
+
+        assert app_body.email == "test@example.com"
+        assert app_body.phone == "+7-900-123-45-67"
+
+    def test_application_body_without_email_and_phone(self, application_data: dict):
+        """Тест ScheduleDeliveryApplicationBody без optional email и phone полей."""
+
+        body_data = {
+            "oldData": application_data,
+            "newData": application_data,
+            "supplierCode": "SUP001",
+            "sdApplicationId": "APP001",
+            "userUuid": "user-uuid-123",
+            "isTemporarySchedule": False,
+            "needSend": False,
+        }
+
+        app_body = ScheduleDeliveryApplicationBody(**body_data)
+
+        assert app_body.email is None
+        assert app_body.phone is None
+
+    def test_application_body_serialization_includes_email_phone(self, application_data: dict):
+        """Тест ScheduleDeliveryApplicationBody сериализации включает email и phone с алиасами полей."""
+
+        body_data = {
+            "oldData": application_data,
+            "newData": application_data,
+            "supplierCode": "SUP001",
+            "sdApplicationId": "APP001",
+            "userUuid": "user-uuid-123",
+            "email": "test@example.com",
+            "phone": "+7-900-123-45-67",
+            "isTemporarySchedule": False,
+            "needSend": False,
+        }
+
+        app_body = ScheduleDeliveryApplicationBody(**body_data)
+        serialized = app_body.model_dump(by_alias=True)
+
+        assert "email" in serialized
+        assert "phone" in serialized
+        assert serialized["email"] == "test@example.com"
+        assert serialized["phone"] == "+7-900-123-45-67"
