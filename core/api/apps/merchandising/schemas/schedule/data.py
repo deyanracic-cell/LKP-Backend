@@ -63,6 +63,8 @@ class TemplateUpdate(BaseModel):
     name: Optional[str] = None
     fillingMethod: Optional[str] = None
     workSchedule: Optional[List[TemplateWorkScheduleItem]] = None
+    delete_mark: Optional[bool] = Field(False, alias="deleteMark")
+    guid: Optional[str] = None
 
 class TemplateResponse(BaseModel):
     guid: str
