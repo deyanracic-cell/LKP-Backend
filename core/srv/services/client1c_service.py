@@ -229,3 +229,29 @@ class Client1cService(Client1cProtocol):
     async def get_user_suppliers(self, user_uuid: str) -> Any:
         """Получить поставщиков пользователя из 1C."""
         return await self.get(f"core/user/suppliers/{user_uuid}", MethodResult.Data)
+
+    async def get_endpoint(self, endpoint: str, method_result=MethodResult.Data, params: Dict[str, Any] = None) -> Any:
+        """Универсальный GET для любых 1C эндпоинтов."""
+        return await self.get(endpoint, method_result, params)
+
+    async def post_endpoint(
+        self, endpoint: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None
+    ) -> Any:
+        """Универсальный POST для любых 1C эндпоинтов."""
+        return await self.post(endpoint, data, params)
+
+    async def put_endpoint(
+        self, endpoint: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None
+    ) -> Any:
+        """Универсальный PUT для любых 1C эндпоинтов."""
+        return await self.put(endpoint, data, params)
+
+    async def delete_endpoint(self, endpoint: str, params: Dict[str, Any] = None) -> Any:
+        """Универсальный DELETE для любых 1C эндпоинтов."""
+        return await self.delete(endpoint, params)
+
+    async def patch_endpoint(
+        self, endpoint: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None
+    ) -> Any:
+        """Универсальный PATCH для любых 1C эндпоинтов."""
+        return await self.patch(endpoint, data, params)

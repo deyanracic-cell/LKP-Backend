@@ -89,6 +89,32 @@ class Client1cProtocol(Protocol):
         """Получить поставщиков пользователя из 1C."""
         ...
 
+    async def get_endpoint(self, endpoint: str, method_result=None, params: Dict[str, Any] = None) -> Any:
+        """Универсальный GET для любых 1C эндпоинтов."""
+        ...
+
+    async def post_endpoint(
+        self, endpoint: str, data: Union[Dict, List, str] = None, params: Dict[str, Any] = None
+    ) -> Any:
+        """Универсальный POST для любых 1C эндпоинтов."""
+        ...
+
+    async def put_endpoint(
+        self, endpoint: str, data: Union[Dict, List, str] = None, params: Dict[str, Any] = None
+    ) -> Any:
+        """Универсальный PUT для любых 1C эндпоинтов."""
+        ...
+
+    async def delete_endpoint(self, endpoint: str, params: Dict[str, Any] = None) -> Any:
+        """Универсальный DELETE для любых 1C эндпоинтов."""
+        ...
+
+    async def patch_endpoint(
+        self, endpoint: str, data: Union[Dict, List, str] = None, params: Dict[str, Any] = None
+    ) -> Any:
+        """Универсальный PATCH для любых 1C эндпоинтов."""
+        ...
+
 
 class CorPortalProtocol(Protocol):
     """Протокол для Корпоративного Портала."""
