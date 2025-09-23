@@ -120,12 +120,13 @@ async def update_schedule(
 async def get_schedule_templates(
         supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
         service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
+        user: User = Depends(get_user),
 ):
     """
     Получение списка шаблонов графиков
     """
     try:
-        data = await service.get_schedule_templates_list(supplier_id)
+        data = await service.get_schedule_templates_list(supplier_id, user)
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 

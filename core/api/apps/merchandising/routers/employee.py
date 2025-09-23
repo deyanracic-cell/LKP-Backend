@@ -95,13 +95,14 @@ async def create_merchandiser(
 async def get_merchandiser(
         supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
         merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
+        user: User = Depends(get_user),
         service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
     """
     Получает информацию о мерчендайзере по его GUID
     """
     try:
-        data = await service.get_merchandiser_details(merchandiser_guid, supplier_id)
+        data = await service.get_merchandiser_details(merchandiser_guid, supplier_id, user)
     except MerchandiserEmployeeNotFoundException as e:
         return ErrorResponseData(messages=e.args, status_code=404)
     except Exception as e:
@@ -152,13 +153,14 @@ async def update_merchandiser(
 async def get_merchandiser_photo(
         supplier_id: str = Param(..., alias="supplierId", description="Код поставщика"),
         merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
+        user: User = Depends(get_user),
         service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
 ):
     """
     Получает фото мерчендайзера
     """
     try:
-        data = await service.get_merchandiser_photo(merchandiser_guid, supplier_id)
+        data = await service.get_merchandiser_photo(merchandiser_guid, supplier_id, user)
     except MerchandiserEmployeeNotFoundException as e:
         return ErrorResponseData(messages=e.args, status_code=404)
     except MerchandiserEmployeePhotoException as e:
