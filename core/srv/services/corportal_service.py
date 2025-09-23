@@ -39,7 +39,7 @@ class CorPortalService(CorPortalProtocol):
 
     async def register_partner(self, registration_data: Dict[str, Any]) -> Any:
         """Регистрация партнера в корпоративном портале."""
-        url = self._get_url("api/supplier/registration")
+        url = self._get_url("api/lkp/registrationSupplier.php")
 
         try:
             logger.info(f"Запрос регистрации партнера по URL: {url}")
@@ -96,7 +96,7 @@ class CorPortalService(CorPortalProtocol):
     async def check_supplier_exists(self, inn: str = None, email: str = None, phone: str = None) -> Dict[str, bool]:
         """Проверка существования поставщика в корпоративном портале."""
         try:
-            url = self._get_url("api/supplier/check")
+            url = self._get_url("api/lkp/checkSupplier.php")
             params = {}
 
             if inn:

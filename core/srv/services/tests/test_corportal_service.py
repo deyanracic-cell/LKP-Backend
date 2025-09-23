@@ -38,7 +38,7 @@ class TestCorPortalService:
 
         assert result == mock_response
         mock_http_client.post.assert_called_once_with(
-            "https://cp-sand.samberi.com/api/supplier/registration", json=registration_data
+            "https://cp-sand.samberi.com/api/lkp/registrationSupplier.php", json=registration_data
         )
 
     @pytest.mark.asyncio
@@ -68,7 +68,7 @@ class TestCorPortalService:
 
         assert result == mock_response["data"]
         mock_http_client.get.assert_called_once_with(
-            "https://cp-sand.samberi.com/api/supplier/check", params={"inn": "1234567890"}
+            "https://cp-sand.samberi.com/api/lkp/checkSupplier.php", params={"inn": "1234567890"}
         )
 
     @pytest.mark.asyncio
