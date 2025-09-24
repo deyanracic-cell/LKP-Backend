@@ -1,5 +1,6 @@
 import abc
 import asyncio
+import json
 import logging
 import time
 from typing import Any, Dict, List, Optional
@@ -283,15 +284,10 @@ class RegistrationService(AbstractRegistration):
             result = await self._corportal.check_supplier_exists(inn=inn, email=email, phone=phone)
 
             # Приведение ответа к ожидаемому формату API
-            return {
-                "status": any(
-                    [
-                        result.get("exists_by_inn", False),
-                        result.get("exists_by_email", False),
-                        result.get("exists_by_phone", False),
-                    ]
-                )
-            }
+            if isinstance(result, dict):
+                return result
+            else:
+                return json.loads(result)
         except Exception as e:
             self.logger.error(f"Ошибка при проверке существования поставщика: {str(e)}")
             raise RegistrationException(f"Ошибка при проверке существования поставщика: {str(e)}")

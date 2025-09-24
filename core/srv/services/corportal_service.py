@@ -113,12 +113,13 @@ class CorPortalService(CorPortalProtocol):
             # Обработка успешного ответа
             if isinstance(response, dict) and not response.get("error", False):
                 return response.get(
-                    "data", {"exists_by_inn": False, "exists_by_email": False, "exists_by_phone": False}
+                    "body",
+                    {"status": False},
                 )
 
             # По умолчанию если API не имеет этого endpoint
             logger.warning("CorPortal check_supplier_exists endpoint not implemented, returning default")
-            return {"exists_by_inn": False, "exists_by_email": False, "exists_by_phone": False}
+            return {"status": False}
 
         except Exception as e:
             logger.error(f"Ошибка при проверке существования поставщика: {str(e)}")

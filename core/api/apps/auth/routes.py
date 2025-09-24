@@ -1,5 +1,3 @@
-from venv import logger
-
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Body, Depends, Path, Request, Response
 from phonenumbers import NumberParseException
@@ -303,23 +301,16 @@ async def api_me(
     """
     try:
 
-        logger.info("===: 1")
         token = security_service.get_full_token_by_request_headers(request)
-        logger.info("===: 2")
         user_legitim = await get_user_legitim(user)
-        logger.info("===: 3")
         data = await service.me(user=user_legitim, token=token)
-        logger.info("===: 4")
         if data.questionnaire_required:
             form = await form_service.get_active_form(user.login, None)
-            logger.info("===: 5")
             if form is None:
                 # еще нет анкеты, нужно заполнить
                 data.questionnaire_can_edit = True
             else:
-                logger.info("===: 6")
                 data.questionnaire_can_edit = form_service.can_edit_form(form)
-        logger.info("===: 7")
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
     except Exception as e:
