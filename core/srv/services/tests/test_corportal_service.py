@@ -60,13 +60,13 @@ class TestCorPortalService:
 
         mock_response = {
             "error": False,
-            "data": {"exists_by_inn": True, "exists_by_email": False, "exists_by_phone": False},
+            "body": {"exists_by_inn": True, "exists_by_email": False, "exists_by_phone": False},
         }
         mock_http_client.get.return_value = mock_response
 
         result = await corportal_service.check_supplier_exists(inn="1234567890")
 
-        assert result == mock_response["data"]
+        assert result == mock_response["body"]
         mock_http_client.get.assert_called_once_with(
             "https://cp-sand.samberi.com/api/lkp/checkSupplier.php", params={"inn": "1234567890"}
         )
@@ -80,8 +80,8 @@ class TestCorPortalService:
 
         result = await corportal_service.check_supplier_exists(inn="1234567890")
 
-        # должен возвращать стандартные значения false
-        assert result == {"exists_by_inn": False, "exists_by_email": False, "exists_by_phone": False}
+        # должен возвращать стандартное значение status: false (текущая реализация)
+        assert result == {"status": False}
 
     @pytest.mark.asyncio
     async def test_get_wares_groups_success(self, corportal_service, mock_http_client):

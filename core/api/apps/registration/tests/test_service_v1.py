@@ -324,7 +324,9 @@ class TestRegistrationService:
 
         result = await registration_service.check_supplier_exists(email=email)
 
-        assert result["status"] is True
+        # RegistrationService возвращает ответ от CorPortal без изменений
+        assert result == mock_response
+        assert result["exists_by_email"] is True
         registration_service._corportal.check_supplier_exists.assert_called_once_with(inn=None, email=email, phone=None)
 
     @pytest.mark.asyncio
@@ -338,7 +340,10 @@ class TestRegistrationService:
 
         result = await registration_service.check_supplier_exists(inn=inn, phone=phone)
 
-        assert result["status"] is True  # Любая из проверок вернула True
+        # RegistrationService возвращает ответ от CorPortal без изменений
+        assert result == mock_response
+        assert result["exists_by_inn"] is True
+        assert result["exists_by_phone"] is True
         registration_service._corportal.check_supplier_exists.assert_called_once_with(inn=inn, email=None, phone=phone)
 
     @pytest.mark.asyncio
@@ -351,7 +356,11 @@ class TestRegistrationService:
 
         result = await registration_service.check_supplier_exists(email=email)
 
-        assert result["status"] is False
+        # RegistrationService возвращает ответ от CorPortal без изменений
+        assert result == mock_response
+        assert result["exists_by_email"] is False
+        assert result["exists_by_inn"] is False
+        assert result["exists_by_phone"] is False
         registration_service._corportal.check_supplier_exists.assert_called_once_with(inn=None, email=email, phone=None)
 
     @pytest.mark.asyncio
