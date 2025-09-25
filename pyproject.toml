@@ -188,3 +188,6 @@ exclude_lines = [
 where = ["."]
 include = ["core*"]
 exclude = ["tests*", "logs*", "media*", "static*", "deploy*", "configs*", "templates*", "migrations*", "htmlcov*", "venv*", "_dev*"]
+
+[tool.uv]
+managed = true

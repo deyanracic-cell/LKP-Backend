@@ -149,7 +149,7 @@ def sample_applications_data() -> list:
     return [
         {
             "id": None,
-            "shop": {"id": "1", "value": "Test Shop 1"},
+            "shop": {"id": "1", "value": "Тестовый магазин 1"},
             "direction": {"id": "1", "value": "Test Direction"},
             "typeWork": {"id": "1", "value": "Test Work Type"},
             "guidStringTask": "test-guid-string-task-1",
@@ -189,7 +189,7 @@ def sample_employee_statuses() -> dict:
         "employee-guid-2": OutsourcingEmployeeStatusData(
             id="2",
             guid_unreliable="unreliable-guid-2",
-            employee="Test Employee 2",
+            employee="Тестовый сотрудник 2",
             status=OutsourcingEmployeeStatus.REJECTION,
             rejection_reason="Security concerns",
             reason_for_revision=None,

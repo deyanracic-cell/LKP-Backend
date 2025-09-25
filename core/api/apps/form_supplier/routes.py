@@ -619,4 +619,19 @@ async def api_get_transportcities(
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return TransportCitiesResponseData(data=[TransportCity(**city) for city in data])
+    # Безопасная обработка данных
+    if not data:
+        data = []
+
+    transport_cities = []
+    for city in data:
+        if isinstance(city, dict):
+            transport_cities.append(TransportCity(**city))
+        elif isinstance(city, str):
+            # Если city - строка, создаем базовый объект TransportCity
+            transport_cities.append(TransportCity(id=city, value=city, is_rc=False))
+        else:
+            # Пропускаем невалидные элементы
+            continue
+
+    return TransportCitiesResponseData(data=transport_cities)

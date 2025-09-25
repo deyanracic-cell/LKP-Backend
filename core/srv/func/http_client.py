@@ -182,11 +182,13 @@ class AsyncBaseApi(AbstractAsyncHTTP):
             cls.aiohttp_client = None
 
     async def get(self, url: str = None, headers: dict = None, params: Dict = None) -> Dict[str, any]:
+        # Объединяем заголовки экземпляра с переданными
+        merged_headers = {**self.headers, **(headers or {})}
         return await self._execute_request(
             method="GET",
             url=url,
             params=params,
-            headers=headers,
+            headers=merged_headers,
         )
 
     async def post(
@@ -197,7 +199,11 @@ class AsyncBaseApi(AbstractAsyncHTTP):
         data: str = None,
         json: Union[Dict, list] = None,
     ) -> Dict[str, any]:
-        return await self._execute_request(method="POST", url=url, params=params, body=data, headers=headers, json=json)
+        # Объединяем заголовки экземпляра с переданными
+        merged_headers = {**self.headers, **(headers or {})}
+        return await self._execute_request(
+            method="POST", url=url, params=params, body=data, headers=merged_headers, json=json
+        )
 
     async def put(
         self,
@@ -207,14 +213,20 @@ class AsyncBaseApi(AbstractAsyncHTTP):
         data: str = None,
         json: Union[Dict, list] = None,
     ) -> Dict[str, any]:
-        return await self._execute_request(method="PUT", url=url, params=params, body=data, headers=headers, json=json)
+        # Объединяем заголовки экземпляра с переданными
+        merged_headers = {**self.headers, **(headers or {})}
+        return await self._execute_request(
+            method="PUT", url=url, params=params, body=data, headers=merged_headers, json=json
+        )
 
     async def delete(self, url: str = None, headers: dict = None, params: Dict = None) -> Dict[str, any]:
+        # Объединяем заголовки экземпляра с переданными
+        merged_headers = {**self.headers, **(headers or {})}
         return await self._execute_request(
             method="DELETE",
             url=url,
             params=params,
-            headers=headers,
+            headers=merged_headers,
         )
 
     async def patch(
@@ -225,8 +237,10 @@ class AsyncBaseApi(AbstractAsyncHTTP):
         data: str = None,
         json: Union[Dict, list] = None,
     ) -> Dict[str, any]:
+        # Объединяем заголовки экземпляра с переданными
+        merged_headers = {**self.headers, **(headers or {})}
         return await self._execute_request(
-            method="PATCH", url=url, params=params, body=data, headers=headers, json=json
+            method="PATCH", url=url, params=params, body=data, headers=merged_headers, json=json
         )
 
     @classmethod
@@ -296,10 +310,8 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                 ):
                     params_info = f" params={_truncate_data(params, 100)}" if params else ""
                     logger.info(
-                        (
-                            f"HTTP {method} {http_response.url.host}{http_response.url.path}{params_info} -> "
-                            f"{http_response.status} ({duration}s)"
-                        )
+                        f"HTTP {method} {http_response.url.host}{http_response.url.path}{params_info} -> "
+                        f"{http_response.status} ({duration}s)"
                     )
 
                     # В DEBUG режиме всегда логируем детали запроса и ответа

@@ -1,1 +1,1 @@
-"""Common test package markers and helpers."""
+"""Общие маркеры и помощники тестового пакета."""

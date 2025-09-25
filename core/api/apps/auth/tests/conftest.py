@@ -9,7 +9,6 @@ from httpx import AsyncClient
 from core.api.apps.auth.models import User
 from core.api.apps.auth.service_v1 import AuthService
 from core.srv.db.repositories.users import UserMongoRepository
-from core.srv.services.client_1c.services.client_1c import Client1cService
 from core.srv.services.security.services.user_security import UserSecurityService
 
 
@@ -62,19 +61,29 @@ def auth_service() -> AuthService:
     mock_security_service.create_token_data_by_user = MagicMock()
     mock_security_service.delete_user_tokens = AsyncMock()
 
-    mock_client1c = MagicMock(spec=Client1cService)
+    mock_client1c = MagicMock()
     mock_client1c.get = AsyncMock()
+    mock_client1c.get_user_services = AsyncMock()
+    mock_client1c.get_cities = AsyncMock()
+    mock_client1c.get_user_suppliers = AsyncMock()
 
-    # Дополнительный клиент для Корпортала
-    mock_client_corportal = MagicMock(spec=Client1cService)
-    mock_client_corportal.get = AsyncMock()
+    mock_sms_service = MagicMock()
+    mock_sms_service.send_sms = AsyncMock()
+    mock_sms_service.get_sms_status = AsyncMock()
+
+    # Мок для CorPortal протокола
+    mock_corportal_service = MagicMock()
+    mock_corportal_service.get_wares_groups = AsyncMock()
+    mock_corportal_service.check_supplier_exists = AsyncMock()
+    mock_corportal_service.get = AsyncMock()
 
     # Создаём экземпляр сервиса с моками
     service = AuthService(
         _user_repository=mock_user_repo,
         _user_security_service=mock_security_service,
-        _client1C=mock_client1c,
-        _client_corportal=mock_client_corportal,
+        _client1c_service=mock_client1c,
+        _sms_service=mock_sms_service,
+        _corportal_service=mock_corportal_service,
     )
 
     return service

@@ -44,7 +44,7 @@ class TestOutsourcingServiceImpl:
         assert len(result) == 1
         assert isinstance(result[0], OutsourcingApplicationsData)
         assert result[0].shop.id == "1"
-        assert result[0].shop.value == "Test Shop 1"
+        assert result[0].shop.value == "Тестовый магазин 1"
 
     @pytest.mark.asyncio
     async def test_get_applications_with_filters(
@@ -147,7 +147,7 @@ class TestOutsourcingServiceImpl:
         with pytest.raises(OutsourcingBadStatusException) as exc_info:
             await service.add_application_row(supplier_id, sample_application_add_row_body, test_user)
 
-        assert "Test Employee 2" in str(exc_info.value)
+        assert "Тестовый сотрудник 2" in str(exc_info.value)
         assert "Неблагонадежный" in str(exc_info.value)
 
     @pytest.mark.asyncio

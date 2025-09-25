@@ -300,10 +300,10 @@ async def api_me(
     Обновление инфы по пользователю
     """
     try:
+
         token = security_service.get_full_token_by_request_headers(request)
         user_legitim = await get_user_legitim(user)
         data = await service.me(user=user_legitim, token=token)
-
         if data.questionnaire_required:
             form = await form_service.get_active_form(user.login, None)
             if form is None:
@@ -311,11 +311,10 @@ async def api_me(
                 data.questionnaire_can_edit = True
             else:
                 data.questionnaire_can_edit = form_service.can_edit_form(form)
-
     except AuthException as e:
         return ErrorResponseData(messages=e.args)
-    except Exception:
-        raise HTTPException(status_code=401, detail="неавторизованный пользователь")
+    except Exception as e:
+        raise HTTPException(status_code=401, detail="неавторизованный пользователь: " + str(e))
 
     return AuthMeSuccessResponseData(data=data)
 

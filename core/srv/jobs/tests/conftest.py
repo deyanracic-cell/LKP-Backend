@@ -1,8 +1,8 @@
 """Фикстуры для тестов jobs модулей.
 
 Запуск всех тестов модуля:
-python -m pytest core/srv/jobs/tests/ --cov=core/srv/jobs \
-  --cov-report=html --cov-report=term --cov-config=.coveragerc -v
+python -m pytest core/srv/jobs/tests/ --cov=core/srv/jobs --cov-report=html --cov-report=term\
+ --cov-config=.coveragerc -v
 """
 
 from unittest.mock import AsyncMock, MagicMock

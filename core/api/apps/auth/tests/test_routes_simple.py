@@ -55,15 +55,13 @@ class TestAuthRoutesSimple:
     @pytest.mark.asyncio
     async def test_auth_service_login_mock(self, mock_service, test_user, token_data):
         """Тест мокирования сервиса авторизации для роутов."""
-        # Arrange
+
         mock_service.login.return_value = (token_data, test_user)
         mock_service.health_check.return_value = {"overall_status": "ok"}
 
-        # Act
         result = await mock_service.login("login_body", "127.0.0.1")
         health_result = await mock_service.health_check(user=test_user)
 
-        # Assert
         assert result is not None
         assert result[0] == token_data
         assert result[1] == test_user
@@ -72,86 +70,73 @@ class TestAuthRoutesSimple:
     @pytest.mark.asyncio
     async def test_auth_service_confirm_sms_mock(self, mock_service, token_data):
         """Тест мокирования confirm_sms для роутов."""
-        # Arrange
+
         mock_service.confirm_sms.return_value = token_data
 
-        # Act
         result = await mock_service.confirm_sms("confirm_body")
 
-        # Assert
         assert result == token_data
 
     @pytest.mark.asyncio
     async def test_auth_service_check_form_mock(self, mock_service, test_user):
         """Тест мокирования check_form для роутов."""
-        # Arrange
+
         expected_data = {"user_exists": True, "user": test_user}
         mock_service.check_form.return_value = expected_data
 
-        # Act
         result = await mock_service.check_form(login="test_user", token="")
 
-        # Assert
         assert result == expected_data
 
     @pytest.mark.asyncio
     async def test_auth_service_send_sms_mock(self, mock_service):
         """Тест мокирования send_sms для роутов."""
-        # Arrange
+
         mock_service.send_sms.return_value = None
 
-        # Act
         result = await mock_service.send_sms("sms_body", "background_tasks")
 
-        # Assert
         assert result is None
 
     @pytest.mark.asyncio
     async def test_auth_service_logout_mock(self, mock_service, test_user):
         """Тест мокирования logout для роутов."""
-        # Arrange
+
         mock_service.logout.return_value = True
 
-        # Act
         result = await mock_service.logout(test_user)
 
-        # Assert
         assert result is True
 
     @pytest.mark.asyncio
     async def test_auth_service_me_mock(self, mock_service, test_user):
         """Тест мокирования me для роутов."""
-        # Arrange
+
         profile_data = MagicMock(
             login="test_user", email="test@example.com", name="Test User", questionnaire_required=False
         )
         mock_service.me.return_value = profile_data
 
-        # Act
         result = await mock_service.me(user=test_user, token="test_token")
 
-        # Assert
         assert result == profile_data
 
     @pytest.mark.asyncio
     async def test_auth_service_send_legitimacy_mock(self, mock_service, test_user):
         """Тест мокирования send_legitimacy для роутов."""
-        # Arrange
+
         mock_service.send_legitimacy.return_value = True
 
-        # Act
         result = await mock_service.send_legitimacy("legitimacy_body", test_user)
 
-        # Assert
         assert result is True
 
     @pytest.mark.asyncio
     async def test_auth_service_exception_handling(self, mock_service):
         """Тест обработки исключений в сервисе авторизации."""
-        # Arrange
+
         mock_service.login.side_effect = AuthException("Ошибка авторизации")
 
-        # Act & Assert
         with pytest.raises(AuthException) as exc_info:
             await mock_service.login("login_body", "127.0.0.1")
 
