@@ -137,7 +137,7 @@ async def api_documents_check(
         if body.password is not None and body.password != "":
             body.hashed_password = get_password_salt_hash(body.password)
         response = await service.registration_partner(body)
-        questionnaire_required = response.get("questionnaire", False)
+        questionnaire_required = response.get("body", {}).get("questionnaire", False)
         users_data = NewUserScheme(
             supplier_codes=[],
             email=body.email,

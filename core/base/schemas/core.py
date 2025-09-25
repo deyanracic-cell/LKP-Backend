@@ -35,4 +35,4 @@ class BaseModelSchema(BaseModel, metaclass=abc.ABCMeta):
 
     @classmethod
     def from_odm(cls, orm_item):
-        return cls.from_orm(orm_item)
+        return cls.model_validate(orm_item)

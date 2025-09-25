@@ -300,6 +300,7 @@ class OutsourcingSheetCompletedReportDay(BaseModel):
     day_num: int = Field(alias="dayNum")
     day: Union[int, float]
     night: Union[int, float]
+    attendance: bool = True
 
 
 class OutsourcingSheetCompletedReportRow(BaseModel):

@@ -8,11 +8,11 @@ from core.api.apps.user_managers.schemas.responses import (
     UserAccessGroupsOperationsScheme,
 )
 from core.api.apps.user_managers.user_managers import RolesUserManager, UserDBManagerForApi
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c
+from core.srv.services.protocols import Client1cProtocol
 
 
 class AbstractUserManagers(abc.ABC):
-    __client1C: AbstractClient1c
+    _client1c_service: Client1cProtocol
 
     @abc.abstractmethod
     async def create_users_handler(self, users_data: List[NewUserScheme]) -> User:
@@ -29,8 +29,8 @@ class AbstractUserManagers(abc.ABC):
 
 class UserManagersService(AbstractUserManagers):
 
-    def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+    def __init__(self, client1c_service: Client1cProtocol):
+        self._client1c_service = client1c_service
 
     async def create_users_handler(self, users_data=None):
         user_suppliers_db_handler = UserDBManagerForApi()

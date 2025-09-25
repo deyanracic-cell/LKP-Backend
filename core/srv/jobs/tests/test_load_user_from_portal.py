@@ -4,9 +4,8 @@
     python -m pytest core/srv/jobs/tests/test_load_user_from_portal.py -v
 
 Запуск с отчетом о покрытии:
-    python -m pytest core/srv/jobs/tests/test_load_user_from_portal.py \
-        --cov=core/srv/jobs --cov-report=html --cov-report=term \
-        --cov-config=.coveragerc --junit-xml=junit.xml
+    python -m pytest core/srv/jobs/tests/test_load_user_from_portal.py --cov=core/srv/jobs --cov-report=html\
+     --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
 """
 
 import xml.etree.ElementTree as ET
@@ -27,9 +26,8 @@ class TestLoadUserFromPortal:
     """Unit-тесты для load_user__from_portal.py.
 
     Запуск тестов этого класса:
-    python -m pytest core/srv/jobs/tests/test_load_user_from_portal.py::TestLoadUserFromPortal \
-        --cov=core/srv/jobs --cov-report=html --cov-report=term \
-        --cov-config=.coveragerc --junit-xml=junit.xml
+    python -m pytest core/srv/jobs/tests/test_load_user_from_portal.py::TestLoadUserFromPortal --cov=core/srv/jobs\
+     --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
     """
 
     @pytest.mark.asyncio
