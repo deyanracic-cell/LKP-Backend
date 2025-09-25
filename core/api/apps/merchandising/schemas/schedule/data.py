@@ -27,6 +27,7 @@ class WorkingHoursData(BaseModel):
     storeName: Optional[str] = Field(default= None)
     schedule: Optional[List[ScheduleData]] = Field(default= None, alias="schedule")
     responsible: Optional[ResponsibleData] = Field(default= None)
+    store_address: Optional[str] = Field(default=None, alias="storeAddress")
 
 class MerchandisersScheduleData(BaseModel):
     guid: Optional[str] = Field(default= None)
@@ -37,13 +38,20 @@ class MerchandisersScheduleData(BaseModel):
     product_groups: Optional[List[ProductGroupData] ]= Field(default= None,alias="productGroups")
     supplier_id: Optional[str] = Field(None, description="Код контрагента", alias="supplierId")
     fill_with_all_merchandisers: Optional[bool] = Field(default= False, alias="fillWithAllMerchandisers")
-    store_address: Optional[str] = Field(default= None, alias="storeAddress")
+    number: Optional[str] = Field(default= None)
+    performance: Optional[str] = Field(default= None)
+    date: Optional[str] = Field(default= None)
+    responsible: Optional[str] = Field(default= None)
 
 class MerchandisersScheduleShortData(BaseModel):
-    guid: str = Field()
-    period: str = Field()
-    status: str = Field()
-    comment: str = Field()
+    guid: Optional[str] = Field()
+    period: Optional[str] = Field()
+    status: Optional[str] = Field()
+    comment: Optional[str] = Field()
+    number: Optional[str] = Field()
+    performance: Optional[str] = Field()
+    date: Optional[str] = Field()
+    responsible: Optional[str] = Field()
 
 class TemplateWorkScheduleItem(BaseModel):
     start: str
