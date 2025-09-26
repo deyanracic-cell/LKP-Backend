@@ -77,7 +77,7 @@ class Client1cService(Client1cProtocol):
                     params=params,
                     data=data,
                 )
-
+            logger.info(f"======: {response}")
             return self._process_response(response, MethodResult.JSONResponse)
 
         except Exception as e:
@@ -179,11 +179,14 @@ class Client1cService(Client1cProtocol):
         # Обработка успешного ответа
         if isinstance(body, str):
             try:
+                logger.info(f"===== body: {body}")
                 content = json.loads(body)
             except json.JSONDecodeError:
                 content = {"error": 1, "messages": ["Неверный формат ответа"], "data": []}
         else:
             content = body or {"error": 1, "messages": ["Пустой ответ"], "data": []}
+
+        logger.info(f"===== content: {content}")
 
         # Возврат в зависимости от типа результата
         if method_result == MethodResult.JSONResponse:
@@ -238,7 +241,9 @@ class Client1cService(Client1cProtocol):
         self, endpoint: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None
     ) -> Any:
         """Универсальный POST для любых 1C эндпоинтов."""
-        return await self.post(endpoint, data, params)
+        response = await self.post(endpoint, data, params)
+        logger.info(f"====: {response}")
+        return response
 
     async def put_endpoint(
         self, endpoint: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None

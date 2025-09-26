@@ -289,6 +289,7 @@ class PriceChangeService(AbstractPriceChange):
             self._normalize_last_price_in_body(body)
             url = "price/application/new"
             content = await self.__client1C.post_endpoint(url, keys_to_camelcase(body.dict()))
+            logger.info(f"====: {content}")
             self._validate(content)
             data = content.get("data")
             logger.info(f"Заявка успешно создана: {data}")
