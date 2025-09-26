@@ -242,8 +242,8 @@ class Client1cService(Client1cProtocol):
     ) -> Any:
         """Универсальный POST для любых 1C эндпоинтов."""
         response = await self.post(endpoint, data, params)
-        logger.info(f"====: {response}")
-        return response
+        logger.info(f"====: {response.content}")
+        return response.content
 
     async def put_endpoint(
         self, endpoint: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None
