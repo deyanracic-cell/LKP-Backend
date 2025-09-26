@@ -87,7 +87,7 @@ class AuthService(AbstractAuth):
     # def __init__(self, client1c_container):
     #     self.__client1C = client1c_container.service()
     # !!!! Тестовый сервер 1с для демонстрации работы мерчей
-    LKP_1C_URL: str = "http://rn-smk-dev/test_LKP_olkhov/hs/api/"
+    LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api/"
 
     @staticmethod
     def _validate(content):
