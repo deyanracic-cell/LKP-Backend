@@ -78,11 +78,11 @@ class Client1cService(Client1cProtocol):
                     data=data,
                 )
             logger.info(f"======: {response}")
-            return self._process_response(response, MethodResult.JSONResponse)
+            return self._process_response(response, MethodResult.Data)
 
         except Exception as e:
             logger.error(f"Ошибка POST запроса к 1C: {str(e)}")
-            return self._error_response(str(e), MethodResult.JSONResponse)
+            return self._error_response(str(e), MethodResult.Data)
 
     async def put(self, url: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None) -> Any:
         """Выполнить PUT запрос к 1C сервису."""
@@ -104,11 +104,11 @@ class Client1cService(Client1cProtocol):
                     data=data,
                 )
 
-            return self._process_response(response, MethodResult.JSONResponse)
+            return self._process_response(response, MethodResult.Data)
 
         except Exception as e:
             logger.error(f"Ошибка PUT запроса к 1C: {str(e)}")
-            return self._error_response(str(e), MethodResult.JSONResponse)
+            return self._error_response(str(e), MethodResult.Data)
 
     async def delete(self, url: str, params: Dict[str, Any] = None) -> Any:
         """Выполнить DELETE запрос к 1C сервису."""
@@ -121,11 +121,11 @@ class Client1cService(Client1cProtocol):
                 params=params,
             )
 
-            return self._process_response(response, MethodResult.JSONResponse)
+            return self._process_response(response, MethodResult.Data)
 
         except Exception as e:
             logger.error(f"Ошибка DELETE запроса к 1C: {str(e)}")
-            return self._error_response(str(e), MethodResult.JSONResponse)
+            return self._error_response(str(e), MethodResult.Data)
 
     async def patch(self, url: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None) -> Any:
         """Выполнить PATCH запрос к 1C сервису."""
@@ -147,11 +147,11 @@ class Client1cService(Client1cProtocol):
                     data=data,
                 )
 
-            return self._process_response(response, MethodResult.JSONResponse)
+            return self._process_response(response, MethodResult.Data)
 
         except Exception as e:
             logger.error(f"Ошибка PATCH запроса к 1C: {str(e)}")
-            return self._error_response(str(e), MethodResult.JSONResponse)
+            return self._error_response(str(e), MethodResult.Data)
 
     def _process_response(self, response: Dict[str, Any], method_result: MethodResult) -> Any:
         """Обработка ответа от 1C сервиса."""
@@ -213,7 +213,11 @@ class Client1cService(Client1cProtocol):
                 },
             )
         else:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="недоступен сервер 1с")
+            return {
+                "error": 1,
+                "messages": ["недоступен сервер 1с", error_message],
+                "data": [],
+            }
 
     # === ОБЩИЕ МЕТОДЫ ДЛЯ УСТРАНЕНИЯ ДУБЛИРОВАНИЯ ===
 
@@ -241,9 +245,7 @@ class Client1cService(Client1cProtocol):
         self, endpoint: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None
     ) -> Any:
         """Универсальный POST для любых 1C эндпоинтов."""
-        response = await self.post(endpoint, data, params)
-        logger.info(f"====: {response.content}")
-        return response.content
+        return await self.post(endpoint, data, params)
 
     async def put_endpoint(
         self, endpoint: str, data: Union[Dict, list, str] = None, params: Dict[str, Any] = None
