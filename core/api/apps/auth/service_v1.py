@@ -17,7 +17,7 @@ from core.api.apps.user_managers.user_services_managers import UserServiceManage
 from core.base.schemas.responses import ErrorResponseData
 from core.containers import containers
 from core.srv.api.sms import get_info_sms
-from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1C_URL
+from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
@@ -86,6 +86,8 @@ class AuthService(AbstractAuth):
 
     # def __init__(self, client1c_container):
     #     self.__client1C = client1c_container.service()
+    # !!!! Тестовый сервер 1с для демонстрации работы мерчей
+    LKP_1C_URL: str = "http://rn-smk-dev/test_LKP_olkhov/hs/api/"
 
     @staticmethod
     def _validate(content):
@@ -128,7 +130,7 @@ class AuthService(AbstractAuth):
             )
 
     async def get_user_segments(self, user_id=None):
-        url = f"{LKP_1C_URL}core/user/segments/{user_id}"
+        url = f"{self.LKP_1C_URL}core/user/segments/{user_id}"
         content = await self._client1C.get(url, MethodResult.Data)
         self._validate(content)
         return content.get("data")
@@ -137,7 +139,7 @@ class AuthService(AbstractAuth):
         await user.check_need_chk_legitimacy()
         services = []
         if user.need_chk_legitimacy is False:
-            url = f"{LKP_1C_URL}core/services/{user.UUID}"
+            url = f"{self.LKP_1C_URL}core/services/{user.UUID}"
             content = await self._client1C.get(url, MethodResult.Data)
             self._validate_services(self, content)
             services = content.get("data")
@@ -145,6 +147,7 @@ class AuthService(AbstractAuth):
 
     @staticmethod
     def _supplier_url(user: User):
+        LKP_1C_URL: str = "http://rn-smk-dev/test_LKP_olkhov/hs/api/"
         return f"{LKP_1C_URL}core/user/suppliers/{user.UUID}"
 
     async def _login(self, user: User) -> SecurityTokenData:
@@ -246,7 +249,7 @@ class AuthService(AbstractAuth):
         await self._user_repository.save_user(user)
 
         data = ProfileData.create_from_user(user=user, token=token)
-        data.lkp_1c_url = LKP_1C_URL
+        data.lkp_1c_url = self.LKP_1C_URL
 
         if data.type == "outsourcing":
             data.need_chk_legitimacy = False
@@ -270,8 +273,8 @@ class AuthService(AbstractAuth):
 
     async def health_check(self, user: User) -> dict:
         """Проверка работоспособности внешних сервисов 1C"""
-        services_url = f"{LKP_1C_URL}core/services/{user.UUID}"
-        cities_url = f"{LKP_1C_URL}core/cities"
+        services_url = f"{self.LKP_1C_URL}core/services/{user.UUID}"
+        cities_url = f"{self.LKP_1C_URL}core/cities"
 
         services_status = "ok"
         cities_status = "ok"
