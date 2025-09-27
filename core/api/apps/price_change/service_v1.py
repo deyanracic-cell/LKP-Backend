@@ -359,7 +359,7 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_excel_application(self, application_id=None):
         try:
-            url = "price/application/{application_id}/excel/"
+            url = f"price/application/{application_id}/excel/"
             content = await self.__client1C.get_endpoint(url, MethodResult.Data)
             self._validate(content)
             return content.get("data")
@@ -428,7 +428,7 @@ class PriceChangeService(AbstractPriceChange):
         try:
             params = {}
             params = self._add_parameter("fileId", file_id, params)
-            url = "price/application/{application_id}/attachments"
+            url = f"price/application/{application_id}/attachments"
             content = await self.__client1C.get_endpoint(url, MethodResult.Data, params=params)
             self._validate(content)
             return content.get("data")
@@ -440,7 +440,7 @@ class PriceChangeService(AbstractPriceChange):
 
     async def post_application_attachment(self, application_id, body):
         try:
-            url = "price/application/{application_id}/attachments"
+            url = f"price/application/{application_id}/attachments"
             content = await self.__client1C.post_endpoint(url, keys_to_camelcase(body.dict()))
             self._validate(content)
             return content.get("data")
@@ -450,7 +450,7 @@ class PriceChangeService(AbstractPriceChange):
 
     async def del_application_attachment(self, application_id, body):
         try:
-            url = "price/application/{application_id}/attachments"
+            url = f"price/application/{application_id}/attachments"
             params = {}
             params = self._add_parameter("fileId", body.id, params)
             content = await self.__client1C.delete(url, params=params)

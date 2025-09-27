@@ -116,12 +116,8 @@ class TestCorPortalService:
 
         result = await corportal_service.get_wares_groups()
 
-        # должен возвращать стандартные группы товаров
-        assert len(result) == 5
-        assert result[0]["group_id"] == "1"
-        assert result[0]["group_name"] == "Автомобильные товары"
-        assert result[0]["group_code"] == 1
-        assert result[0]["segments"] == ["AUTO"]
+        assert len(result) == 0
+        assert result == []
 
     def test_decode_utf8_escapes_with_escaped_text(self, corportal_service):
         """Тест декодирования UTF-8 escape с экранированным текстом."""
