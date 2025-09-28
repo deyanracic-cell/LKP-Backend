@@ -225,6 +225,7 @@ class TestRegistrationService:
             {"group_id": "2", "group_name": "Электротовары", "group_code": 2, "segments": ["ELECTRO"]},
         ]
         registration_service._corportal.get_wares_groups = AsyncMock(return_value=mock_response)
+        registration_service._wares_group_repository.get_by_segment_or_groupcode = AsyncMock(return_value=None)
 
         result = await registration_service.get_wares_groups()
 
@@ -233,6 +234,11 @@ class TestRegistrationService:
         assert result[0]["group_name"] == "Автомобильные товары"
         assert result[0]["group_code"] == 1
         assert result[0]["segments"] == ["AUTO"]
+        assert result[0]["payment_deferment"] == 30  # Исходное значение сохранено
+        assert result[1]["group_id"] == "2"
+        assert result[1]["group_name"] == "Электротовары"
+        assert result[1]["group_code"] == 2
+        assert result[1]["segments"] == ["ELECTRO"]
         registration_service._corportal.get_wares_groups.assert_called_once()
 
     @pytest.mark.asyncio
@@ -263,16 +269,165 @@ class TestRegistrationService:
         # возвращаем список с неправильной структурой (старый формат)
         mock_response = [{"invalid": "structure"}, {"id": "2", "name": "Электротовары", "code": 2}]
         registration_service._corportal.get_wares_groups = AsyncMock(return_value=mock_response)
+        registration_service._wares_group_repository.get_by_segment_or_groupcode = AsyncMock(return_value=None)
 
         result = await registration_service.get_wares_groups()
 
         # должен обработать и вернуть то, что может
         assert len(result) == 2
-        assert result[0]["group_id"] == ""  # Пустое, так как нет ключей "group_id" и "id"
-        assert result[0]["group_name"] == ""  # Пустое, так как нет ключей "group_name" и "name"
+
+        # Первый элемент - исходные данные сохраняются как есть, fallback поля не добавляются
+        assert result[0]["invalid"] == "structure"  # Исходное поле сохранено
+        assert "group_id" not in result[0]  # Не добавляется, так как нет "id" для fallback
+        assert "group_name" not in result[0]  # Не добавляется, так как нет "name" для fallback
+        assert "group_code" not in result[0]  # Не добавляется, так как нет "code" для fallback
+        assert result[0]["segments"] == []  # Добавляется по умолчанию
+
+        # Второй элемент - добавляются fallback поля
+        assert result[1]["id"] == "2"  # Исходное поле сохранено
+        assert result[1]["name"] == "Электротовары"  # Исходное поле сохранено
+        assert result[1]["code"] == 2  # Исходное поле сохранено
         assert result[1]["group_id"] == "2"  # Fallback к "id"
         assert result[1]["group_name"] == "Электротовары"  # Fallback к "name"
         assert result[1]["group_code"] == 2  # Fallback к "code"
+        assert result[1]["segments"] == []  # Добавляется по умолчанию
+
+    @pytest.mark.asyncio
+    async def test_get_wares_groups_with_mongodb_enrichment(self, registration_service):
+        """Тест обогащения данных групп товаров из MongoDB"""
+        from core.api.apps.wares.models import WaresGroup
+
+        # Мокаем ответ от корпоративного портала с полным набором полей
+        mock_response = [
+            {
+                "id": "id_1",
+                "group_id": "1",
+                "group_name": "Автомобильные товары",
+                "group_code": 1,
+                "segments": ["AUTO001"],
+                "payment_deferment": 15,  # Исходное значение из портала
+                "wares_type": "AUTO",
+                "group_type_id": 101,
+                "group_type_name": "Автотовары",
+                "mercury": True,
+                "extra_field": "should_be_preserved",  # Дополнительное поле от портала
+            },
+            {
+                "id": "id_2",
+                "group_id": "2",
+                "group_name": "Электротовары",
+                "group_code": 2,
+                "segments": ["ELECTRO002"],
+                "wares_type": "ELECTRO",
+                "group_type_id": 102,
+                "group_type_name": "Электроника",
+                "mercury": False,
+                # payment_deferment отсутствует - будет добавлен из MongoDB
+            },
+        ]
+        registration_service._corportal.get_wares_groups = AsyncMock(return_value=mock_response)
+
+        # Мокаем данные из MongoDB - группа найдена с отсрочкой 45 дней
+        mock_wares_group = WaresGroup(
+            segment_id="auto_001",
+            name="Автомобильные товары",
+            number="AUTO001",
+            code=1,
+            deferral=45,  # Значение из MongoDB должно перезаписать исходное
+            groupcode="1",
+        )
+        registration_service._wares_group_repository.get_by_segment_or_groupcode = AsyncMock(
+            side_effect=[mock_wares_group, None]  # Первый вызов - найдена группа, второй - не найдена
+        )
+
+        result = await registration_service.get_wares_groups()
+
+        assert len(result) == 2
+
+        # Проверяем первую группу - все поля сохранены + paymentDeferment из MongoDB
+        assert result[0]["id"] == "id_1"
+        assert result[0]["group_id"] == "1"
+        assert result[0]["group_name"] == "Автомобильные товары"
+        assert result[0]["group_code"] == 1
+        assert result[0]["wares_type"] == "AUTO"
+        assert result[0]["group_type_id"] == 101
+        assert result[0]["group_type_name"] == "Автотовары"
+        assert result[0]["mercury"] == True  # noqa: E712
+        assert result[0]["extra_field"] == "should_be_preserved"
+        assert result[0]["paymentDeferment"] == 45  # Значение из MongoDB
+
+        # Проверяем вторую группу - все поля сохранены, paymentDeferment не добавлен (не найден в MongoDB)
+        assert result[1]["id"] == "id_2"
+        assert result[1]["group_id"] == "2"
+        assert result[1]["group_name"] == "Электротовары"
+        assert result[1]["group_code"] == 2
+        assert result[1]["wares_type"] == "ELECTRO"
+        assert result[1]["group_type_id"] == 102
+        assert result[1]["group_type_name"] == "Электроника"
+        assert result[1]["mercury"] == False  # noqa: E712
+        assert "paymentDeferment" not in result[1]  # Не добавляется, если не найдено в MongoDB
+
+        # Проверяем, что репозиторий вызывался с правильными параметрами
+        assert registration_service._wares_group_repository.get_by_segment_or_groupcode.call_count == 2
+
+        # Проверяем первый вызов
+        first_call = registration_service._wares_group_repository.get_by_segment_or_groupcode.call_args_list[0]
+        assert first_call.kwargs["segment_number"] == "AUTO001"
+        assert first_call.kwargs["group_code"] == 1
+
+        # Проверяем второй вызов
+        second_call = registration_service._wares_group_repository.get_by_segment_or_groupcode.call_args_list[1]
+        assert second_call.kwargs["segment_number"] == "ELECTRO002"
+        assert second_call.kwargs["group_code"] == 2
+
+    @pytest.mark.asyncio
+    async def test_get_wares_groups_fallback_mapping(self, registration_service):
+        """Тест fallback логики для маппинга полей"""
+
+        # Мокаем ответ с полями в старом формате (id, name, code вместо group_id, group_name, group_code)
+        mock_response = [
+            {
+                "id": "fallback_id",
+                "name": "Товары с fallback",
+                "code": 999,
+                # group_id, group_name, group_code отсутствуют - должны быть добавлены из fallback
+                "wares_type": "FALLBACK",
+                "other_field": "preserved",
+            },
+            {
+                "group_id": "explicit_id",
+                "group_name": "Товары с явными полями",
+                "group_code": 888,
+                "id": "should_not_override",  # Не должен перезаписать group_id
+                "name": "should_not_override",  # Не должен перезаписать group_name
+                "code": "should_not_override",  # Не должен перезаписать group_code
+            },
+        ]
+        registration_service._corportal.get_wares_groups = AsyncMock(return_value=mock_response)
+        registration_service._wares_group_repository.get_by_segment_or_groupcode = AsyncMock(return_value=None)
+
+        result = await registration_service.get_wares_groups()
+
+        assert len(result) == 2
+
+        # Проверяем первую группу - fallback сработал
+        assert result[0]["id"] == "fallback_id"  # Исходное поле сохранено
+        assert result[0]["group_id"] == "fallback_id"  # Добавлено из fallback
+        assert result[0]["name"] == "Товары с fallback"  # Исходное поле сохранено
+        assert result[0]["group_name"] == "Товары с fallback"  # Добавлено из fallback
+        assert result[0]["code"] == 999  # Исходное поле сохранено
+        assert result[0]["group_code"] == 999  # Добавлено из fallback
+        assert result[0]["segments"] == []  # Добавлено по умолчанию
+        assert result[0]["wares_type"] == "FALLBACK"  # Исходное поле сохранено
+        assert result[0]["other_field"] == "preserved"  # Дополнительное поле сохранено
+
+        # Проверяем вторую группу - fallback НЕ сработал (поля уже есть)
+        assert result[1]["group_id"] == "explicit_id"  # Исходное значение сохранено
+        assert result[1]["group_name"] == "Товары с явными полями"  # Исходное значение сохранено
+        assert result[1]["group_code"] == 888  # Исходное значение сохранено
+        assert result[1]["id"] == "should_not_override"  # Исходное поле сохранено
+        assert result[1]["name"] == "should_not_override"  # Исходное поле сохранено
+        assert result[1]["code"] == "should_not_override"  # Исходное поле сохранено
 
     @pytest.mark.asyncio
     async def test_get_bank_info_by_bic(self, registration_service):
