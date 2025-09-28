@@ -12,6 +12,7 @@ from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerByInnData, PartnerTypeData, ServiceData
 from core.base.models import Legitimacy
 from core.srv.db.mongodb import engine
+from core.srv.db.repositories.wares_group import WaresGroupMongoRepository
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.protocols import Client1cProtocol, CorPortalProtocol, DaDataProtocol, IdocProtocol
 
@@ -63,11 +64,13 @@ class RegistrationService(AbstractRegistration):
         corportal_service: CorPortalProtocol,
         dadata_service: DaDataProtocol,
         idoc_service: IdocProtocol,
+        wares_group_repository: WaresGroupMongoRepository,
     ):
         self._client1c = client1c_service
         self._corportal = corportal_service
         self._dadata = dadata_service
         self._idoc = idoc_service
+        self._wares_group_repository = wares_group_repository
 
     @staticmethod
     def _decode_utf8_escapes(text: str) -> str:
@@ -240,22 +243,31 @@ class RegistrationService(AbstractRegistration):
             self.logger.info("Получение групп товаров из корпоративного портала")
             data = await self._corportal.get_wares_groups()
 
-            # Приводим данные к ожидаемому формату WaresGroupCommData
-            transformed_data = []
+            # Обрабатываем каждый элемент, сохраняя все исходные данные
             for item in data:
                 if isinstance(item, dict):
-                    # Корректно сопоставляем поля по схеме WaresGroupCommData
-                    transformed_item = {
-                        "group_id": item.get("group_id") or item.get("id", ""),
-                        "group_name": item.get("group_name") or item.get("name", ""),
-                        "group_code": item.get("group_code") or item.get("code"),
-                        "segments": item.get("segments", []),
-                        "payment_deferment": item.get("payment_deferment"),
-                    }
-                    transformed_data.append(transformed_item)
+                    if not item.get("group_id") and item.get("id"):
+                        item["group_id"] = item["id"]
+                    if not item.get("group_name") and item.get("name"):
+                        item["group_name"] = item["name"]
+                    if not item.get("group_code") and item.get("code"):
+                        item["group_code"] = item["code"]
+                    if "segments" not in item:
+                        item["segments"] = []
 
-            self.logger.info(f"Получено {len(transformed_data)} групп товаров")
-            return transformed_data
+                    segments = item.get("segments", [])
+                    segment_number = segments[0] if len(segments) > 0 else None
+                    group_code = item.get("group_code")
+
+                    existing_group = await self._wares_group_repository.get_by_segment_or_groupcode(
+                        segment_number=segment_number,
+                        group_code=group_code,
+                    )
+                    if existing_group:
+                        item["paymentDeferment"] = existing_group.deferral
+
+            self.logger.info(f"Получено {len(data)} групп товаров")
+            return data
 
         except Exception as e:
             self.logger.error(f"Ошибка при получении групп товаров: {str(e)}")
