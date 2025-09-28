@@ -52,12 +52,16 @@ def registration_service() -> RegistrationService:
     mock_idoc = MagicMock()
     mock_idoc.check_supplier_status = AsyncMock()
 
+    mock_wares_group_repository = MagicMock()
+    mock_wares_group_repository.get_by_segment_or_groupcode = AsyncMock()
+
     # Создаём экземпляр сервиса с моками
     service = RegistrationService(
         client1c_service=mock_client1c,
         corportal_service=mock_corportal,
         dadata_service=mock_dadata,
         idoc_service=mock_idoc,
+        wares_group_repository=mock_wares_group_repository,
     )
 
     return service

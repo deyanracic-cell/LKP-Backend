@@ -1,27 +1,28 @@
 """CorPortal сервис использующий подход протоколов."""
 
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from loguru import logger
 from starlette.responses import JSONResponse
 
 from core.api.apps.registration.exceptions import RegistrationException
+from core.srv.config import LKP_CORPORTAL_URL
 from core.srv.services.protocols import CorPortalProtocol, HttpClientProtocol
 
 
 class CorPortalService(CorPortalProtocol):
     """Сервис для взаимодействия с API Корпоративного Портала."""
 
-    def __init__(self, http_client: HttpClientProtocol, base_url: str = None):
+    def __init__(self, http_client: HttpClientProtocol, base_url: Optional[str] = None):
         self._http_client = http_client
-        # Исправляем base_url - убираем эндпоинт, оставляем только домен
-        if base_url and "/api/lkp/" in base_url:
-            # Если URL содержит эндпоинт, извлекаем только базовую часть
+
+        if base_url is None:
+            self._base_url = LKP_CORPORTAL_URL
+        elif "/api/lkp/" in base_url:
             self._base_url = base_url.split("/api/lkp/")[0]
         else:
-            # Используем правильный базовый URL из логов
-            self._base_url = "https://cp-sand.samberi.com"
+            self._base_url = base_url
 
     @staticmethod
     def _decode_utf8_escapes(text: str) -> str:
@@ -117,13 +118,11 @@ class CorPortalService(CorPortalProtocol):
                     {"status": False},
                 )
 
-            # По умолчанию если API не имеет этого endpoint
-            logger.warning("CorPortal check_supplier_exists endpoint not implemented, returning default")
+            logger.error(f"CorPortal check_supplier_exists API error: {response}")
             return {"status": False}
 
         except Exception as e:
             logger.error(f"Ошибка при проверке существования поставщика: {str(e)}")
-            # По умолчанию если API не имеет этого endpoint
             return {"exists_by_inn": False, "exists_by_email": False, "exists_by_phone": False}
 
     async def get_wares_groups(self) -> List[Dict[str, Any]]:
@@ -141,33 +140,9 @@ class CorPortalService(CorPortalProtocol):
                 if isinstance(data, list):
                     return data
 
-            # По умолчанию если API не имеет этого endpoint
-            logger.warning("CorPortal get_wares_groups endpoint not implemented, returning default groups")
-            return [
-                {
-                    "group_id": "1",
-                    "group_name": "Автомобильные товары",
-                    "group_code": 1,
-                    "segments": ["AUTO"],
-                    "payment_deferment": 30,
-                },
-                {
-                    "group_id": "2",
-                    "group_name": "Электротовары",
-                    "group_code": 2,
-                    "segments": ["ELECTRO"],
-                    "payment_deferment": 45,
-                },
-                {
-                    "group_id": "3",
-                    "group_name": "Строительные материалы",
-                    "group_code": 3,
-                    "segments": ["CONSTRUCTION"],
-                    "payment_deferment": 60,
-                },
-                {"group_id": "4", "group_name": "Офисные принадлежности", "group_code": 4, "segments": ["OFFICE"]},
-                {"group_id": "5", "group_name": "Спецодежда", "group_code": 5, "segments": ["WORKWEAR"]},
-            ]
+            # Если API вернул ошибку или пустые данные
+            logger.error(f"CorPortal get_wares_groups API вернул ошибку или пустые данные: {response}")
+            return []
         except Exception as e:
             logger.error(f"Ошибка получения групп товаров из корпоративного портала: {str(e)}")
             return []
