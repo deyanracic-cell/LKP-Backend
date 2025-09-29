@@ -29,7 +29,7 @@ from core.api.apps.form_supplier.entities import (
     TempModesCargo,
     TransferOfOwnership,
 )
-from core.api.apps.form_supplier.exceptions import FormSupplierException
+from core.api.apps.form_supplier.exceptions import FormSupplierException, FormSupplierFileUploadException
 from core.api.apps.form_supplier.mappers import (
     commercial_offer_types_to_result,
     conditions_sending_to_result,
@@ -203,6 +203,7 @@ class FormSupplierService(AbstractFormSupplier):
         dadata_service: DaDataProtocol,
         diadoc_service: DiadocProtocol,
         idoc_service: IdocProtocol,
+        validation_service=None,
         documents_container=None,
     ):
         """Инициализация сервиса с протоколами внешних сервисов.
@@ -220,7 +221,10 @@ class FormSupplierService(AbstractFormSupplier):
         self._dadata = dadata_service
         self._diadoc = diadoc_service
         self._idoc = idoc_service
+        self._validation = None
         self.__document_code_mapping_service = None
+        if validation_service:
+            self._validation = validation_service.validators_code_mapping_service()
         if documents_container:
             self.__document_code_mapping_service = documents_container.document_code_mapping_service()
 
@@ -375,6 +379,20 @@ class FormSupplierService(AbstractFormSupplier):
 
             contents = await file.read()
             await run_in_threadpool(lambda: open(path.get("file_path"), "wb").write(contents))
+
+            if body.code_file == "0":
+                result = self._validation.validate_excel_file(contents, filename_user)
+                if not result["is_valid"]:
+                    error_message = ""
+                    if result["missing_columns"]:
+                        error_message += (
+                            f"Ошибка валидации прайс листа. Отсутствуют колонки: "
+                            f"{', '.join(result['missing_columns'])}. "
+                        )
+                    if "error" in result:
+                        error_message += result["error"]
+
+                    raise FormSupplierFileUploadException(status_code=400, detail=error_message)
 
             file_model = UploadFileFormSupplierHistory(
                 code_file=body.code_file,
