@@ -7,17 +7,17 @@ from fastapi import FastAPI
 
 @pytest.fixture
 def app() -> FastAPI:
-    """Mock FastAPI app for BaseTestCase"""
+    """Мок FastAPI приложения для BaseTestCase"""
     return MagicMock(spec=FastAPI)
 
 
 @pytest.fixture
 async def async_client() -> httpx.AsyncClient:
-    """Mock AsyncClient for BaseTestCase"""
+    """Мок AsyncClient для BaseTestCase"""
     return MagicMock(spec=httpx.AsyncClient)
 
 
 @pytest.fixture
 def user_token() -> str:
-    """Mock user token for AuthorizedTestCase"""
+    """Мок токена пользователя для AuthorizedTestCase"""
     return "mock_jwt_token_12345"

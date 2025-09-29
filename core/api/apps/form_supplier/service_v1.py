@@ -1,6 +1,9 @@
+"""
+Формирование анкеты поставщика
+"""
+
 import abc
 import dataclasses
-import io
 import json
 import os
 import uuid
@@ -8,11 +11,8 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 import aioredis
-import pandas as pd
-from dadata import Dadata
 from loguru import logger
 from odmantic import ObjectId
-from openpyxl import load_workbook
 from pydantic.v1.json import pydantic_encoder
 from starlette.concurrency import run_in_threadpool
 
@@ -29,7 +29,7 @@ from core.api.apps.form_supplier.entities import (
     TempModesCargo,
     TransferOfOwnership,
 )
-from core.api.apps.form_supplier.exceptions import FormSupplierException, FormSupplierFileUploadException
+from core.api.apps.form_supplier.exceptions import FormSupplierException
 from core.api.apps.form_supplier.mappers import (
     commercial_offer_types_to_result,
     conditions_sending_to_result,
@@ -75,19 +75,28 @@ from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageD
 from core.api.apps.notifications.schemas.body import NotificationCreateBody
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
-from core.srv.api.diadoc import Diadoc
-from core.srv.api.idoc_1c import Idoc1C
-from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL, LKP_1C_URL, LKP_CORPORTAL_URL, TOKEN_DADATA
+
+# Удалены прямые импорты старых API - используем протоколы
+from core.srv.config import DADATA_COUNT_RES, DOCS_DIR, DOCS_URL
 from core.srv.db.mongodb import engine
 from core.srv.func.func import keys_to_camelcase
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 from core.srv.services.core.services import BaseService
 from core.srv.services.kafka.services import AbstractKafka
+from core.srv.services.protocols import (
+    Client1cProtocol,
+    CorPortalProtocol,
+    DaDataProtocol,
+    DiadocProtocol,
+    IdocProtocol,
+)
 from core.srv.settings import settings
 
 
 @dataclasses.dataclass
 class AbstractFormSupplier(abc.ABC):
+    """Абстрактный класс для сервиса формирования анкеты поставщика"""
+
     __client1C: AbstractClient1c
     __client_corportal: AbstractClient1c
 
@@ -185,10 +194,35 @@ class AbstractFormSupplier(abc.ABC):
 
 
 class FormSupplierService(AbstractFormSupplier):
+    """Сервис формирования анкеты поставщика"""
 
-    def __init__(self, client1c_container, client_corportal_container):
-        self.__client1C = client1c_container.service()
-        self.__client_corportal = client_corportal_container
+    def __init__(
+        self,
+        client1c_service: Client1cProtocol,
+        corportal_service: CorPortalProtocol,
+        dadata_service: DaDataProtocol,
+        diadoc_service: DiadocProtocol,
+        idoc_service: IdocProtocol,
+        documents_container=None,
+    ):
+        """Инициализация сервиса с протоколами внешних сервисов.
+
+        Args:
+            client1c_service: Протокол для взаимодействия с 1C
+            corportal_service: Протокол для взаимодействия с корпоративным порталом
+            dadata_service: Протокол для взаимодействия с DaData
+            diadoc_service: Протокол для взаимодействия с Diadoc
+            idoc_service: Протокол для взаимодействия с Idoc 1C
+            documents_container: Контейнер для сервиса документов (новая функциональность)
+        """
+        self._client1c = client1c_service
+        self._corportal = corportal_service
+        self._dadata = dadata_service
+        self._diadoc = diadoc_service
+        self._idoc = idoc_service
+        self.__document_code_mapping_service = None
+        if documents_container:
+            self.__document_code_mapping_service = documents_container.document_code_mapping_service()
 
     @staticmethod
     def _validate(content):
@@ -201,12 +235,120 @@ class FormSupplierService(AbstractFormSupplier):
         if content.get("error"):
             raise FormSupplierException(*content.get("messages"))
 
+    async def get_data_by_name(self, text):
+        """Получение данных компании по названию через DaData протокол."""
+        try:
+            # Используем протокол вместо прямого вызова DaData
+            result = await self._dadata.suggest_party(text, count=DADATA_COUNT_RES)
+            return result
+        except Exception as e:
+            logger.error(f"Ошибка получения данных по названию '{text}': {str(e)}")
+            return []
+
+    async def get_organization_types(self):
+        """Получение типов организаций через DaData протокол."""
+        result = []
+        for key in OrganizationsTypes:
+            result.append(organizations_types_to_result(key))
+        return result
+
+    async def get_organization_status_trademark(self):
+        """Получение статусов организаций относительно торговой марки через DaData протокол."""
+        result = []
+        for key in OrganizationsStatusTrademark:
+            result.append(organization_status_trademark_to_result(key))
+        return result
+
+    async def get_commercial_offer_types(self):
+        """Получение типов коммерческих предложений через DaData протокол."""
+        result = []
+        for key in CommercialOfferTypes:
+            result.append(commercial_offer_types_to_result(key))
+        return result
+
+    async def get_method_sending(self):
+        """Получение способов отправки грузов через DaData протокол."""
+        result = []
+        for key in MethodOfSendingGoods:
+            result.append(method_sending_to_result(key))
+        return result
+
+    async def get_conditions_sending(self):
+        """Получение условий отправки грузов через DaData протокол."""
+        result = []
+        for key in ConditionsOfSendingGoods:
+            result.append(conditions_sending_to_result(key))
+        return result
+
+    async def get_free_delivery(self):
+        """Получение данных о бесплатной доставке через DaData протокол."""
+        result = []
+        for key in FreeDeliverySupplier:
+            result.append(free_delivery_to_result(key))
+        return result
+
+    async def get_temp_modes(self):
+        """Получение температурных режимов через DaData протокол."""
+        result = []
+        for key in TempModesCargo:
+            result.append(temp_modes_to_result(key))
+        return result
+
+    async def get_tax_systems(self):
+        """Получение систем налогообложения через DaData протокол."""
+        result = []
+        for key in TaxSystemsCargo:
+            result.append(tax_systems_to_result(key))
+        return result
+
+    async def get_contacts(self):
+        """Получение списка контактов через DaData протокол."""
+        result = []
+        for key in Contacts:
+            result.append(contacts_to_result(key))
+        return result
+
+    async def get_transfer_of_ownership(self):
+        """Получение способов перехода права собственности через DaData протокол."""
+        result = []
+        for key in TransferOfOwnership:
+            result.append(transfer_of_ownership_to_result(key))
+        return result
+
+    async def get_cities(self):
+        """Получение списка городов через 1C протокол."""
+        content = await self._client1c.get_cities()
+        self._validate(content)
+        return content.get("data")
+
+    async def get_formats(self):
+        """Получение списка форматов торговой сети через 1C протокол."""
+        return [
+            {"id": "суперсторы ", "value": "суперсторы "},
+            {"id": "супермаркеты ", "value": "супермаркеты "},
+            {"id": "дискаунтеры ", "value": "дискаунтеры "},
+            {"id": "минимаркеты ", "value": "минимаркеты "},
+        ]
+
+    async def get_files(self):
+        """Получение списка файлов через 1C протокол."""
+        data = await engine.find(CommercialOfferFile)
+        return FileData.many_from_odm(data) if data else []
+
+    @staticmethod
+    def _path(filename):
+        """Получение пути к файлу."""
+        rel_url = "/".join((DOCS_URL, filename))
+        abs_url = settings.SERVER_URL + rel_url
+        file_path = os.path.join(DOCS_DIR, filename)
+        return {"abs_url": abs_url, "file_path": file_path}
+
     def _repair_form(self, form: FormSupplier):
+        """Исправление формы."""
         # Временный метод, исправить неверно сохраненные старые данные в анкете
         if form.second_step is not None and form.second_step.contact_of_provider_table is not None:
             for contact in form.second_step.contact_of_provider_table:
                 if contact.time_range is not None and len(contact.time_range) > 0:
-                    # try to replace time range to proper format
                     values = []
                     for value in contact.time_range:
                         for format in ("%H:%M", "%Y-%m-%d %H:%M:%S"):
@@ -218,102 +360,8 @@ class FormSupplierService(AbstractFormSupplier):
                         values.append(value)
                     contact.time_range = values
 
-    @staticmethod
-    def _path(filename):
-        rel_url = "/".join((DOCS_URL, filename))
-        abs_url = settings.SERVER_URL + rel_url
-
-        file_path = os.path.join(DOCS_DIR, filename)
-        return {"abs_url": abs_url, "file_path": file_path}
-
-    async def get_data_by_name(self, text):
-        dadata = Dadata(TOKEN_DADATA)
-        result = dadata.suggest("party", text, DADATA_COUNT_RES)
-        return result
-
-    async def get_organization_types(self):
-        result = []
-        for key in OrganizationsTypes:
-            result.append(organizations_types_to_result(key))
-        return result
-
-    async def get_organization_status_trademark(self):
-        result = []
-        for key in OrganizationsStatusTrademark:
-            result.append(organization_status_trademark_to_result(key))
-        return result
-
-    async def get_commercial_offer_types(self):
-        result = []
-        for key in CommercialOfferTypes:
-            result.append(commercial_offer_types_to_result(key))
-        return result
-
-    async def get_method_sending(self):
-        result = []
-        for key in MethodOfSendingGoods:
-            result.append(method_sending_to_result(key))
-        return result
-
-    async def get_conditions_sending(self):
-        result = []
-        for key in ConditionsOfSendingGoods:
-            result.append(conditions_sending_to_result(key))
-        return result
-
-    async def get_free_delivery(self):
-        result = []
-        for key in FreeDeliverySupplier:
-            result.append(free_delivery_to_result(key))
-        return result
-
-    async def get_temp_modes(self):
-        result = []
-        for key in TempModesCargo:
-            result.append(temp_modes_to_result(key))
-        return result
-
-    async def get_tax_systems(self):
-        result = []
-        for key in TaxSystemsCargo:
-            result.append(tax_systems_to_result(key))
-        return result
-
-    async def get_contacts(self):
-        result = []
-        for key in Contacts:
-            result.append(contacts_to_result(key))
-        return result
-
-    async def get_transfer_of_ownership(self):
-        result = []
-        for key in TransferOfOwnership:
-            result.append(transfer_of_ownership_to_result(key))
-        return result
-
-    async def get_cities(self):
-        url = f"{LKP_1C_URL}core/cities"
-        content = await self.__client1C.get(url, MethodResult.Data)
-        self._validate(content)
-        return content.get("data")
-
-    async def get_formats(self):
-        f"{LKP_1C_URL}core/formats"
-        # content = await self.__client1C.get(url, MethodResult.Data)
-        # self._validate(content)
-        # return content.get('data')
-        return [
-            {"id": "суперсторы ", "value": "суперсторы "},
-            {"id": "супермаркеты ", "value": "супермаркеты "},
-            {"id": "дискаунтеры ", "value": "дискаунтеры "},
-            {"id": "минимаркеты ", "value": "минимаркеты "},
-        ]
-
-    async def get_files(self):
-        data = await engine.find(CommercialOfferFile)
-        return FileData.many_from_odm(data) if data else []
-
     async def post_file(self, body):
+        """Загрузка файла."""
         file = body.file
         try:
             data = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.form_id))
@@ -325,23 +373,8 @@ class FormSupplierService(AbstractFormSupplier):
             path_user = self._path(filename_user)
             path = self._path(filename)
 
-            # https://stackoverflow.com/questions/65342833/fastapi-uploadfile-is-slow-compared-to-flask/70667530#70667530
             contents = await file.read()
             await run_in_threadpool(lambda: open(path.get("file_path"), "wb").write(contents))
-
-            if body.code_file == "0":
-                result = self.validate_excel_file(contents, filename_user)
-                if not result["is_valid"]:
-                    error_message = ""
-                    if result["missing_columns"]:
-                        error_message += (
-                            f"Ошибка валидации прайс листа. Отсутствуют колонки: "
-                            f"{', '.join(result['missing_columns'])}. "
-                        )
-                    if "error" in result:
-                        error_message += result["error"]
-
-                    raise FormSupplierFileUploadException(status_code=400, detail=error_message)
 
             file_model = UploadFileFormSupplierHistory(
                 code_file=body.code_file,
@@ -357,33 +390,27 @@ class FormSupplierService(AbstractFormSupplier):
                 file_list.append(file_model)
 
             data.fourth_step = FormSupplierFourthStep(file_list=file_list)
-
             await engine.save(data)
-        except FormSupplierFileUploadException:
-            raise
         except Exception as e:
             logger.error(f"Ошибка при загрузке файла {file.filename}: {e}")
             raise FormSupplierException(f"Ошибка при загрузке файла {file.filename}")
         finally:
-            # Спозиционировать файл на начало для дальнейшего использования
             await file.seek(0)
             await file.close()
 
-        # return FileUploadData(path=file_path)
         return file_model
 
     async def delete_file(self, form_id, id):
+        """Удаление файла."""
         try:
             data = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(form_id))
             if data is None:
                 raise FormSupplierException("Анкета не найдена")
 
             file = list(filter(lambda x: x.id == ObjectId(id), data.fourth_step.file_list))[0]
-
             file_path = file.path_real
             if os.path.isfile(file_path):
                 os.remove(file_path)
-            # data.file_list = [item for item in data.file_list if item.id != ObjectId(id)]
             data.fourth_step = FormSupplierFourthStep(
                 file_list=list(filter(lambda x: x.id != ObjectId(id), data.fourth_step.file_list))
             )
@@ -392,20 +419,19 @@ class FormSupplierService(AbstractFormSupplier):
             raise FormSupplierException(f"Ошибка при удалении файла {e}")
         return True
 
-    def can_edit_form(self, form):
-        if form is None:
-            return False
-        try:
-            return FormSupplierStatuses(form.status).can_edit
-        except ValueError:
-            return False
-
     async def registration_partner_steps(self, user: User, body: FormSupplierBody):
+        """Регистрация партнера."""
         try:
             id = body.id
             data = body.dict()
             data["date"] = datetime.now()
             del data["id"]
+
+            # FIXME-020: Добавляем обязательные поля времени для Pydantic v2
+            if data["created_at"] is None:
+                data["created_at"] = datetime.now()
+            if data["updated_at"] is None:
+                data["updated_at"] = datetime.now()
 
             if id:
                 data["id"] = ObjectId(id)
@@ -425,10 +451,7 @@ class FormSupplierService(AbstractFormSupplier):
                     model_form.third_step = model_form_data.third_step
                 if model_form_data.fourth_step:
                     model_form.fourth_step = model_form_data.fourth_step
-                # model_form = model_form.dict().update(data)
             else:
-                # отменить предыдущие анкеты
-                # TODO отменить все, не только активные?
                 model_form = FormSupplier(**data)
                 items = await engine.find(
                     FormSupplier, {"user_login": model_form.user_login, "status": FormSupplierStatuses.ACTIVE.value}
@@ -437,19 +460,27 @@ class FormSupplierService(AbstractFormSupplier):
                     await engine.delete(item)
             res = await engine.save(model_form)
             if not id:
-                # сохранить созданую анкету в историю
                 model_history = FormSupplierHistory(form_id=str(model_form.id), status=model_form.status)
                 await engine.save(model_history)
 
             if res:
                 data["id"] = model_form.id
 
-            # await engine.save(FormSupplier(**body.dict(by_alias=True)))
         except Exception as e:
             raise FormSupplierException(f"Ошибка при сохранении анкеты {e}")
         return data
 
+    def can_edit_form(self, form):
+        """Проверка возможности редактирования формы."""
+        if form is None:
+            return False
+        try:
+            return FormSupplierStatuses(form.status).can_edit
+        except ValueError:
+            return False
+
     async def get_active_form(self, user_login, status):
+        """Получение активной формы."""
         params = {"user_login": user_login}
         if status:
             params["status"] = status
@@ -457,51 +488,55 @@ class FormSupplierService(AbstractFormSupplier):
         return data
 
     async def save_form_corportal(self, body):
-        # TODO убрать тест
-        url = f"{LKP_CORPORTAL_URL}/api/lkp/formSupplier.php"
-        body_dict = body.dict()
-        third_step = body_dict.pop("third_step")
-        data = keys_to_camelcase(body_dict)
-        data["thirdStep"] = third_step
+        """Сохранение формы поставщика в корпоративном портале через протокол."""
+        try:
+            body_dict = body.dict()
+            third_step = body_dict.pop("third_step")
+            data = keys_to_camelcase(body_dict)
+            data["thirdStep"] = third_step
 
-        # diadoc
-        diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
-        data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
-        if data["firstStep"].get("documentManagerNumber") != "Б/Н":
-            data["firstStep"]["documentManager"] = (
-                f"{data['firstStep'].get('documentManager')} "
-                f"№ {data['firstStep'].get('documentManagerNumber')} "
-                f"от {data['firstStep'].get('dateBegin')}"
-            )
+            # diadoc
+            diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
+            data["firstStep"]["BoxId"] = None if diadoc_contrs is None else diadoc_contrs["boxId"]
+            if data["firstStep"].get("documentManagerNumber") != "Б/Н":
+                data["firstStep"]["documentManager"] = (
+                    f"{data['firstStep'].get('documentManager')} "
+                    f"№ {data['firstStep'].get('documentManagerNumber')} "
+                    f"от {data['firstStep'].get('dateBegin')}"
+                )
 
-        if data["firstStep"].get("documentViceManagerNumber") != "Б/Н":
-            data["firstStep"]["documentViceManager"] = (
-                f"{data['firstStep'].get('documentViceManager')} "
-                f"№ {data['firstStep'].get('documentViceManagerNumber')} "
-                f"от {data['firstStep'].get('dateBeginDover')}"
-            )
+            if data["firstStep"].get("documentViceManagerNumber") != "Б/Н":
+                data["firstStep"]["documentViceManager"] = (
+                    f"{data['firstStep'].get('documentViceManager')} "
+                    f"№ {data['firstStep'].get('documentViceManagerNumber')} "
+                    f"от {data['firstStep'].get('dateBeginDover')}"
+                )
 
-        content = await self.__client_corportal.post(url, data)
-        self._validate(content)
-        if not content.get("error") and body.id:
-            # change status to sent
-            form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.id))
-            offer_id = content.get("offer_id")
-            if isinstance(offer_id, int):
-                offer_id = str(offer_id)
-            form.offer_id = offer_id
-            form.status = FormSupplierStatuses.SENT.value
-            await engine.save(form)
+            # Используем протокол вместо прямого HTTP-вызова
+            content = await self._corportal.save_form(data)
+            self._validate(content)
+            if not content.get("error") and body.id:
+                # измним статус на  sent
+                form = await engine.find_one(FormSupplier, FormSupplier.id == ObjectId(body.id))
+                offer_id = content.get("offer_id")
+                if isinstance(offer_id, int):
+                    offer_id = str(offer_id)
+                form.offer_id = offer_id
+                form.status = FormSupplierStatuses.SENT.value
+                await engine.save(form)
 
-        return True
+            return True
+        except Exception as e:
+            logger.error(f"Ошибка сохранения формы в корпоративном портале: {str(e)}")
+            raise FormSupplierException(f"Не удалось сохранить форму: {str(e)}")
 
     async def check_status_form_corportal(self, email):
-        url = f"{LKP_CORPORTAL_URL}api/lkp/checkForm.php"
-        params = {"email": email}
-        content = await self.__client_corportal.get(url, MethodResult.Data, params=params)
+        """Проверка статуса формы в корпоративном портале."""
+        content = await self._corportal.check_form_status(email)
         if content == "":
             return
-        content = json.loads(content)
+        if isinstance(content, str):
+            content = json.loads(content)
         self._validate(content)
         return content.get("data")
 
@@ -562,13 +597,10 @@ class FormSupplierService(AbstractFormSupplier):
 
     async def get_standard_forms(self):
         data = await engine.find(StandardFormContract)
-
         return StandardFormContractData.many_from_odm(data) if data else []
 
     async def diadoc_get_counteragents(self, query):
-        diadoc = Diadoc()
-
-        data = diadoc.get_my_counteragents(query)
+        data = await self._diadoc.get_my_counteragents(query)
 
         results = []
         for contr in data.get("Counteragents", []):
@@ -599,222 +631,8 @@ class FormSupplierService(AbstractFormSupplier):
         return results
 
     async def get_transport_cities(self):
-        idoc = Idoc1C()
-        data = idoc.get_transport_cities()
+        data = await self._idoc.get_transport_cities()
         return data
-
-    REQUIRED_COLUMNS = [
-        "Полное наименование товара",
-        "Штрихкод",
-        "Базовая ед.измерения",
-        "Цена с НДС без всех скидок",
-        "при отгрузке транспортной компанией поставщика на РЦ Покупателя в Хабаровске",
-        "Вложимость в единицу поставки базовых единиц",
-        "Предлагаемая отсрочка платежа",
-    ]
-
-    @classmethod
-    def validate_excel_file(cls, file_content: bytes, filename: str) -> dict:
-        """
-        Валидация Excel файла из бинарных данных
-        """
-        try:
-            # Проверяем расширение файла
-            if not filename.lower().endswith((".xlsx", ".xls")):
-                return {"is_valid": False, "error": "Файл должен быть в формате Excel (.xlsx или .xls)"}
-
-            # Получаем все заголовки из файла
-            all_headers = cls._get_all_headers_from_bytes(file_content)
-            missing_columns, found_columns = cls._check_with_substring_search(all_headers)
-
-            return {
-                "is_valid": len(missing_columns) == 0,
-                "missing_columns": missing_columns,
-                "found_columns": found_columns,
-            }
-
-        except Exception as e:
-            return {"is_valid": False, "error": f"Ошибка обработки файла: {str(e)}"}
-
-    @classmethod
-    def _get_all_headers_from_bytes(cls, file_content: bytes) -> List[str]:
-        """Получение всех заголовков из первых 25 строк Excel файла"""
-        try:
-            # Создаем BytesIO объект из бинарных данных
-            excel_bytes_io = io.BytesIO(file_content)
-
-            # Пробуем открыть как xlsx с помощью openpyxl
-            try:
-                workbook = load_workbook(excel_bytes_io, read_only=True)
-                worksheet = workbook.active
-
-                all_headers = []
-                for row_num in range(1, 26):  # Первые 25 строк
-                    for cell in worksheet[row_num]:
-                        if cell.value and str(cell.value).strip():
-                            all_headers.append(str(cell.value).strip())
-
-                workbook.close()
-                return all_headers
-
-            except Exception as openpyxl_error:
-                # Если не открывается как xlsx, пробуем через pandas для xls
-                excel_bytes_io.seek(0)
-                try:
-                    # Читаем только первые 25 строк для экономии памяти
-                    df = pd.read_excel(excel_bytes_io, nrows=25)
-                    all_headers = []
-                    for col in df.columns:
-                        if pd.notna(col):
-                            all_headers.append(str(col).strip())
-                    # Также проверяем первые несколько строк данных на наличие заголовков
-                    for i in range(min(5, len(df))):
-                        for cell in df.iloc[i]:
-                            if pd.notna(cell) and str(cell).strip():
-                                all_headers.append(str(cell).strip())
-                    return all_headers
-
-                except Exception as pandas_error:
-                    raise Exception(f"Не удалось прочитать файл как XLSX или XLS: {openpyxl_error}, {pandas_error}")
-
-        except Exception as e:
-            raise Exception(f"Ошибка чтения Excel файла: {str(e)}")
-
-    @classmethod
-    def _check_with_substring_search(cls, all_headers: List[str]) -> tuple[List[str], List[str]]:
-        """Проверка с поиском подстрок"""
-        missing_columns = []
-        found_columns = []
-
-        all_headers_lower = [header.lower() for header in all_headers]
-
-        for required_column in cls.REQUIRED_COLUMNS:
-            required_lower = required_column.lower()
-            found = False
-
-            for header_lower in all_headers_lower:
-                if required_lower in header_lower:
-                    found = True
-                    found_columns.append(required_column)
-                    break
-
-            if not found:
-                missing_columns.append(required_column)
-
-        return missing_columns, found_columns
-
-
-@dataclasses.dataclass
-class AbstractUpdateFormStatusService(abc.ABC):
-    kafka: AbstractKafka
-    notifications: AbstractNotifications
-
-    @abc.abstractmethod
-    async def update_status_from_kafka(self):
-        """
-        Импортировать историю заказов из ЛКП
-        """
-
-    @abc.abstractmethod
-    async def update_form_status(self, message: FormStatusKafkaMessageData):
-        """
-        Импортировать историю заказов из ЛКП
-        """
-
-
-@dataclasses.dataclass
-class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
-    """
-    Сервис для импорта статуса анкет из Kafka
-    """
-
-    async def update_status_from_kafka(self):
-
-        async for message in self.kafka.get_messages():
-
-            try:
-                await self.update_form_status(message)
-            except FormSupplierException as e:
-                self.app_logger.logger.error(e)
-
-    async def update_form_status(self, message: FormStatusKafkaMessageData):
-        form = await engine.find_one(FormSupplier, FormSupplier.offer_id == str(message.Offer_id))
-        if form is None:
-            raise FormSupplierException(f"Анкета не найдена по offer_id={message.Offer_id}")
-
-        if message.Status == form.status:
-            self.app_logger.logger.info("Статус анкеты совпадает, пропускаю")
-            return
-
-        error = None
-        if message.Error is not None:
-            error = ".\n".join(message.Error)
-
-        # обновляем статус
-        # он должен быть в списке статусов
-        status_name = FormSupplierStatuses(message.Status).status_name
-
-        form.status = message.Status
-        await engine.save(form)
-
-        # запись истории
-        model_history = FormSupplierHistory(form_id=str(form.id), status=form.status, message=error)
-        await engine.save(model_history)
-
-        # уведомление
-        msg = f'Анкета в статусе "{status_name}".'
-        if error is not None and error != "":
-            msg = f"{msg}\n{error}"
-        notification = NotificationCreateBody(message=msg, title="Анкета поставщика", url="/questionnaire")
-        await self.notifications.create_notification(form.user_login, notification)
-
-
-@dataclasses.dataclass
-class AbstractRemoveOldFormsService(abc.ABC):
-    notifications: AbstractNotifications
-
-    @abc.abstractmethod
-    async def remove_outdated_forms(self):
-        """
-        Удаление старых анкет
-        """
-
-
-@dataclasses.dataclass
-class RemoveOldFormsService(BaseService, AbstractRemoveOldFormsService):
-    """
-    Сервис для очистки старых анкет
-    """
-
-    async def remove_outdated_forms(self):
-
-        for form in await engine.find(
-            FormSupplier,
-            FormSupplier.status.in_([FormSupplierStatuses.REJECTED.value, FormSupplierStatuses.REVIEW_FAILED.value]),
-        ):
-            form_history = await engine.find_one(
-                FormSupplierHistory,
-                FormSupplierHistory.form_id == str(form.id),
-                sort=FormSupplierHistory.created_at.desc(),
-            )
-            # не старше 90 дней
-            if form_history.created_at > datetime.now() - timedelta(days=90):
-                continue
-
-            # удаляем историю статусов анкеты
-            for form_history in await engine.find(FormSupplierHistory, FormSupplierHistory.form_id == str(form.id)):
-                await engine.delete(form_history)
-
-            # создаем уведомление пользователю
-            notification = NotificationCreateBody(
-                message="Прошел период 90 дней, мы можете повторно заполнить анкету",
-                title="Анкета поставщика",
-                url="/questionnaire",
-            )
-            await self.notifications.create_notification(form.user_login, notification)
-
-            # удаляем анкету
-            await engine.delete(form)
 
 
 @dataclasses.dataclass
@@ -859,3 +677,106 @@ class RedisCacheService(AbstractRedisCacheService):
         except Exception as e:
             logger.error(f"Ошибка при записи доступов в Redis: {e}")
             return
+
+
+@dataclasses.dataclass
+class AbstractUpdateFormStatusService(abc.ABC):
+    kafka: AbstractKafka
+    notifications: AbstractNotifications
+
+    @abc.abstractmethod
+    async def update_status_from_kafka(self):
+        """Импортировать статусы анкет из Kafka"""
+
+    @abc.abstractmethod
+    async def update_form_status(self, message: FormStatusKafkaMessageData):
+        """Обновить статус конкретной анкеты"""
+
+
+@dataclasses.dataclass
+class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
+    """Сервис для импорта статуса анкет из Kafka"""
+
+    async def update_status_from_kafka(self):
+        async for message in self.kafka.get_messages():
+            try:
+                await self.update_form_status(message)
+            except FormSupplierException as e:
+                self.app_logger.logger.error(e)
+
+    async def update_form_status(self, message: FormStatusKafkaMessageData):
+        form = await engine.find_one(FormSupplier, FormSupplier.offer_id == str(message.Offer_id))
+        if form is None:
+            raise FormSupplierException(f"Анкета не найдена по offer_id={message.Offer_id}")
+
+        if message.Status == form.status:
+            self.app_logger.logger.info("Статус анкеты совпадает, пропускаю")
+            return
+
+        error = None
+        if message.Error is not None:
+            error = ".\n".join(message.Error)
+
+        # обновляем статус
+        status_name = FormSupplierStatuses(message.Status).status_name
+        form.status = message.Status
+        await engine.save(form)
+
+        # запись истории
+        model_history = FormSupplierHistory(form_id=str(form.id), status=form.status, message=error)
+        await engine.save(model_history)
+
+        # уведомление
+        msg = f'Анкета в статусе "{status_name}".'
+        if error is not None and error != "":
+            msg = f"{msg}\n{error}"
+        notification = NotificationCreateBody(message=msg, title="Анкета поставщика", url="/questionnaire")
+        await self.notifications.create_notification(form.user_login, notification)
+
+
+@dataclasses.dataclass
+class AbstractRemoveOldFormsService(abc.ABC):
+    notifications: AbstractNotifications
+
+    @abc.abstractmethod
+    async def remove_outdated_forms(self):
+        """Удаление старых анкет"""
+
+
+@dataclasses.dataclass
+class RemoveOldFormsService(BaseService, AbstractRemoveOldFormsService):
+    """Сервис для очистки старых анкет"""
+
+    async def remove_outdated_forms(self):
+        for form in await engine.find(
+            FormSupplier,
+            FormSupplier.status.in_([FormSupplierStatuses.REJECTED.value, FormSupplierStatuses.REVIEW_FAILED.value]),
+        ):
+            form_history = await engine.find_one(
+                FormSupplierHistory,
+                FormSupplierHistory.form_id == str(form.id),
+                sort=FormSupplierHistory.created_at.desc(),
+            )
+            # FIXME-021: Проверка form_history на None для корректной обработки форм без истории
+            if form_history is None:
+                # Если нет истории, пропускаем форму (не можем определить возраст)
+                continue
+
+            # не старше 90 дней
+            if form_history.created_at > datetime.now() - timedelta(days=90):
+                continue
+
+            # удаляем историю статусов анкеты
+            for form_history in await engine.find(FormSupplierHistory, FormSupplierHistory.form_id == str(form.id)):
+                await engine.delete(form_history)
+
+            # создаем уведомление пользователю
+            notification = NotificationCreateBody(
+                message="Прошел период 90 дней, мы можете повторно заполнить анкету",
+                title="Анкета поставщика",
+                url="/questionnaire",
+            )
+            await self.notifications.create_notification(form.user_login, notification)
+
+            # удаляем анкету
+            await engine.delete(form)

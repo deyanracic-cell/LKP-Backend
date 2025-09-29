@@ -10,7 +10,6 @@ from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.service_v1 import RegistrationService
 from core.srv.jobs.load_wares_groups_from_kafka import UploadWaresGroupsAppContainer
-from core.srv.services.client_1c.services.client_1c import Client1cService
 
 
 @pytest.fixture(scope="session")
@@ -38,19 +37,31 @@ def registration_service() -> RegistrationService:
     Возвращает сервис регистрации для тестов с замоканными зависимостями
     """
     # Создаём моки для всех зависимостей
-    mock_client1c_container = MagicMock()
-    mock_client1c = MagicMock(spec=Client1cService)
+    mock_client1c = MagicMock()
     mock_client1c.get = AsyncMock()
     mock_client1c.post = AsyncMock()
-    mock_client1c_container.service.return_value = mock_client1c
 
-    mock_client_corportal = MagicMock(spec=Client1cService)
-    mock_client_corportal.get = AsyncMock()
-    mock_client_corportal.post = AsyncMock()
+    mock_corportal = MagicMock()
+    mock_corportal.register_partner = AsyncMock()
+    mock_corportal.check_supplier_exists = AsyncMock()
+
+    mock_dadata = MagicMock()
+    mock_dadata.suggest_party = AsyncMock()
+    mock_dadata.find_bank = AsyncMock()
+
+    mock_idoc = MagicMock()
+    mock_idoc.check_supplier_status = AsyncMock()
+
+    mock_wares_group_repository = MagicMock()
+    mock_wares_group_repository.get_by_segment_or_groupcode = AsyncMock()
 
     # Создаём экземпляр сервиса с моками
     service = RegistrationService(
-        client1c_container=mock_client1c_container, client_corportal_container=mock_client_corportal
+        client1c_service=mock_client1c,
+        corportal_service=mock_corportal,
+        dadata_service=mock_dadata,
+        idoc_service=mock_idoc,
+        wares_group_repository=mock_wares_group_repository,
     )
 
     return service
@@ -95,24 +106,6 @@ def mock_mongodb_engine():
 
     with patch("core.api.apps.registration.service_v1.engine", engine_mock):
         yield engine_mock
-
-
-@pytest.fixture(autouse=True)
-def mock_dadata():
-    """Мок DaData API для исключения реальных API вызовов."""
-    with patch("core.api.apps.registration.service_v1.Dadata") as mock_dadata_class:
-        mock_dadata_instance = MagicMock()
-        mock_dadata_class.return_value = mock_dadata_instance
-        yield mock_dadata_instance
-
-
-@pytest.fixture(autouse=True)
-def mock_idoc1c():
-    """Мок Idoc1C для исключения реальных API вызовов."""
-    with patch("core.api.apps.registration.service_v1.Idoc1C") as mock_idoc_class:
-        mock_idoc_instance = MagicMock()
-        mock_idoc_class.return_value = mock_idoc_instance
-        yield mock_idoc_instance
 
 
 @pytest.fixture(autouse=True)

@@ -61,7 +61,6 @@ class TestCheckForm:
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
     async def test_check_form_user_exists(self, mock_get_user, auth_service, user):
         """Тест проверки формы для существующего пользователя."""
-        # Arrange
         login = "test_user"
         token = "test_token"
 
@@ -77,10 +76,8 @@ class TestCheckForm:
         )
         auth_service._login.return_value = token_data
 
-        # Act
         result = await auth_service.check_form(login, token)
 
-        # Assert
         assert result is not None
         assert isinstance(result, ProfileData)
         assert result.login == user.login
@@ -90,14 +87,12 @@ class TestCheckForm:
     @pytest.mark.asyncio
     async def test_check_form_user_not_found(self, auth_service):
         """Тест проверки формы для несуществующего пользователя."""
-        # Arrange
         login = "nonexistent_user"
         token = "test_token"
 
         # Мокируем метод get_user_by_login, используемый в check_form
         auth_service._user_repository.get_user_by_login.return_value = None
 
-        # Act & Assert
         # FIXME-001: check_form должен выбрасывать AuthException вместо HTTPException для несуществующего пользователя
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.check_form(login, token)

@@ -117,7 +117,7 @@ class AppLog:
 
     def get_log_message(self, request: Request, response: any, path: str, message: str) -> str:
         res = [x for x in self._detailed_methods if re.search(x, path)]
-        if res:
+        if len(res) > 0:
             # d = await self._response_detail_starlett(response.__dict__['body_iterator'])
             return f"{message}. Request: {str(request)}. Response: {str(response)}"
 
@@ -168,7 +168,9 @@ class AppLog:
         if LOG_LEVEL == 3 or (LOG_LEVEL == 2 and response.status_code >= 400) or (LOG_LEVEL == 1 and is_error):
             user = None
             path = request.url.path
-            if LOG_USER and "api" in path and "login" not in path:
+            if LOG_USER and "api" in path and all(s not in path for s in ("login", "registration")):
+                app_logger.logger.info(f"GOT HEADERS: {request.headers}")
+
                 cookie = request.headers.get("cookie")
                 if cookie:
                     user = request.cookies.get("userlogin")

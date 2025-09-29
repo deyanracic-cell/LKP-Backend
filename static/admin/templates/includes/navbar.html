@@ -28,7 +28,7 @@
         </li>
 
         <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if active_nav in ('banners', 'legitimacy', 'documents', 'registration_file_list') %} active nav-link {% else %} nav-link {% endif %}"
+            <a class="nav-link dropdown-toggle {% if active_nav in ('banners', 'legitimacy', 'documents', 'document-mappings', 'registration_file_list') %} active nav-link {% else %} nav-link {% endif %}"
                data-toggle="dropdown"  role="button" aria-haspopup="true" aria-expanded="false" data-bs-toggle="dropdown" data-bs-auto-close="outside">
               Content
             </a>
@@ -39,6 +39,8 @@
                  href="{{SRV_PREFIX}}/admin/legitimacy">Legitimacy</a>
               <a class="dropdown-item {% if active_nav == 'documents' %} active nav-link {% else %} nav-link {% endif %}"
                  href="{{SRV_PREFIX}}/admin/documents">Documents</a>
+              <a class="dropdown-item {% if active_nav == 'document-mappings' %} active nav-link {% else %} nav-link {% endif %}"
+                 href="{{SRV_PREFIX}}/admin/document-mappings">Document Mappings</a>
               <a class="dropdown-item {% if active_nav == 'instructions' %} active nav-link {% else %} nav-link {% endif %}"
                  href="{{SRV_PREFIX}}/admin/instructions">Instructions</a>
               <a class="dropdown-item {% if active_nav  == 'registration_file_list' %} active nav-link {% else %} nav-link {% endif %}"

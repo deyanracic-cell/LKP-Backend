@@ -7,7 +7,7 @@ from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.containers import CacheContainer, FormSupplierContainer
 from core.api.apps.form_supplier.exceptions import FormSupplierException, FormSupplierFileUploadException
 from core.api.apps.form_supplier.models import FormSupplierStatuses
-from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFileAdd
+from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierEditRequest, FormSupplierFileAdd
 from core.api.apps.form_supplier.schemas.data import TransportCity
 from core.api.apps.form_supplier.schemas.responses import (
     CitiesSuccessResponseData,
@@ -18,6 +18,7 @@ from core.api.apps.form_supplier.schemas.responses import (
     FileUploadSuccessResponseData,
     FormatsSuccessResponseData,
     FormSupplierActiveSuccessResponseData,
+    FormSupplierEditSuccessResponseData,
     FormSupplierSuccessResponseData,
     FreeDeliverySuccessResponseData,
     OrganizationTypesSuccessResponseData,
@@ -516,6 +517,29 @@ async def save_form_supplier(
     return FormSupplierSuccessResponseData(data=data)
 
 
+@v1_0.post(
+    "/edit",
+    responses={
+        200: {"model": FormSupplierEditSuccessResponseData, "description": "Success found"},
+        400: {"model": ErrorResponseData, "description": "Found error"},
+    },
+)
+@inject
+async def api_form_supplier_edit(
+    body: FormSupplierEditRequest = Body(...),
+    service: FormSupplierService = Depends(Provide[FormSupplierContainer.form_supplier_service]),
+):
+    """
+    Поиск анкеты по ИНН и наименованию для предоставления доступа к редактированию
+    """
+    try:
+        data = await service.find_form_for_edit(body.email, body.inn, body.name)
+    except FormSupplierException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return FormSupplierEditSuccessResponseData(data=data)
+
+
 @v1_0.get(
     "/active/{user_login}",
     responses={
@@ -597,4 +621,19 @@ async def api_get_transportcities(
     except FormSupplierException as e:
         return ErrorResponseData(messages=e.args)
 
-    return TransportCitiesResponseData(data=[TransportCity(**city) for city in data])
+    # Безопасная обработка данных
+    if not data:
+        data = []
+
+    transport_cities = []
+    for city in data:
+        if isinstance(city, dict):
+            transport_cities.append(TransportCity(**city))
+        elif isinstance(city, str):
+            # Если city - строка, создаем базовый объект TransportCity
+            transport_cities.append(TransportCity(id=city, value=city, is_rc=False))
+        else:
+            # Пропускаем невалидные элементы
+            continue
+
+    return TransportCitiesResponseData(data=transport_cities)

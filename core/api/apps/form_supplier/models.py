@@ -273,7 +273,9 @@ class FormSupplier(Model):
     current_supplier: Optional[str] = Field(description="Поставщик")
     status: str = Field(description="Статус анкеты FormSupplierStatuses")
     offer_id: Optional[str] = Field(default=None, description="Идентификатор анкеты Bitrix")
-    date: Optional[datetime]
+    created_at: datetime = Field(default_factory=datetime.now, description="Дата создания анкеты")
+    updated_at: datetime = Field(default_factory=datetime.now, description="Дата последнего обновления анкеты")
+    sent_at: Optional[datetime] = Field(default=None, description="Дата отправки анкеты на проверку")
     first_step: FormSupplierFirstStep = Field(description="данные первого шага")
     second_step: Optional[FormSupplierSecondStep] = None
     third_step: Optional[FormSupplierThirdStep] = None
