@@ -267,7 +267,7 @@ async def wares_groups_of_supplier(
     supplier_id: str = Path(..., description="Код поставщика"),
 ):
     """
-    Получает список температурных режимов доступных поставщику
+    Получает список групп товаров доступных пользователю
     """
     try:
         user = await user_service.get_user_by_request(request)
