@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from core.admin_panel.banners import router as banner_router
+from core.admin_panel.document_code_mappings import router as document_mappings_router
 from core.admin_panel.documents import router as documents_router
 from core.admin_panel.instructions import router as instructions_router
 from core.admin_panel.legitimacy import router as legitimacy_router
@@ -28,6 +29,11 @@ admin_panel_router.include_router(
 )
 admin_panel_router.include_router(
     documents_router, prefix=f"{PREFIX_ADMIN}/documents", tags=["admin/documents", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    document_mappings_router,
+    prefix=f"{PREFIX_ADMIN}/document-mappings",
+    tags=["admin/document-mappings", AUTHORIZED_ZONE],
 )
 admin_panel_router.include_router(
     upload_files_routers, prefix=f"{PREFIX_ADMIN}/upload_files", tags=["admin/upload_files", AUTHORIZED_ZONE]

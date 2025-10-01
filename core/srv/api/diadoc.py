@@ -24,8 +24,6 @@ class Diadoc:
         self.authorize()
 
     def authorize(self):
-        # https://developer.kontur.ru/Docs/diadoc-api/http/Authenticate.html
-
         resp = requests.post(
             f"{self.base_url}/V3/Authenticate?type=password",
             json={"login": self.login, "password": self.password},
@@ -37,12 +35,9 @@ class Diadoc:
         self.token = resp.text
 
     def get_my_counteragents(self, query):
-
         return self.get_counteragents(self.my_box_id, query)
 
     def get_counteragents(self, box_id, query):
-        # https://developer.kontur.ru/Docs/diadoc-api/http/GetCounteragents.html
-
         resp = requests.get(
             f"{self.base_url}/V3/GetCounteragents",
             params={
@@ -59,8 +54,6 @@ class Diadoc:
         return resp.json()
 
     def get_counteragents_v2(self, org_id, query):
-        # https://developer.kontur.ru/Docs/diadoc-api/http/GetCounteragents.html
-
         resp = requests.get(
             f"{self.base_url}/V2/GetCounteragents",
             params={

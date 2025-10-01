@@ -4,24 +4,30 @@ import json
 from datetime import datetime
 from typing import List
 
+from loguru import logger
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
 from starlette.exceptions import HTTPException
 
-from core.api.apps.auth.exceptions import AuthException
+from core.api.apps.auth.exceptions import (
+    AuthException,
+    CheckFormException,
+    CheckSupplierException,
+    WaresGroupsException,
+)
 from core.api.apps.auth.models import Phone, User
 from core.api.apps.auth.schemas.body import AuthBySmsBody, AuthLoginBody, ConfirmSmsBody, LegitimacyBody
 from core.api.apps.auth.schemas.data import AuthBySmsData, AuthUserData, ProfileData, SmsResultData, TokenData
 from core.api.apps.user_managers.user_services_managers import UserServiceManager
 from core.base.schemas.responses import ErrorResponseData
 from core.containers import containers
-from core.srv.api.sms import get_info_sms
+from core.srv.api.sms import get_info_sms  # Временно оставляем - это DB функция, не API
 from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.func import get_user_from_login
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.protocols import Client1cProtocol, CorPortalProtocol, SmsProtocol
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
 from core.srv.services.security.schemas.token import SecurityTokenData
 from core.srv.services.security.services.user_security import UserSecurityService
@@ -31,7 +37,9 @@ from core.srv.services.security.services.user_security import UserSecurityServic
 class AbstractAuth(abc.ABC):
     _user_repository: UserMongoRepository
     _user_security_service: UserSecurityService
-    _client1C: AbstractClient1c
+    _client1c_service: Client1cProtocol
+    _sms_service: SmsProtocol
+    _corportal_service: CorPortalProtocol
 
     @abc.abstractmethod
     async def get_user_segments(self, user_id: str = None) -> List[str]:
@@ -81,16 +89,34 @@ class AbstractAuth(abc.ABC):
     async def health_check(self, user: User) -> dict:
         """Метод для проверки работоспособности системы"""
 
+    @abc.abstractmethod
+    async def check_portal(self) -> None:
+        """Метод для проверки доступности Bitrix портала"""
+
 
 class AuthService(AbstractAuth):
 
-    # def __init__(self, client1c_container):
-    #     self.__client1C = client1c_container.service()
+    def __init__(
+        self,
+        _user_repository,
+        _user_security_service,
+        _client1c_service,
+        _sms_service,
+        _corportal_service,
+    ):
+        self._user_repository = _user_repository
+        self._user_security_service = _user_security_service
+        self._client1c_service = _client1c_service
+        self._sms_service = _sms_service
+        self._corportal_service = _corportal_service
 
     @staticmethod
     def _validate(content):
         if not content:
             raise Exception("при получении данных произошла ошибка")
+
+        if isinstance(content, str):
+            raise AuthException(content)
 
         if not isinstance(content, dict) and content.status_code >= 400:
             raise AuthException(*json.loads(content.body).get("messages"))
@@ -125,8 +151,8 @@ class AuthService(AbstractAuth):
             )
 
     async def get_user_segments(self, user_id=None):
-        url = f"{LKP_1C_URL}core/user/segments/{user_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        """Получение сегментов пользователя из 1C через протокол."""
+        content = await self._client1c_service.get_user_segments(user_id)
         self._validate(content)
         return content.get("data")
 
@@ -134,15 +160,10 @@ class AuthService(AbstractAuth):
         await user.check_need_chk_legitimacy()
         services = []
         if user.need_chk_legitimacy is False:
-            url = f"{LKP_1C_URL}core/services/{user.UUID}"
-            content = await self._client1C.get(url, MethodResult.Data)
+            content = await self._client1c_service.get_user_services(user.UUID)
             self._validate_services(self, content)
             services = content.get("data")
         return services
-
-    @staticmethod
-    def _supplier_url(user: User):
-        return f"{LKP_1C_URL}core/user/suppliers/{user.UUID}"
 
     async def _login(self, user: User) -> SecurityTokenData:
         if user.UUID:
@@ -150,7 +171,7 @@ class AuthService(AbstractAuth):
             user_service_manager = UserServiceManager(user=user, new_services=services)
             await user_service_manager.get_started_with_services()
 
-            content = await self._client1C.get(self._supplier_url(user), MethodResult.Data)
+            content = await self._client1c_service.get_user_suppliers(user.UUID)
             self._validate(content)
             suppliers = content
             if suppliers.get("error") == 1:
@@ -267,16 +288,13 @@ class AuthService(AbstractAuth):
 
     async def health_check(self, user: User) -> dict:
         """Проверка работоспособности внешних сервисов 1C"""
-        services_url = f"{LKP_1C_URL}core/services/{user.UUID}"
-        cities_url = f"{LKP_1C_URL}core/cities"
-
         services_status = "ok"
         cities_status = "ok"
 
         if not (user.UUID is None or user.UUID == ""):
             try:
                 # Проверяем доступность сервиса services
-                services_response = await self._client1C.get(services_url, MethodResult.Data)
+                services_response = await self._client1c_service.get_user_services(user.UUID)
                 if not services_response or services_response.get("error"):
                     services_status = "error"
             except Exception:
@@ -284,7 +302,7 @@ class AuthService(AbstractAuth):
 
         try:
             # Проверяем доступность сервиса cities
-            cities_response = await self._client1C.get(cities_url, MethodResult.Data)
+            cities_response = await self._client1c_service.get_cities()
             if not cities_response or cities_response.get("error"):
                 cities_status = "error"
         except Exception:
@@ -297,3 +315,31 @@ class AuthService(AbstractAuth):
             "cities_status": cities_status,
             "overall_status": overall_status,
         }
+
+    async def check_portal(self) -> None:
+        """Проверка доступности Bitrix портала эндпоинтов через протокольную архитектуру"""
+
+        # Проверка waresGroups.php через протокол
+        try:
+            await self._corportal_service.get_wares_groups()
+        except Exception as e:
+            logger.error(f"Портал Битрикс недоступен. Ошибка waresGroups: {e}")
+            raise WaresGroupsException("Портал Битрикс недоступен. Ошибка запроса waresGroups")
+
+        # Проверка checkSupplier.php через протокол
+        try:
+            await self._corportal_service.check_supplier_exists(inn="test")
+        except Exception as e:
+            logger.error(f"Портал Битрикс недоступен. Ошибка checkSupplier: {e}")
+            raise CheckSupplierException("Портал Битрикс недоступен. Ошибка запроса checkSupplier")
+
+        # Проверка checkForm.php
+        try:
+            response = await self._corportal_service.check_form_status("test@example.com")
+            if response is None:
+                raise CheckFormException("Портал Битрикс недоступен. Ошибка запроса checkForm")
+        except CheckFormException:
+            raise
+        except Exception as e:
+            logger.error(f"Портал Битрикс недоступен. Ошибка checkForm: {e}")
+            raise CheckFormException("Портал Битрикс недоступен. Ошибка запроса checkForm")

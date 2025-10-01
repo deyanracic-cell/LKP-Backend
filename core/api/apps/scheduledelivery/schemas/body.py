@@ -70,6 +70,8 @@ class ScheduleDeliveryApplicationBody(BaseModel):
     supplier_code: str = Field(description="Код поставщика", alias="supplierCode")
     sd_application_id: str = Field(description="ID заявки", alias="sdApplicationId")
     user_uuid: str = Field(description="UUID создателязаявки", alias="userUuid")
+    email: Optional[str] = Field(None, description="Email для уведомлений о согласовании", alias="email")
+    phone: Optional[str] = Field(None, description="Телефон для уведомлений о согласовании", alias="phone")
     # is_common: bool = Field(description="Общий график / индивидуальный", alias="isCommon")
     is_temporary_schedule: Optional[bool] = Field(
         False, description="Признак, заявка на временный графика", alias="isTemporarySchedule"

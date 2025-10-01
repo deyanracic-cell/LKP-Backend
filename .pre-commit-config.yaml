@@ -17,19 +17,19 @@ repos:
 
       - id: black
         name: black
-        entry: uv run python -m black core celery_mongo
+        entry: uv run --active python -m black core celery_mongo
         language: system
         types: [python]
 
       - id: isort
         name: isort
-        entry: uv run python -m isort .
+        entry: uv run --active python -m isort .
         language: system
         types: [python]
 
       - id: flake8
         name: flake8
-        entry: uv run python -m flake8
+        entry: uv run --active python -m flake8
         language: system
         always_run: true
         require_serial: true

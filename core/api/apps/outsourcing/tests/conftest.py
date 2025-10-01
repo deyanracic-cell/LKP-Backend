@@ -22,7 +22,7 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 @pytest.fixture
 def test_user() -> User:
-    """Тестовая фикстура пользователя для тестов аутсорсинга."""
+    """Тестовый пользователь для тестов аутсорсинга."""
     return User(
         login="test_supplier",
         hashed_password="hashed_password",
@@ -39,7 +39,7 @@ def test_user() -> User:
 
 @pytest.fixture
 def mock_client_1c() -> AsyncMock:
-    """Мок клиента 1C для тестирования."""
+    """Мок клиента 1С для тестирования."""
     mock = AsyncMock(spec=AbstractClient1c)
     mock.get = AsyncMock()
     mock.post = AsyncMock()
@@ -72,7 +72,7 @@ def mock_outsourcing_service() -> AsyncMock:
 
 @pytest.fixture
 def test_container(mock_outsourcing_service, mock_employee_service) -> OutsourcingContainer:
-    """Тестовый контейнер с мок-сервисами."""
+    """Тестовый контейнер с замоканными сервисами."""
     container = OutsourcingContainer()
     # Переопределяем провайдеры моками
     container.outsourcing_service.override(mock_outsourcing_service)
@@ -84,7 +84,7 @@ def test_container(mock_outsourcing_service, mock_employee_service) -> Outsourci
 def test_app(
     test_container, sample_statistic_data, sample_applications_data, sample_work_types_data, sample_employee_statuses
 ) -> FastAPI:
-    """Тестовое приложение FastAPI с мок-зависимостями."""
+    """Тестовое FastAPI приложение с замоканными зависимостями."""
     app = FastAPI()
 
     # Настраиваем тестовый контейнер
@@ -123,7 +123,7 @@ def test_app(
     employee_service.employee_unreliable_status.return_value = sample_employee_statuses["employee-guid-1"]
     employee_service.get_employees_work_time.return_value = []
 
-    # Импортируем и включаем роутер после настройки контейнера
+    # Импортируем и подключаем роутер после настройки контейнера
     from core.api.apps.outsourcing.routers.outsourcing import v1_0
 
     app.include_router(v1_0, prefix="/api/v1.0/outsourcing")
@@ -131,7 +131,7 @@ def test_app(
     # Переопределяем зависимости
     app.dependency_overrides[get_user] = override_get_user
 
-    # Связываем контейнер
+    # Подключаем контейнер
     test_container.wire(packages=["core.api.apps.outsourcing.routers"])
 
     return app
@@ -145,11 +145,11 @@ def test_client(test_app) -> TestClient:
 
 @pytest.fixture
 def sample_applications_data() -> list:
-    """Примерные данные заявок для тестирования."""
+    """Образец данных заявок для тестирования."""
     return [
         {
             "id": None,
-            "shop": {"id": "1", "value": "Test Shop 1"},
+            "shop": {"id": "1", "value": "Тестовый магазин 1"},
             "direction": {"id": "1", "value": "Test Direction"},
             "typeWork": {"id": "1", "value": "Test Work Type"},
             "guidStringTask": "test-guid-string-task-1",
@@ -176,7 +176,7 @@ def sample_applications_data() -> list:
 
 @pytest.fixture
 def sample_employee_statuses() -> dict:
-    """Примерные статусы сотрудников для тестирования."""
+    """Образец статусов сотрудников для тестирования."""
     return {
         "employee-guid-1": OutsourcingEmployeeStatusData(
             id="1",
@@ -189,7 +189,7 @@ def sample_employee_statuses() -> dict:
         "employee-guid-2": OutsourcingEmployeeStatusData(
             id="2",
             guid_unreliable="unreliable-guid-2",
-            employee="Test Employee 2",
+            employee="Тестовый сотрудник 2",
             status=OutsourcingEmployeeStatus.REJECTION,
             rejection_reason="Security concerns",
             reason_for_revision=None,
@@ -199,7 +199,7 @@ def sample_employee_statuses() -> dict:
 
 @pytest.fixture
 def sample_work_types_data() -> list:
-    """Примерные данные типов работы для тестирования."""
+    """Образец данных типов работ для тестирования."""
     return [
         {"id": None, "guid": "work-type-1", "value": "Stocking"},
         {"id": None, "guid": "work-type-2", "value": "Cleaning"},
@@ -208,13 +208,13 @@ def sample_work_types_data() -> list:
 
 @pytest.fixture
 def sample_statistic_data() -> dict:
-    """Примерные статистические данные для тестирования."""
+    """Образец статистических данных для тестирования."""
     return {"id": None, "creating": 5, "toBeAgreed": 3}
 
 
 @pytest.fixture
 def sample_application_add_row_body() -> OutsourcingApplicationAddRowBody:
-    """Примерное тело добавления строки заявки для тестирования."""
+    """Образец тела запроса добавления строки заявки для тестирования."""
     from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddRow
 
     return OutsourcingApplicationAddRowBody(
@@ -236,7 +236,7 @@ def sample_application_add_row_body() -> OutsourcingApplicationAddRowBody:
 
 @pytest.fixture
 def sample_application_add_day_body() -> OutsourcingApplicationAddDayBody:
-    """Примерное тело добавления дня заявки для тестирования."""
+    """Образец тела запроса добавления дня заявки для тестирования."""
     from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddDay
 
     return OutsourcingApplicationAddDayBody(
@@ -258,7 +258,7 @@ def sample_application_add_day_body() -> OutsourcingApplicationAddDayBody:
 
 @pytest.fixture
 def sample_application_complete_body() -> OutsourcingApplicationCompleteBody:
-    """Примерное тело завершения заявки для тестирования."""
+    """Образец тела запроса завершения заявки для тестирования."""
     return OutsourcingApplicationCompleteBody(
         dateFrom="2023-12-01",
         store="store-1",

@@ -72,14 +72,12 @@ class TestOutsourcingRouter:
         assert "data" in response_data
         assert "resultCode" in response_data
         assert "messages" in response_data
-        # Проверяем, что базовая структура корректна
 
     def test_api_get_outsourcing_statistic_error(
         self,
         test_client: TestClient,
     ) -> None:
         """Тест получения статистики аутсорсинга с ошибкой."""
-        # тест с недоступным сервисом
         supplier_id = "invalid-supplier"
 
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
@@ -87,7 +85,7 @@ class TestOutsourcingRouter:
         assert response.status_code == 200  # API возвращает 200 даже для ошибок
         response_data = response.json()
         assert "messages" in response_data
-        # FIXME-016: Обработка ошибок требует улучшения - должен возвращать правильные HTTP коды ошибок
+        # FIXME-016: Обработка ошибок нуждается в улучшении - должна возвращать правильные HTTP-коды ошибок
 
     def test_api_applications_success(
         self,

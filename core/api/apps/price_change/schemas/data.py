@@ -80,7 +80,7 @@ class ApplicationGetData(BaseModelSchemaODM):
 
 
 class WaresHistoryData(BaseModelSchemaODM):
-    id: str = Field(description="Идентификатор", alias="id")
+    id: Union[str, int] = Field(description="Идентификатор", alias="id")
     period: str = Field(description="Дата", alias="period")
     waresgroup_name: str = Field(description="Товарная группа", alias="waresgroupName")
     wares: str = Field(description="Номенклатура", alias="wares")

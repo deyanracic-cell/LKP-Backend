@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'document-mappings' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+
+<div class="block1">
+
+    <h3 class="page-header col-md-6">
+        {% if data %}
+            Редактировать соответствие кодов
+        {% else %}
+            Добавить соответствие кодов
+        {% endif %}
+    </h3>
+
+    <div class="mb-3">
+        <a href="/admin/document-mappings" class="btn btn-secondary btn-sm">
+            <i class="icofont-arrow-left"></i> Назад к списку
+        </a>
+    </div>
+
+    <form method="post" action="/admin/document-mappings/{% if data %}{{ data.id }}{% else %}new{% endif %}">
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group mb-3">
+                    <label for="document_name" class="form-label">Название документа *</label>
+                    <input type="text" 
+                           class="form-control" 
+                           id="document_name" 
+                           name="document_name" 
+                           value="{% if data %}{{ data.document_name }}{% endif %}"
+                           placeholder="Например: ОГРН, Прайс-лист, Устав организации"
+                           required>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label for="organization_type" class="form-label">Тип организации *</label>
+                    <select class="form-control" id="organization_type" name="organization_type" required>
+                        <option value="">Выберите тип организации</option>
+                        {% for org_type in organization_types %}
+                        <option value="{{ org_type }}" 
+                                {% if data and data.organization_type == org_type %}selected{% endif %}>
+                            {% if org_type == 'LEGAL' %}
+                                Юридическое лицо
+                            {% elif org_type == 'INDIVIDUAL' %}
+                                Индивидуальный предприниматель
+                            {% elif org_type == 'FARMING' %}
+                                Крестьянско-фермерское хозяйство
+                            {% elif org_type == 'PERSON' %}
+                                Частное лицо
+                            {% else %}
+                                {{ org_type }}
+                            {% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group mb-3">
+                    <label for="web_code" class="form-label">Код в веб-системе *</label>
+                    <input type="number" 
+                           class="form-control" 
+                           id="web_code" 
+                           name="web_code" 
+                           value="{% if data %}{{ data.web_code }}{% endif %}"
+                           placeholder="0"
+                           min="0"
+                           required>
+                    <small class="form-text text-muted">Corportal code (ID админ + фронт)</small>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label for="sed_code" class="form-label">Код в СЭД системе *</label>
+                    <input type="number" 
+                           class="form-control" 
+                           id="sed_code" 
+                           name="sed_code" 
+                           value="{% if data %}{{ data.sed_code }}{% endif %}"
+                           placeholder="0"
+                           min="0"
+                           required>
+                    <small class="form-text text-muted">Ид СЭД из таблицы соответствий</small>
+                </div>
+
+
+            </div>
+        </div>
+
+        <div class="form-group mt-4">
+            <button type="submit" class="btn btn-primary">
+                <i class="icofont-save"></i>
+                {% if data %}
+                    Сохранить изменения
+                {% else %}
+                    Создать соответствие
+                {% endif %}
+            </button>
+            <a href="/admin/document-mappings" class="btn btn-secondary">
+                <i class="icofont-close-line"></i> Отмена
+            </a>
+        </div>
+
+    </form>
+
+    {% if data %}
+    <div class="mt-5">
+        <div class="card">
+            <div class="card-header">
+                <h5>Информация о соответствии</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <strong>ID:</strong> 
+                        <span>{{ data.id }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <strong>Маппинг:</strong> 
+                        <span>
+                            Web: {{ data.web_code }} → СЭД: {{ data.sed_code }}
+                        </span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<style>
+.form-label {
+    font-weight: 600;
+}
+.card {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+</style>
+
+{% endblock %}
+
+
+
