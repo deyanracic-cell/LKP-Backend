@@ -214,7 +214,7 @@ class FormSupplierService(AbstractFormSupplier):
             dadata_service: Протокол для взаимодействия с DaData
             diadoc_service: Протокол для взаимодействия с Diadoc
             idoc_service: Протокол для взаимодействия с Idoc 1C
-            documents_container: Контейнер для сервиса документов (новая функциональность)
+            documents_container: Контейнер для сервиса документов
         """
         self._client1c = client1c_service
         self._corportal = corportal_service
@@ -238,6 +238,38 @@ class FormSupplierService(AbstractFormSupplier):
 
         if content.get("error"):
             raise FormSupplierException(*content.get("messages"))
+
+    @staticmethod
+    def _get_organization_type_code(organization_type_value: str, inn: str = None) -> str:
+        """
+        Получить код типа организации по типу организации и ИНН
+
+        Args:
+            organization_type_value: Тип организации из формы
+            inn: ИНН для дополнительной валидации (12 цифр = ИП, 10 цифр = Юридическое лицо)
+
+        Returns:
+            Код типа организации (LEGAL, INDIVIDUAL, FARMING, PERSON)
+        """
+        # Сначала пытаемся сопоставить по типу организации из формы
+        for org_type in OrganizationsTypes:
+            if org_type.value == organization_type_value:
+                if org_type == OrganizationsTypes.LEGAL:
+                    return "LEGAL"
+                elif org_type == OrganizationsTypes.INDIVIDUAL:
+                    return "INDIVIDUAL"
+                elif org_type == OrganizationsTypes.FARMING:
+                    return "FARMING"
+                elif org_type == OrganizationsTypes.PERSON:
+                    return "PERSON"
+
+        if inn and inn.isdigit():
+            if len(inn) == 10:
+                return "LEGAL"  # Юридическое лицо
+            elif len(inn) == 12:
+                return "INDIVIDUAL"  # ИП (по умолчанию для физлиц)
+
+        return "INDIVIDUAL"
 
     async def get_data_by_name(self, text):
         """Получение данных компании по названию через DaData протокол."""
@@ -512,6 +544,31 @@ class FormSupplierService(AbstractFormSupplier):
             third_step = body_dict.pop("third_step")
             data = keys_to_camelcase(body_dict)
             data["thirdStep"] = third_step
+
+            # Сопоставить коды документов, если сервис доступен
+            if (
+                self.__document_code_mapping_service
+                and body.fourth_step
+                and body.fourth_step.file_list
+                and body.first_step
+                and body.first_step.type
+            ):
+
+                # Получить код типа организации (с валидацией по ИНН)
+                org_type_code = self._get_organization_type_code(body.first_step.type, body.first_step.inn)
+
+                # Сопоставить коды файлов для СЭД системы
+                mapped_files = await self.__document_code_mapping_service.map_file_codes_for_sed(
+                    body.fourth_step.file_list, org_type_code
+                )
+                # Обновить данные с сопоставленными кодами файлов
+                if "fourthStep" in data and "fileList" in data["fourthStep"]:
+                    for i, mapped_file in enumerate(mapped_files):
+                        if i < len(data["fourthStep"]["fileList"]):
+                            data["fourthStep"]["fileList"][i]["codeFile"] = mapped_file.code_file
+                logger.info(
+                    f"Успешно сопоставлено {len(mapped_files)} кодов файлов для типа организации {org_type_code}"
+                )
 
             # diadoc
             diadoc_contrs = data["firstStep"].pop("diadocCounteragents")
