@@ -8,6 +8,8 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationAddDayBody,
     OutsourcingApplicationAddRowBody,
     OutsourcingApplicationCompleteBody,
+    OutsourcingApplicationsFilter,
+    OutsourcingApplicationsOrder,
 )
 from core.api.apps.outsourcing.schemas.data import (
     OutsourcingApplicationsData,
@@ -51,6 +53,44 @@ class OutsourcingServiceImpl(OutsourcingService):
         params = add_parameter("size", size, params)
         url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
         content = await self._client1C.get(url, MethodResult.Data, params=params)
+        utils.validate(content)
+        data_1c = content.get("data")
+        res = []
+        for item in data_1c:
+            data = OutsourcingApplicationsData.model_validate(item)
+            gender = set(str(d.gender.value) for d in data.outsourcing_application)
+            comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
+            data.gender = "; ".join(list(gender))
+            data.comment = "; ".join(list(comment))
+            res.append(data)
+
+        return res
+
+    async def get_applications_with_filters(
+        self,
+        supplier_id: str,
+        date_from: str,
+        date_to: str,
+        filters: List[OutsourcingApplicationsFilter],
+        order: List[OutsourcingApplicationsOrder],
+        start: int,
+        size: int,
+    ):
+        """Получение заявок с фильтрацией и сортировкой."""
+        params = {}
+        params = add_parameter("dateFrom", date_from, params)
+        params = add_parameter("dateTo", date_to, params)
+        params = add_parameter("start", start, params)
+        params = add_parameter("size", size, params)
+
+        # Формируем тело запроса с фильтрами и сортировкой
+        body_data = {
+            "filter": [{"id": f.id, "value": f.value} for f in filters],
+            "order": [{"id": o.id, "asc": o.asc} for o in order],
+        }
+
+        url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
+        content = await self._client1C.post(url, body_data, params=params)
         utils.validate(content)
         data_1c = content.get("data")
         res = []

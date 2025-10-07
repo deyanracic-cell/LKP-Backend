@@ -45,7 +45,7 @@ class TestOutsourcingServiceImpl:
         assert len(result) == 1
         assert isinstance(result[0], OutsourcingApplicationsData)
         assert result[0].shop.id == "1"
-        assert result[0].shop.value == "Test Shop 1"
+        assert result[0].shop.value == "Тестовый магазин 1"
 
     @pytest.mark.asyncio
     async def test_get_applications_with_filters(
@@ -149,6 +149,51 @@ class TestOutsourcingServiceImpl:
         assert call_args[1]["params"]["size"] == size
 
     @pytest.mark.asyncio
+    async def test_get_applications_with_filters_success(
+        self,
+        service: OutsourcingServiceImpl,
+        mock_client_1c,
+        sample_applications_data: list,
+    ) -> None:
+        """Тест успешного получения заявок с фильтрацией."""
+        from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationsFilter, OutsourcingApplicationsOrder
+
+        supplier_id = "11508"
+        date_from = "2023-12-01"
+        date_to = "2023-12-31"
+        filters = [OutsourcingApplicationsFilter(id="shop", value="20")]
+        order = [OutsourcingApplicationsOrder(id="typeWork", asc=True)]
+        start = 1
+        size = 5
+        mock_client_1c.post.return_value = {"data": sample_applications_data}
+
+        result = await service.get_applications_with_filters(
+            supplier_id=supplier_id,
+            date_from=date_from,
+            date_to=date_to,
+            filters=filters,
+            order=order,
+            start=start,
+            size=size,
+        )
+
+        mock_client_1c.post.assert_called_once()
+        call_args = mock_client_1c.post.call_args
+        assert "dateFrom" in call_args[1]["params"]
+        assert "dateTo" in call_args[1]["params"]
+        assert "start" in call_args[1]["params"]
+        assert "size" in call_args[1]["params"]
+        # Проверяем тело запроса с фильтрами и сортировкой
+        body_data = call_args[0][1]
+        assert "filter" in body_data
+        assert "order" in body_data
+        assert body_data["filter"][0]["id"] == "shop"
+        assert body_data["filter"][0]["value"] == "20"
+        assert body_data["order"][0]["id"] == "typeWork"
+        assert body_data["order"][0]["asc"] is True
+        assert len(result) == 1
+
+    @pytest.mark.asyncio
     async def test_get_application_day_employees_success(
         self,
         service: OutsourcingServiceImpl,
@@ -214,7 +259,7 @@ class TestOutsourcingServiceImpl:
         with pytest.raises(OutsourcingBadStatusException) as exc_info:
             await service.add_application_row(supplier_id, sample_application_add_row_body, test_user)
 
-        assert "Test Employee 2" in str(exc_info.value)
+        assert "Тестовый сотрудник 2" in str(exc_info.value)
         assert "Неблагонадежный" in str(exc_info.value)
 
     @pytest.mark.asyncio

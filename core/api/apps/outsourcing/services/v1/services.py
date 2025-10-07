@@ -8,6 +8,8 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationAddDayBody,
     OutsourcingApplicationAddRowBody,
     OutsourcingApplicationCompleteBody,
+    OutsourcingApplicationsFilter,
+    OutsourcingApplicationsOrder,
     OutsourcingAttachmentsAdd,
     OutsourcingEmployee,
 )
@@ -47,6 +49,19 @@ class OutsourcingService(abc.ABC):
         size: int | None = None,
     ) -> List[OutsourcingApplicationsData]:
         """Метод для получения заявки на аутсорс"""
+
+    @abc.abstractmethod
+    async def get_applications_with_filters(
+        self,
+        supplier_id: str,
+        date_from: str,
+        date_to: str,
+        filters: List[OutsourcingApplicationsFilter],
+        order: List[OutsourcingApplicationsOrder],
+        start: int,
+        size: int,
+    ) -> List[OutsourcingApplicationsData]:
+        """Метод для получения заявок на аутсорс с фильтрацией и сортировкой"""
 
     @abc.abstractmethod
     async def get_application_day_employees(
