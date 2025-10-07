@@ -6,6 +6,7 @@ from core.srv.services.core.containers.core import ServiceCoreContainer
 from core.srv.services.documents.containers import DocumentsContainer
 from core.srv.services.external_services_container import ExternalServicesContainer
 from core.srv.services.radis.containers import RedisCache, RedisCacheCoreContainer
+from core.srv.services.validators.containers import ValidatorsContainer
 
 
 class FormSupplierContainer(containers.DeclarativeContainer):
@@ -27,6 +28,8 @@ class FormSupplierContainer(containers.DeclarativeContainer):
     # Новая функциональность - контейнер документов
     _documents_container = providers.Container(DocumentsContainer)
 
+    _validation_container = providers.Container(ValidatorsContainer)
+
     form_supplier_service = providers.Factory(
         FormSupplierService,
         client1c_service=_external_services.client1c_service,
@@ -35,6 +38,7 @@ class FormSupplierContainer(containers.DeclarativeContainer):
         diadoc_service=_external_services.diadoc_service,
         idoc_service=_external_services.idoc_service,
         documents_container=_documents_container,
+        validation_service=_validation_container,
     )
 
 
