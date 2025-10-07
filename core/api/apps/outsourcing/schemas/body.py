@@ -32,6 +32,7 @@ class OutsourcingEmployee(BaseModel):
         default=True, description="Флаг для определения нужна ли проверка", alias="editMoreColumns"
     )
     employee_guid: Optional[str] = Field(default="", description="GUID сотрудника", alias="employeeGuid")
+    document_type: Optional[str] = Field(None, description="Тип документа", alias="documentType")
 
     @staticmethod
     def get_id(*keys: str):

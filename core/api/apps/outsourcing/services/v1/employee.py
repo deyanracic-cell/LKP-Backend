@@ -216,6 +216,7 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
             checkID=employee.check_id,
             employeeGuid=employee.employee_guid,
             date=employee.date,
+            documentType=employee.document_type,
         )
 
     @staticmethod
