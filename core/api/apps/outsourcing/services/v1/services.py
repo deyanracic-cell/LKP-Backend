@@ -16,7 +16,7 @@ from core.api.apps.outsourcing.schemas.body import (
 from core.api.apps.outsourcing.schemas.data import (
     ApplicationAttachmentsListData,
     OutsourcingApplicationDayEmployeeData,
-    OutsourcingApplicationsData,
+    OutsourcingApplicationsWithPagesData,
     OutsourcingCity,
     OutsourcingDirection,
     OutsourcingEmployeeData,
@@ -47,7 +47,7 @@ class OutsourcingService(abc.ABC):
         guid_string_task: str | None = None,
         start: int | None = None,
         size: int | None = None,
-    ) -> List[OutsourcingApplicationsData]:
+    ) -> OutsourcingApplicationsWithPagesData:
         """Метод для получения заявки на аутсорс"""
 
     @abc.abstractmethod
@@ -60,7 +60,7 @@ class OutsourcingService(abc.ABC):
         order: List[OutsourcingApplicationsOrder],
         start: int,
         size: int,
-    ) -> List[OutsourcingApplicationsData]:
+    ) -> OutsourcingApplicationsWithPagesData:
         """Метод для получения заявок на аутсорс с фильтрацией и сортировкой"""
 
     @abc.abstractmethod

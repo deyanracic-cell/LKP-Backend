@@ -219,6 +219,24 @@ class OutsourcingPretensionInfoData(OutsourcingPretensionData):
     can_send_to_approve: bool = Field(description="Можно отправить на согласование претензию", alias="canSendToApprove")
 
 
+class OutsourcingPagesInfo(BaseModelSchemaODM):
+    """Схема информации о пагинации от 1С."""
+
+    total: Optional[int] = Field(description="Общее количество записей")
+    current_page: Optional[int] = Field(description="Текущая страница", alias="currentPage")
+    pages_count: Optional[int] = Field(description="Общее количество страниц", alias="pagesCount")
+    has_next: Optional[bool] = Field(description="Есть ли следующая страница", alias="hasNext")
+    has_prev: Optional[bool] = Field(description="Есть ли предыдущая страница", alias="hasPrev")
+    per_page: Optional[int] = Field(description="Записей на странице", alias="perPage")
+
+
+class OutsourcingApplicationsWithPagesData(BaseModelSchemaODM):
+    """Схема ответа с заявками и информацией о пагинации."""
+
+    applications: List[OutsourcingApplicationsData] = Field(description="Список заявок аутсорсинга")
+    pages_info: Optional[OutsourcingPagesInfo] = Field(None, description="Информация о пагинации", alias="pagesInfo")
+
+
 class OutsourcingStatisticData(BaseModelSchemaODM):
     creating: Optional[int] = Field(description="Кол-во созданных заявок")
     to_be_agreed: Optional[int] = Field(description="Кол-во заявок, требующих согласование", alias="toBeAgreed")

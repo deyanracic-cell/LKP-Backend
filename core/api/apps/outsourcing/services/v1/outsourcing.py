@@ -13,8 +13,10 @@ from core.api.apps.outsourcing.schemas.body import (
 )
 from core.api.apps.outsourcing.schemas.data import (
     OutsourcingApplicationsData,
+    OutsourcingApplicationsWithPagesData,
     OutsourcingEmployeeStatus,
     OutsourcingEmployeesWorkTypeData,
+    OutsourcingPagesInfo,
 )
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
 from core.api.apps.outsourcing.utils import add_parameter
@@ -55,16 +57,34 @@ class OutsourcingServiceImpl(OutsourcingService):
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)
         data_1c = content.get("data")
-        res = []
-        for item in data_1c:
-            data = OutsourcingApplicationsData.model_validate(item)
-            gender = set(str(d.gender.value) for d in data.outsourcing_application)
-            comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
-            data.gender = "; ".join(list(gender))
-            data.comment = "; ".join(list(comment))
-            res.append(data)
 
-        return res
+        # Извлекаем pagesInfo и данные приложений
+        pages_info = None
+        applications = []
+
+        for item in data_1c:
+            if isinstance(item, dict):
+                # Попробуем определить тип объекта по наличию ключевых полей
+                if "shop" in item or "direction" in item or "typeWork" in item:
+                    # Это данные заявки
+                    data = OutsourcingApplicationsData.model_validate(item)
+                    gender = set(str(d.gender.value) for d in data.outsourcing_application)
+                    comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
+                    data.gender = "; ".join(list(gender))
+                    data.comment = "; ".join(list(comment))
+                    applications.append(data)
+                else:
+                    # Это может быть информация о пагинации
+                    try:
+                        pages_info = OutsourcingPagesInfo.model_validate(item)
+                    except Exception:
+                        # Если не удалось валидировать как pagesInfo, пропускаем
+                        pass
+            elif isinstance(item, str) and item == "pagesInfo":
+                # Строковый маркер pagesInfo - пропускаем
+                continue
+
+        return OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
 
     async def get_applications_with_filters(
         self,
@@ -93,16 +113,34 @@ class OutsourcingServiceImpl(OutsourcingService):
         content = await self._client1C.post(url, body_data, params=params)
         utils.validate(content)
         data_1c = content.get("data")
-        res = []
-        for item in data_1c:
-            data = OutsourcingApplicationsData.model_validate(item)
-            gender = set(str(d.gender.value) for d in data.outsourcing_application)
-            comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
-            data.gender = "; ".join(list(gender))
-            data.comment = "; ".join(list(comment))
-            res.append(data)
 
-        return res
+        # Извлекаем pagesInfo и данные приложений
+        pages_info = None
+        applications = []
+
+        for item in data_1c:
+            if isinstance(item, dict):
+                # Попробуем определить тип объекта по наличию ключевых полей
+                if "shop" in item or "direction" in item or "typeWork" in item:
+                    # Это данные заявки
+                    data = OutsourcingApplicationsData.model_validate(item)
+                    gender = set(str(d.gender.value) for d in data.outsourcing_application)
+                    comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
+                    data.gender = "; ".join(list(gender))
+                    data.comment = "; ".join(list(comment))
+                    applications.append(data)
+                else:
+                    # Это может быть информация о пагинации
+                    try:
+                        pages_info = OutsourcingPagesInfo.model_validate(item)
+                    except Exception:
+                        # Если не удалось валидировать как pagesInfo, пропускаем
+                        pass
+            elif isinstance(item, str) and item == "pagesInfo":
+                # Строковый маркер pagesInfo - пропускаем
+                continue
+
+        return OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
 
     async def get_application_day_employees(
         self,
