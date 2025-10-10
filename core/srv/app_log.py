@@ -169,8 +169,6 @@ class AppLog:
             user = None
             path = request.url.path
             if LOG_USER and "api" in path and all(s not in path for s in ("login", "registration")):
-                app_logger.logger.info(f"GOT HEADERS: {request.headers}")
-
                 cookie = request.headers.get("cookie")
                 if cookie:
                     user = request.cookies.get("userlogin")
