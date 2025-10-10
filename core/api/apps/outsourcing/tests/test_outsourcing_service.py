@@ -13,6 +13,7 @@ from core.api.apps.outsourcing.schemas.body import (
 )
 from core.api.apps.outsourcing.schemas.data import (
     OutsourcingApplicationsData,
+    OutsourcingApplicationsWithPagesData,
     OutsourcingEmployeeStatus,
     OutsourcingEmployeeStatusData,
     OutsourcingEmployeesWorkTypeData,
@@ -42,10 +43,14 @@ class TestOutsourcingServiceImpl:
         result = await service.get_applications(supplier_id)
 
         mock_client_1c.get.assert_called_once()
-        assert len(result) == 1
-        assert isinstance(result[0], OutsourcingApplicationsData)
-        assert result[0].shop.id == "1"
-        assert result[0].shop.value == "Тестовый магазин 1"
+        # Проверяем что результат имеет правильную структуру
+        assert isinstance(result, OutsourcingApplicationsWithPagesData)
+        assert len(result.applications) == 1
+        assert isinstance(result.applications[0], OutsourcingApplicationsData)
+        assert result.applications[0].shop.id == "1"
+        assert result.applications[0].shop.value == "Тестовый магазин 1"
+        # pagesInfo должна быть None, так как тестовые данные не содержат её
+        assert result.pages_info is None
 
     @pytest.mark.asyncio
     async def test_get_applications_with_filters(
@@ -191,7 +196,54 @@ class TestOutsourcingServiceImpl:
         assert body_data["filter"][0]["value"] == "20"
         assert body_data["order"][0]["id"] == "typeWork"
         assert body_data["order"][0]["asc"] is True
-        assert len(result) == 1
+        # Проверяем что результат имеет правильную структуру
+        assert isinstance(result, OutsourcingApplicationsWithPagesData)
+        assert len(result.applications) == 1
+
+    @pytest.mark.asyncio
+    async def test_get_applications_with_filters_with_pages_info(
+        self,
+        service: OutsourcingServiceImpl,
+        mock_client_1c,
+        sample_applications_data: list,
+    ) -> None:
+        """Тест получения заявок с фильтрацией и информацией о пагинации."""
+        from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationsFilter, OutsourcingApplicationsOrder
+
+        supplier_id = "11508"
+        date_from = "2023-12-01"
+        date_to = "2023-12-31"
+        filters = [OutsourcingApplicationsFilter(id="shop", value="20")]
+        order = [OutsourcingApplicationsOrder(id="typeWork", asc=True)]
+        start = 1
+        size = 5
+
+        # Мокируем ответ с pagesInfo
+        mock_response_data = sample_applications_data + [
+            {"total": 10, "currentPage": 1, "pagesCount": 2, "hasNext": True, "hasPrev": False, "perPage": 5}
+        ]
+        mock_client_1c.post.return_value = {"data": mock_response_data}
+
+        result = await service.get_applications_with_filters(
+            supplier_id=supplier_id,
+            date_from=date_from,
+            date_to=date_to,
+            filters=filters,
+            order=order,
+            start=start,
+            size=size,
+        )
+
+        # Проверяем структуру результата
+        assert isinstance(result, OutsourcingApplicationsWithPagesData)
+        assert len(result.applications) == 1
+        assert result.pages_info is not None
+        assert result.pages_info.total == 10
+        assert result.pages_info.current_page == 1
+        assert result.pages_info.pages_count == 2
+        assert result.pages_info.has_next is True
+        assert result.pages_info.has_prev is False
+        assert result.pages_info.per_page == 5
 
     @pytest.mark.asyncio
     async def test_get_application_day_employees_success(
