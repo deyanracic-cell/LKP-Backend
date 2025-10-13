@@ -296,6 +296,7 @@ class AsyncBaseApi(AbstractAsyncHTTP):
 
                 l_logging = ll.getLogger(__name__)
                 l_logging.info(f"http_response: {http_response}")
+                l_logging.info(f"body: {body}")
 
                 # Подготавливаем данные для безопасного логирования
                 safe_request_data = _truncate_data(_mask_sensitive_data(request_data))
