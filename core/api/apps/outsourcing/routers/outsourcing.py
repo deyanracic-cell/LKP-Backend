@@ -1,3 +1,4 @@
+import logging
 from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
@@ -26,6 +27,8 @@ from core.api.apps.outsourcing.schemas.responses import (
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
+
+logger = logging.getLogger(__name__)
 
 v1_0 = APIRouter()
 
@@ -73,6 +76,8 @@ async def api_applications(
         start = body.pagination.page_number
         size = body.pagination.page_size
 
+        logger.info("Попытка получения заявки на аутсорс по: %s", supplier_id)
+
         data = await service.get_applications_with_filters(
             supplier_id=supplier_id,
             date_from=body.date_from,
@@ -82,6 +87,8 @@ async def api_applications(
             start=start,
             size=size,
         )
+
+        logger.info("Ответ от 1С: %s ", data)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 

@@ -1,4 +1,5 @@
 import dataclasses
+import logging
 from typing import List
 
 import core.api.apps.outsourcing.utils as utils
@@ -23,6 +24,8 @@ from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+
+logger = logging.getLogger(__name__)
 
 
 @dataclasses.dataclass
@@ -113,6 +116,8 @@ class OutsourcingServiceImpl(OutsourcingService):
         content = await self._client1C.post(url, body_data, params=params)
         utils.validate(content)
         data_1c = content.get("data")
+
+        logger.info("data_1c = %s", data_1c)
 
         # Извлекаем pagesInfo и данные приложений
         pages_info = None
