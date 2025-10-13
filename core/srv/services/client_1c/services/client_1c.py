@@ -1,4 +1,5 @@
 import abc
+import logging
 from enum import Enum
 from typing import Dict, Union
 
@@ -9,6 +10,8 @@ from starlette.responses import JSONResponse
 from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.func.url import url_concat
 from core.srv.messages_log import AbstractLogger
+
+logger = logging.getLogger(__name__)
 
 
 class MethodResult(int, Enum):
@@ -66,6 +69,9 @@ class Client1cService(AbstractClient1c):
         res = None
         try:
             res = await self.__api_client.get(url=self._get_url(url), headers=self.__headers, params=params)
+
+            logger.info("response from 1C: %s", res)
+
             status_code = res.get("status_code")
             self.__handle_errors(status_code)
             content = res.get("body")
