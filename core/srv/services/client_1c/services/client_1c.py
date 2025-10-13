@@ -119,6 +119,9 @@ class Client1cService(AbstractClient1c):
             res = await self.__api_client.post(
                 url=self._get_url(url), headers=self.__headers, data=_data, json=_json, params=params
             )
+
+            logger.info("response from 1C: %s", res)
+
             self.__handle_errors(res.get("status_code"))
             body = res.get("body")
             if isinstance(body, Dict) and body.get("error"):
