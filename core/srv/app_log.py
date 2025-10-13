@@ -198,9 +198,7 @@ class AppLog:
                 body="",
             )
 
-            if response.status_code < 400:
-                log_bind.info(self.get_log_message(request, response, path, "OK"))
-            else:
+            if response.status_code >= 400:
                 if is_error:
                     detail = f"Exception: {message_error}"
                     # Улучшенное логирование ошибок с полным контекстом
