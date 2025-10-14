@@ -314,19 +314,20 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                         f"{http_response.status} ({duration}s)"
                     )
 
-                    # # В DEBUG режиме всегда логируем детали запроса и ответа
-                    # if settings.DEBUG:
-                    #     if safe_request_data:
-                    #         logger.info(f"Request data: {safe_request_data}")
-                    #     if safe_response_data:
-                    #         logger.info(f"Response data: {safe_response_data}")
-                    # else:
-                    #     # В обычном режиме логируем детали только на уровне DEBUG
-                    #     if safe_request_data:
-                    #         logger.debug(f"Request data: {safe_request_data}")
-                    #     if safe_response_data and http_response.status >= 400:  # Ответы только при ошибках
-                    #         logger.debug(f"Response data: {safe_response_data}")
+                    # В DEBUG режиме всегда логируем детали запроса и ответа
+                    if settings.DEBUG:
+                        if safe_request_data:
+                            logger.info(f"Request data: {safe_request_data}")
+                        if safe_response_data:
+                            logger.info(f"Response data: {safe_response_data}")
+                    else:
+                        # В обычном режиме логируем детали только на уровне DEBUG
+                        if safe_request_data:
+                            logger.debug(f"Request data: {safe_request_data}")
+                        if safe_response_data and http_response.status >= 400:  # Ответы только при ошибках
+                            logger.debug(f"Response data: {safe_response_data}")
 
+                logger.info(f"Response data: {safe_response_data}")
                 http_response.raise_for_status()
         except asyncio.TimeoutError:
             if count < COUNT_HTTP_REQUEST_RETRIES:
