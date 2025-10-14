@@ -114,6 +114,11 @@ class OutsourcingServiceImpl(OutsourcingService):
 
         url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
         content = await self._client1C.post(url, body_data, params=params)
+
+        logger.info("========================")
+        cont = content.get("data")
+        logger.info(f"data from 1C: {cont}")
+
         utils.validate(content)
         data_1c = content.get("data")
 
