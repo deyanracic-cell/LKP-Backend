@@ -327,8 +327,6 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                     #     if safe_response_data and http_response.status >= 400:  # Ответы только при ошибках
                     #         logger.debug(f"Response data: {safe_response_data}")
 
-                logger.info(f"Got status code: {str(http_response.status)}")
-                logger.info("---------------==============================**************")
                 http_response.raise_for_status()
         except asyncio.TimeoutError:
             if count < COUNT_HTTP_REQUEST_RETRIES:
