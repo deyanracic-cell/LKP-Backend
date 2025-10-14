@@ -97,7 +97,7 @@ class Client1cService(AbstractClient1c):
             )
         except Exception as e:
             return JSONResponse(
-                status_code=400, content={"resultCode": 1, "messages": ["недоступен сервер 1с", e], "data": []}
+                status_code=400, content={"resultCode": 1, "messages": ["недоступен сервер 1с", e.args[0]], "data": []}
             )
 
         if method_result == MethodResult.JSONResponse:
