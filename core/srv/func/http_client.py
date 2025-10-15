@@ -292,10 +292,10 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                 response["body"] = body
                 response["status_code"] = http_response.status
 
-                # # Подготавливаем данные для безопасного логирования
-                # safe_request_data = _truncate_data(_mask_sensitive_data(request_data))
-                # safe_response_data = _truncate_data(_mask_sensitive_data(body))
-                # safe_headers = _truncate_data(dict(headers) if headers else {}, 200)
+                # Подготавливаем данные для безопасного логирования
+                safe_request_data = _truncate_data(_mask_sensitive_data(request_data))
+                safe_response_data = _truncate_data(_mask_sensitive_data(body))
+                safe_headers = _truncate_data(dict(headers) if headers else {}, 200)
 
                 # Логируем запрос и ответ
                 with logger.contextualize(
@@ -304,8 +304,8 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                     host=http_response.url.host,
                     path=http_response.url.path,
                     duration=duration,
-                    headers=dict(headers) if headers else {},  # safe_headers,
-                    request_data=request_data,  # safe_request_data,
+                    headers=safe_headers,
+                    request_data=safe_request_data,
                     response_data=body,
                 ):
                     params_info = f" params={_truncate_data(params, 100)}" if params else ""
@@ -314,20 +314,19 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                         f"{http_response.status} ({duration}s)"
                     )
 
-                    # # В DEBUG режиме всегда логируем детали запроса и ответа
-                    # if settings.DEBUG:
-                    #     if safe_request_data:
-                    #         logger.info(f"Request data: {safe_request_data}")
-                    #     if safe_response_data:
-                    #         logger.info(f"Response data: {safe_response_data}")
-                    # else:
-                    #     # В обычном режиме логируем детали только на уровне DEBUG
-                    #     if safe_request_data:
-                    #         logger.debug(f"Request data: {safe_request_data}")
-                    #     if safe_response_data and http_response.status >= 400:  # Ответы только при ошибках
-                    #         logger.debug(f"Response data: {safe_response_data}")
+                    # В DEBUG режиме всегда логируем детали запроса и ответа
+                    if settings.DEBUG:
+                        if safe_request_data:
+                            logger.info(f"Request data: {safe_request_data}")
+                        if safe_response_data:
+                            logger.info(f"Response data: {safe_response_data}")
+                    else:
+                        # В обычном режиме логируем детали только на уровне DEBUG
+                        if safe_request_data:
+                            logger.debug(f"Request data: {safe_request_data}")
+                        if safe_response_data and http_response.status >= 400:  # Ответы только при ошибках
+                            logger.debug(f"Response data: {safe_response_data}")
 
-                logger.info(f"Response data: {body}")
                 http_response.raise_for_status()
         except asyncio.TimeoutError:
             if count < COUNT_HTTP_REQUEST_RETRIES:

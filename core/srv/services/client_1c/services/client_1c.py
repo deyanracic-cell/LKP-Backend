@@ -119,10 +119,13 @@ class Client1cService(AbstractClient1c):
                 url=self._get_url(url), headers=self.__headers, data=_data, json=_json, params=params
             )
 
-            self.__logger.info("response from 1C: %s", res)
+            status_code = res.get("status_code")
+            body = res.get("body")
+
+            logger.info(f"Status from 1C: {status_code}")
+            logger.info(f"Response from 1C: {body}")
 
             self.__handle_errors(res.get("status_code"))
-            body = res.get("body")
             if isinstance(body, Dict) and body.get("error"):
                 raise HTTPException(
                     status_code=400, detail=(body.get("error") and body.get("messages")[0]) or str(res.get("error"))

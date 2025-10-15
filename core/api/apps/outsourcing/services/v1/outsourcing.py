@@ -28,6 +28,34 @@ from core.srv.services.client_1c.services.client_1c import AbstractClient1c, Met
 logger = logging.getLogger(__name__)
 
 
+def _adapt_pages_info_from_1c(pages_info_1c: dict, start: int = 0, size: int = 10) -> OutsourcingPagesInfo:
+    """
+    Адаптирует информацию о пагинации от 1C к внутренней модели.
+
+    Преобразует поля от 1С (rowsTotal, pagesTotal, rowsInPage, minPageRow, maxPageRow)
+    в поля внутренней модели (total, current_page, pages_count, has_next, has_prev, per_page).
+    """
+    total = pages_info_1c.get("rowsTotal", 0)
+    pages_total = pages_info_1c.get("pagesTotal", 0)
+    rows_in_page = pages_info_1c.get("rowsInPage", size)
+
+    # Вычисляем текущую страницу (1-based)
+    current_page = (start // size) + 1 if size > 0 else 1
+
+    # Определяем, есть ли следующая и предыдущая страницы
+    has_next = current_page < pages_total if pages_total > 0 else False
+    has_prev = current_page > 1
+
+    return OutsourcingPagesInfo(
+        total=total,
+        current_page=current_page,
+        pages_count=pages_total,
+        has_next=has_next,
+        has_prev=has_prev,
+        per_page=rows_in_page,
+    )
+
+
 @dataclasses.dataclass
 class OutsourcingServiceImpl(OutsourcingService):
     _client1C: AbstractClient1c
@@ -61,31 +89,27 @@ class OutsourcingServiceImpl(OutsourcingService):
         utils.validate(content)
         data_1c = content.get("data")
 
-        # Извлекаем pagesInfo и данные приложений
+        # Извлекаем pagesInfo и данные приложений из нового формата
         pages_info = None
         applications = []
 
-        for item in data_1c:
+        # Обрабатываем структурированный ответ от 1C
+        rows = data_1c.get("rows", [])
+        pages_info_1c = data_1c.get("pagesInfo", {})
+
+        # Адаптируем информацию о пагинации
+        if pages_info_1c:
+            pages_info = _adapt_pages_info_from_1c(pages_info_1c, start or 0, size or 10)
+
+        # Обрабатываем заявки из поля rows
+        for item in rows:
             if isinstance(item, dict):
-                # Попробуем определить тип объекта по наличию ключевых полей
-                if "shop" in item or "direction" in item or "typeWork" in item:
-                    # Это данные заявки
-                    data = OutsourcingApplicationsData.model_validate(item)
-                    gender = set(str(d.gender.value) for d in data.outsourcing_application)
-                    comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
-                    data.gender = "; ".join(list(gender))
-                    data.comment = "; ".join(list(comment))
-                    applications.append(data)
-                else:
-                    # Это может быть информация о пагинации
-                    try:
-                        pages_info = OutsourcingPagesInfo.model_validate(item)
-                    except Exception:
-                        # Если не удалось валидировать как pagesInfo, пропускаем
-                        pass
-            elif isinstance(item, str) and item == "pagesInfo":
-                # Строковый маркер pagesInfo - пропускаем
-                continue
+                data = OutsourcingApplicationsData.model_validate(item)
+                gender = set(str(d.gender.value) for d in data.outsourcing_application)
+                comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
+                data.gender = "; ".join(list(gender))
+                data.comment = "; ".join(list(comment))
+                applications.append(data)
 
         return OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
 
@@ -113,46 +137,40 @@ class OutsourcingServiceImpl(OutsourcingService):
         }
 
         url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
-
-        logger.info("1. ========================")
-
         content = await self._client1C.post(url, body_data, params=params)
-
-        logger.info("2. ========================")
         cont = content.get("data")
-        logger.info(f"data from 1C: {cont}")
+        logger.info("data from 1C: %s", cont)
 
         utils.validate(content)
         data_1c = content.get("data")
 
         logger.info("data_1c = %s", data_1c)
 
-        # Извлекаем pagesInfo и данные приложений
+        # Извлекаем pagesInfo и данные приложений из структурированного ответа
         pages_info = None
         applications = []
 
-        for item in data_1c:
-            if isinstance(item, dict):
-                # Попробуем определить тип объекта по наличию ключевых полей
-                if "shop" in item or "direction" in item or "typeWork" in item:
-                    # Это данные заявки
-                    data = OutsourcingApplicationsData.model_validate(item)
-                    gender = set(str(d.gender.value) for d in data.outsourcing_application)
-                    comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
-                    data.gender = "; ".join(list(gender))
-                    data.comment = "; ".join(list(comment))
-                    applications.append(data)
-                else:
-                    # Это может быть информация о пагинации
-                    try:
-                        pages_info = OutsourcingPagesInfo.model_validate(item)
-                    except Exception:
-                        # Если не удалось валидировать как pagesInfo, пропускаем
-                        pass
-            elif isinstance(item, str) and item == "pagesInfo":
-                # Строковый маркер pagesInfo - пропускаем
-                continue
+        # Обрабатываем структурированный ответ от 1C
+        rows = data_1c.get("rows", [])
+        pages_info_1c = data_1c.get("pagesInfo", {})
 
+        logger.info("Processing structured response. Rows count: %s, pagesInfo: %s", len(rows), pages_info_1c)
+
+        # Адаптируем информацию о пагинации
+        if pages_info_1c:
+            pages_info = _adapt_pages_info_from_1c(pages_info_1c, start, size)
+
+        # Обрабатываем заявки из поля rows
+        for item in rows:
+            if isinstance(item, dict):
+                data = OutsourcingApplicationsData.model_validate(item)
+                gender = set(str(d.gender.value) for d in data.outsourcing_application)
+                comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
+                data.gender = "; ".join(list(gender))
+                data.comment = "; ".join(list(comment))
+                applications.append(data)
+
+        logger.info("Parsed applications count: %s, pagesInfo: %s", len(applications), pages_info)
         return OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
 
     async def get_application_day_employees(
