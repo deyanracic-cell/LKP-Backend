@@ -38,7 +38,8 @@ class TestOutsourcingServiceImpl:
     ) -> None:
         """Тест успешного получения заявок."""
         supplier_id = "11508"
-        mock_client_1c.get.return_value = {"data": sample_applications_data}
+        # Новая структура API с rows и pagesInfo
+        mock_client_1c.get.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
 
         result = await service.get_applications(supplier_id)
 
@@ -67,7 +68,8 @@ class TestOutsourcingServiceImpl:
         type_work = "work-type-1"
         direction = "direction-1"
 
-        mock_client_1c.get.return_value = {"data": sample_applications_data}
+        # Новая структура API с rows и pagesInfo
+        mock_client_1c.get.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
 
         await service.get_applications(
             supplier_id=supplier_id,
@@ -97,7 +99,8 @@ class TestOutsourcingServiceImpl:
         supplier_id = "11508"
         start = 1
         size = 20
-        mock_client_1c.get.return_value = {"data": sample_applications_data}
+        # Новая структура API с rows и pagesInfo
+        mock_client_1c.get.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
 
         await service.get_applications(
             supplier_id=supplier_id,
@@ -128,7 +131,8 @@ class TestOutsourcingServiceImpl:
         direction = "direction-1"
         start = 5
         size = 10
-        mock_client_1c.get.return_value = {"data": sample_applications_data}
+        # Новая структура API с rows и pagesInfo
+        mock_client_1c.get.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
 
         await service.get_applications(
             supplier_id=supplier_id,
@@ -170,7 +174,8 @@ class TestOutsourcingServiceImpl:
         order = [OutsourcingApplicationsOrder(id="typeWork", asc=True)]
         start = 1
         size = 5
-        mock_client_1c.post.return_value = {"data": sample_applications_data}
+        # Новая структура API с rows и pagesInfo
+        mock_client_1c.post.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
 
         result = await service.get_applications_with_filters(
             supplier_id=supplier_id,
@@ -218,11 +223,9 @@ class TestOutsourcingServiceImpl:
         start = 1
         size = 5
 
-        # Мокируем ответ с pagesInfo
-        mock_response_data = sample_applications_data + [
-            {"total": 10, "currentPage": 1, "pagesCount": 2, "hasNext": True, "hasPrev": False, "perPage": 5}
-        ]
-        mock_client_1c.post.return_value = {"data": mock_response_data}
+        # Мокируем ответ с pagesInfo в новой структуре
+        pages_info_1c = {"rowsTotal": 10, "pagesTotal": 2, "rowsInPage": 5, "minPageRow": 1, "maxPageRow": 5}
+        mock_client_1c.post.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": pages_info_1c}}
 
         result = await service.get_applications_with_filters(
             supplier_id=supplier_id,
