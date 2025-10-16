@@ -23,8 +23,8 @@ class GenderTypeOut(enum.Enum):
 
 class OutsourcingApplicationData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
-    time_start: Optional[datetime.time] = Field(description="Время начала", alias="timeStart")
-    time_end: Optional[datetime.time] = Field(description="Время окончания", alias="timeEnd")
+    time_start: Optional[datetime.time] = Field(None, description="Время начала", alias="timeStart")
+    time_end: Optional[datetime.time] = Field(None, description="Время окончания", alias="timeEnd")
     comment: str = Field(description="Комментарий")
     count_fact: int = Field(description="Потребность факт", alias="countFact")
     count_plan: int = Field(description="Потребность план", alias="countPlan")
@@ -35,6 +35,7 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     employee: str = Field(description="ФИО сотрудника")
     change_plan: bool = Field(alias="changePlan")
 
+    @classmethod
     @field_validator("gender", mode="before")
     def check_gender(cls, value):
         if not value:
@@ -47,18 +48,37 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
     shop: ObjectData = Field(description="Магазин")
     direction: ObjectData = Field(description="Направление")
     type_work: ObjectData = Field(description="Тип работы", alias="typeWork")
-    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+    guid_string_task: str | None = Field(
+        "",
+        description="идентификатор строки заявки",
+        alias="guidStringTask",
+    )
     outsourcing_application: List[OutsourcingApplicationData] = Field(
         description="Список дат в периоде", alias="outsourcingApplication"
     )
     comment: str | None = Field("", description="Комментарий")
     gender: str | None = Field("", description="Список рекомендуемых полов сотрудников")
 
+    @classmethod
     @field_validator("gender", mode="before")
     def check_gender(cls, value, values):
         if not value:
             return GenderTypeOut.ANY
         return GenderTypeOut[value]
+
+    @classmethod
+    @field_validator("guid_string_task", mode="before")
+    def fill_guid_string_task_from_children(cls, value, values):
+        if value:
+            return value
+        children = values.get("outsourcing_application")
+        if not children:
+            return ""
+        first = children[0]
+        if isinstance(first, dict):
+            return first.get("guidStringTask", "") or ""
+        inner = getattr(first, "guid_string_task", None)
+        return inner or ""
 
 
 class OutsourcingEmployeeData(BaseModel):
@@ -103,6 +123,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
     city: str
     file_data: Optional[str] = None
 
+    @classmethod
     @field_validator("passport_series", "passport_number", "phone", "inn", mode="before")
     def validate_str(cls, value):
         return str(value)
@@ -123,6 +144,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
         "file_data": "Данные файла",
     }
 
+    @classmethod
     @field_validator(
         "surname",
         "firstname",
@@ -140,6 +162,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
             raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' не может быть пустой строкой")
         return v
 
+    @classmethod
     @field_validator("birthdate", "passport_issue_date", mode="before")
     def check_date_not_empty_and_type(cls, v, info: ValidationInfo):
         if v is None or not v:
