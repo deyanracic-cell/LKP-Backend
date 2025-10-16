@@ -182,7 +182,7 @@ def sample_applications_data() -> list:
                     "countPlan": 2,
                     "guidTask": "test-guid-task-1",
                     "guidStringTask": "test-guid-string-task-1",
-                    "gender": "ANY",
+                    "gender": "Любой",
                     "guidEmployee": "test-employee-guid-1",
                     "employee": "Test Employee 1",
                     "changePlan": False,
