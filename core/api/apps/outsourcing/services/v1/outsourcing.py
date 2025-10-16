@@ -1,5 +1,6 @@
 import dataclasses
 import logging
+import math
 from typing import List
 
 import core.api.apps.outsourcing.utils as utils
@@ -35,12 +36,33 @@ def _adapt_pages_info_from_1c(pages_info_1c: dict, start: int = 0, size: int = 1
     Преобразует поля от 1С (rowsTotal, pagesTotal, rowsInPage, minPageRow, maxPageRow)
     в поля внутренней модели (total, current_page, pages_count, has_next, has_prev, per_page).
     """
-    total = pages_info_1c.get("rowsTotal", 0)
-    pages_total = pages_info_1c.get("pagesTotal", 0)
-    rows_in_page = pages_info_1c.get("rowsInPage", size)
+    total_raw = pages_info_1c.get("rowsTotal", 0)
+    pages_total_raw = pages_info_1c.get("pagesTotal")
+    rows_in_page_raw = pages_info_1c.get("rowsInPage", size)
+
+    try:
+        total = int(total_raw)
+    except (TypeError, ValueError):
+        total = 0
+
+    try:
+        rows_in_page = int(rows_in_page_raw)
+    except (TypeError, ValueError):
+        rows_in_page = int(size) if size is not None else 10
+
+    if isinstance(pages_total_raw, int):
+        pages_total = pages_total_raw
+    elif isinstance(pages_total_raw, float):
+        pages_total = int(math.ceil(pages_total_raw))
+    else:
+        pages_total = int(math.ceil(total / rows_in_page)) if rows_in_page > 0 else 0
 
     # Вычисляем текущую страницу (1-based)
-    current_page = (start // size) + 1 if size > 0 else 1
+    # Support both 1-based page number and offset semantics in `start`
+    if size > 0 and 1 <= start <= max(pages_total, 1):
+        current_page = start
+    else:
+        current_page = (start // size) + 1 if size > 0 else 1
 
     # Определяем, есть ли следующая и предыдущая страницы
     has_next = current_page < pages_total if pages_total > 0 else False
@@ -48,11 +70,11 @@ def _adapt_pages_info_from_1c(pages_info_1c: dict, start: int = 0, size: int = 1
 
     return OutsourcingPagesInfo(
         total=total,
-        current_page=current_page,
-        pages_count=pages_total,
+        current_page=int(current_page),
+        pages_count=int(pages_total),
         has_next=has_next,
         has_prev=has_prev,
-        per_page=rows_in_page,
+        per_page=int(rows_in_page),
     )
 
 
