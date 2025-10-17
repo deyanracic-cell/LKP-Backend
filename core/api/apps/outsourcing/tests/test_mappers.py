@@ -34,6 +34,7 @@ class TestOutsourcingMappers:
             guidUnreliable="unreliable-guid-123",
             oldSurname="Петров",
             passportIssueDate="2010-05-20",
+            document_type="Паспорт гражданина РФ",
         )
 
     @pytest.fixture
