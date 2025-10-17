@@ -54,6 +54,7 @@ class TestOutsourcingMappers:
             old_surname="Петров",
             passport_issue_date=date(2010, 5, 20),
             city="Москва",
+            document_type="Иностранный паспорт",
         )
 
     def test_add_employee_to_unreliable_employee_success(
@@ -98,6 +99,7 @@ class TestOutsourcingMappers:
             guidUnreliable="",
             oldSurname="",
             passportIssueDate="2010-01-01",
+            document_type="Иностранный паспорт",
         )
         email = "minimal@test.com"
 
@@ -155,6 +157,7 @@ class TestOutsourcingMappers:
             old_surname="Петров",  # Не может быть пустым
             passport_issue_date=date(2010, 5, 20),
             city="Санкт-Петербург",
+            document_type="Иностранный паспорт",
         )
         city_id = "city-guid-spb"
 
@@ -180,6 +183,7 @@ class TestOutsourcingMappers:
             old_surname="Смит-Джонсон",
             passport_issue_date=date(2005, 3, 10),
             city="Екатеринбург",
+            document_type="Иностранный паспорт",
         )
         city_id = "city-guid-ekb"
 
@@ -210,6 +214,7 @@ class TestOutsourcingMappers:
             old_surname="Николаева",  # Не может быть пустым
             passport_issue_date=issue_date,
             city="Новосибирск",
+            document_type="Иностранный паспорт",
         )
         city_id = "city-guid-nsk"
 
@@ -234,6 +239,7 @@ class TestOutsourcingMappers:
             old_surname="Николаева",
             passport_issue_date=date(2008, 9, 15),
             city="Казань",
+            document_type="Иностранный паспорт",
         )
         city_id = "city-guid-kzn"
         email = "elena@test.com"
