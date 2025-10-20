@@ -20,6 +20,7 @@
             <th>Priority</th>
             <th>Name</th>
             <th>HTML</th>
+            <th>File</th>
             <th>Enabled</th>
             <th width="100">Actions</th>
         </tr>
@@ -28,6 +29,16 @@
             <td>{{ txt.priority }}</td>
             <td>{{ txt.name }}</td>
             <td><script>document.write($.parseHTML('{{txt.innerHTML}}')[0].data)</script></td>
+            <td>
+                {% if txt.file_path %}
+                <a href="{{ txt.file_path }}" target="_blank" title="Скачать файл">
+                    <i class="icofont-file-alt"></i> 
+                    {{ txt.file_path.split('/')[-1] }}
+                </a>
+                {% else %}
+                <span class="text-muted">Файл не загружен</span>
+                {% endif %}
+            </td>
             <td width="50">{% if txt.enabled == True %} Yes {% else %} No {% endif %}</td>
 
             <td><a href="/admin/legitimacy/{{ txt.id }}" class="btn btn-primary btn-sm"><i class="icofont-edit-alt"></i></a>

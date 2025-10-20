@@ -23,6 +23,7 @@ class Legitimacy(Model):
     priority: int = 1
     date: datetime
     enabled: Optional[bool] = True
+    file_path: Optional[str] = ""
 
 
 class AbstractTaskData(EmbeddedModel):

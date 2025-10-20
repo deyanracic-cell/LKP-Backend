@@ -36,6 +36,7 @@ async def legitimacy_post(request: Request, id: str):
     innerHTML = form.get("innerHTML")
     priority = form.get("priority")
     disabled = form.get("disabled")
+    legitimacy_file = form.get("legitimacy_file")
     try:
         if legitimacy is None:
             raise HTTPException(400, detail="Legitimacy not found")
@@ -45,6 +46,10 @@ async def legitimacy_post(request: Request, id: str):
         legitimacy.innerHTML = innerHTML
         legitimacy.date = datetime.now()
         legitimacy.enabled = not disabled
+
+        if legitimacy_file:
+            legitimacy.file_path = legitimacy_file
+
         await engine.save(legitimacy)
 
         return RedirectResponse(f"{PREFIX_ADMIN}/legitimacy", status_code=303)

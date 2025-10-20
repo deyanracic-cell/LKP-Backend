@@ -9,6 +9,7 @@ from odmantic import ObjectId
 from core.api.apps.documents.models import Documents
 from core.api.apps.form_supplier.models import CommercialOfferFile, StandardFormContract
 from core.api.apps.instructions.models import Instructions
+from core.base.models import Legitimacy
 from core.srv.config import DOCS_DIR, DOCS_URL
 from core.srv.db.mongodb import engine
 
@@ -28,6 +29,7 @@ class FileUploadHandler:
     ENTITY_TYPE_DOCUMENT = "document"
     ENTITY_TYPE_COMMERCIAL_OFFER = "commercial_offer"
     ENTITY_TYPE_STANDARD_FORM = "standard_form"
+    ENTITY_TYPE_LEGITIMACY = "legitimacy"
 
     # Карта допустимых типов файлов для сущностей
     ENTITY_ALLOWED_TYPES = {
@@ -35,6 +37,7 @@ class FileUploadHandler:
         ENTITY_TYPE_DOCUMENT: [FILE_TYPE_PDF, FILE_TYPE_WORD, FILE_TYPE_EXCEL, FILE_TYPE_IMAGE, FILE_TYPE_OTHER],
         ENTITY_TYPE_COMMERCIAL_OFFER: [FILE_TYPE_PDF],
         ENTITY_TYPE_STANDARD_FORM: [FILE_TYPE_PDF, FILE_TYPE_WORD],
+        ENTITY_TYPE_LEGITIMACY: [FILE_TYPE_PDF, FILE_TYPE_WORD, FILE_TYPE_EXCEL, FILE_TYPE_IMAGE, FILE_TYPE_OTHER],
     }
 
     def __init__(self, request: Request):
@@ -260,6 +263,7 @@ class FileUploadHandler:
                 self.ENTITY_TYPE_DOCUMENT: self._update_document,
                 self.ENTITY_TYPE_COMMERCIAL_OFFER: self._update_commercial_offer,
                 self.ENTITY_TYPE_STANDARD_FORM: self._update_standard_form,
+                self.ENTITY_TYPE_LEGITIMACY: self._update_legitimacy,
             }
 
             if entity_type in update_methods:
@@ -368,6 +372,31 @@ class FileUploadHandler:
             return False
         except Exception as e:
             logger.error(f"[UPLOAD] Ошибка при обновлении стандартной формы {entity_id}: {str(e)}")
+            return False
+
+    async def _update_legitimacy(self, entity_id: str, file_url: str) -> bool:
+        """
+        Обновляет путь к файлу легитимности
+
+        Args:
+            entity_id: ID легитимности
+            file_url: URL загруженного файла
+
+        Returns:
+            bool: True если легитимность была обновлена, иначе False
+        """
+        try:
+            obj_id = ObjectId(entity_id)
+            result = await engine.find_one(Legitimacy, Legitimacy.id == obj_id)
+            if result:
+                result.file_path = file_url
+                await engine.save(result)
+                logger.success(f"[UPLOAD] Обновлена легитимность {entity_id}: file_path={file_url}")
+                return True
+            logger.warning(f"[UPLOAD] Легитимность {entity_id} не найдена")
+            return False
+        except Exception as e:
+            logger.error(f"[UPLOAD] Ошибка при обновлении легитимности {entity_id}: {str(e)}")
             return False
 
     def _validate_file_type(self, file_type: str, entity_type: str) -> bool:

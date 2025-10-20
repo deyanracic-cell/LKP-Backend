@@ -9,9 +9,13 @@
 <link rel="stylesheet" href="{{ url_for('static', path='common/css/cleditor/jquery.cleditor.css') }}">
 <script src="{{ url_for('static', path='common/js/cleditor/jquery.cleditor.min.js') }}"></script>
 <script src="{{ url_for('static', path='admin/js/banner.js') }}"></script>
+<script src="{{ url_for('static', path='admin/js/file-uploader.js') }}"></script>
 <style>
     .input-group-text {
         width: 5rem;
+    }
+    .file-preview-container {
+        /* Стили по умолчанию */
     }
 </style>
 <div class="block1 row mb-3">
@@ -42,6 +46,39 @@
 
         <br>
 
+        <div class="row col-md-12 mb-3">
+            <div class="col-md-9">
+                <label for="legitimacy-file-input" class="form-label">Загрузить файл легитимности</label>
+                {# Скрытое поле для URL #}
+                <input id="legitimacy_file" class="form-control" type="hidden" name="legitimacy_file"
+                       value="{% if data and data.file_path %}{{data.file_path}}{% endif %}">
+
+                {# HTML загрузчика #}
+                <div class="file-upload-container" id="legitimacy-uploader">
+                    <div class="input-group">
+                        <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать файл</button>
+                        <span class="form-control file-name-display">Файл не выбран</span>
+                        <input class="form-control d-none" name="file_input_ignore" type="file" accept="*/*"> {# Принимаем любые файлы #}
+                        <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
+                    </div>
+                    {# Прогресс-бар добавится сюда #}
+                </div>
+                 {# Ссылка на существующий файл #}
+                 <a href="#" class="existing-file-link mt-1 text-muted" download style="display: block; text-decoration: none; pointer-events: none;">Файл не выбран</a>
+                 {# Сообщение об ошибке от компонента #}
+                 <div class="col-12 text-danger file-upload-component-error"></div>
+            </div>
+            {# контейнер для предпросмотра #}
+            <div class="col-md-3 text-center file-preview-container">
+                <a data-fancybox="legitimacy_gallery" class="file-preview-link" href="#">
+                    <iframe class="rounded mx-auto file-preview-pdf" src="#" style="width:200px; height:200px; display:none;" frameborder="0"></iframe>
+                    <img class="rounded mx-auto file-preview-img" src="#" style="max-width:200px; max-height:200px; display:none;" alt="Preview">
+                </a>
+            </div>
+        </div>
+
+        <br>
+
         <div class="form-check" style="margin-top: 5">
             <input class="form-check-input" name="disabled" type="checkbox"  value="{{data.enabled}}"
                    {% if data.enabled == False %}checked="checked"{% endif %}
@@ -57,5 +94,83 @@
         </div>
     </form>
 </div>
+
+<script>
+    $(document).ready(function() {
+        const legitimacyId = '{{ data.id if data and data.id else "new" }}';
+        const initialPath = '{{ data.file_path if data and data.file_path else "" }}';
+
+        const $existingFileLink = $('.existing-file-link');
+        const $fileNameDisplay = $('#legitimacy-uploader .file-name-display');
+        const $previewContainer = $('.file-preview-container');
+        const $previewLink = $('.file-preview-link');
+        const $previewPdf = $('.file-preview-pdf');
+        const $previewImg = $('.file-preview-img');
+
+        function updateLegitimacyUI(filePath) {
+            console.log('Updating Legitimacy UI for path:', filePath);
+            if (!filePath) {
+                $existingFileLink.text('Файл не выбран').addClass('text-muted').removeClass('text-primary').attr('href', '#').css('pointer-events', 'none');
+                $previewPdf.hide().attr('src', '');
+                $previewImg.hide().attr('src', '');
+                $previewLink.attr('href', '#');
+                $previewContainer.hide();
+                return;
+            }
+            const filename = filePath.split('/').pop();
+            const extension = filename.split('.').pop().toLowerCase();
+
+            $existingFileLink.text('Файл: ' + filename)
+                             .removeClass('text-muted').addClass('text-primary')
+                             .attr('href', filePath).css('pointer-events', 'auto');
+            $previewLink.attr('href', filePath);
+            $previewContainer.show();
+
+            if (extension === 'pdf') {
+                $previewPdf.attr('src', filePath).show();
+                $previewImg.hide();
+            } else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) {
+                $previewImg.attr('src', filePath).show();
+                $previewPdf.hide();
+            } else {
+                $previewPdf.hide();
+                $previewImg.hide();
+                $previewContainer.hide();
+            }
+        }
+
+        try {
+            window.legitimacyUploader = new FileUploader({
+                selector: '#legitimacy-uploader',
+                uploadUrl: '/admin/upload_files/upload',
+                entityId: legitimacyId,
+                entityType: 'legitimacy',
+                fileType: 'file',
+                acceptTypes: '*/*',
+                parentFieldSelector: '#legitimacy_file',
+                onFileSelected: (file) => {
+                    updateLegitimacyUI(''); // Скрываем ссылку на старый файл
+                },
+                onFileCleared: () => {
+                    updateLegitimacyUI(initialPath); // Показываем ссылку на исходный файл
+                    $fileNameDisplay.text('Файл не выбран');
+                }
+            });
+            console.log('Legitimacy FileUploader initialized.');
+
+            // Отображаем начальный файл
+            if (initialPath) {
+                updateLegitimacyUI(initialPath);
+                $fileNameDisplay.text(initialPath.split('/').pop());
+            } else {
+                 $fileNameDisplay.text('Файл не выбран');
+            }
+
+        } catch (e) {
+            console.error("Ошибка инициализации FileUploader:", e);
+            $('.file-upload-component-error').text('Ошибка инициализации компонента загрузки.');
+        }
+    });
+</script>
 
 {% endblock %}
