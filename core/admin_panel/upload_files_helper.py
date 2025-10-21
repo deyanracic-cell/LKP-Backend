@@ -96,7 +96,15 @@ class FileUploadHandler:
                 return self._format_response("", "", "error", f"Ошибка при сохранении файла: {str(e)}")
 
             if actual_entity_id and actual_entity_type and actual_entity_id not in ("new", "undefined"):
-                success = await self._update_entity_file_path(actual_entity_type, actual_entity_id, file_url)
+                # Передаем метаданные файла для типов, которые это поддерживают
+                success = await self._update_entity_file_path(
+                    actual_entity_type,
+                    actual_entity_id,
+                    file_url,
+                    file_name=file.filename,
+                    file_size=file.size if hasattr(file, "size") else 0,
+                    content_type=file.content_type or "",
+                )
                 if success:
                     logger.success(f"[UPLOAD] Сущность успешно обновлена: {actual_entity_type}/{actual_entity_id}")
                 else:
@@ -238,14 +246,25 @@ class FileUploadHandler:
         logger.debug(f"[UPLOAD] Формирование ответа: status={status}, url={url}")
         return response
 
-    async def _update_entity_file_path(self, entity_type: str, entity_id: str, file_url: str) -> bool:
+    async def _update_entity_file_path(
+        self,
+        entity_type: str,
+        entity_id: str,
+        file_url: str,
+        file_name: str = "",
+        file_size: int = 0,
+        content_type: str = "",
+    ) -> bool:
         """
-        Обновляет путь к файлу в сущности (Instruction, Document, CommercialOfferFile, StandardFormContract)
+        Обновляет путь к файлу в сущности (Instruction, Document, CommercialOfferFile, StandardFormContract, Legitimacy)
 
         Args:
-            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
+            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form', 'legitimacy')
             entity_id: ID сущности
             file_url: URL загруженного файла
+            file_name: Имя файла (опционально, для типов поддерживающих метаданные)
+            file_size: Размер файла (опционально, для типов поддерживающих метаданные)
+            content_type: MIME-тип (опционально, для типов поддерживающих метаданные)
 
         Returns:
             bool: True если сущность была успешно обновлена, иначе False
@@ -257,13 +276,16 @@ class FileUploadHandler:
         logger.info(f"[UPLOAD] Обновление сущности: тип={entity_type}, id={entity_id}, url={file_url}")
 
         try:
-            # Выбираем метод обновления в зависимости от типа сущности
+            # Для legitimacy передаем дополнительные параметры
+            if entity_type == self.ENTITY_TYPE_LEGITIMACY:
+                return await self._update_legitimacy(entity_id, file_url, file_name, file_size, content_type)
+
+            # Для остальных типов используем простую сигнатуру
             update_methods = {
                 self.ENTITY_TYPE_INSTRUCTION: self._update_instruction,
                 self.ENTITY_TYPE_DOCUMENT: self._update_document,
                 self.ENTITY_TYPE_COMMERCIAL_OFFER: self._update_commercial_offer,
                 self.ENTITY_TYPE_STANDARD_FORM: self._update_standard_form,
-                self.ENTITY_TYPE_LEGITIMACY: self._update_legitimacy,
             }
 
             if entity_type in update_methods:
@@ -374,29 +396,51 @@ class FileUploadHandler:
             logger.error(f"[UPLOAD] Ошибка при обновлении стандартной формы {entity_id}: {str(e)}")
             return False
 
-    async def _update_legitimacy(self, entity_id: str, file_url: str) -> bool:
+    async def _update_legitimacy(
+        self, entity_id: str, file_url: str, file_name: str = "", file_size: int = 0, content_type: str = ""
+    ) -> bool:
         """
-        Обновляет путь к файлу легитимности
+        Добавляет новое вложение к легитимности
 
         Args:
             entity_id: ID легитимности
             file_url: URL загруженного файла
+            file_name: Имя файла
+            file_size: Размер файла в байтах
+            content_type: MIME-тип файла
 
         Returns:
-            bool: True если легитимность была обновлена, иначе False
+            bool: True если вложение было добавлено, иначе False
         """
         try:
+            from datetime import datetime
+
             obj_id = ObjectId(entity_id)
             result = await engine.find_one(Legitimacy, Legitimacy.id == obj_id)
             if result:
-                result.file_path = file_url
+                # Инициализируем attachments если None
+                if result.attachments is None:
+                    result.attachments = []
+
+                # Создаем новое вложение
+                new_attachment = {
+                    "file_url": file_url,
+                    "file_name": file_name,
+                    "uploaded_at": datetime.now().isoformat(),
+                    "file_size": file_size,
+                    "content_type": content_type,
+                }
+
+                # Добавляем в массив
+                result.attachments.append(new_attachment)
+
                 await engine.save(result)
-                logger.success(f"[UPLOAD] Обновлена легитимность {entity_id}: file_path={file_url}")
+                logger.success(f"[UPLOAD] Добавлено вложение к легитимности {entity_id}: {file_name}")
                 return True
             logger.warning(f"[UPLOAD] Легитимность {entity_id} не найдена")
             return False
         except Exception as e:
-            logger.error(f"[UPLOAD] Ошибка при обновлении легитимности {entity_id}: {str(e)}")
+            logger.error(f"[UPLOAD] Ошибка при добавлении вложения к легитимности {entity_id}: {str(e)}")
             return False
 
     def _validate_file_type(self, file_type: str, entity_type: str) -> bool:

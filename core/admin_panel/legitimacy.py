@@ -92,3 +92,62 @@ async def legitimacy_delete(request: Request, id: str):
         raise HTTPException(400, detail=str(e))
 
     return RedirectResponse(f"{PREFIX_ADMIN}/legitimacy")
+
+
+@router.post("/{legitimacy_id}/attachment/delete")
+async def legitimacy_attachment_delete(request: Request, legitimacy_id: str):
+    """
+    Удаляет конкретное вложение из легитимности по индексу
+
+    Args:
+        legitimacy_id: ID легитимности
+
+    Form data:
+        attachment_index: Индекс вложения в массиве attachments
+    """
+    try:
+        form = await request.form()
+        attachment_index = int(form.get("attachment_index", -1))
+
+        legitimacy = await engine.find_one(Legitimacy, Legitimacy.id == ObjectId(legitimacy_id))
+        if legitimacy is None:
+            raise HTTPException(404, detail="Legitimacy not found")
+
+        if legitimacy.attachments and 0 <= attachment_index < len(legitimacy.attachments):
+            deleted_file = legitimacy.attachments.pop(attachment_index)
+            await engine.save(legitimacy)
+            return {"status": "success", "message": f"Файл {deleted_file.get('file_name', '')} удален"}
+        else:
+            raise HTTPException(400, detail="Invalid attachment index")
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete attachment: {str(e)}")
+
+
+@router.delete("/{legitimacy_id}/attachment/{attachment_index}")
+async def legitimacy_attachment_delete_rest(request: Request, legitimacy_id: str, attachment_index: int):
+    """
+    RESTful эндпоинт для удаления вложения (DELETE метод)
+
+    Args:
+        legitimacy_id: ID легитимности
+        attachment_index: Индекс вложения в массиве
+    """
+    try:
+        legitimacy = await engine.find_one(Legitimacy, Legitimacy.id == ObjectId(legitimacy_id))
+        if legitimacy is None:
+            raise HTTPException(404, detail="Legitimacy not found")
+
+        if legitimacy.attachments and 0 <= attachment_index < len(legitimacy.attachments):
+            deleted_file = legitimacy.attachments.pop(attachment_index)
+            await engine.save(legitimacy)
+            return {"status": "success", "message": f"Файл {deleted_file.get('file_name', '')} удален"}
+        else:
+            raise HTTPException(400, detail="Invalid attachment index")
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete attachment: {str(e)}")

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from odmantic import EmbeddedModel, Model
 
@@ -18,12 +18,24 @@ class SendedSms(Model):
 
 
 class Legitimacy(Model):
+    """
+    Модель статей легитимности
+
+    Attachments хранятся как список словарей с ключами:
+    - file_url: str - URL файла
+    - file_name: str - оригинальное имя файла
+    - uploaded_at: str - дата загрузки (ISO format)
+    - file_size: int - размер файла в байтах
+    - content_type: str - MIME-тип файла
+    """
+
     name: str
     innerHTML: str = ""
     priority: int = 1
     date: datetime
     enabled: Optional[bool] = True
     file_path: Optional[str] = ""
+    attachments: Optional[List[Dict[str, Any]]] = []
 
 
 class AbstractTaskData(EmbeddedModel):
