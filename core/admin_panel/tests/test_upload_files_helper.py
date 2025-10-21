@@ -6,7 +6,7 @@ python -m pytest core/admin_panel/tests/test_upload_files_helper.py --cov=core.a
 --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
 """
 
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import ANY, AsyncMock, Mock, patch
 
 from fastapi import Request, UploadFile
 
@@ -121,7 +121,15 @@ class TestProcessUpload:
             assert result["status"] == "success"
             assert result["url"] == "http://localhost:8000/docs/test.pdf"
             assert result["type"] == ".pdf"
-            mock_update.assert_called_once_with("legitimacy", "1", "http://localhost:8000/docs/test.pdf")
+            # Проверяем вызов с новыми параметрами (file_name, file_size, content_type)
+            mock_update.assert_called_once_with(
+                "legitimacy",
+                "1",
+                "http://localhost:8000/docs/test.pdf",
+                file_name="test.pdf",
+                file_size=ANY,
+                content_type=ANY,
+            )
 
     @patch("core.admin_panel.upload_files_helper.FileUploadHandler._save_file")
     @patch("core.admin_panel.upload_files_helper.FileUploadHandler._validate_file_type")
@@ -468,19 +476,25 @@ class TestUpdateEntityMethods:
 
     @patch("core.admin_panel.upload_files_helper.engine")
     async def test_update_legitimacy_success(self, mock_engine):
-        """Test successful legitimacy update"""
+        """Test successful legitimacy update with attachments"""
         mock_request = Mock(spec=Request)
         mock_request.base_url = "http://localhost:8000/"
         handler = FileUploadHandler(mock_request)
 
         mock_legitimacy = Mock(spec=Legitimacy)
+        mock_legitimacy.attachments = []  # Инициализируем пустой список для attachments
         mock_engine.find_one = AsyncMock(return_value=mock_legitimacy)
         mock_engine.save = AsyncMock(return_value=None)
 
-        result = await handler._update_legitimacy(VALID_OBJECT_ID, "/path/to/file.pdf")
+        result = await handler._update_legitimacy(
+            VALID_OBJECT_ID, "/path/to/file.pdf", file_name="test.pdf", file_size=1024, content_type="application/pdf"
+        )
 
         assert result is True
-        assert mock_legitimacy.file_path == "/path/to/file.pdf"
+        # Проверяем, что файл добавлен в attachments (новое поведение)
+        assert len(mock_legitimacy.attachments) == 1
+        assert mock_legitimacy.attachments[0]["file_url"] == "/path/to/file.pdf"
+        assert mock_legitimacy.attachments[0]["file_name"] == "test.pdf"
         mock_engine.save.assert_called_once_with(mock_legitimacy)
 
     @patch("core.admin_panel.upload_files_helper.engine")
@@ -557,7 +571,7 @@ class TestUpdateEntityFilePathRouter:
     """
 
     async def test_update_entity_file_path_legitimacy(self):
-        """Test entity file path update router for legitimacy"""
+        """Test entity file path update router for legitimacy with metadata"""
         mock_request = Mock(spec=Request)
         mock_request.base_url = "http://localhost:8000/"
         handler = FileUploadHandler(mock_request)
@@ -566,7 +580,8 @@ class TestUpdateEntityFilePathRouter:
             result = await handler._update_entity_file_path("legitimacy", "1", "/path/to/file.pdf")
 
             assert result is True
-            mock_update.assert_called_once_with("1", "/path/to/file.pdf")
+            # Для legitimacy передаются дополнительные параметры (пустые по умолчанию)
+            mock_update.assert_called_once_with("1", "/path/to/file.pdf", "", 0, "")
 
     async def test_update_entity_file_path_document(self):
         """Test entity file path update router for document"""
