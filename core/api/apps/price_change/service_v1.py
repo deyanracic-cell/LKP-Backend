@@ -207,7 +207,8 @@ class PriceChangeService(AbstractPriceChange):
         try:
             for i, app_id in enumerate(application_id):
                 content = await self.__client1C.get_endpoint(
-                    f"price/applications/{supplier_id}/", MethodResult.Data, {"priceChangeAppId": app_id}
+                    f"price/application/{app_id}/",
+                    MethodResult.Data,
                 )
                 self._validate(content)
                 if content["error"]:
