@@ -25,6 +25,9 @@ class ApplicationsData(BaseModelSchemaODM):
     date: str = Field(description="Дата применения цены")
     status: Value = Field(description="Статус")
     error: bool = Field(default=False, description="Есть ли ошибки ")
+    type_change: Optional[TypeChangeEnum] = Field(
+        None, description="Тип изменения цен: increase/decrease", alias="typeChange"
+    )
 
 
 class PriceWaresData(BaseModelSchemaODM):
