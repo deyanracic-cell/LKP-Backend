@@ -16,6 +16,7 @@ from core.api.apps.outsourcing.schemas.body import (
 from core.api.apps.outsourcing.schemas.data import (
     ApplicationAttachmentsListData,
     OutsourcingApplicationDayEmployeeData,
+    OutsourcingApplicationSplit,
     OutsourcingApplicationsWithPagesData,
     OutsourcingCity,
     OutsourcingDirection,
@@ -98,6 +99,12 @@ class OutsourcingService(abc.ABC):
         self, supplier_id: str, body: OutsourcingApplicationCompleteBody, user: User
     ) -> bool:
         """Метод для завершения работы с заявкой"""
+
+    @abc.abstractmethod
+    async def add_application_day_split(
+        self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User
+    ) -> OutsourcingApplicationSplit:
+        """Метод для разбиения заявки на несколько сотрудников"""
 
 
 class OutsourcingPretensionService(abc.ABC):

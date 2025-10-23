@@ -12,6 +12,7 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationAddDayBody,
     OutsourcingApplicationAddRowBody,
     OutsourcingApplicationCompleteBody,
+    OutsourcingApplicationSplitBody,
     OutsourcingApplicationsSearchBody,
 )
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationComplete
@@ -22,6 +23,7 @@ from core.api.apps.outsourcing.schemas.responses import (
     GetOutsourcingStatisticSuccessResponseData,
     OutsourcingApplicationCompleteData,
     OutsourcingApplicationDayEmployeesResponseData,
+    OutsourcingApplicationSplitData,
     StatusEmployeeSuccessResponseData,
 )
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
@@ -283,3 +285,29 @@ async def api_complete_application(
         return ErrorResponseData(messages=e.args)
 
     return OutsourcingApplicationCompleteData(data=data)
+
+
+@v1_0.post(
+    "/application/day/split/{supplier_id}",
+    responses={
+        200: {"model": ApplicationsSuccessResponseData, "description": "Ok"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
+@inject
+async def api_application_day_split(
+    supplier_id: str = Path(..., description="Код поставщика"),
+    body: OutsourcingApplicationSplitBody = Body(...),
+    user: User = Depends(get_user),
+    service: OutsourcingService = Depends(Provide[OutsourcingContainer.outsourcing_service]),
+):
+    """ "
+    Разбиение заявки
+    """
+    try:
+        logger.info("Попытка разбиения заявки на аутсорс по: %s", supplier_id)
+        data = await service.add_application_day_split(supplier_id, body, user)
+    except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+
+    return OutsourcingApplicationSplitData(data=data)

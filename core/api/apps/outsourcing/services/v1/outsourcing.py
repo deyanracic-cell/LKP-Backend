@@ -5,7 +5,7 @@ from typing import List
 
 import core.api.apps.outsourcing.utils as utils
 from core.api.apps.auth.models import User
-from core.api.apps.outsourcing.exceptions import OutsourcingBadStatusException
+from core.api.apps.outsourcing.exceptions import ExternalServiceException, OutsourcingBadStatusException
 from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationAddDayBody,
     OutsourcingApplicationAddRowBody,
@@ -15,6 +15,7 @@ from core.api.apps.outsourcing.schemas.body import (
 )
 from core.api.apps.outsourcing.schemas.data import (
     OutsourcingApplicationsData,
+    OutsourcingApplicationSplit,
     OutsourcingApplicationsWithPagesData,
     OutsourcingEmployeeStatus,
     OutsourcingEmployeesWorkTypeData,
@@ -274,3 +275,13 @@ class OutsourcingServiceImpl(OutsourcingService):
         utils.validate(content)
 
         return content.get("data")[0].get("status")
+
+    async def add_application_day_split(self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User):
+        try:
+            url = f"{LKP_1C_URL}outsourcing/applications/day/split/{supplier_id}/"
+            content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
+            utils.validate(content)
+            return OutsourcingApplicationSplit(res="Заявка успешно разбита")
+        except Exception as e:
+            logger.error(f"Ошибка при разбиении заявки: {e}, supplier_id={supplier_id}")
+            raise ExternalServiceException(f"Ошибка разбиения заявки: {str(e)}") from e

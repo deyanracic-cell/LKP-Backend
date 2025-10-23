@@ -446,3 +446,7 @@ class OutsourcingQualityReportData(BaseModel):
 
 class OutsourcingApplicationComplete(BaseModelSchemaODM):
     status: bool = Field(description="", alias="status")
+
+
+class OutsourcingApplicationSplit(BaseModelSchemaODM):
+    res: str = Field(description="", alias="status")
