@@ -1,5 +1,6 @@
 from functools import wraps
-from typing import Callable, Awaitable, Any
+from typing import Any, Awaitable, Callable
+
 from core.api.apps.auth.models import User
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
@@ -18,4 +19,5 @@ def update_user_guid_before_call(func: Callable) -> Callable[..., Awaitable[Any]
             client.update_user_guid(str(user.UUID))
 
         return await func(self, *args, **kwargs)
+
     return wrapper

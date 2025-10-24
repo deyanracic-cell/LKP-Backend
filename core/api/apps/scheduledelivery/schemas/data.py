@@ -1,11 +1,10 @@
 import datetime
 from typing import List, Optional, Union
 
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
-from pydantic import BaseModel
 
 
 class ApplicationStatusData(BaseModelSchemaODM):
@@ -170,6 +169,7 @@ class PossibleOptionsData(BaseModelSchemaODM):
 class PeriodData(BaseModelSchemaODM):
     date_from: Optional[datetime.date | str] = Field(None, description="Начало", alias="dateFrom")
     date_to: Optional[datetime.date | str] = Field(None, description="Конец", alias="dateTo")
+
 
 class WaresGroupsFromSupplier(BaseModel):
     guid: Optional[str] = Field(description="Идентификатор товарной группы")
