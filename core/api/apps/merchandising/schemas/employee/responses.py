@@ -2,6 +2,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from core.base.schemas.responses import SuccessResponseData
+
 from .data import MerchandiserData, MerchandiserPhotoData, MerchandiserShortData, MerchandiserStatusData
 
 

@@ -15,7 +15,8 @@ from core.api.apps.scheduledelivery.schemas.responces import (
     AvailableProducersSuccessResponseData,
     AvailableStoresSuccessResponseData,
     AvailableTempModeSuccessResponseData,
-    AvailableWaresGroupsSuccessResponseData, WaresGroupsFromSupplierResponseData,
+    AvailableWaresGroupsSuccessResponseData,
+    WaresGroupsFromSupplierResponseData,
 )
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.services.users.containers import UsersAppContainer
@@ -271,7 +272,7 @@ async def wares_groups_of_supplier(
     """
     try:
         user = await user_service.get_user_by_request(request)
-        data = await service.get_wares_groups_from_suppliers(supplier_id ,user)
+        data = await service.get_wares_groups_from_suppliers(supplier_id, user)
     except CommException as e:
         return ErrorResponseData(messages=e.args)
 

@@ -6,8 +6,10 @@ from fastapi.params import Query
 
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.containers import MerchandisingContainer
-from core.api.apps.merchandising.schemas.report.responses import ProductivityReportResponseData, \
-    ScheduleReportResponseData
+from core.api.apps.merchandising.schemas.report.responses import (
+    ProductivityReportResponseData,
+    ScheduleReportResponseData,
+)
 from core.api.apps.merchandising.services.v1.report import MerchandisingReportService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
@@ -47,7 +49,7 @@ async def get_productivity_report(
             merchandiser=merchandiser,
             store=store,
             supplier_id=supplier_id,
-            user=user
+            user=user,
         )
 
         logger.info("Ответ от 1С: %s ", data)
@@ -86,7 +88,7 @@ async def get_schedule_report(
             merchandiser=merchandiser,
             store=store,
             supplier_id=supplier_id,
-            user=user
+            user=user,
         )
 
         logger.info("Ответ от 1С: %s ", data)

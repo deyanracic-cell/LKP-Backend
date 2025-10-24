@@ -20,3 +20,9 @@ class MerchandiserEmployeePhotoException(MerchandisingException):
     """Ошибка при проверке сотрудника в СБ"""
 
     pass
+
+
+class ExternalServiceException(MerchandisingException):
+    """Исключение для ошибок внешних сервисов"""
+
+    pass

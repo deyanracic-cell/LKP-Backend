@@ -3,7 +3,6 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
-
 class ProductivityDateData(BaseModel):
     date: str = Field(description="Дата в формате ISO")
     numberOfSKU: float = Field(description="Кол-во SKU")
