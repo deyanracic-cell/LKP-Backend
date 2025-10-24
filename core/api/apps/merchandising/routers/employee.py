@@ -21,7 +21,7 @@ from core.api.apps.merchandising.schemas.employee.responses import (
     MerchandiserSuccessResponseData,
 )
 from core.api.apps.merchandising.services.v1.services import MerchandiserService
-from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
+from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
 
 logger = logging.getLogger(__name__)
