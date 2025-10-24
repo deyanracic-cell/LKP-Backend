@@ -25,7 +25,7 @@ from core.api.apps.outsourcing.schemas.responses import (
     StatusEmployeeSuccessResponseData,
 )
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
-from core.base.schemas.responses import ErrorResponseData
+from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.dependencies import get_user
 
 logger = logging.getLogger(__name__)
@@ -157,17 +157,15 @@ async def api_add_application_row(
 
 
 @v1_0.post(
-    "/applications/day/{supplier_id}/{date_from}/{date_to}",
+    "/applications/day/{supplier_id}/",
     responses={
-        200: {"model": ApplicationsSuccessResponseData, "description": "Ok"},
+        200: {"model": SuccessResponseData, "description": "Ok"},
         400: {"model": ErrorResponseData, "description": "Api error"},
     },
 )
 @inject
 async def api_add_application_day(
     supplier_id: str = Path(..., description="Код поставщика"),
-    date_from: str | None = Path(..., description="Период с..."),
-    date_to: str | None = Path(..., description="Период по..."),
     body: OutsourcingApplicationAddDayBody = Body(...),
     user: User = Depends(get_user),
     service: OutsourcingService = Depends(Provide[OutsourcingContainer.outsourcing_service]),
@@ -177,12 +175,9 @@ async def api_add_application_day(
     """
     try:
         await service.add_application_day(supplier_id, body, user)
-        data = await service.get_applications(
-            supplier_id, date_from, date_to, body.store, body.type_work, body.direction, body.guid_string_task
-        )
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
-    return ApplicationsSuccessResponseData(data=data)
+    return SuccessResponseData()
 
 
 @v1_0.get(

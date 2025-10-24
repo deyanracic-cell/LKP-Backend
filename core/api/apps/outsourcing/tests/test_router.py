@@ -178,19 +178,15 @@ class TestOutsourcingRouter:
     ) -> None:
         """Тест успешного добавления дня заявки."""
         supplier_id = "11508"
-        date_from = "2023-12-01"
-        date_to = "2023-12-31"
 
         # Сериализация с правильной обработкой алиасов
         body_dict = sample_application_add_day_body.model_dump(by_alias=True)
 
-        response = test_client.post(
-            f"/api/v1.0/outsourcing/applications/day/{supplier_id}/{date_from}/{date_to}", json=body_dict
-        )
+        response = test_client.post(f"/api/v1.0/outsourcing/applications/day/{supplier_id}/", json=body_dict)
 
         assert response.status_code == 200
         response_data = response.json()
-        assert "data" in response_data
+        # Updated: endpoint now returns SuccessResponseData instead of ApplicationsSuccessResponseData
         assert "resultCode" in response_data
         assert "messages" in response_data
 
