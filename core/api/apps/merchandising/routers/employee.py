@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
@@ -22,6 +23,8 @@ from core.api.apps.merchandising.schemas.employee.responses import (
 from core.api.apps.merchandising.services.v1.services import MerchandiserService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
 from core.srv.dependencies import get_user
+
+logger = logging.getLogger(__name__)
 
 v1_0 = APIRouter()
 v1_0_no_protection = APIRouter()
@@ -48,7 +51,11 @@ async def get_merchandisers(
     Получает список мерчендайзеров с пагинацией, фильтрацией и сортировкой
     """
     try:
+        logger.info("Попытка получения списка мерчендайзеров по: %s", supplier_id)
+
         data, total = await service.get_merchandisers_list(start, size, filter, sort, user, supplier_id)
+
+        logger.info("Ответ от 1С: %s ", data)
     except MerchandiserEmployeeValidationException as e:
         return ErrorResponseData(messages=e.args)
     except Exception as e:
@@ -74,7 +81,11 @@ async def create_merchandiser(
     Создает нового мерчендайзера
     """
     try:
+        logger.info("Попытка создания мерчендайзера по: %s", body.supplier_id)
+
         data = await service.create_merchandiser(body, user)
+
+        logger.info("Ответ от 1С: %s ", data)
     except MerchandiserEmployeeValidationException as e:
         return ErrorResponseData(messages=e.args)
     except Exception as e:
@@ -102,7 +113,11 @@ async def get_merchandiser(
     Получает информацию о мерчендайзере по его GUID
     """
     try:
+        logger.info("Попытка получить мерчендайзера по: %s", supplier_id)
+
         data = await service.get_merchandiser_details(merchandiser_guid, supplier_id, user)
+
+        logger.info("Ответ от 1С: %s ", data)
     except MerchandiserEmployeeNotFoundException as e:
         return ErrorResponseData(messages=e.args, status_code=404)
     except Exception as e:
@@ -130,7 +145,11 @@ async def update_merchandiser(
     Обновляет информацию о мерчендайзере
     """
     try:
+        logger.info("Попытка обновить мерчендайзера по: %s", body.supplier_id)
+
         data = await service.update_merchandiser(merchandiser_guid, body, user)
+
+        logger.info("Ответ от 1С: %s ", data)
     except MerchandiserEmployeeNotFoundException as e:
         return ErrorResponseData(messages=e.args, status_code=404)
     except MerchandiserEmployeeValidationException as e:
@@ -160,7 +179,11 @@ async def get_merchandiser_photo(
     Получает фото мерчендайзера
     """
     try:
+        logger.info("Попытка получить фото мерчендайзера по: %s", supplier_id)
+
         data = await service.get_merchandiser_photo(merchandiser_guid, supplier_id, user)
+
+        logger.info("Ответ от 1С: %s ", data)
     except MerchandiserEmployeeNotFoundException as e:
         return ErrorResponseData(messages=e.args, status_code=404)
     except MerchandiserEmployeePhotoException as e:
@@ -169,30 +192,3 @@ async def get_merchandiser_photo(
         return ErrorResponseData(messages=e.args)
 
     return data if isinstance(data, JSONResponse) else MerchandiserPhotoSuccessResponseData(data=data)
-
-
-@v1_0.delete(
-    "/merchandisers/{merchandiser_guid}",
-    responses={
-        200: {"model": SuccessResponseData, "description": "OK"},
-        404: {"model": ErrorResponseData, "description": "Not found"},
-        400: {"model": ErrorResponseData, "description": "Api error"},
-    },
-)
-@inject
-async def delete_merchandiser(
-        merchandiser_guid: UUID = Path(..., description="GUID мерчендайзера"),
-        user: User = Depends(get_user),
-        service: MerchandiserService = Depends(Provide[MerchandisingContainer.merchandiser_employee_service]),
-):
-    """
-    Деактивирует мерчендайзера
-    """
-    try:
-        await service.deactivate_merchandiser(merchandiser_guid, user)
-    except MerchandiserEmployeeNotFoundException as e:
-        return ErrorResponseData(messages=e.args, status_code=404)
-    except Exception as e:
-        return ErrorResponseData(messages=e.args)
-
-    return SuccessResponseData()

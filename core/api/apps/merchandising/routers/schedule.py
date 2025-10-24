@@ -1,3 +1,5 @@
+import logging
+
 from dependency_injector.wiring import inject, Provide
 from fastapi import APIRouter, Query, Depends
 from fastapi.params import Body, Param, Path
@@ -13,6 +15,8 @@ from core.api.apps.merchandising.schemas.schedule.responses import SchedulesList
 from core.api.apps.merchandising.services.v1.schedule import MerchandiserScheduleService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
+
+logger = logging.getLogger(__name__)
 
 v1_0 = APIRouter()
 v1_0_no_protection = APIRouter()
@@ -35,7 +39,11 @@ async def get_schedules(
         user: User = Depends(get_user),
 ):
     try:
+        logger.info("Попытка получения графиков по: %s", supplier_id)
+
         data, total = await service.get_schedules_list(start, size, filter, sort, user, supplier_id)
+
+        logger.info("Ответ от 1С: %s ", data)
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
@@ -56,7 +64,11 @@ async def create_schedule(
         service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
 ):
     try:
+        logger.info("Попытка создания графика по: %s", body.supplier_id)
+
         data = await service.create_schedule(body, user)
+
+        logger.info("Ответ от 1С: %s ", data)
     except HTTPException as e:
         return ErrorResponseData(messages=[e.detail])
     except Exception as e:
@@ -80,7 +92,11 @@ async def get_schedule(
         service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
 ):
     try:
+        logger.info("Попытка получения графика по: %s", supplier_id)
+
         data = await service.get_schedule(schedule_id, user, supplier_id)
+
+        logger.info("Ответ от 1С: %s ", data)
     except HTTPException as e:
         return ErrorResponseData(messages=[e.detail])
     except Exception as e:
@@ -104,11 +120,16 @@ async def update_schedule(
     service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
 ):
     try:
+        logger.info("Попытка изменения графика по: %s", body.supplier_id)
+
         data = await service.update_schedule(schedule_id, body, user)
+
+        logger.info("Ответ от 1С: %s ", data)
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
     return ScheduleSuccessResponseData(data=data)
+
 
 @v1_0.get("/schedules/templates/list",
           responses={
@@ -126,7 +147,11 @@ async def get_schedule_templates(
     Получение списка шаблонов графиков
     """
     try:
+        logger.info("Попытка получения списка шаблонов графиков по: %s", supplier_id)
+
         data = await service.get_schedule_templates_list(supplier_id, user)
+
+        logger.info("Ответ от 1С: %s ", data)
     except Exception as e:
         return ErrorResponseData(messages=e.args)
 
@@ -150,7 +175,11 @@ async def create_schedule_template(
     Создание нового шаблона графика
     """
     try:
+        logger.info("Попытка создания шаблона графика по: %s", body.supplier_id)
+
         data = await service.create_schedule_template(body, user, supplier_id)
+
+        logger.info("Ответ от 1С: %s ", data)
     except HTTPException as e:
         return ErrorResponseData(messages=[e.detail])
     except Exception as e:
@@ -176,7 +205,11 @@ async def get_schedule_template(
     Получение детальной информации по шаблону графика
     """
     try:
+        logger.info("Попытка получения детальной информации шаблона графика по: %s", supplier_id)
+
         data = await service.get_schedule_template(guid, user, supplier_id)
+
+        logger.info("Ответ от 1С: %s ", data)
     except HTTPException as e:
         return ErrorResponseData(messages=[e.detail])
     except Exception as e:
@@ -202,7 +235,11 @@ async def update_schedule_template(
     Обновление шаблона графика
     """
     try:
+        logger.info("Попытка изменения шаблона графика по: %s", body.supplier_id)
+
         data = await service.update_schedule_template(guid, body, user)
+
+        logger.info("Ответ от 1С: %s ", data)
     except HTTPException as e:
         return ErrorResponseData(messages=[e.detail])
     except Exception as e:

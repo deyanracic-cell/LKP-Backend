@@ -1,3 +1,5 @@
+import logging
+
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends
 from fastapi.params import Query
@@ -9,6 +11,8 @@ from core.api.apps.merchandising.schemas.report.responses import ProductivityRep
 from core.api.apps.merchandising.services.v1.report import MerchandisingReportService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
+
+logger = logging.getLogger(__name__)
 
 v1_0 = APIRouter()
 v1_0_no_protection = APIRouter()
@@ -35,6 +39,8 @@ async def get_productivity_report(
     Получить отчет по продуктивности мерчендайзеров
     """
     try:
+        logger.info("Попытка получения отчета по продуктивности мерчендайзеров по: %s", supplier_id)
+
         data = await service.get_productivity_report(
             start_date=start_date,
             end_date=end_date,
@@ -43,6 +49,8 @@ async def get_productivity_report(
             supplier_id=supplier_id,
             user=user
         )
+
+        logger.info("Ответ от 1С: %s ", data)
     except Exception as e:
         return ErrorResponseData(messages=[str(e)])
 
@@ -70,6 +78,8 @@ async def get_schedule_report(
     Получить график работы мерчендайзеров
     """
     try:
+        logger.info("Попытка получения график работы мерчендайзеров по: %s", supplier_id)
+
         data = await service.get_schedule_report(
             start_date=start_date,
             end_date=end_date,
@@ -78,6 +88,8 @@ async def get_schedule_report(
             supplier_id=supplier_id,
             user=user
         )
+
+        logger.info("Ответ от 1С: %s ", data)
     except Exception as e:
         return ErrorResponseData(messages=[str(e)])
 
