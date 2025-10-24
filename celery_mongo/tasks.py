@@ -12,6 +12,7 @@ from core.srv.jobs.load_wares_groups_from_kafka import load_wares_groups_from_ka
 from core.srv.jobs.remove_old_forms import remove_old_forms
 from core.srv.jobs.run_delete_user_sended_sms_result import run_delete_user_sended_sms_result
 from core.srv.jobs.update_form_status_from_kafka import update_form_status_from_kafka
+from core.srv.services.client_1c.containers import Client1cContainer
 
 BROKER_URL = f"{MONGODB_URL}/celery"
 
@@ -58,7 +59,8 @@ def user_to_1c_task():
     Задача для создания и изменения пользователя
     """
     logger.info("Try to convert user to 1c task")
-    user_1c_api = User1CApiManager()
+    client1c_service = Client1cContainer().service()
+    user_1c_api = User1CApiManager(client1c_service)
     loop = asyncio.get_event_loop()
     loop.run_until_complete(user_1c_api.start_work_cycle())
     logger.info("Convert user to 1c task done")

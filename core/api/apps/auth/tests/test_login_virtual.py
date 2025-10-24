@@ -61,7 +61,6 @@ class TestLoginVirtual:
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
     async def test_login_virtual_success(self, mock_get_user, auth_service, user):
         """Тест успешной виртуальной авторизации."""
-        # Arrange
         login = "test_user"
 
         # Мокируем получение пользователя
@@ -83,10 +82,9 @@ class TestLoginVirtual:
             "core.api.apps.auth.schemas.data.TokenData.from_security_service_token_data",
             return_value=expected_token_data,
         ):
-            # Act
+
             result = await auth_service.login_virtual(login)
 
-            # Assert
             assert result == expected_token_data
             mock_get_user.assert_called_once_with(login)
             auth_service._login.assert_called_once_with(user)
@@ -94,7 +92,6 @@ class TestLoginVirtual:
     @pytest.mark.asyncio
     async def test_login_virtual_user_not_found(self, auth_service):
         """Тест виртуальной авторизации с несуществующим пользователем."""
-        # Arrange
         login = "nonexistent_user"
 
         # Мокируем метод login_virtual для генерации исключения
@@ -103,7 +100,6 @@ class TestLoginVirtual:
             "login_virtual",
             side_effect=HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден"),
         ):
-            # Act & Assert
             with pytest.raises(HTTPException) as exc_info:
                 await auth_service.login_virtual(login)
 
@@ -114,7 +110,6 @@ class TestLoginVirtual:
     @pytest.mark.asyncio
     async def test_login_virtual_disabled_user(self, auth_service):
         """Тест виртуальной авторизации с деактивированным пользователем."""
-        # Arrange
         login = "disabled_user"
 
         # Мокируем метод login_virtual для генерации исключения
@@ -123,7 +118,6 @@ class TestLoginVirtual:
             "login_virtual",
             side_effect=HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь деактивирован"),
         ):
-            # Act & Assert
             with pytest.raises(HTTPException) as exc_info:
                 await auth_service.login_virtual(login)
 

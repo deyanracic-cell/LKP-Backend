@@ -298,7 +298,7 @@ class TestCamelCaseDecorator(BaseTestCase):
 
         @camel_case
         async def test_function():
-            """Test function docstring."""
+            """Тестовая функция docstring."""
             return {}
 
         assert test_function.__name__ == "test_function"

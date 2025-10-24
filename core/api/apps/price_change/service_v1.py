@@ -30,7 +30,6 @@ from core.api.apps.price_change.schemas.data import (
     WaresHistoryData,
     WaresRulesData,
 )
-from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
@@ -134,8 +133,8 @@ class AbstractPriceChange(abc.ABC):
 
 class PriceChangeService(AbstractPriceChange):
 
-    def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+    def __init__(self, client1c_service):
+        self.__client1C = client1c_service  # Протокольный сервис
 
     @staticmethod
     def _add_parameter(name: str, value, params):
@@ -146,7 +145,7 @@ class PriceChangeService(AbstractPriceChange):
     @staticmethod
     def _validate(content):
         if not content:
-            raise Exception("при получении данных произошла ошибка")
+            raise PriceChangeException("при получении данных произошла ошибка")
 
         if not isinstance(content, dict) and content.status_code == 400:
             raise PriceChangeException(*json.loads(content.body).get("messages"))
@@ -154,13 +153,29 @@ class PriceChangeService(AbstractPriceChange):
         if content.get("error"):
             raise PriceChangeException(*content.get("messages"))
 
+    @staticmethod
+    def _normalize_last_price_in_body(body) -> None:
+        """Fill missing or blank last_price with 0.00 in-place prior to sending to 1C."""
+        try:
+            if hasattr(body, "change_wares") and body.change_wares:
+                for item in body.change_wares:
+                    if hasattr(item, "regions") and item.regions:
+                        for region in item.regions:
+                            value = getattr(region, "last_price", None)
+                            if value is None:
+                                setattr(region, "last_price", 0.00)
+                                continue
+                            if isinstance(value, str) and value.strip() == "":
+                                setattr(region, "last_price", 0.00)
+        except (AttributeError, TypeError, ValueError) as e:
+            logger.warning(f"Normalization warning (last_price): {e}")
+
     async def get_wares_groups(self, supplier_id=None, show_disabled=None):
         try:
             params = {}
             # params = self._add_parameter('showDisable', int(show_disabled), params)
             params["showDisabled"] = int(show_disabled)
-            url = f"{LKP_1C_URL}price/priceGroups/{supplier_id}/"
-            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            content = await self.__client1C.get_endpoint(f"price/priceGroups/{supplier_id}/", MethodResult.Data, params)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -171,9 +186,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_applications(self, supplier_id=None, application_id: str = None) -> List:
         try:
-            url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
-            content = await self.__client1C.get(
-                url=url, method_result=MethodResult.Data, params={"priceChangeAppId": application_id}
+            content = await self.__client1C.get_endpoint(
+                f"price/applications/{supplier_id}/", MethodResult.Data, {"priceChangeAppId": application_id}
             )
             self._validate(content)
             if content["error"]:
@@ -192,9 +206,8 @@ class PriceChangeService(AbstractPriceChange):
         res = []
         try:
             for i, app_id in enumerate(application_id):
-                url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
-                content = await self.__client1C.get(
-                    url=url, method_result=MethodResult.Data, params={"priceChangeAppId": app_id}
+                content = await self.__client1C.get_endpoint(
+                    f"price/applications/{supplier_id}/", MethodResult.Data, {"priceChangeAppId": app_id}
                 )
                 self._validate(content)
                 if content["error"]:
@@ -215,9 +228,10 @@ class PriceChangeService(AbstractPriceChange):
         res = []
         try:
             for i, app_id in enumerate(application_id):
-                url = f"{LKP_1C_URL}price/applications/{supplier_id}/"
-                content = await self.__client1C.get(
-                    url=url, method_result=MethodResult.Data, params={"priceChangeAppId": app_id if app_id else ""}
+                content = await self.__client1C.get_endpoint(
+                    f"price/applications/{supplier_id}/",
+                    MethodResult.Data,
+                    {"priceChangeAppId": app_id if app_id else ""},
                 )
                 self._validate(content)
                 if content["error"]:
@@ -236,8 +250,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_excel(self, supplier_id=None, wares_group=None):
         try:
-            url = f"{LKP_1C_URL}price/excel/{supplier_id}/{wares_group}"
-            content = await self.__client1C.get(url, MethodResult.Data)
+            url = f"price/excel/{supplier_id}/{wares_group}"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -249,8 +263,8 @@ class PriceChangeService(AbstractPriceChange):
             params = {}
             params["activity"] = int(activity)
             params = self._add_parameter("searchedWares", searched_wares, params)
-            url = f"{LKP_1C_URL}price/waresList/{supplier_id}/{wares_group}"
-            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            url = f"price/waresList/{supplier_id}/{wares_group}"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data, params=params)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -261,8 +275,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_directions(self):
         try:
-            url = f"{LKP_1C_URL}price/directions"
-            content = await self.__client1C.get(url, MethodResult.Data)
+            url = "price/directions"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -271,8 +285,10 @@ class PriceChangeService(AbstractPriceChange):
 
     async def application_add(self, body):
         try:
-            url = f"{LKP_1C_URL}price/application/new"
-            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+            # normalize last_price: fill missing with 0 before sending to 1C
+            self._normalize_last_price_in_body(body)
+            url = "price/application/new"
+            content = await self.__client1C.post_endpoint(url, keys_to_camelcase(body.dict()))
             self._validate(content)
             data = content.get("data")
             logger.info(f"Заявка успешно создана: {data}")
@@ -283,8 +299,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def application_chg(self, application_id, body):
         try:
-            url = f"{LKP_1C_URL}price/application/{application_id}"
-            content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
+            url = f"price/application/{application_id}"
+            content = await self.__client1C.put_endpoint(url, keys_to_camelcase(body.dict()))
             self._validate(content)
             data = content.get("data")
             logger.info(f"Заявка успешно обновлена: application_id={application_id}")
@@ -295,8 +311,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_history(self, supplier_id, wares, wares_group):
         try:
-            url = f"{LKP_1C_URL}price/history/wares/{wares}/{supplier_id}/{wares_group}"
-            content = await self.__client1C.get(url, MethodResult.Data)
+            url = f"price/history/wares/{wares}/{supplier_id}/{wares_group}"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -305,8 +321,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_history_excel(self, supplier_id, wares, wares_group):
         try:
-            url = f"{LKP_1C_URL}price/history/excel/wares/{wares}/{supplier_id}/{wares_group}"
-            content = await self.__client1C.get(url, MethodResult.Data)
+            url = f"price/history/excel/wares/{wares}/{supplier_id}/{wares_group}"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -318,8 +334,8 @@ class PriceChangeService(AbstractPriceChange):
             params = {}
             params["activity"] = int(activity)
             params = self._add_parameter("searchedWares", searched_wares, params)
-            url = f"{LKP_1C_URL}price/application/{application_id}"
-            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            url = f"price/application/{application_id}"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data, params=params)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -330,8 +346,8 @@ class PriceChangeService(AbstractPriceChange):
         try:
             params = {}
             params = self._add_parameter("applicationId", application_id, params)
-            url = f"{LKP_1C_URL}price/application/excel/{supplier_id}/{wares_group}"
-            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()), params=params)
+            url = f"price/application/excel/{supplier_id}/{wares_group}"
+            content = await self.__client1C.post_endpoint(url, keys_to_camelcase(body.dict()), params=params)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -343,8 +359,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_excel_application(self, application_id=None):
         try:
-            url = f"{LKP_1C_URL}price/application/{application_id}/excel/"
-            content = await self.__client1C.get(url, MethodResult.Data)
+            url = f"price/application/{application_id}/excel/"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -353,8 +369,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def application_re_approve(self, body):
         try:
-            url = f"{LKP_1C_URL}price/application/reApprove/"
-            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+            url = "price/application/reApprove/"
+            content = await self.__client1C.post_endpoint(url, keys_to_camelcase(body.dict()))
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -369,8 +385,9 @@ class PriceChangeService(AbstractPriceChange):
                     await self.application_chg(data.price_change_app_id, data)
                     data_dict = data.dict()
                     data_dict["user_uuid"] = body.user_uuid
-                    url = f"{LKP_1C_URL}price/application/sendToApprove/"
-                    content = await self.__client1C.post(url=url, data=keys_to_camelcase(data_dict))
+                    content = await self.__client1C.post_endpoint(
+                        "price/application/sendToApprove/", keys_to_camelcase(data_dict)
+                    )
                     self._validate(content)
                     if content["error"]:
                         raise ApplicationSendException(
@@ -399,8 +416,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def application_cancel_formation(self, body):
         try:
-            url = f"{LKP_1C_URL}price/application/cancelFormation/"
-            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+            url = "price/application/cancelFormation/"
+            content = await self.__client1C.post_endpoint(url, keys_to_camelcase(body.dict()))
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -411,8 +428,8 @@ class PriceChangeService(AbstractPriceChange):
         try:
             params = {}
             params = self._add_parameter("fileId", file_id, params)
-            url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
-            content = await self.__client1C.get(url, MethodResult.Data, params=params)
+            url = f"price/application/{application_id}/attachments"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data, params=params)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -423,8 +440,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def post_application_attachment(self, application_id, body):
         try:
-            url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
-            content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+            url = f"price/application/{application_id}/attachments"
+            content = await self.__client1C.post_endpoint(url, keys_to_camelcase(body.dict()))
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -433,7 +450,7 @@ class PriceChangeService(AbstractPriceChange):
 
     async def del_application_attachment(self, application_id, body):
         try:
-            url = f"{LKP_1C_URL}price/application/{application_id}/attachments"
+            url = f"price/application/{application_id}/attachments"
             params = {}
             params = self._add_parameter("fileId", body.id, params)
             content = await self.__client1C.delete(url, params=params)
@@ -445,8 +462,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_wares_rules(self):
         try:
-            url = f"{LKP_1C_URL}price/wares/rules"
-            content = await self.__client1C.get(url, MethodResult.Data)
+            url = "price/wares/rules"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data)
             self._validate(content)
             return content.get("data")
         except Exception as e:
@@ -455,8 +472,8 @@ class PriceChangeService(AbstractPriceChange):
 
     async def get_applications_statistics(self, supplier_id=None):
         try:
-            url = f"{LKP_1C_URL}price/applicationsStatistics/{supplier_id}"
-            content = await self.__client1C.get(url, MethodResult.Data)
+            url = f"price/applicationsStatistics/{supplier_id}"
+            content = await self.__client1C.get_endpoint(url, MethodResult.Data)
             self._validate(content)
             return content.get("data")
         except Exception as e:

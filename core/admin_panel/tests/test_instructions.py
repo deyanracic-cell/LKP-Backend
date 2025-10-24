@@ -38,7 +38,6 @@ class TestInstructionsGet:
     @patch("core.admin_panel.instructions.templates")
     async def test_instructions_get_success(self, mock_templates, mock_get_user, mock_engine):
         """Test successful retrieval of instructions list"""
-        # Arrange
         mock_request = Mock(spec=Request)
         mock_instructions = [
             Instructions(id="1", router="test", title="Test", path="/test", enabled=True),
@@ -48,10 +47,8 @@ class TestInstructionsGet:
         mock_get_user.return_value = {"user": "test"}
         mock_templates.TemplateResponse.return_value = "template_response"
 
-        # Act
         result = await instructions_get(mock_request)
 
-        # Assert
         mock_engine.find.assert_called_once_with(Instructions)
         mock_get_user.assert_called_once_with(mock_request)
         mock_templates.TemplateResponse.assert_called_once_with(
@@ -65,16 +62,14 @@ class TestInstructionsGet:
     @patch("core.admin_panel.instructions.templates")
     async def test_instructions_get_empty_list(self, mock_templates, mock_get_user, mock_engine):
         """Test retrieval of empty instructions list"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_engine.find = AsyncMock(return_value=[])
         mock_get_user.return_value = None
         mock_templates.TemplateResponse.return_value = "empty_template_response"
 
-        # Act
         result = await instructions_get(mock_request)
 
-        # Assert
         mock_engine.find.assert_called_once_with(Instructions)
         mock_get_user.assert_called_once_with(mock_request)
         mock_templates.TemplateResponse.assert_called_once_with(
@@ -96,43 +91,37 @@ class TestNewIdFunction:
     @patch("core.admin_panel.instructions.engine")
     async def test_new_id_first_instruction(self, mock_engine):
         """Test ID generation for first instruction"""
-        # Arrange
+
         mock_engine.find_one = AsyncMock(return_value=None)
 
-        # Act
         result = await new_id()
 
-        # Assert
         mock_engine.find_one.assert_called_once()
         assert result == "1"
 
     @patch("core.admin_panel.instructions.engine")
     async def test_new_id_increment_existing(self, mock_engine):
         """Test ID generation with existing instructions"""
-        # Arrange
+
         mock_last_instruction = Mock()
         mock_last_instruction.id = "5"
         mock_engine.find_one = AsyncMock(return_value=mock_last_instruction)
 
-        # Act
         result = await new_id()
 
-        # Assert
         mock_engine.find_one.assert_called_once()
         assert result == "6"
 
     @patch("core.admin_panel.instructions.engine")
     async def test_new_id_numeric_increment(self, mock_engine):
         """Test correct numeric increment"""
-        # Arrange
+
         mock_last_instruction = Mock()
         mock_last_instruction.id = "99"
         mock_engine.find_one = AsyncMock(return_value=mock_last_instruction)
 
-        # Act
         result = await new_id()
 
-        # Assert
         assert result == "100"
 
     # FIXME-001: Код предполагает, что ID всегда числовой
@@ -141,12 +130,11 @@ class TestNewIdFunction:
     @patch("core.admin_panel.instructions.engine")
     async def test_new_id_with_non_numeric_existing_id(self, mock_engine):
         """Test ID generation with non-numeric existing ID - should handle gracefully"""
-        # Arrange
+
         mock_last_instruction = Mock()
-        mock_last_instruction.id = "abc123"  # Non-numeric ID
+        mock_last_instruction.id = "abc123"  # нечисловой ID
         mock_engine.find_one = AsyncMock(return_value=mock_last_instruction)
 
-        # Act & Assert
         with pytest.raises(ValueError):
             await new_id()
 
@@ -165,7 +153,7 @@ class TestInstructionPost:
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_post_create_new_success(self, mock_engine, mock_new_id):
         """Test successful creation of new instruction"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_form = Mock()
         mock_form.get.side_effect = lambda key: {
@@ -176,19 +164,17 @@ class TestInstructionPost:
         }.get(key)
         mock_request.form = AsyncMock(return_value=mock_form)
 
-        mock_engine.find_one = AsyncMock(return_value=None)  # No existing instruction
+        mock_engine.find_one = AsyncMock(return_value=None)  # нет существующей инструкции
         mock_new_id.return_value = "1"
         mock_engine.save = AsyncMock(return_value=None)
 
-        # Act
         result = await instruction_post(mock_request, "new")
 
-        # Assert
         mock_engine.find_one.assert_called_once()
         mock_new_id.assert_called_once()
         mock_engine.save.assert_called_once()
 
-        # Check saved instruction
+        # проверяем сохраненную инструкцию
         saved_instruction = mock_engine.save.call_args[0][0]
         assert saved_instruction.id == "1"
         assert saved_instruction.router == "test_router"
@@ -202,14 +188,14 @@ class TestInstructionPost:
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_post_update_existing_success(self, mock_engine):
         """Test successful update of existing instruction"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_form = Mock()
         mock_form.get.side_effect = lambda key: {
             "router": "updated_router",
             "title": "Updated Title",
             "instruction": "/updated/path",
-            "disabled": "on",  # Checkbox is checked
+            "disabled": "on",  # чекбокс отмечен
         }.get(key)
         mock_request.form = AsyncMock(return_value=mock_form)
 
@@ -218,17 +204,15 @@ class TestInstructionPost:
         )
         mock_engine.find_one = AsyncMock(
             side_effect=[None, existing_instruction]
-        )  # First call for duplicate check, second for getting existing
+        )  # первый вызов для проверки дубликатов, второй для получения существующей
         mock_engine.save = AsyncMock(return_value=None)
 
-        # Act
         result = await instruction_post(mock_request, "1")
 
-        # Assert
         assert mock_engine.find_one.call_count == 2
         mock_engine.save.assert_called_once()
 
-        # Check updated instruction
+        # проверяем обновленную инструкцию
         saved_instruction = mock_engine.save.call_args[0][0]
         assert saved_instruction.router == "updated_router"
         assert saved_instruction.title == "Updated Title"
@@ -243,7 +227,7 @@ class TestInstructionPost:
         """Test error when router already exists"""
         # FIXME-007: Тест заменен для работы с текущим поведением кода (двойное HTTPException)
         # После исправления FIXME-004 в instructions.py этот тест нужно будет обновить
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_form = Mock()
         mock_form.get.side_effect = lambda key: {
@@ -259,7 +243,7 @@ class TestInstructionPost:
         )
         mock_engine.find_one = AsyncMock(return_value=existing_instruction)
 
-        # Act & Assert - тестируем реальное поведение с двойным исключением
+        # тестируем реальное поведение с двойным исключением
         # Код сначала поднимает HTTPException в try блоке, затем перехватывает и поднимает новое
         try:
             await instruction_post(mock_request, "new")
@@ -274,7 +258,7 @@ class TestInstructionPost:
         """Test error when updating non-existent instruction"""
         # FIXME-008: Тест заменен для работы с текущим поведением кода (двойное HTTPException)
         # После исправления FIXME-004 в instructions.py этот тест нужно будет обновить
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_form = Mock()
         mock_form.get.side_effect = lambda key: {
@@ -285,9 +269,9 @@ class TestInstructionPost:
         }.get(key)
         mock_request.form = AsyncMock(return_value=mock_form)
 
-        mock_engine.find_one = AsyncMock(side_effect=[None, None])  # No duplicate, no existing instruction
+        mock_engine.find_one = AsyncMock(side_effect=[None, None])  # нет дубликата, нет существующей инструкции
 
-        # Act & Assert - тестируем реальное поведение с двойным исключением
+        # тестируем реальное поведение с двойным исключением
         try:
             await instruction_post(mock_request, "999")
             pytest.fail("Expected HTTPException was not raised")
@@ -300,7 +284,7 @@ class TestInstructionPost:
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_post_database_error(self, mock_engine, mock_new_id):
         """Test handling database error"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_form = Mock()
         mock_form.get.side_effect = lambda key: {
@@ -315,7 +299,6 @@ class TestInstructionPost:
         mock_new_id.return_value = "1"
         mock_engine.save = AsyncMock(side_effect=Exception("Database connection error"))
 
-        # Act & Assert
         with pytest.raises(HTTPException) as exc_info:
             await instruction_post(mock_request, "new")
 
@@ -326,7 +309,7 @@ class TestInstructionPost:
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_post_special_characters_in_data(self, mock_engine, mock_new_id):
         """Test handling special characters in data"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_form = Mock()
         mock_form.get.side_effect = lambda key: {
@@ -341,10 +324,8 @@ class TestInstructionPost:
         mock_new_id.return_value = "1"
         mock_engine.save = AsyncMock(return_value=None)
 
-        # Act
         result = await instruction_post(mock_request, "new")
 
-        # Assert
         saved_instruction = mock_engine.save.call_args[0][0]
         assert saved_instruction.router == "test/router<script>"
         assert saved_instruction.title == "Test & Title <> with symbols"
@@ -355,16 +336,15 @@ class TestInstructionPost:
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_post_empty_form_data(self, mock_engine, mock_new_id):
         """Test handling empty form data"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_form = Mock()
-        mock_form.get.return_value = None  # All form fields are None
+        mock_form.get.return_value = None  # все поля формы None
         mock_request.form = AsyncMock(return_value=mock_form)
 
         mock_engine.find_one = AsyncMock(return_value=None)
         mock_new_id.return_value = "1"
 
-        # Act & Assert
         # FIXME-002: Код не валидирует обязательные поля
         # При отсутствии данных в форме создается инструкция с None значениями
         # Нужно добавить валидацию обязательных полей
@@ -391,17 +371,15 @@ class TestInstructionGet:
     @patch("core.admin_panel.instructions.templates")
     async def test_instruction_get_success(self, mock_templates, mock_get_user, mock_engine):
         """Test successful retrieval of instruction by ID"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         test_instruction = Instructions(id="1", router="test", title="Test", path="/test", enabled=True)
         mock_engine.find_one = AsyncMock(return_value=test_instruction)
         mock_get_user.return_value = {"user": "test"}
         mock_templates.TemplateResponse.return_value = "instruction_template"
 
-        # Act
         result = await instruction_get(mock_request, "1")
 
-        # Assert
         mock_engine.find_one.assert_called_once_with(Instructions, Instructions.id == "1")
         mock_get_user.assert_called_once_with(mock_request)
         mock_templates.TemplateResponse.assert_called_once_with(
@@ -414,16 +392,14 @@ class TestInstructionGet:
     @patch("core.admin_panel.instructions.templates")
     async def test_instruction_get_not_found(self, mock_templates, mock_get_user, mock_engine):
         """Test retrieval of non-existent instruction"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_engine.find_one = AsyncMock(return_value=None)
         mock_get_user.return_value = None
         mock_templates.TemplateResponse.return_value = "not_found_template"
 
-        # Act
         result = await instruction_get(mock_request, "999")
 
-        # Assert
         mock_engine.find_one.assert_called_once_with(Instructions, Instructions.id == "999")
         mock_get_user.assert_called_once_with(mock_request)
         mock_templates.TemplateResponse.assert_called_once_with(
@@ -445,16 +421,14 @@ class TestInstructionDelete:
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_delete_success(self, mock_engine):
         """Test successful instruction deletion"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         test_instruction = Instructions(id="1", router="test", title="Test", path="/test", enabled=True)
         mock_engine.find_one = AsyncMock(return_value=test_instruction)
         mock_engine.delete = AsyncMock(return_value=None)
 
-        # Act
         result = await instruction_delete(mock_request, "1")
 
-        # Assert
         mock_engine.find_one.assert_called_once_with(Instructions, Instructions.id == "1")
         mock_engine.delete.assert_called_once_with(test_instruction)
         assert isinstance(result, RedirectResponse)
@@ -462,11 +436,10 @@ class TestInstructionDelete:
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_delete_not_found(self, mock_engine):
         """Test deletion of non-existent instruction"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         mock_engine.find_one = AsyncMock(return_value=None)
 
-        # Act & Assert
         with pytest.raises(HTTPException) as exc_info:
             await instruction_delete(mock_request, "999")
 
@@ -476,13 +449,12 @@ class TestInstructionDelete:
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_delete_database_error(self, mock_engine):
         """Test handling error during deletion"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
         test_instruction = Instructions(id="1", router="test", title="Test", path="/test", enabled=True)
         mock_engine.find_one = AsyncMock(return_value=test_instruction)
         mock_engine.delete = AsyncMock(side_effect=Exception("Database error"))
 
-        # Act & Assert
         with pytest.raises(HTTPException) as exc_info:
             await instruction_delete(mock_request, "1")
 
@@ -494,12 +466,12 @@ class TestInstructionDelete:
         """Test re-raising HTTPException"""
         # FIXME-009: Тест заменен для работы с текущим поведением кода (двойное HTTPException)
         # После исправления FIXME-005 в instructions.py этот тест нужно будет обновить
-        # Arrange
+
         mock_request = Mock(spec=Request)
         original_exception = HTTPException(404, "Custom error")
         mock_engine.find_one = AsyncMock(side_effect=original_exception)
 
-        # Act & Assert - тестируем реальное поведение с двойным исключением
+        # тестируем реальное поведение с двойным исключением
         try:
             await instruction_delete(mock_request, "1")
             pytest.fail("Expected HTTPException was not raised")
@@ -522,30 +494,29 @@ class TestIntegrationAndEdgeCases:
     @patch("core.admin_panel.instructions.engine")
     async def test_new_id_concurrent_access_simulation(self, mock_engine):
         """Test new_id function with simulated concurrent access"""
-        # Arrange
+
         mock_last_instruction = Mock()
         mock_last_instruction.id = "10"
         mock_engine.find_one = AsyncMock(return_value=mock_last_instruction)
 
-        # Act - simulate multiple calls
+        # имитируем множественные вызовы
         result1 = await new_id()
         result2 = await new_id()
 
-        # Assert
         assert result1 == "11"
-        assert result2 == "11"  # Both would get same ID - race condition exists
+        assert result2 == "11"  # оба получат одинаковый ID - существует race condition
         # FIXME-003: Функция new_id не защищена от race conditions
-        # При одновременном создании инструкций может возникнуть дублирование ID
+        # при одновременном создании инструкций может возникнуть дублирование ID
         # Нужно использовать atomic операции или locks
 
     @patch("core.admin_panel.instructions.new_id")
     @patch("core.admin_panel.instructions.engine")
     async def test_instruction_post_disabled_checkbox_handling(self, mock_engine, mock_new_id):
         """Test correct handling of disabled checkbox"""
-        # Arrange
+
         mock_request = Mock(spec=Request)
 
-        # Test unchecked checkbox (None value)
+        # тест неотмеченного чекбокса (значение None)
         mock_form_unchecked = Mock()
         mock_form_unchecked.get.side_effect = lambda key: {
             "router": "test",
@@ -559,14 +530,12 @@ class TestIntegrationAndEdgeCases:
         mock_new_id.return_value = "1"
         mock_engine.save = AsyncMock(return_value=None)
 
-        # Act
         await instruction_post(mock_request, "new")
 
-        # Assert
         saved_instruction = mock_engine.save.call_args[0][0]
-        assert saved_instruction.enabled is True  # Unchecked disabled means enabled=True
+        assert saved_instruction.enabled is True  # неотмеченный disabled означает enabled=True
 
-        # Reset mocks and test checked checkbox
+        # сбрасываем моки и тестируем отмеченный чекбокс
         mock_engine.save.reset_mock()
         mock_form_checked = Mock()
         mock_form_checked.get.side_effect = lambda key: {
@@ -578,9 +547,7 @@ class TestIntegrationAndEdgeCases:
         mock_request.form = AsyncMock(return_value=mock_form_checked)
         mock_new_id.return_value = "2"
 
-        # Act
         await instruction_post(mock_request, "new")
 
-        # Assert
         saved_instruction = mock_engine.save.call_args[0][0]
-        assert saved_instruction.enabled is False  # Checked disabled means enabled=False
+        assert saved_instruction.enabled is False  # отмеченный disabled означает enabled=False

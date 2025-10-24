@@ -68,7 +68,6 @@ class TestConfirmSms:
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
     async def test_confirm_sms_success(self, mock_get_user, auth_service, user, mock_token_data):
         """Тест успешного подтверждения SMS-кода."""
-        # Arrange
         login = "test_user"
         code = "1234"
         phone = "+79001234567"
@@ -80,10 +79,8 @@ class TestConfirmSms:
         # Настраиваем моки
         auth_service.confirm_sms.return_value = mock_token_data
 
-        # Act
         result = await auth_service.confirm_sms(body)
 
-        # Assert
         assert isinstance(result, TokenData)
         assert result.access_token == mock_token_data.access_token
         assert result.refresh_token == mock_token_data.refresh_token
@@ -93,7 +90,6 @@ class TestConfirmSms:
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
     async def test_confirm_sms_user_not_found(self, mock_get_user, auth_service):
         """Тест подтверждения SMS-кода, когда пользователь не найден."""
-        # Arrange
         login = "nonexistent_user"
         code = "1234"
         phone = "+79001234567"
@@ -103,7 +99,6 @@ class TestConfirmSms:
         http_exception = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не найден")
         auth_service.confirm_sms.side_effect = http_exception
 
-        # Act & Assert
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.confirm_sms(body)
 
@@ -116,7 +111,6 @@ class TestConfirmSms:
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
     async def test_confirm_sms_invalid_code(self, mock_get_user, auth_service, user):
         """Тест подтверждения SMS-кода с неверным кодом."""
-        # Arrange
         login = "test_user"
         code = "1234"
         incorrect_code = "5678"
@@ -132,7 +126,6 @@ class TestConfirmSms:
         )
         auth_service.confirm_sms.side_effect = http_exception
 
-        # Act & Assert
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.confirm_sms(body)
 
@@ -145,7 +138,6 @@ class TestConfirmSms:
     @patch("core.api.apps.auth.service_v1.get_user_from_login", new_callable=AsyncMock)
     async def test_confirm_sms_disabled_user(self, mock_get_user, auth_service):
         """Тест подтверждения SMS-кода для деактивированного пользователя."""
-        # Arrange
         login = "disabled_user"
         code = "1234"
         phone = "+79001234567"
@@ -155,7 +147,6 @@ class TestConfirmSms:
         http_exception = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь деактивирован")
         auth_service.confirm_sms.side_effect = http_exception
 
-        # Act & Assert
         with pytest.raises(HTTPException) as exc_info:
             await auth_service.confirm_sms(body)
 

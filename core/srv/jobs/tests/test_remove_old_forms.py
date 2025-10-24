@@ -4,7 +4,8 @@
     python -m pytest core/srv/jobs/tests/test_remove_old_forms.py -v
 
 Запуск с отчетом о покрытии:
-    python -m pytest core/srv/jobs/tests/test_remove_old_forms.py --cov=core/srv/jobs --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
+    python -m pytest core/srv/jobs/tests/test_remove_old_forms.py --cov=core/srv/jobs \
+     --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
 """
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -18,7 +19,9 @@ class TestRemoveOldForms:
     """Unit-тесты для remove_old_forms.py.
 
     Запуск тестов этого класса:
-    python -m pytest core/srv/jobs/tests/test_remove_old_forms.py::TestRemoveOldForms --cov=core/srv/jobs --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml
+    python -m pytest core/srv/jobs/tests/test_remove_old_forms.py::TestRemoveOldForms \\
+     --cov=core/srv/jobs --cov-report=html --cov-report=term \\
+     --cov-config=.coveragerc --junit-xml=junit.xml
     """
 
     def test_container_configuration(self):

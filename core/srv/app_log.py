@@ -168,7 +168,7 @@ class AppLog:
         if LOG_LEVEL == 3 or (LOG_LEVEL == 2 and response.status_code >= 400) or (LOG_LEVEL == 1 and is_error):
             user = None
             path = request.url.path
-            if LOG_USER and "api" in path and not "login" in path:
+            if LOG_USER and "api" in path and all(s not in path for s in ("login", "registration")):
                 cookie = request.headers.get("cookie")
                 if cookie:
                     user = request.cookies.get("userlogin")
@@ -198,9 +198,7 @@ class AppLog:
                 body="",
             )
 
-            if response.status_code < 400:
-                log_bind.info(self.get_log_message(request, response, path, "OK"))
-            else:
+            if response.status_code >= 400:
                 if is_error:
                     detail = f"Exception: {message_error}"
                     # Улучшенное логирование ошибок с полным контекстом
