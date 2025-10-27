@@ -129,7 +129,12 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
 
         for employee in check_results:
             t: List[OutsourcingEmployee] = list(filter(lambda item: item.inn == employee.inn, employees))
-            t[0].check_id = employee.check_id if employee.check_id else str(uuid.uuid4())
+            if t:
+                t[0].check_id = employee.check_id if employee.check_id else str(uuid.uuid4())
+            else:
+                raise OutsourcingNotValidExcelException(
+                    f"Полученный из 1с инн не совпадает не с одним введенным инн\n" f"Получен из 1с: {employee.inn}\n"
+                )
 
         tasks = [self._unreliable_service.run_check_unreliable(user, employee) for employee in employees]
         check_results = await asyncio.gather(*tasks)
