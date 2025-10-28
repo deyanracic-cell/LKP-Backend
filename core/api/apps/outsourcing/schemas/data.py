@@ -5,6 +5,7 @@ from typing import ClassVar, Dict, List, Optional, Union
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from core.api.apps.comm.schemas.data import Value
+from core.api.apps.outsourcing.exceptions import OutsourcingNotValidExcelException
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
@@ -140,7 +141,9 @@ class OutsourcingEmployeeExcelData(BaseModel):
     )
     def not_empty_string(cls, v, info):
         if isinstance(v, str) and not v.strip():
-            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' не может быть пустой строкой")
+            raise OutsourcingNotValidExcelException(
+                f"Поле '{cls.field_translations[info.field_name]}' не может быть пустой строкой"
+            )
         return v
 
     @field_validator("birthdate", "passport_issue_date", mode="before")
@@ -167,8 +170,8 @@ class OutsourcingEmployeeExcelData(BaseModel):
     def validate_document_type(cls, v):
         allowed_values = ["Паспорт гражданина РФ", "Иностранный паспорт"]
         if v not in allowed_values:
-            raise ValueError(
-                f"Поле 'Вид документа' может содержать только значения: {', '.join(allowed_values)}. " f"Получено: {v}"
+            raise OutsourcingNotValidExcelException(
+                f"Поле 'Вид документа' может содержать только значения: {', '.join(allowed_values)}. " f"Заполнено: {v}"
             )
         return v
 
