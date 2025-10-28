@@ -87,6 +87,7 @@ class OutsourcingEmployeeData(BaseModel):
     date: Optional[datetime.date] = Field(description="Дата применения")
     old_surname: str = Field("", alias="oldSurname")
     passport_issue_date: str = Field(alias="passportIssueDate")
+    document_type: Optional[str] = Field(None, description="Тип документа", alias="documentType")
 
 
 class OutsourcingEmployeeExcelData(BaseModel):
@@ -104,6 +105,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
     address: str
     city: str
     file_data: Optional[str] = None
+    document_type: Optional[str] = None
 
     @field_validator("passport_series", "passport_number", "phone", "inn", mode="before")
     def validate_str(cls, value):
