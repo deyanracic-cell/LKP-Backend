@@ -101,7 +101,7 @@ services:
 #    expose:
 #      - 8050
     ports:
-      - "{{ free_ports_result.stdout.split()[0] }}:8050"
+      - "{{ free_ports_result.stdout.split()[0] }}:{{ free_ports_result.stdout.split()[0] }}"
 #      - "443:443"
     volumes:
       - ./lkp.conf:/etc/nginx/nginx.conf
