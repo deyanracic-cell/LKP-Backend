@@ -129,12 +129,14 @@ async def legitimacy_attachment_delete(request: Request, legitimacy_id: str):
 @router.delete("/{legitimacy_id}/attachment/{attachment_index}")
 async def legitimacy_attachment_delete_rest(request: Request, legitimacy_id: str, attachment_index: int):
     """
-    RESTful эндпоинт для удаления вложения (DELETE метод)
+    Эндпоинт для удаления вложения (DELETE метод)
 
     Args:
         legitimacy_id: ID легитимности
         attachment_index: Индекс вложения в массиве
     """
+    from core.admin_panel.upload_files_helper import FileUploadHandler
+
     try:
         legitimacy = await engine.find_one(Legitimacy, Legitimacy.id == ObjectId(legitimacy_id))
         if legitimacy is None:
@@ -142,8 +144,27 @@ async def legitimacy_attachment_delete_rest(request: Request, legitimacy_id: str
 
         if legitimacy.attachments and 0 <= attachment_index < len(legitimacy.attachments):
             deleted_file = legitimacy.attachments.pop(attachment_index)
+            file_url = deleted_file.get("file_url", "")
+            file_name = deleted_file.get("file_name", "")
+
+            # Сохраняем изменения в БД
             await engine.save(legitimacy)
-            return {"status": "success", "message": f"Файл {deleted_file.get('file_name', '')} удален"}
+
+            # Удаляем файл с диска
+            if file_url:
+                file_deleted = FileUploadHandler.delete_file_from_disk(file_url)
+                if file_deleted:
+                    return {
+                        "status": "success",
+                        "message": f"Файл {file_name} удален из БД и с диска",
+                    }
+                else:
+                    return {
+                        "status": "success",
+                        "message": f"Файл {file_name} удален из БД, но не удалось удалить с диска",
+                    }
+            else:
+                return {"status": "success", "message": f"Файл {file_name} удален из БД"}
         else:
             raise HTTPException(400, detail="Invalid attachment index")
 

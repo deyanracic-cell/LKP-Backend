@@ -1,6 +1,7 @@
 import os
 import time
 from typing import Dict, Optional, Tuple
+from urllib.parse import unquote, urlparse
 
 from fastapi import Request, UploadFile
 from loguru import logger
@@ -220,6 +221,69 @@ class FileUploadHandler:
 
         logger.debug(f"[UPLOAD] Определен тип файла: {file_type}")
         return file_type
+
+    @staticmethod
+    def delete_file_from_disk(file_url: str) -> bool:
+        """
+        Удаляет файл с диска по URL
+
+        Args:
+            file_url: Полный URL файла (например: http://localhost/docs/file.pdf) или относительный путь
+
+        Returns:
+            bool: True если файл успешно удален или не существует, False при ошибке
+        """
+        if not file_url:
+            logger.warning("[DELETE_FILE] Пустой URL файла, нечего удалять")
+            return True
+
+        try:
+            # Парсим URL и извлекаем путь
+            parsed_url = urlparse(file_url)
+            url_path = unquote(parsed_url.path)  # Декодируем %20 и т.д.
+
+            # Убираем префикс /docs/ если есть
+            if url_path.startswith(DOCS_URL + "/"):
+                filename = url_path[len(DOCS_URL) + 1 :]
+            elif url_path.startswith(DOCS_URL):
+                filename = url_path[len(DOCS_URL) :]
+            else:
+                # Если путь не начинается с /docs/, пробуем взять имя файла
+                filename = os.path.basename(url_path)
+
+            # Формируем полный путь к файлу
+            file_path = os.path.join(DOCS_DIR, filename)
+            file_path = os.path.normpath(file_path)  # Нормализуем путь
+
+            # Проверка безопасности: файл должен быть внутри DOCS_DIR
+            if not file_path.startswith(os.path.normpath(DOCS_DIR)):
+                logger.error(f"[DELETE_FILE] Попытка удалить файл за пределами DOCS_DIR: {file_path}")
+                return False
+
+            # Проверяем существует ли файл
+            if not os.path.exists(file_path):
+                logger.info(f"[DELETE_FILE] Файл не существует (уже удален?): {file_path}")
+                return True
+
+            # Проверяем что это файл, а не директория
+            if not os.path.isfile(file_path):
+                logger.error(f"[DELETE_FILE] Путь не является файлом: {file_path}")
+                return False
+
+            # Удаляем файл
+            os.remove(file_path)
+            logger.success(f"[DELETE_FILE] Файл успешно удален: {file_path}")
+            return True
+
+        except PermissionError as e:
+            logger.error(f"[DELETE_FILE] Нет прав для удаления файла {file_url}: {str(e)}")
+            return False
+        except Exception as e:
+            logger.error(f"[DELETE_FILE] Ошибка при удалении файла {file_url}: {str(e)}")
+            import traceback
+
+            logger.error(traceback.format_exc())
+            return False
 
     def _format_response(self, url: str, file_type: str, status: str = "success", message: str = "") -> Dict:
         """

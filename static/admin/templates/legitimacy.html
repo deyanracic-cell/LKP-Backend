@@ -28,7 +28,7 @@
         <tr>
             <td>{{ txt.priority }}</td>
             <td>{{ txt.name }}</td>
-            <td><script>document.write($.parseHTML('{{txt.innerHTML}}')[0].data)</script></td>
+            <td>{{ txt.innerHTML|striptags|truncate(100) }}</td>
             <td>
                 {% if txt.attachments and txt.attachments|length > 0 %}
                 <span class="badge bg-success" title="Количество вложений">
