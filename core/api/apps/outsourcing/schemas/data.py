@@ -9,12 +9,6 @@ from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
-class GenderType(enum.Enum):
-    ANY = "ANY"
-    MALE = "MALE"
-    FEMALE = "FEMALE"
-
-
 class GenderTypeOut(enum.Enum):
     ANY = "Любой"
     MALE = "М"
