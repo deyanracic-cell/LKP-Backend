@@ -5,6 +5,7 @@ from typing import ClassVar, Dict, List, Optional, Union
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from core.api.apps.comm.schemas.data import Value
+from core.api.apps.outsourcing.exceptions import OutsourcingNotValidExcelException
 from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
@@ -86,6 +87,7 @@ class OutsourcingEmployeeData(BaseModel):
     date: Optional[datetime.date] = Field(description="Дата применения")
     old_surname: str = Field("", alias="oldSurname")
     passport_issue_date: str = Field(alias="passportIssueDate")
+    document_type: Optional[str] = Field(None, description="Тип документа", alias="documentType")
 
 
 class OutsourcingEmployeeExcelData(BaseModel):
@@ -94,6 +96,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
     firstname: str
     patronymic: str
     birthdate: datetime.date
+    document_type: str
     passport_series: str
     passport_number: str
     passport_issue_date: datetime.date
@@ -102,6 +105,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
     address: str
     city: str
     file_data: Optional[str] = None
+    document_type: Optional[str] = None
 
     @field_validator("passport_series", "passport_number", "phone", "inn", mode="before")
     def validate_str(cls, value):
@@ -113,6 +117,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
         "firstname": "Имя",
         "patronymic": "Отчество",
         "birthdate": "Дата рождения",
+        "document_type": "Вид документа",
         "passport_series": "Серия паспорта",
         "passport_number": "Номер паспорта",
         "passport_issue_date": "Дата выдачи паспорта",
@@ -129,6 +134,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
         "patronymic",
         "passport_series",
         "passport_number",
+        "document_type",
         "inn",
         "phone",
         "address",
@@ -137,7 +143,9 @@ class OutsourcingEmployeeExcelData(BaseModel):
     )
     def not_empty_string(cls, v, info):
         if isinstance(v, str) and not v.strip():
-            raise ValueError(f"Поле '{cls.field_translations[info.field_name]}' не может быть пустой строкой")
+            raise OutsourcingNotValidExcelException(
+                f"Поле '{cls.field_translations[info.field_name]}' не может быть пустой строкой"
+            )
         return v
 
     @field_validator("birthdate", "passport_issue_date", mode="before")
@@ -160,6 +168,15 @@ class OutsourcingEmployeeExcelData(BaseModel):
             return v.date()
         return v
 
+    @field_validator("document_type")
+    def validate_document_type(cls, v):
+        allowed_values = ["Паспорт гражданина РФ", "Иностранный паспорт"]
+        if v not in allowed_values:
+            raise OutsourcingNotValidExcelException(
+                f"Поле 'Вид документа' может содержать только значения: {', '.join(allowed_values)}. " f"Заполнено: {v}"
+            )
+        return v
+
     def clean_spaces(self):
         # Убираем все пробелы в полях: серия паспорта, номер паспорта, телефон, город
         self.passport_series = self.passport_series.replace(" ", "")
@@ -173,6 +190,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
         self.patronymic = self.patronymic.strip()
         self.address = self.address.strip()
         self.city = self.city.strip()
+        self.document_type = self.document_type.strip()
 
 
 class OutsourcingPretensionData(BaseModelSchemaODM):
@@ -269,6 +287,7 @@ class OutsourcingUnreliableEmployee(BaseModel):
     old_surname: str = ""
     document_date: str
     old_surname_date: str = str(datetime.datetime.now().isoformat())
+    document_type: str = ""
 
 
 class OutsourcingStore(BaseModel):

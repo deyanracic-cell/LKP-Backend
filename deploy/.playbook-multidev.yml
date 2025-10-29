@@ -120,7 +120,12 @@
   - name: Pull docker container
     shell:
       cmd: "docker pull registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG"
-      # cmd: "docker pull registry.samberi.com/samberi/rn-lkp02/lkp_fa:SOME_TAG && docker pull registry.samberi.com/samberi/rn-lkp02/lkp_fa_nginx:SOME_TAG"
+
+  - name: Replace port 8050 with free port
+    replace:
+      path: "/var/lkp/lkp_fa_{{ ansible_env.CI_COMMIT_REF_SLUG }}/lkp.conf"
+      regexp: 'listen 8050;'
+      replace: "listen {{ free_ports_result.stdout.split()[0] }};"
 
   - name: Up new image back
     shell:
