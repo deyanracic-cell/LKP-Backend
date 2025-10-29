@@ -3,40 +3,24 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
-class ProductivityDateData(BaseModel):
-    date: str = Field(description="Дата в формате ISO")
-    numberOfSKU: float = Field(description="Кол-во SKU")
-    SKUPerHour: float = Field(description="SKU в час")
-    timePlan: Optional[str] = Field(None, description="Время план в формате ISO (только время)")
-    timeFact: Optional[str] = Field(None, description="Время факт в формате ISO (только время)")
-    discrepancy: Optional[str] = Field(None, description="Расхождение в формате ISO (только время)")
+class DataItem(BaseModel):
+    typeOfOperation: str = Field(..., description="Внутренний идентификатор вида операции")
+    merchandiser: str = Field(..., description="GUID мерчандайзера")
+    merchandiserName: str = Field(..., description="Имя мерчандайзера")
+    unit: str = Field(..., description="Единица измерения")
+    month: str = Field(..., description="Дата в ISO формате (месяц)")
+    date: str = Field(..., description="Дата в ISO формате")
+    quantity: float = Field(..., description="Количество")
+    skuPerHour: float = Field(..., description="SKU в час")
+    secondsPlan: float = Field(..., description="Секунды план")
+    secondsFact: float = Field(..., description="Секунды факт")
+    secondsDivergence: float = Field(..., description="Расхождение в секундах")
 
 
-class ProductivityMonthData(BaseModel):
-    monthsName: str = Field(description="Имя месяца")
-    dates: List[ProductivityDateData] = Field(description="Данные по дням")
-
-
-class ProductivityStoreData(BaseModel):
-    store: str = Field(description="GUID магазина")
-    storeName: str = Field(description="Представление магазина")
-    months: List[ProductivityMonthData] = Field(description="Данные по месяцам")
-
-
-class ProductivityUnitData(BaseModel):
-    unitName: str = Field(description="Единица измерения")
-    stores: List[ProductivityStoreData] = Field(description="Данные по магазинам")
-
-
-class ProductivityMerchandiserData(BaseModel):
-    merchandiser: str = Field(description="GUID мерчендайзера")
-    merchandiserName: str = Field(description="Представление мерчендайзера")
-    unitsOfMeasurement: List[ProductivityUnitData] = Field(description="Данные по единицам измерения")
-
-
-class ProductivityReportItem(BaseModel):
-    typeOfOperation: str = Field(description="Вид операции")
-    merchandisers: List[ProductivityMerchandiserData] = Field(description="Данные по мерчендайзерам")
+class StoreData(BaseModel):
+    store: str = Field(..., description="Код магазина")
+    storeName: str = Field(..., description="Название магазина")
+    data: List[DataItem] = Field(..., description="Массив с детальной информацией")
 
 
 class ScheduleDayData(BaseModel):

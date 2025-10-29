@@ -1,13 +1,13 @@
 from typing import List
 
-from core.api.apps.merchandising.schemas.report.body import ProductivityReportItem, ScheduleReportItem
+from core.api.apps.merchandising.schemas.report.body import ScheduleReportItem, StoreData
 from core.base.schemas.responses import SuccessResponseData
 
 
 class ProductivityReportResponseData(SuccessResponseData):
     """Отчет по продуктивности"""
 
-    data: List[ProductivityReportItem]
+    data: List[StoreData]
 
 
 class ScheduleReportResponseData(SuccessResponseData):

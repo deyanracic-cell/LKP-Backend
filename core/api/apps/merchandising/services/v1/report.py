@@ -7,7 +7,7 @@ from core.srv.api.decorators import update_user_guid_before_call
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 from ...exceptions import ExternalServiceException
-from ...schemas.report.body import ProductivityReportItem, ScheduleReportItem
+from ...schemas.report.body import ScheduleReportItem, StoreData
 from .employee import MerchandiserServiceImpl
 
 logger = logging.getLogger(__name__)
@@ -23,7 +23,7 @@ class MerchandisingReportService:
     @update_user_guid_before_call
     async def get_productivity_report(
         self, start_date: str, end_date: str, merchandiser: str, store: str, supplier_id: str, user: User
-    ) -> List[ProductivityReportItem]:
+    ) -> List[StoreData]:
         """Получить отчет по продуктивности"""
         MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
         params = {
@@ -35,12 +35,12 @@ class MerchandisingReportService:
         }
         try:
             response = await self._client1c.get(
-                f"{self.LKP_1C_URL}/report/productivity", MethodResult.Data, params=params
+                f"{self.LKP_1C_URL}/merchandising/report/productivity", MethodResult.Data, params=params
             )
             if response["error"] != 0:
                 raise Exception(f"При получении отчета произошла ошибка: {response['messages']}")
             data = response.get("data", [])
-            return [ProductivityReportItem(**item) for item in data]
+            return [StoreData(**item) for item in data]
         except Exception as e:
             logger.error(f"Ошибка при получении отчета по продуктивности: {e}, supplier_id={supplier_id}")
             raise ExternalServiceException(f"Ошибка получения отчета по продуктивности: {str(e)}") from e
