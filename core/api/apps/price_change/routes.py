@@ -15,6 +15,7 @@ from core.api.apps.price_change.schemas.body import (
 )
 from core.api.apps.price_change.schemas.responses import (
     ApplicationAttachmentsSuccessResponseData,
+    ApplicationCreatedSuccessResponseData,
     ApplicationGetSuccessResponseData,
     ApplicationsSuccessResponseData,
     DirectionsSuccessResponseData,
@@ -184,7 +185,7 @@ async def api_application_get(
 @v1_0.post(
     "/application",
     responses={
-        200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
+        200: {"model": ApplicationCreatedSuccessResponseData, "description": "OK"},
         400: {"model": ErrorResponseData, "description": "Api price change application add error"},
     },
 )
@@ -209,7 +210,7 @@ async def api_application_add(
     except ApplicationSendException as e:
         return ErrorResponseData(messages=e.args)
 
-    return ApplicationsSuccessResponseData(data=data)
+    return ApplicationCreatedSuccessResponseData(data=data)
 
 
 @v1_0.put(
