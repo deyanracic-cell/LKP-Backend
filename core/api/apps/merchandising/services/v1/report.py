@@ -60,7 +60,9 @@ class MerchandisingReportService:
             "supplierId": supplier_id,
         }
         try:
-            response = await self._client1c.get(f"{self.LKP_1C_URL}/report/schedules", MethodResult.Data, params=params)
+            response = await self._client1c.get(
+                f"{self.LKP_1C_URL}/merchandising/report/schedules", MethodResult.Data, params=params
+            )
             if response["error"] != 0:
                 raise Exception(f"При получении отчета произошла ошибка: {response['messages']}")
             data = response.get("data", [])

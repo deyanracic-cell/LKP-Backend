@@ -70,8 +70,8 @@ async def get_productivity_report(
 async def get_schedule_report(
     start_date: str = Query(..., alias="startDate", description="Дата начала в формате ISO"),
     end_date: str = Query(..., alias="endDate", description="Дата окончания в формате ISO"),
-    merchandiser: str = Query([], description="Массив GUID мерчендайзеров"),
-    store: str = Query([], description="Массив GUID магазинов"),
+    merchandiser: list = Query([], description="Массив GUID мерчендайзеров"),
+    store: list = Query([], description="Массив GUID магазинов"),
     supplier_id: str = Query(..., alias="supplierId", description="GUID контрагента"),
     service: MerchandisingReportService = Depends(Provide[MerchandisingContainer.merchandisers_report_service]),
     user: User = Depends(get_user),
@@ -85,8 +85,8 @@ async def get_schedule_report(
         data = await service.get_schedule_report(
             start_date=start_date,
             end_date=end_date,
-            merchandiser=merchandiser,
-            store=store,
+            merchandiser=str(merchandiser),
+            store=str(store),
             supplier_id=supplier_id,
             user=user,
         )
