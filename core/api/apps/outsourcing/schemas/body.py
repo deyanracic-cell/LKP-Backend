@@ -142,7 +142,7 @@ class OutsourcingApplicationsPagination(BaseModel):
 class OutsourcingApplicationsFilter(BaseModel):
     """Схема фильтра для заявок аутсорсинга."""
 
-    id: str = Field(description="Идентификатор фильтра (shop, direction, typeWork)")
+    id: str = Field(description="Идентификатор фильтра (shop, direction, typeWork, employeeGuid)")
     value: str = Field(description="Значение фильтра")
 
 
