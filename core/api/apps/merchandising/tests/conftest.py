@@ -29,7 +29,7 @@ def test_user() -> User:
         email="test@supplier.com",
         name="Test Supplier",
         services=["merchandising"],
-        suppliers=["11508"],
+        suppliers=[{"id": "11508"}],
         current_supplier={"id": "11508", "name": "Test Supplier"},
         phone="+79001234567",
         not_use_phone=False,
