@@ -393,7 +393,7 @@ async def api_application_send_to_approve(
     """
     try:
         application_id = await service.application_send_to_approve(body)
-        data = await service.get_applications(body.data[0].supplier_code, application_id)
+        data = await service.get_application(application_id=application_id)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
     except ApplicationSendException as e:

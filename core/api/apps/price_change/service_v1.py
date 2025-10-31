@@ -187,7 +187,7 @@ class PriceChangeService(AbstractPriceChange):
     async def get_applications(self, supplier_id=None, application_id: str = None) -> List:
         try:
             content = await self.__client1C.get_endpoint(
-                f"price/application/{application_id}/", MethodResult.Data, {"priceChangeAppId": application_id}
+                f"price/applications/{supplier_id}/", MethodResult.Data, {"priceChangeAppId": application_id}
             )
             self._validate(content)
             if content["error"]:

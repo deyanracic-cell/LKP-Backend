@@ -58,7 +58,8 @@ class TestPriceChangeService:
             assert result == expected_data
             mock_client.get_endpoint.assert_called_once()
             call_args = mock_client.get_endpoint.call_args
-            assert call_args[0][0] == "price/application/app_456/"
+            # Метод использует supplier_id в URL и application_id в query параметрах
+            assert call_args[0][0] == "price/applications/supplier_123/"
             assert call_args[0][2] == {"priceChangeAppId": "app_456"}
 
     @pytest.mark.asyncio
