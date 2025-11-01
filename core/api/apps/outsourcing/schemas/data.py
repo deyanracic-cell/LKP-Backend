@@ -125,7 +125,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
         "phone": "Телефон",
         "address": "Адрес",
         "city": "Город",
-        "file_data": "Данные файла",
+        "file_data": "Фото",
     }
 
     @field_validator(
@@ -139,6 +139,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
         "phone",
         "address",
         "city",
+        "file_data",
         mode="before",
     )
     def not_empty_string(cls, v, info):
@@ -287,7 +288,7 @@ class OutsourcingUnreliableEmployee(BaseModel):
     old_surname: str = ""
     document_date: str
     old_surname_date: str = str(datetime.datetime.now().isoformat())
-    document_type: str = ""
+    document_type: Optional[str] = ""
 
 
 class OutsourcingStore(BaseModel):
