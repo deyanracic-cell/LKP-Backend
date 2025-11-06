@@ -38,3 +38,12 @@ class ScheduleReportItem(BaseModel):
     schedule: List[ScheduleDayData] = Field(description="График работы")
     totalNumberOfHours: float = Field(description="Общее время работы")
     productGroups: str = Field(description="Представление группы товаров")
+
+
+class DeactivationReportItem(BaseModel):
+    merchandiser: str = Field(description="GUID мерчендайзера")
+    merchandiserName: str = Field(description="Представление мерчендайзера")
+    period: str = Field(description="Период отчета")
+    reasonForDeactivation: str = Field(description="Причина деактивации")
+    comment: str = Field(description="Комментарий")
+    userName: str = Field()

@@ -7,6 +7,7 @@ from fastapi.params import Query
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.containers import MerchandisingContainer
 from core.api.apps.merchandising.schemas.report.responses import (
+    DeactivationReportResponseData,
     ProductivityReportResponseData,
     ScheduleReportResponseData,
 )
@@ -96,3 +97,40 @@ async def get_schedule_report(
         return ErrorResponseData(messages=[str(e)])
 
     return ScheduleReportResponseData(data=data)
+
+
+@v1_0.get(
+    "/report/deactivation",
+    responses={
+        200: {"model": ProductivityReportResponseData, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
+@inject
+async def get_deactivation_report(
+    start_date: str = Query(..., alias="startDate", description="Дата начала в формате ISO"),
+    end_date: str = Query(..., alias="endDate", description="Дата окончания в формате ISO"),
+    reason_for_deactivation: str = Query([], alias="reasonForDeactivation", description="Причина деактивации"),
+    supplier_id: str = Query(..., alias="supplierId", description="GUID контрагента"),
+    service: MerchandisingReportService = Depends(Provide[MerchandisingContainer.merchandisers_report_service]),
+    user: User = Depends(get_user),
+):
+    """
+    Получить отчет по деактивации мерчендайзеров
+    """
+    try:
+        logger.info("Попытка получения отчета по продуктивности мерчендайзеров по: %s", supplier_id)
+
+        data = await service.get_deactivation_report(
+            start_date=start_date,
+            end_date=end_date,
+            reason_for_deactivation=str(reason_for_deactivation) if reason_for_deactivation else "[]",
+            supplier_id=supplier_id,
+            user=user,
+        )
+
+        logger.info("Ответ от 1С: %s ", data)
+    except Exception as e:
+        return ErrorResponseData(messages=[str(e)])
+
+    return DeactivationReportResponseData(data=data)

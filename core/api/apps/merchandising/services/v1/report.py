@@ -7,7 +7,7 @@ from core.srv.api.decorators import update_user_guid_before_call
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 from ...exceptions import ExternalServiceException
-from ...schemas.report.body import ScheduleReportItem, StoreData
+from ...schemas.report.body import DeactivationReportItem, ScheduleReportItem, StoreData
 from .employee import MerchandiserServiceImpl
 
 logger = logging.getLogger(__name__)
@@ -70,3 +70,27 @@ class MerchandisingReportService:
         except Exception as e:
             logger.error(f"Ошибка при получении графика работы мерчендайзеров: {e}, supplier_id={supplier_id}")
             raise ExternalServiceException(f"Ошибка получения графика работы мерчендайзеров: {str(e)}") from e
+
+    @update_user_guid_before_call
+    async def get_deactivation_report(
+        self, start_date: str, end_date: str, reason_for_deactivation: str, supplier_id: str, user: User
+    ) -> List[DeactivationReportItem]:
+        """Получить отчет по деактивации мерчендайзеров"""
+        MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+        params = {
+            "startDate": start_date,
+            "endDate": end_date,
+            "reasonForDeactivation": reason_for_deactivation,
+            "supplierId": supplier_id,
+        }
+        try:
+            response = await self._client1c.get(
+                f"{self.LKP_1C_URL}/merchandising/report/deactivation", MethodResult.Data, params=params
+            )
+            if response["error"] != 0:
+                raise Exception(f"При получении отчета произошла ошибка: {response['messages']}")
+            data = response.get("data", [])
+            return [DeactivationReportItem(**item) for item in data]
+        except Exception as e:
+            logger.error(f"Ошибка при получении отчета по продуктивности: {e}, supplier_id={supplier_id}")
+            raise ExternalServiceException(f"Ошибка получения отчета по продуктивности: {str(e)}") from e
