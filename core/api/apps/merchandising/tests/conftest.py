@@ -29,7 +29,7 @@ def test_user() -> User:
         email="test@supplier.com",
         name="Test Supplier",
         services=["merchandising"],
-        suppliers=[{"id": "11508"}],
+        suppliers=[{"id": "11508"}, {"id": "4542"}],
         current_supplier={"id": "11508", "name": "Test Supplier"},
         phone="+79001234567",
         not_use_phone=False,
@@ -122,10 +122,12 @@ def test_app(
 
     # Подключение роутеров
     from core.api.apps.merchandising.routers.employee import v1_0 as merch_router
+    from core.api.apps.merchandising.routers.report import v1_0 as report_router
     from core.api.apps.merchandising.routers.schedule import v1_0 as schedule_router
 
     app.include_router(merch_router, prefix="/api/v1.0")
     app.include_router(schedule_router, prefix="/api/v1.0")
+    app.include_router(report_router, prefix="/api/v1.0")
 
     app.dependency_overrides[get_user] = override_get_user
 
@@ -133,6 +135,7 @@ def test_app(
         modules=[
             "core.api.apps.merchandising.routers.employee",
             "core.api.apps.merchandising.routers.schedule",
+            "core.api.apps.merchandising.routers.report",
         ]
     )
 
