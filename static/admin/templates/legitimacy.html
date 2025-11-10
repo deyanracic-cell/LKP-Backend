@@ -6,6 +6,16 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
 
+<style>
+    .html-content-cell {
+        max-height: 150px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        word-wrap: break-word;
+        white-space: normal;
+    }
+</style>
+
 <div class="block1">
     <h3 class="page-header col-md-2">Legitimacy</h3>
 
@@ -28,7 +38,7 @@
         <tr>
             <td>{{ txt.priority }}</td>
             <td>{{ txt.name }}</td>
-            <td>{{ txt.innerHTML|striptags|truncate(100) }}</td>
+            <td class="html-content-cell">{{ txt.innerHTML|safe }}</td>
             <td>
                 {% if txt.attachments and txt.attachments|length > 0 %}
                 <span class="badge bg-success" title="Количество вложений">
