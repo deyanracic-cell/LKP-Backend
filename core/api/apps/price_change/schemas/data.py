@@ -2,6 +2,7 @@ from typing import List, Optional, Union
 
 from pydantic import Field
 
+from core.api.apps.price_change.schemas.enums import TypeChangeEnum
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
@@ -24,6 +25,9 @@ class ApplicationsData(BaseModelSchemaODM):
     date: str = Field(description="Дата применения цены")
     status: Value = Field(description="Статус")
     error: bool = Field(default=False, description="Есть ли ошибки ")
+    type_change: Optional[TypeChangeEnum] = Field(
+        None, description="Тип изменения цен: increase/decrease", alias="typeChange"
+    )
 
 
 class PriceWaresData(BaseModelSchemaODM):
@@ -77,6 +81,9 @@ class ApplicationGetData(BaseModelSchemaODM):
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     wares_list: List[ApplicationWaresListData] = Field(description="Список номенклатуры с ценами", alias="waresList")
     base: Optional[Value] = Field(None, description="Документ основание", alias="base")
+    type_change: Optional[TypeChangeEnum] = Field(
+        None, description="Тип изменения цен: increase/decrease", alias="typeChange"
+    )
 
 
 class WaresHistoryData(BaseModelSchemaODM):

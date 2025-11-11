@@ -2,6 +2,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
+from core.api.apps.price_change.schemas.enums import TypeChangeEnum
+
 
 class IDBody(BaseModel):
     id: str = Field(description="Идентификатор", alias="id")
@@ -30,6 +32,9 @@ class PriceChangeApplicationAdd(BaseModel):
     price_group: str = Field(description="Прайс", alias="priceGroup")
     date_from: str = Field(description="Дата применения", alias="dateFrom")
     change_wares: List[ChangeWaresPriceItem] = Field(description="Новые цены", alias="changeWares")
+    type_change: Optional[TypeChangeEnum] = Field(
+        default=None, description="Тип изменения цен: increase/decrease", alias="typeChange"
+    )
 
 
 class PriceChangeApplicationAttachmentsAdd(BaseModel):

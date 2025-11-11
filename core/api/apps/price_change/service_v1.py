@@ -202,19 +202,35 @@ class PriceChangeService(AbstractPriceChange):
             raise PriceChangeException(e) from e
         return content.get("data")
 
-    async def get_created_applications(self, supplier_id=None, application_id: List[str] = None) -> List:
+    async def get_created_applications(
+        self, supplier_id: str = None, application_id: List[str] = None
+    ) -> List[ApplicationGetData]:
+        """Получение подробной информации о созданных заявках.
+
+        Args:
+            supplier_id: Код поставщика (опционально, для логирования)
+            application_id: Список идентификаторов заявок для получения
+
+        Returns:
+            Список объектов ApplicationGetData с подробной информацией о заявках
+
+        Raises:
+            ApplicationSendException: При возврате ошибки из 1С
+            ExternalServiceException: При неожиданных ошибках
+        """
         res = []
         try:
             for i, app_id in enumerate(application_id):
                 content = await self.__client1C.get_endpoint(
-                    f"price/applications/{supplier_id}/", MethodResult.Data, {"priceChangeAppId": app_id}
+                    f"price/application/{app_id}/",
+                    MethodResult.Data,
                 )
                 self._validate(content)
                 if content["error"]:
                     raise ApplicationSendException(
                         status_code=content.status_code, detail="Ошибка при получении ответа из 1С"
                     )
-                res += content.get("data")
+                res.append(content.get("data"))
                 logger.info(f"Заявка #{i+1} успешно получена: app_id={app_id}")
         except ApplicationSendException as e:
             logger.error(f"Ошибка получения созданной заявки: {e}, supplier_id={supplier_id}")
