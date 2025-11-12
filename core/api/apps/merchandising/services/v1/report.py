@@ -4,6 +4,7 @@ from typing import List
 
 from core.api.apps.auth.models import User
 from core.srv.api.decorators import update_user_guid_before_call
+from core.srv.config import LKP_1C_URL
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 from ...exceptions import ExternalServiceException
@@ -18,7 +19,6 @@ class MerchandisingReportService:
     _client1c: AbstractClient1c
     _base_url: str
     # Для теста сервиса которого нет на тесте 1с
-    LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api"
 
     @update_user_guid_before_call
     async def get_productivity_report(
@@ -35,7 +35,7 @@ class MerchandisingReportService:
         }
         try:
             response = await self._client1c.get(
-                f"{self.LKP_1C_URL}/merchandising/report/productivity", MethodResult.Data, params=params
+                f"{LKP_1C_URL}/merchandising/report/productivity", MethodResult.Data, params=params
             )
             if response["error"] != 0:
                 raise Exception(f"При получении отчета произошла ошибка: {response['messages']}")
@@ -61,7 +61,7 @@ class MerchandisingReportService:
         }
         try:
             response = await self._client1c.get(
-                f"{self.LKP_1C_URL}/merchandising/report/schedules", MethodResult.Data, params=params
+                f"{LKP_1C_URL}/merchandising/report/schedules", MethodResult.Data, params=params
             )
             if response["error"] != 0:
                 raise Exception(f"При получении отчета произошла ошибка: {response['messages']}")
@@ -85,7 +85,7 @@ class MerchandisingReportService:
         }
         try:
             response = await self._client1c.get(
-                f"{self.LKP_1C_URL}/merchandising/report/deactivation", MethodResult.Data, params=params
+                f"{LKP_1C_URL}/merchandising/report/deactivation", MethodResult.Data, params=params
             )
             if response["error"] != 0:
                 raise Exception(f"При получении отчета произошла ошибка: {response['messages']}")

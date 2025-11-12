@@ -13,6 +13,7 @@ from core.api.apps.merchandising.schemas.schedule.data import (
 )
 from core.api.apps.outsourcing import utils
 from core.srv.api.decorators import update_user_guid_before_call
+from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
@@ -27,7 +28,6 @@ class MerchandiserScheduleService:
     _client1c: AbstractClient1c
     _base_url: str
     # Для теста сервиса которого нет на тесте 1с
-    LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api"
 
     @update_user_guid_before_call
     async def get_schedules_list(
@@ -38,7 +38,7 @@ class MerchandiserScheduleService:
             params = {"start": start, "size": size, "filter": filters, "sort": sorts, "supplierId": supplier_id}
 
             self._client1c.update_user_guid(str(user.UUID))
-            response = await self._client1c.get(f"{self.LKP_1C_URL}/{self._base_url}", MethodResult.Data, params=params)
+            response = await self._client1c.get(f"{LKP_1C_URL}/{self._base_url}", MethodResult.Data, params=params)
 
             data = [MerchandisersScheduleShortData.model_validate(item) for item in response.get("data").get("list")]
             total = response.get("data").get("size")
@@ -53,7 +53,7 @@ class MerchandiserScheduleService:
         MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
         params = {"supplierId": supplier_id}
         try:
-            response = await self._client1c.get(f"{self.LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data, params)
+            response = await self._client1c.get(f"{LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data, params)
             if response["error"] != 0:
                 raise Exception(f"При получении графика произошла ошибка: {response['messages']}")
             data = response.get("data")
@@ -67,7 +67,7 @@ class MerchandiserScheduleService:
         MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
         data = keys_to_camelcase(body.model_dump(exclude_none=True))
         try:
-            response = await self._client1c.post(f"{self.LKP_1C_URL}/{self._base_url}", data=data)
+            response = await self._client1c.post(f"{LKP_1C_URL}/{self._base_url}", data=data)
             if response["error"] == 0:
                 return response["data"]
             else:
@@ -81,7 +81,7 @@ class MerchandiserScheduleService:
         try:
             MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
             data = keys_to_camelcase(utils.add_user_body(body, user))
-            response = await self._client1c.patch(f"{self.LKP_1C_URL}/{self._base_url}{guid}", data=data)
+            response = await self._client1c.patch(f"{LKP_1C_URL}/{self._base_url}{guid}", data=data)
             if response["error"] == 0:
                 return response["data"]
             else:
@@ -96,7 +96,7 @@ class MerchandiserScheduleService:
         params = {"supplierId": supplier_id}
         try:
             response = await self._client1c.get(
-                f"{self.LKP_1C_URL}/{self._base_url}templates", MethodResult.Data, params=params
+                f"{LKP_1C_URL}/{self._base_url}templates", MethodResult.Data, params=params
             )
             if response["error"] != 0:
                 raise Exception(f"При получении списка шаблонов произошла ошибка: {response['messages']}")
@@ -113,9 +113,7 @@ class MerchandiserScheduleService:
         params = {"supplierId": supplier_id}
 
         try:
-            response = await self._client1c.post(
-                f"{self.LKP_1C_URL}/{self._base_url}templates", params=params, data=data
-            )
+            response = await self._client1c.post(f"{LKP_1C_URL}/{self._base_url}templates", params=params, data=data)
 
             if response["error"] == 0:
                 return response["data"]
@@ -132,7 +130,7 @@ class MerchandiserScheduleService:
 
         try:
             response = await self._client1c.get(
-                f"{self.LKP_1C_URL}/{self._base_url}templates/{guid}", MethodResult.Data, params=params
+                f"{LKP_1C_URL}/{self._base_url}templates/{guid}", MethodResult.Data, params=params
             )
 
             if response["error"] != 0:
@@ -149,7 +147,7 @@ class MerchandiserScheduleService:
         data = keys_to_camelcase(body.model_dump(exclude_none=True))
 
         try:
-            response = await self._client1c.patch(f"{self.LKP_1C_URL}/{self._base_url}templates/{guid}", data=data)
+            response = await self._client1c.patch(f"{LKP_1C_URL}/{self._base_url}templates/{guid}", data=data)
 
             if response["error"] == 0:
                 return response["data"]

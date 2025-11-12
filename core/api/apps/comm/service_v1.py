@@ -137,9 +137,6 @@ class CommService(AbstractComm):
         if supplier_id not in user_suppliers:
             raise Exception("Указан недоступный контрагент")
 
-        # Тестовый сервер 1с для тестирование апи мерчей
-        LKP_1C_URL: str = "http://rn-smk-dev.sweetland.local/test_LKP_olkhov/hs/api"
-
         url = f"{LKP_1C_URL}/core/supplier/{supplier_id}/wares_groups"
         try:
             content = await self._client1C.get(url, MethodResult.Data)
