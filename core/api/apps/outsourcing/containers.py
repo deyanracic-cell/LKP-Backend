@@ -25,9 +25,9 @@ class OutsourcingContainer(containers.DeclarativeContainer):
     _client_unreliable = providers.Singleton(
         Client1cService,
         authorization=UNRELIABLE_AUTHORIZATION,
-        base_url=UNRELIABLE_URL,
         api_client=AsyncBaseApi(),
-        logger=MessagesLog(),
+        logger_instance=MessagesLog(),
+        base_url=UNRELIABLE_URL,
     )
 
     unreliable_service = providers.Singleton(OutsourcingUnreliableServiceImpl, _client_unreliable=_client_unreliable)

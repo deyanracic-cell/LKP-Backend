@@ -10,5 +10,8 @@ class Client1cContainer(containers.DeclarativeContainer):
     """Основной контейнер приложения Client1C"""
 
     service = providers.Singleton(
-        Client1cService, authorization=f"Basic {LKP_AUTHORIZATION}", api_client=AsyncBaseApi(), logger=MessagesLog()
+        Client1cService,
+        authorization=f"Basic {LKP_AUTHORIZATION}",
+        api_client=AsyncBaseApi(),
+        logger_instance=MessagesLog(),
     )
