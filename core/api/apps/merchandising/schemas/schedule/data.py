@@ -68,6 +68,10 @@ class TemplateWorkScheduleCreateItem(BaseModel):
     guid: str
 
 
+class TemplateWorkScheduleRegisterItem(BaseModel):
+    data: str
+
+
 class TemplateCreate(BaseModel):
     supplier_id: str = Field(None, description="Код контрагента", alias="supplierId")
     name: str
@@ -95,5 +99,9 @@ class TemplateFullInfoData(BaseModel):
     guid: str
     code: str
     name: str
-    fillingMethod: str  # "ПоНеделям" или "ПоЦикламПроизвольнойДлины"
+    fillingMethod: str
     workSchedule: List[TemplateWorkScheduleItem]
+
+
+class TemplateRegister(BaseModel):
+    supplier_id: str = Field(None, description="Код контрагента", alias="supplierId")

@@ -8,11 +8,12 @@ from starlette.exceptions import HTTPException
 from core.api.apps.auth.models import User
 from core.api.apps.merchandising.containers import MerchandisingContainer
 from core.api.apps.merchandising.schemas.schedule.body import ScheduleCreate, ScheduleUpdate
-from core.api.apps.merchandising.schemas.schedule.data import TemplateCreate, TemplateUpdate
+from core.api.apps.merchandising.schemas.schedule.data import TemplateCreate, TemplateRegister, TemplateUpdate
 from core.api.apps.merchandising.schemas.schedule.responses import (
     SchedulesListSuccessResponseData,
     ScheduleSuccessResponseData,
     TemplateCreateSuccessResponseData,
+    TemplateRegisterSuccessResponseData,
     TemplatesListSuccessResponseData,
     TemplateSuccessFullInfoResponseData,
     TemplateSuccessResponseData,
@@ -256,3 +257,34 @@ async def update_schedule_template(
         return ErrorResponseData(messages=e.args)
 
     return TemplateSuccessResponseData(data=data)
+
+
+@v1_0.post(
+    "/schedules/{guid}/register",
+    responses={
+        200: {"model": TemplateRegisterSuccessResponseData, "description": "Success"},
+        400: {"model": ErrorResponseData, "description": "Bad request"},
+    },
+)
+@inject
+async def register_schedule_template(
+    guid: str = Path(..., description="Идентификатор шаблона"),
+    body: TemplateRegister = Body(...),
+    user: User = Depends(get_user),
+    service: MerchandiserScheduleService = Depends(Provide[MerchandisingContainer.merchandisers_schedule_service]),
+):
+    """
+    Создание нового шаблона графика
+    """
+    try:
+        logger.info("Попытка регистрации шаблона графика по: %s", body.supplier_id)
+
+        data = await service.register_schedule_template(user, body, guid)
+
+        logger.info("Ответ от 1С: %s ", data)
+    except HTTPException as e:
+        return ErrorResponseData(messages=[e.detail])
+    except Exception as e:
+        return ErrorResponseData(messages=e.args)
+
+    return TemplateRegisterSuccessResponseData(data=data)

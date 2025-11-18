@@ -40,5 +40,9 @@ class TemplateCreateSuccessResponseData(SuccessResponseData):
     data: TemplateWorkScheduleCreateItem
 
 
+class TemplateRegisterSuccessResponseData(SuccessResponseData):
+    data: str
+
+
 class TemplateSuccessFullInfoResponseData(SuccessResponseData):
     data: TemplateFullInfoData

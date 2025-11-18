@@ -27,7 +27,6 @@ logger = logging.getLogger(__name__)
 class MerchandiserScheduleService:
     _client1c: AbstractClient1c
     _base_url: str
-    # Для теста сервиса которого нет на тесте 1с
 
     @update_user_guid_before_call
     async def get_schedules_list(
@@ -140,6 +139,22 @@ class MerchandiserScheduleService:
         except Exception as e:
             logger.error(f"Ошибка при получении шаблона: {e}, supplier_id={supplier_id}")
             raise ExternalServiceException(f"Ошибка получения шаблона: {str(e)}") from e
+
+    @update_user_guid_before_call
+    async def register_schedule_template(self, user: User, body, guid):
+        MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
+        data = keys_to_camelcase(body.model_dump(exclude_none=True))
+
+        try:
+            response = await self._client1c.post(f"{LKP_1C_URL}/{self._base_url}{guid}/register", data=data)
+
+            if response["error"] == 0:
+                return response["data"]
+            else:
+                raise Exception(f"При создании шаблона произошла ошибка: {response['messages']}")
+        except Exception as e:
+            logger.error(f"Ошибка при создании шаблона: {e}, supplier_id={body.supplier_id}")
+            raise ExternalServiceException(f"Ошибка создания шаблона: {str(e)}") from e
 
     @update_user_guid_before_call
     async def update_schedule_template(self, guid: UUID, body: TemplateUpdate, user: User) -> dict:
