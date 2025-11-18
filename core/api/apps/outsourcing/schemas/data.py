@@ -323,7 +323,7 @@ class OutsourcingUnreliableEmployee(BaseModel):
     old_surname: str = ""
     document_date: str
     old_surname_date: str = str(datetime.datetime.now().isoformat())
-    document_type: str = ""
+    document_type: Optional[str] = ""
 
 
 class OutsourcingStore(BaseModel):
