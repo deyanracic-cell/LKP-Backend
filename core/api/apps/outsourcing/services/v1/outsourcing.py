@@ -195,7 +195,7 @@ class OutsourcingServiceImpl(OutsourcingService):
                 comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
 
                 if GenderTypeOut.ANY.value in gender:
-                    data.gender = GenderTypeOut.ANY.value
+                    data.gender = f"{GenderTypeOut.MALE.value}, {GenderTypeOut.FEMALE.value},{GenderTypeOut.ANY.value}"
                 else:
                     data.gender = "; ".join(list(gender))
 
