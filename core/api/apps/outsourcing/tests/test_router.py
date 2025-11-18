@@ -271,12 +271,12 @@ class TestOutsourcingRouter:
         store = "store-1"
         direction = "direction-1"
         type_work = "work-type-1"
-        guid_task = "task-guid"
+        guid_string_task = "task-guid-1,task-guid-2"
         gender = "ANY"
 
         response = test_client.get(
             f"/api/v1.0/outsourcing/application/employees/{supplier_id}/{date_start}/{date_end}/{store}/{direction}/"
-            f"{type_work}/{guid_task}/{gender}"
+            f"{type_work}/{gender}?guid_string_task={guid_string_task}"
         )
 
         assert response.status_code == 200

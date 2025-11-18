@@ -267,7 +267,7 @@ class TestOutsourcingServiceImpl:
             store="store-1",
             type_work="work-type-1",
             direction="direction-1",
-            guid_task="task-guid",
+            guid_string_task="task-guid-1,task-guid-2",
         )
 
         mock_client_1c.get.assert_called_once()

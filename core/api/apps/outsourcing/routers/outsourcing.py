@@ -2,7 +2,7 @@ import logging
 from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.params import Body, Path
 
 from core.api.apps.auth.models import User
@@ -96,7 +96,7 @@ async def api_applications(
 
 
 @v1_0.get(
-    "/application/employees/{supplier_id}/{date_start}/{date_end}/{store}/{direction}/{type_work}/{guid_task}/{gender}",
+    "/application/employees/{supplier_id}/{date_start}/{date_end}/{store}/{direction}/{type_work}/{gender}",
     responses={
         200: {"model": OutsourcingApplicationDayEmployeesResponseData, "description": "OK"},
         400: {"model": ErrorResponseData, "description": "Api error"},
@@ -110,16 +110,18 @@ async def api_application_day_employees(
     store: Optional[str] = Path(..., description="Магазин"),
     direction: Optional[str] = Path(..., description="Направление"),
     type_work: Optional[str] = Path(..., description="Вид работы"),
-    guid_task: Optional[str] = Path(..., description="Идентификатор заявки"),
     gender: Optional[str] = Path(..., description="Пол сотрудника"),
+    guid_string_task: Optional[str] = Query(
+        None, description="Идентификаторы заявок через запятую (например: guid1,guid2,guid3)"
+    ),
     service: OutsourcingService = Depends(Provide[OutsourcingContainer.outsourcing_service]),
 ):
     """
-    Получает сотрудников заявки Планирование дня на аутсорс
+    Получает сотрудников заявки Планирование дня на аутсорс.
     """
     try:
         data = await service.get_application_day_employees(
-            supplier_id, date_start, date_end, gender, store, type_work, direction, guid_task
+            supplier_id, date_start, date_end, gender, store, type_work, direction, guid_string_task
         )
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)

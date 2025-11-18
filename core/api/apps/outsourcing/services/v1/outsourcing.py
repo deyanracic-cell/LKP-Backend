@@ -204,8 +204,9 @@ class OutsourcingServiceImpl(OutsourcingService):
         store: str,
         type_work: str,
         direction: str,
-        guid_task: str,
+        guid_string_task: str | None = None,
     ):
+        """Получение сотрудников для планирования дня аутсорса."""
         params = {}
         params = add_parameter("dateFrom", date_start, params)
         params = add_parameter("dateTo", date_end, params)
@@ -213,7 +214,7 @@ class OutsourcingServiceImpl(OutsourcingService):
         params = add_parameter("store", store, params)
         params = add_parameter("typeWork", type_work, params)
         params = add_parameter("direction", direction, params)
-        params = add_parameter("guidTask", guid_task, params)
+        params = add_parameter("guidStringTask", guid_string_task, params)
         url = f"{LKP_1C_URL}outsourcing/application/employees/{supplier_id}/"
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)
