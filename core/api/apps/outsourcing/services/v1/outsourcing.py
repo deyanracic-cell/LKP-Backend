@@ -14,6 +14,7 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationsOrder,
 )
 from core.api.apps.outsourcing.schemas.data import (
+    GenderTypeOut,
     OutsourcingApplicationsData,
     OutsourcingApplicationsWithPagesData,
     OutsourcingEmployeeStatus,
@@ -129,7 +130,11 @@ class OutsourcingServiceImpl(OutsourcingService):
                 data = OutsourcingApplicationsData.model_validate(item)
                 gender = set(str(d.gender.value) for d in data.outsourcing_application)
                 comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
-                data.gender = "; ".join(list(gender))
+                # If "Любой" (ANY) is present among gender values, use only "Любой"
+                if GenderTypeOut.ANY.value in gender:
+                    data.gender = GenderTypeOut.ANY.value
+                else:
+                    data.gender = "; ".join(list(gender))
                 data.comment = "; ".join(list(comment))
                 applications.append(data)
 
@@ -188,7 +193,12 @@ class OutsourcingServiceImpl(OutsourcingService):
                 data = OutsourcingApplicationsData.model_validate(item)
                 gender = set(str(d.gender.value) for d in data.outsourcing_application)
                 comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
-                data.gender = "; ".join(list(gender))
+
+                if GenderTypeOut.ANY.value in gender:
+                    data.gender = GenderTypeOut.ANY.value
+                else:
+                    data.gender = "; ".join(list(gender))
+
                 data.comment = "; ".join(list(comment))
                 applications.append(data)
 

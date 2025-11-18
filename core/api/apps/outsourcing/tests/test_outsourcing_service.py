@@ -542,3 +542,204 @@ class TestOutsourcingServiceImpl:
             await service.get_applications(supplier_id)
 
         assert "при получении данных произошла ошибка" in str(exc_info.value)
+
+    @pytest.mark.asyncio
+    async def test_get_applications_gender_any_overrides_specific(
+        self,
+        service: OutsourcingServiceImpl,
+        mock_client_1c,
+    ) -> None:
+        """Тест что 'Любой' имеет приоритет над конкретными значениями gender."""
+        supplier_id = "11508"
+        # Данные с несколькими записями, где есть "М", "Ж" и "Любой"
+        applications_data = [
+            {
+                "shop": {"id": "1", "value": "Тестовый магазин 1"},
+                "direction": {"id": "1", "value": "Test Direction"},
+                "typeWork": {"id": "1", "value": "Test Work Type"},
+                "guidStringTask": "test-guid-string-task-1",
+                "outsourcingApplication": [
+                    {
+                        "date": "2023-12-01",
+                        "timeStart": "09:00:00",
+                        "timeEnd": "18:00:00",
+                        "comment": "Test comment 1",
+                        "countFact": 1,
+                        "countPlan": 2,
+                        "guidTask": "test-guid-task-1",
+                        "guidStringTask": "test-guid-string-task-1",
+                        "gender": "М",
+                        "guidEmployee": "test-employee-guid-1",
+                        "employee": "Test Employee 1",
+                        "changePlan": False,
+                    },
+                    {
+                        "date": "2023-12-02",
+                        "timeStart": "09:00:00",
+                        "timeEnd": "18:00:00",
+                        "comment": "Test comment 2",
+                        "countFact": 1,
+                        "countPlan": 2,
+                        "guidTask": "test-guid-task-2",
+                        "guidStringTask": "test-guid-string-task-1",
+                        "gender": "Ж",
+                        "guidEmployee": "test-employee-guid-2",
+                        "employee": "Test Employee 2",
+                        "changePlan": False,
+                    },
+                    {
+                        "date": "2023-12-03",
+                        "timeStart": "09:00:00",
+                        "timeEnd": "18:00:00",
+                        "comment": "Test comment 3",
+                        "countFact": 1,
+                        "countPlan": 2,
+                        "guidTask": "test-guid-task-3",
+                        "guidStringTask": "test-guid-string-task-1",
+                        "gender": "Любой",
+                        "guidEmployee": "test-employee-guid-3",
+                        "employee": "Test Employee 3",
+                        "changePlan": False,
+                    },
+                ],
+            }
+        ]
+        mock_client_1c.get.return_value = {"data": {"rows": applications_data, "pagesInfo": None}}
+
+        result = await service.get_applications(supplier_id)
+
+        # Проверяем что gender содержит только "Любой", а не "М; Ж; Любой"
+        assert result.applications[0].gender == "Любой"
+
+    @pytest.mark.asyncio
+    async def test_get_applications_gender_multiple_specific_values(
+        self,
+        service: OutsourcingServiceImpl,
+        mock_client_1c,
+    ) -> None:
+        """Тест что конкретные значения gender объединяются если нет 'Любой'."""
+        supplier_id = "11508"
+        # Данные с несколькими записями, где есть только "М" и "Ж"
+        applications_data = [
+            {
+                "shop": {"id": "1", "value": "Тестовый магазин 1"},
+                "direction": {"id": "1", "value": "Test Direction"},
+                "typeWork": {"id": "1", "value": "Test Work Type"},
+                "guidStringTask": "test-guid-string-task-1",
+                "outsourcingApplication": [
+                    {
+                        "date": "2023-12-01",
+                        "timeStart": "09:00:00",
+                        "timeEnd": "18:00:00",
+                        "comment": "Test comment 1",
+                        "countFact": 1,
+                        "countPlan": 2,
+                        "guidTask": "test-guid-task-1",
+                        "guidStringTask": "test-guid-string-task-1",
+                        "gender": "М",
+                        "guidEmployee": "test-employee-guid-1",
+                        "employee": "Test Employee 1",
+                        "changePlan": False,
+                    },
+                    {
+                        "date": "2023-12-02",
+                        "timeStart": "09:00:00",
+                        "timeEnd": "18:00:00",
+                        "comment": "Test comment 2",
+                        "countFact": 1,
+                        "countPlan": 2,
+                        "guidTask": "test-guid-task-2",
+                        "guidStringTask": "test-guid-string-task-1",
+                        "gender": "Ж",
+                        "guidEmployee": "test-employee-guid-2",
+                        "employee": "Test Employee 2",
+                        "changePlan": False,
+                    },
+                ],
+            }
+        ]
+        mock_client_1c.get.return_value = {"data": {"rows": applications_data, "pagesInfo": None}}
+
+        result = await service.get_applications(supplier_id)
+
+        # Проверяем что gender содержит оба значения через "; "
+        assert "М" in result.applications[0].gender
+        assert "Ж" in result.applications[0].gender
+        assert ";" in result.applications[0].gender
+
+    @pytest.mark.asyncio
+    async def test_get_applications_with_filters_gender_any_overrides(
+        self,
+        service: OutsourcingServiceImpl,
+        mock_client_1c,
+    ) -> None:
+        """Тест что 'Любой' имеет приоритет в методе get_applications_with_filters."""
+        from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationsFilter, OutsourcingApplicationsOrder
+
+        supplier_id = "11508"
+        date_from = "2023-12-01"
+        date_to = "2023-12-31"
+        start = 0
+        size = 10
+
+        # Данные с несколькими записями, где есть "М", "Ж" и "Любой"
+        applications_data = [
+            {
+                "shop": {"id": "1", "value": "Тестовый магазин 1"},
+                "direction": {"id": "1", "value": "Test Direction"},
+                "typeWork": {"id": "1", "value": "Test Work Type"},
+                "guidStringTask": "test-guid-string-task-1",
+                "outsourcingApplication": [
+                    {
+                        "date": "2023-12-01",
+                        "timeStart": "09:00:00",
+                        "timeEnd": "18:00:00",
+                        "comment": "",
+                        "countFact": 1,
+                        "countPlan": 2,
+                        "guidTask": "test-guid-task-1",
+                        "guidStringTask": "test-guid-string-task-1",
+                        "gender": "М",
+                        "guidEmployee": "test-employee-guid-1",
+                        "employee": "Test Employee 1",
+                        "changePlan": False,
+                    },
+                    {
+                        "date": "2023-12-02",
+                        "timeStart": "09:00:00",
+                        "timeEnd": "18:00:00",
+                        "comment": "",
+                        "countFact": 1,
+                        "countPlan": 2,
+                        "guidTask": "test-guid-task-2",
+                        "guidStringTask": "test-guid-string-task-1",
+                        "gender": "Любой",
+                        "guidEmployee": "test-employee-guid-2",
+                        "employee": "Test Employee 2",
+                        "changePlan": False,
+                    },
+                ],
+            }
+        ]
+        mock_client_1c.post.return_value = {
+            "data": {
+                "rows": applications_data,
+                "pagesInfo": {"total": 1, "currentPage": 1, "pagesCount": 1, "hasNext": False, "hasPrev": False},
+            }
+        }
+
+        filters = [OutsourcingApplicationsFilter(id="store", value="1")]
+        order = [OutsourcingApplicationsOrder(id="date", asc=True)]
+
+        result = await service.get_applications_with_filters(
+            supplier_id=supplier_id,
+            date_from=date_from,
+            date_to=date_to,
+            filters=filters,
+            order=order,
+            start=start,
+            size=size,
+        )
+
+        # Проверяем что gender содержит только "Любой"
+        assert result.applications[0].gender == "Любой"
