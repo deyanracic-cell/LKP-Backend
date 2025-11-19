@@ -66,11 +66,13 @@ class Client1cService(AbstractClient1c):
     async def get(self, url: str, method_result=MethodResult.JSONResponse, params: dict = None):
         res = None
         try:
-            res = await self.__api_client.get(url=self._get_url(url), headers=self.__headers, params=params)
+            url = self._get_url(url)
+            res = await self.__api_client.get(url=url, headers=self.__headers, params=params)
             status_code = res.get("status_code")
             self.__handle_errors(status_code)
             content = res.get("body")
 
+            logger.info(f"Request to 1C: {url}")
             logger.info(f"Status from 1C: {status_code}")
             logger.info(f"Response from 1C: {content}")
 
@@ -115,13 +117,13 @@ class Client1cService(AbstractClient1c):
         _json = None if isinstance(data, str) else data
 
         try:
-            res = await self.__api_client.post(
-                url=self._get_url(url), headers=self.__headers, data=_data, json=_json, params=params
-            )
+            url = self._get_url(url)
+            res = await self.__api_client.post(url=url, headers=self.__headers, data=_data, json=_json, params=params)
 
             status_code = res.get("status_code")
             body = res.get("body")
 
+            logger.info(f"Request to 1C: {url}")
             logger.info(f"Status from 1C: {status_code}")
             logger.info(f"Response from 1C: {body}")
 
