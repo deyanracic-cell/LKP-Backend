@@ -741,5 +741,6 @@ class TestOutsourcingServiceImpl:
             size=size,
         )
 
-        # Проверяем что gender содержит только "Любой"
-        assert result.applications[0].gender == "Любой"
+        # Проверяем что gender содержит развернутый список "М, Ж, Любой"
+        # (отличается от метода get_applications, который возвращает только "Любой")
+        assert result.applications[0].gender == "М, Ж, Любой"
