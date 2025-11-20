@@ -93,6 +93,10 @@ class AbstractAuth(abc.ABC):
     async def check_portal(self) -> None:
         """Метод для проверки доступности Bitrix портала"""
 
+    @abc.abstractmethod
+    async def get_user_for_1c(self, login: str) -> User:
+        """Метод для получения данных пользователя для 1C"""
+
 
 class AuthService(AbstractAuth):
 
@@ -343,3 +347,19 @@ class AuthService(AbstractAuth):
         except Exception as e:
             logger.error(f"Портал Битрикс недоступен. Ошибка checkForm: {e}")
             raise CheckFormException("Портал Битрикс недоступен. Ошибка запроса checkForm")
+
+    async def get_user_for_1c(self, login: str) -> User:
+        """Получение данных пользователя для интеграции с 1C.
+
+        Args:
+            login: User login
+
+        Returns:
+            User model instance
+
+        Raises:
+            HTTPException: If user not found
+        """
+        db_user = await self._user_repository.get_user_by_login(login=login)
+        self._validate_user(db_user)
+        return db_user
