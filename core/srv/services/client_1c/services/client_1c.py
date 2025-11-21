@@ -3,6 +3,7 @@ from enum import Enum
 from typing import Dict, Union
 
 from fastapi import status
+from loguru import logger
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
@@ -65,10 +66,16 @@ class Client1cService(AbstractClient1c):
     async def get(self, url: str, method_result=MethodResult.JSONResponse, params: dict = None):
         res = None
         try:
-            res = await self.__api_client.get(url=self._get_url(url), headers=self.__headers, params=params)
+            url = self._get_url(url)
+            res = await self.__api_client.get(url=url, headers=self.__headers, params=params)
             status_code = res.get("status_code")
             self.__handle_errors(status_code)
             content = res.get("body")
+
+            logger.info(f"Request to 1C: {url}")
+            logger.info(f"Status from 1C: {status_code}")
+            logger.info(f"Response from 1C: {content}")
+
             if status_code is None:
                 res_error = res.get("error")
                 if res_error is not None and hasattr(res_error, "message"):
@@ -110,11 +117,17 @@ class Client1cService(AbstractClient1c):
         _json = None if isinstance(data, str) else data
 
         try:
-            res = await self.__api_client.post(
-                url=self._get_url(url), headers=self.__headers, data=_data, json=_json, params=params
-            )
-            self.__handle_errors(res.get("status_code"))
+            url = self._get_url(url)
+            res = await self.__api_client.post(url=url, headers=self.__headers, data=_data, json=_json, params=params)
+
+            status_code = res.get("status_code")
             body = res.get("body")
+
+            logger.info(f"Request to 1C: {url}")
+            logger.info(f"Status from 1C: {status_code}")
+            logger.info(f"Response from 1C: {body}")
+
+            self.__handle_errors(res.get("status_code"))
             if isinstance(body, Dict) and body.get("error"):
                 raise HTTPException(
                     status_code=400, detail=(body.get("error") and body.get("messages")[0]) or str(res.get("error"))

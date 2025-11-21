@@ -10,12 +10,6 @@ from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
-class GenderType(enum.Enum):
-    ANY = "ANY"
-    MALE = "MALE"
-    FEMALE = "FEMALE"
-
-
 class GenderTypeOut(enum.Enum):
     ANY = "Любой"
     MALE = "М"
@@ -24,8 +18,6 @@ class GenderTypeOut(enum.Enum):
 
 class OutsourcingApplicationData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
-    time_start: Optional[datetime.time] = Field(description="Время начала", alias="timeStart")
-    time_end: Optional[datetime.time] = Field(description="Время окончания", alias="timeEnd")
     comment: str = Field(description="Комментарий")
     count_fact: int = Field(description="Потребность факт", alias="countFact")
     count_plan: int = Field(description="Потребность план", alias="countPlan")
@@ -36,6 +28,7 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     employee: str = Field(description="ФИО сотрудника")
     change_plan: bool = Field(alias="changePlan")
 
+    @classmethod
     @field_validator("gender", mode="before")
     def check_gender(cls, value):
         if not value:
@@ -48,18 +41,39 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
     shop: ObjectData = Field(description="Магазин")
     direction: ObjectData = Field(description="Направление")
     type_work: ObjectData = Field(description="Тип работы", alias="typeWork")
-    guid_string_task: str = Field(description="идентификатор строки заявки", alias="guidStringTask")
+    guid_string_task: str | None = Field(
+        "",
+        description="идентификатор строки заявки",
+        alias="guidStringTask",
+    )
+    time_start: Optional[str] = Field(None, description="Время начала", alias="timeStart")
+    time_end: Optional[str] = Field(None, description="Время окончания", alias="timeEnd")
     outsourcing_application: List[OutsourcingApplicationData] = Field(
         description="Список дат в периоде", alias="outsourcingApplication"
     )
     comment: str | None = Field("", description="Комментарий")
     gender: str | None = Field("", description="Список рекомендуемых полов сотрудников")
 
+    @classmethod
     @field_validator("gender", mode="before")
     def check_gender(cls, value, values):
         if not value:
             return GenderTypeOut.ANY
         return GenderTypeOut[value]
+
+    @classmethod
+    @field_validator("guid_string_task", mode="before")
+    def fill_guid_string_task_from_children(cls, value, values):
+        if value:
+            return value
+        children = values.get("outsourcing_application")
+        if not children:
+            return ""
+        first = children[0]
+        if isinstance(first, dict):
+            return first.get("guidStringTask", "") or ""
+        inner = getattr(first, "guid_string_task", None)
+        return inner or ""
 
 
 class OutsourcingEmployeeData(BaseModel):
@@ -107,6 +121,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
     file_data: Optional[str] = None
     document_type: Optional[str] = None
 
+    @classmethod
     @field_validator("passport_series", "passport_number", "phone", "inn", mode="before")
     def validate_str(cls, value):
         return str(value)
@@ -128,6 +143,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
         "file_data": "Фото",
     }
 
+    @classmethod
     @field_validator(
         "surname",
         "firstname",
@@ -149,6 +165,7 @@ class OutsourcingEmployeeExcelData(BaseModel):
             )
         return v
 
+    @classmethod
     @field_validator("birthdate", "passport_issue_date", mode="before")
     def check_date_not_empty_and_type(cls, v, info: ValidationInfo):
         if v is None or not v:
@@ -236,6 +253,24 @@ class OutsourcingPretensionInfoData(OutsourcingPretensionData):
     comment: str = Field(description="Комментарий")
     can_edit: bool = Field(description="Можно редактировать претензию", alias="canEdit")
     can_send_to_approve: bool = Field(description="Можно отправить на согласование претензию", alias="canSendToApprove")
+
+
+class OutsourcingPagesInfo(BaseModelSchemaODM):
+    """Схема информации о пагинации от 1С."""
+
+    total: Optional[int] = Field(description="Общее количество записей")
+    current_page: Optional[int] = Field(description="Текущая страница", alias="currentPage")
+    pages_count: Optional[int] = Field(description="Общее количество страниц", alias="pagesCount")
+    has_next: Optional[bool] = Field(description="Есть ли следующая страница", alias="hasNext")
+    has_prev: Optional[bool] = Field(description="Есть ли предыдущая страница", alias="hasPrev")
+    per_page: Optional[int] = Field(description="Записей на странице", alias="perPage")
+
+
+class OutsourcingApplicationsWithPagesData(BaseModelSchemaODM):
+    """Схема ответа с заявками и информацией о пагинации."""
+
+    applications: List[OutsourcingApplicationsData] = Field(description="Список заявок аутсорсинга")
+    pages_info: Optional[OutsourcingPagesInfo] = Field(None, description="Информация о пагинации", alias="pagesInfo")
 
 
 class OutsourcingStatisticData(BaseModelSchemaODM):

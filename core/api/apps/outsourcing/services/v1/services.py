@@ -8,13 +8,15 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationAddDayBody,
     OutsourcingApplicationAddRowBody,
     OutsourcingApplicationCompleteBody,
+    OutsourcingApplicationsFilter,
+    OutsourcingApplicationsOrder,
     OutsourcingAttachmentsAdd,
     OutsourcingEmployee,
 )
 from core.api.apps.outsourcing.schemas.data import (
     ApplicationAttachmentsListData,
     OutsourcingApplicationDayEmployeeData,
-    OutsourcingApplicationsData,
+    OutsourcingApplicationsWithPagesData,
     OutsourcingCity,
     OutsourcingDirection,
     OutsourcingEmployeeData,
@@ -37,14 +39,31 @@ class OutsourcingService(abc.ABC):
     async def get_applications(
         self,
         supplier_id: str,
+        body: OutsourcingApplicationAddRowBody,
+        user: User,
         date_from: str | None = None,
         date_to: str | None = None,
         stores: str | None = None,
         type_work: str | None = None,
         direction: str | None = None,
         guid_string_task: str | None = None,
-    ) -> List[OutsourcingApplicationsData]:
+        start: int | None = None,
+        size: int | None = None,
+    ) -> OutsourcingApplicationsWithPagesData:
         """Метод для получения заявки на аутсорс"""
+
+    @abc.abstractmethod
+    async def get_applications_with_filters(
+        self,
+        supplier_id: str,
+        date_from: str,
+        date_to: str,
+        filters: List[OutsourcingApplicationsFilter],
+        order: List[OutsourcingApplicationsOrder],
+        start: int,
+        size: int,
+    ) -> OutsourcingApplicationsWithPagesData:
+        """Метод для получения заявок на аутсорс с фильтрацией и сортировкой"""
 
     @abc.abstractmethod
     async def get_application_day_employees(
@@ -56,9 +75,9 @@ class OutsourcingService(abc.ABC):
         store: str,
         type_work: str,
         direction: str,
-        guid_task: str,
+        guid_string_task: str | None = None,
     ) -> List[OutsourcingApplicationDayEmployeeData]:
-        """Метод для получения сотрудников в заявке на день на аутсорс"""
+        """Метод для получения сотрудников в заявке на день на аутсорс."""
 
     @abc.abstractmethod
     async def add_application_row(self, supplier_id: str, body: OutsourcingApplicationAddRowBody, user: User) -> bool:
