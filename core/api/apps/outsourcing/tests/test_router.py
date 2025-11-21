@@ -26,6 +26,7 @@ class TestOutsourcingRouter:
         mock = AsyncMock(spec=OutsourcingService)
         mock.get_outsourcing_statistic = AsyncMock()
         mock.get_applications = AsyncMock()
+        mock.get_applications_with_filters = AsyncMock()
         mock.get_application_day_employees = AsyncMock()
         mock.add_application_row = AsyncMock()
         mock.add_application_day = AsyncMock()
@@ -91,13 +92,19 @@ class TestOutsourcingRouter:
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест успешного получения заявок."""
+        """Тест успешного получения заявок через POST."""
         supplier_id = "11508"
-        date_from = "2023-12-01"
-        date_to = "2023-12-31"
-        stores = "1,2,3"
 
-        response = test_client.get(f"/api/v1.0/outsourcing/applications/{supplier_id}/{date_from}/{date_to}/{stores}")
+        # Подготавливаем тело запроса
+        body = {
+            "dateFrom": "2023-12-01",
+            "dateTo": "2023-12-31",
+            "pagination": {"pageNumber": 1, "pageSize": 5},
+            "filter": [{"id": "shop", "value": "20"}],
+            "order": [{"id": "typeWork", "asc": True}],
+        }
+
+        response = test_client.post(f"/api/v1.0/outsourcing/applications/{supplier_id}", json=body)
 
         assert response.status_code == 200
         response_data = response.json()
@@ -119,7 +126,7 @@ class TestOutsourcingRouter:
         body_dict = sample_application_add_row_body.model_dump(by_alias=True)
 
         response = test_client.post(
-            f"/api/v1.0/outsourcing/applications/{supplier_id}/{date_from}/{date_to}", json=body_dict
+            f"/api/v1.0/outsourcing/applications/row/{supplier_id}/{date_from}/{date_to}", json=body_dict
         )
 
         assert response.status_code == 200
@@ -127,6 +134,42 @@ class TestOutsourcingRouter:
         assert "data" in response_data
         assert "resultCode" in response_data
         assert "messages" in response_data
+
+    def test_api_applications_with_minimal_body(
+        self,
+        test_client: TestClient,
+    ) -> None:
+        """Тест получения заявок с минимальным телом запроса."""
+        supplier_id = "11508"
+
+        # Минимальное тело запроса
+        body = {"dateFrom": "2023-12-01", "dateTo": "2023-12-31", "pagination": {"pageNumber": 1, "pageSize": 20}}
+
+        response = test_client.post(f"/api/v1.0/outsourcing/applications/{supplier_id}", json=body)
+
+        assert response.status_code == 200
+        response_data = response.json()
+        assert "data" in response_data
+        assert "resultCode" in response_data
+        assert "messages" in response_data
+
+    def test_api_applications_pagination_validation(
+        self,
+        test_client: TestClient,
+    ) -> None:
+        """Тест валидации параметров пагинации в POST."""
+        supplier_id = "11508"
+
+        # Недопустимое значение pageNumber (должно быть >= 1)
+        body = {
+            "dateFrom": "2023-12-01",
+            "dateTo": "2023-12-31",
+            "pagination": {"pageNumber": 0, "pageSize": 20},  # Недопустимо: должно быть >= 1
+        }
+
+        response = test_client.post(f"/api/v1.0/outsourcing/applications/{supplier_id}", json=body)
+
+        assert response.status_code == 422  # Ошибка валидации
 
     def test_api_add_application_day_success(
         self,
@@ -173,7 +216,7 @@ class TestOutsourcingRouter:
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест успешного получения типов работ сотрудников."""
+        """Тест успешного получения типов работы сотрудников."""
         response = test_client.get("/api/v1.0/outsourcing/work_type")
 
         assert response.status_code == 200
@@ -225,7 +268,7 @@ class TestOutsourcingRouter:
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест успешного получения сотрудников заявки на день."""
+        """Тест успешного получения сотрудников дня заявки."""
         supplier_id = "11508"
         date_start = "2023-12-01"
         date_end = "2023-12-01"
@@ -246,34 +289,34 @@ class TestOutsourcingRouter:
         assert "resultCode" in response_data
         assert "messages" in response_data
 
-    # FIXME-017: Эндпоинты роутера не валидируют параметры пути правильно
+    # FIXME-017: Эндпоинты роутера не валидируют параметры пути должным образом
     # Отсутствует валидация формата supplier_id и других параметров пути
     def test_invalid_supplier_id_format(
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест эндпоинта с некорректным форматом supplier_id."""
-        # тест с некорректным supplier_id
+        """Тест эндпоинта с недопустимым форматом supplier_id."""
+        # тест с недопустимым supplier_id
         supplier_id = "invalid-supplier-id"
 
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
 
-        # Проверка - в настоящее время принимает любую строку, должен валидировать формат
+        # В настоящее время принимает любую строку, должен валидировать формат
         # Этот тест документирует текущее поведение, которое может потребовать исправления
         assert response.status_code == 200
 
-    # FIXME-018: Ответы об ошибках используют код состояния 200 вместо правильных HTTP-кодов ошибок
-    # Должны возвращать 400 для ошибок клиента, 500 для ошибок сервера
+    # FIXME-018: Ответы об ошибках используют код состояния 200 вместо правильных HTTP кодов ошибок
+    # Должен возвращать 400 для ошибок клиента, 500 для ошибок сервера
     def test_error_response_status_codes(
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест того, что ответы об ошибках используют соответствующие HTTP-коды состояния."""
+        """Тест того, что ответы об ошибках используют соответствующие HTTP коды состояния."""
         supplier_id = "invalid"
 
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
 
-        #  в настоящее время возвращает 200, должен возвращать 400 или 500
+        # В настоящее время возвращает 200, должен возвращать 400 или 500
         assert response.status_code == 200  # Это проблематично - должен быть код ошибки
         response_data = response.json()
         assert "messages" in response_data

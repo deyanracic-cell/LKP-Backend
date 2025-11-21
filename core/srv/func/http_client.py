@@ -306,7 +306,7 @@ class AsyncBaseApi(AbstractAsyncHTTP):
                     duration=duration,
                     headers=safe_headers,
                     request_data=safe_request_data,
-                    response_data=safe_response_data,
+                    response_data=body,
                 ):
                     params_info = f" params={_truncate_data(params, 100)}" if params else ""
                     logger.info(

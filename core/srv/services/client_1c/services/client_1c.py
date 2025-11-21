@@ -3,6 +3,7 @@ from enum import Enum
 from typing import Dict, Union
 
 from fastapi import status
+from loguru import logger
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
@@ -69,6 +70,10 @@ class Client1cService(AbstractClient1c):
             status_code = res.get("status_code")
             self.__handle_errors(status_code)
             content = res.get("body")
+
+            logger.info(f"Status from 1C: {status_code}")
+            logger.info(f"Response from 1C: {content}")
+
             if status_code is None:
                 res_error = res.get("error")
                 if res_error is not None and hasattr(res_error, "message"):
@@ -113,8 +118,14 @@ class Client1cService(AbstractClient1c):
             res = await self.__api_client.post(
                 url=self._get_url(url), headers=self.__headers, data=_data, json=_json, params=params
             )
-            self.__handle_errors(res.get("status_code"))
+
+            status_code = res.get("status_code")
             body = res.get("body")
+
+            logger.info(f"Status from 1C: {status_code}")
+            logger.info(f"Response from 1C: {body}")
+
+            self.__handle_errors(res.get("status_code"))
             if isinstance(body, Dict) and body.get("error"):
                 raise HTTPException(
                     status_code=400, detail=(body.get("error") and body.get("messages")[0]) or str(res.get("error"))

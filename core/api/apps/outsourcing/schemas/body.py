@@ -130,3 +130,38 @@ class OutsourcingApplicationCompleteBody(BaseModel):
         description="Логин пользователя от Контрагента, формата адреса электронной почты.", alias="userLogin"
     )
     date_to: str = Field(description="Месяц заявок по которому завершают работу", alias="dateTo")
+
+
+class OutsourcingApplicationsPagination(BaseModel):
+    """Схема пагинации для заявок аутсорсинга."""
+
+    page_number: int = Field(description="Номер страницы (1-based)", alias="pageNumber", ge=1)
+    page_size: int = Field(description="Размер страницы", alias="pageSize", ge=1, le=1000)
+
+
+class OutsourcingApplicationsFilter(BaseModel):
+    """Схема фильтра для заявок аутсорсинга."""
+
+    id: str = Field(description="Идентификатор фильтра (shop, direction, typeWork)")
+    value: str = Field(description="Значение фильтра")
+
+
+class OutsourcingApplicationsOrder(BaseModel):
+    """Схема сортировки для заявок аутсорсинга."""
+
+    id: str = Field(description="Идентификатор поля для сортировки")
+    asc: bool = Field(description="Направление сортировки (true - по возрастанию)")
+
+
+class OutsourcingApplicationsSearchBody(BaseModel):
+    """Схема тела запроса для поиска заявок аутсорсинга."""
+
+    date_from: str = Field(description="Период с...", alias="dateFrom")
+    date_to: str = Field(description="Период по...", alias="dateTo")
+    pagination: OutsourcingApplicationsPagination = Field(description="Параметры пагинации")
+    filter: Optional[List[OutsourcingApplicationsFilter]] = Field(default=[], description="Фильтры для поиска")
+    order: Optional[List[OutsourcingApplicationsOrder]] = Field(default=[], description="Параметры сортировки")
+
+
+class OutsourcingApplicationSplitBody(OutsourcingApplicationAddDayBody):
+    pass
