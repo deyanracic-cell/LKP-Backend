@@ -17,13 +17,14 @@ from core.api.apps.auth.exceptions import (
 )
 from core.api.apps.auth.models import User
 from core.api.apps.auth.schemas.body import AuthBySmsBody, AuthLoginBody, ConfirmSmsBody, LegitimacyBody, RefreshBody
-from core.api.apps.auth.schemas.data import TokenData
+from core.api.apps.auth.schemas.data import Redirection1CData, TokenData
 from core.api.apps.auth.schemas.responses import (
     AuthBySmsSuccessResponseData,
     AuthLoginSuccessResponseData,
     AuthMeSuccessResponseData,
     CheckFormSuccessResponseData,
     ConfirmSmsSuccessResponseData,
+    Redirection1CSuccessResponseData,
     RefreshTokenSuccessResponseData,
     SmsResultSuccessResponseData,
 )
@@ -165,6 +166,32 @@ async def api_check_form(
         return ErrorResponseData(messages=e.args)
 
     return CheckFormSuccessResponseData(data=data)
+
+
+@v1_0.get(
+    "/redirection1C/{login}",
+    responses={
+        200: {"model": Redirection1CSuccessResponseData, "description": "Success found user credentials"},
+        400: {"model": ErrorResponseData, "description": "User not found error"},
+    },
+)
+@inject
+async def api_redirection_1c(
+    response: Response,
+    login: str = Path(..., description="User login"),
+    service: AuthService = Depends(Provide[AuthContainer.auth_service]),
+):
+    """
+    Get user credentials for 1C redirection by login
+    """
+    try:
+        db_user = await service.get_user_for_1c(login=login)
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ErrorResponseData(messages=[e.detail])
+
+    data = Redirection1CData.create_from_user(user=db_user)
+    return Redirection1CSuccessResponseData(data=data)
 
 
 @v1_0.post(

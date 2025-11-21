@@ -69,3 +69,27 @@ class AuthUserData(BaseModelSchema):
 
 class LegitimacyData(BaseModelSchema):
     legitimacy: List[int]
+
+
+class Redirection1CData(BaseModelSchema):
+    """Data schema for 1C redirection endpoint."""
+
+    login: str
+    hashed_password: Optional[str]
+    name: Optional[str]
+
+    @classmethod
+    def create_from_user(cls, user: User):
+        """Create Redirection1CData from User model.
+
+        Args:
+            user: User model instance
+
+        Returns:
+            Redirection1CData instance with user credentials
+        """
+        return cls(
+            login=user.login,
+            hashed_password=user.hashed_password,
+            name=user.name if user.name else user.login,
+        )
