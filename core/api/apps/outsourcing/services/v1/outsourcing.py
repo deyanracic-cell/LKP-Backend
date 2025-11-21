@@ -191,13 +191,11 @@ class OutsourcingServiceImpl(OutsourcingService):
         for item in rows:
             if isinstance(item, dict):
                 data = OutsourcingApplicationsData.model_validate(item)
-                gender = set(str(d.gender.value) for d in data.outsourcing_application)
+
                 comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
 
-                if GenderTypeOut.ANY.value in gender:
-                    data.gender = f"{GenderTypeOut.MALE.value}, {GenderTypeOut.FEMALE.value}, {GenderTypeOut.ANY.value}"
-                else:
-                    data.gender = "; ".join(list(gender))
+                for row in data.outsourcing_application:
+                    row.gender = data.gender
 
                 data.comment = "; ".join(list(comment))
                 applications.append(data)
