@@ -6,6 +6,16 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
 
+<style>
+    .html-content-cell {
+        max-height: 150px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        word-wrap: break-word;
+        white-space: normal;
+    }
+</style>
+
 <div class="block1">
     <h3 class="page-header col-md-2">Legitimacy</h3>
 
@@ -20,6 +30,7 @@
             <th>Priority</th>
             <th>Name</th>
             <th>HTML</th>
+            <th>File</th>
             <th>Enabled</th>
             <th width="100">Actions</th>
         </tr>
@@ -27,7 +38,34 @@
         <tr>
             <td>{{ txt.priority }}</td>
             <td>{{ txt.name }}</td>
-            <td><script>document.write($.parseHTML('{{txt.innerHTML}}')[0].data)</script></td>
+            <td class="html-content-cell">{{ txt.innerHTML|safe }}</td>
+            <td>
+                {% if txt.attachments and txt.attachments|length > 0 %}
+                <span class="badge bg-success" title="Количество вложений">
+                    <i class="icofont-file-alt"></i> {{ txt.attachments|length }} 
+                    {% if txt.attachments|length == 1 %}файл{% elif txt.attachments|length < 5 %}файла{% else %}файлов{% endif %}
+                </span>
+                <div class="mt-1" style="font-size: 0.85em;">
+                    {% for attachment in txt.attachments[:3] %}
+                    <a href="{{ attachment.file_url }}" target="_blank" class="text-decoration-none" title="{{ attachment.file_name }}">
+                        <i class="icofont-file-pdf"></i> {{ attachment.file_name[:20] }}{% if attachment.file_name|length > 20 %}...{% endif %}
+                    </a>
+                    {% if not loop.last %}<br>{% endif %}
+                    {% endfor %}
+                    {% if txt.attachments|length > 3 %}
+                    <div class="text-muted">...и еще {{ txt.attachments|length - 3 }}</div>
+                    {% endif %}
+                </div>
+                {% elif txt.file_path %}
+                {# Backward compatibility для старых записей с file_path #}
+                <a href="{{ txt.file_path }}" target="_blank" title="Скачать файл (legacy)">
+                    <i class="icofont-file-alt"></i> 
+                    {{ txt.file_path.split('/')[-1] }}
+                </a>
+                {% else %}
+                <span class="text-muted">Нет вложений</span>
+                {% endif %}
+            </td>
             <td width="50">{% if txt.enabled == True %} Yes {% else %} No {% endif %}</td>
 
             <td><a href="/admin/legitimacy/{{ txt.id }}" class="btn btn-primary btn-sm"><i class="icofont-edit-alt"></i></a>
