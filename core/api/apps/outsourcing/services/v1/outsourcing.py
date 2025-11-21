@@ -14,7 +14,6 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationsOrder,
 )
 from core.api.apps.outsourcing.schemas.data import (
-    GenderTypeOut,
     OutsourcingApplicationsData,
     OutsourcingApplicationsWithPagesData,
     OutsourcingEmployeeStatus,
@@ -87,6 +86,8 @@ class OutsourcingServiceImpl(OutsourcingService):
     async def get_applications(
         self,
         supplier_id,
+        body,
+        user,
         date_from=None,
         date_to=None,
         stores=None,
@@ -97,18 +98,11 @@ class OutsourcingServiceImpl(OutsourcingService):
         size: int | None = None,
     ):
         params = {}
-        # raise OutsourcingException('tes/t')
-        # raise Exception(f'при получении данных произошла ошибка')
         params = add_parameter("dateFrom", date_from, params)
         params = add_parameter("dateTo", date_to, params)
-        params = add_parameter("stores", stores, params)
-        params = add_parameter("typeWork", type_work, params)
-        params = add_parameter("direction", direction, params)
-        # params = add_parameter('guidStringTask', guid_string_task, params)
-        params = add_parameter("start", start, params)
-        params = add_parameter("size", size, params)
         url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
-        content = await self._client1C.get(url, MethodResult.Data, params=params)
+        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)), params=params)
+
         utils.validate(content)
         data_1c = content.get("data")
 
@@ -128,13 +122,9 @@ class OutsourcingServiceImpl(OutsourcingService):
         for item in rows:
             if isinstance(item, dict):
                 data = OutsourcingApplicationsData.model_validate(item)
-                gender = set(str(d.gender.value) for d in data.outsourcing_application)
                 comment = set(str(d.comment) for d in data.outsourcing_application if d.comment)
-                # If "Любой" (ANY) is present among gender values, use only "Любой"
-                if GenderTypeOut.ANY.value in gender:
-                    data.gender = GenderTypeOut.ANY.value
-                else:
-                    data.gender = "; ".join(list(gender))
+                for i in data.outsourcing_application:
+                    i.gender = data.gender
                 data.comment = "; ".join(list(comment))
                 applications.append(data)
 

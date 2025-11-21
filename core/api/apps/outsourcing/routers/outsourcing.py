@@ -179,9 +179,7 @@ async def api_add_application_day(
     """
     try:
         await service.add_application_day(supplier_id, body, user)
-        data = await service.get_applications(
-            supplier_id, date_from, date_to, body.store, body.type_work, body.direction, body.guid_string_task
-        )
+        data = await service.get_applications(supplier_id, body, user, date_from, date_to)
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
     return ApplicationsSuccessResponseData(data=data)
