@@ -13,8 +13,7 @@ from core.srv.jobs.remove_old_forms import remove_old_forms
 from core.srv.jobs.run_delete_user_sended_sms_result import run_delete_user_sended_sms_result
 from core.srv.jobs.update_form_status_from_kafka import update_form_status_from_kafka
 from core.srv.services.client_1c.containers import Client1cContainer
-
-# from core.srv.settings import settings
+from core.srv.settings import settings
 
 BROKER_URL = f"{MONGODB_URL}/celery"
 
@@ -106,66 +105,66 @@ def remove_old_forms_task():
 
 
 # Создаем расписание в зависимости от режима DEBUG
-# if settings.DEBUG:
-# В режиме отладки: задачи обмена данными выполняются каждые 30 минут
-beat_schedule = {
-    "add-every-60-min_exchange_portal": {
-        "task": "celery_mongo.tasks.exchange_portal_task",
-        "schedule": crontab(minute="30"),
-    },
-    "add-every-60-min_del_sms_result": {
-        "task": "celery_mongo.tasks.delete_user_sended_sms_result",
-        "schedule": crontab(minute="20"),
-    },
-    "user-to-1c-every-30-min": {
-        "task": "celery_mongo.tasks.user_to_1c_task",
-        "schedule": crontab(minute="*/30"),
-        "options": {"retry": True},
-    },
-    "load-order_history-every-30-min": {
-        "task": "celery_mongo.tasks.load_order_history_from_kafka_task",
-        "schedule": crontab(minute="*/30"),
-        "options": {"retry": True},
-    },
-    "update-form-status-every-30-min": {
-        "task": "celery_mongo.tasks.exchange_with_kafka_task",
-        "schedule": crontab(minute="*/30"),
-    },
-    "remove-old-forms-every-day": {
-        "task": "celery_mongo.tasks.remove_old_forms_task",
-        "schedule": crontab(hour="0", minute="0"),
-    },
-}
-# else:
-#     # В production режиме: стандартное расписание
-#     beat_schedule = {
-#         "add-every-60-min_exchange_portal": {
-#             "task": "celery_mongo.tasks.exchange_portal_task",
-#             "schedule": crontab(minute="30"),
-#         },
-#         "add-every-60-min_del_sms_result": {
-#             "task": "celery_mongo.tasks.delete_user_sended_sms_result",
-#             "schedule": crontab(minute="20"),
-#         },
-#         "user-to-1c-every-10-min": {
-#             "task": "celery_mongo.tasks.user_to_1c_task",
-#             "schedule": crontab(minute="*/10"),
-#             "options": {"retry": True},
-#         },
-#         "load-order_history-every-5-min": {
-#             "task": "celery_mongo.tasks.load_order_history_from_kafka_task",
-#             "schedule": crontab(minute="*/5"),
-#             "options": {"retry": True},
-#         },
-#         "update-form-status-every-10-min": {
-#             "task": "celery_mongo.tasks.exchange_with_kafka_task",
-#             "schedule": crontab(minute="*/10"),
-#         },
-#         "remove-old-forms-every-day": {
-#             "task": "celery_mongo.tasks.remove_old_forms_task",
-#             "schedule": crontab(hour="0", minute="0"),
-#         },
-#     }
+if settings.DEBUG:
+    # В режиме отладки: задачи обмена данными выполняются каждые 30 минут
+    beat_schedule = {
+        "add-every-60-min_exchange_portal": {
+            "task": "celery_mongo.tasks.exchange_portal_task",
+            "schedule": crontab(minute="30"),
+        },
+        "add-every-60-min_del_sms_result": {
+            "task": "celery_mongo.tasks.delete_user_sended_sms_result",
+            "schedule": crontab(minute="20"),
+        },
+        "user-to-1c-every-30-min": {
+            "task": "celery_mongo.tasks.user_to_1c_task",
+            "schedule": crontab(minute="*/30"),
+            "options": {"retry": True},
+        },
+        "load-order_history-every-30-min": {
+            "task": "celery_mongo.tasks.load_order_history_from_kafka_task",
+            "schedule": crontab(minute="*/30"),
+            "options": {"retry": True},
+        },
+        "update-form-status-every-30-min": {
+            "task": "celery_mongo.tasks.exchange_with_kafka_task",
+            "schedule": crontab(minute="*/30"),
+        },
+        "remove-old-forms-every-day": {
+            "task": "celery_mongo.tasks.remove_old_forms_task",
+            "schedule": crontab(hour="0", minute="0"),
+        },
+    }
+else:
+    # В production режиме: стандартное расписание
+    beat_schedule = {
+        "add-every-60-min_exchange_portal": {
+            "task": "celery_mongo.tasks.exchange_portal_task",
+            "schedule": crontab(minute="30"),
+        },
+        "add-every-60-min_del_sms_result": {
+            "task": "celery_mongo.tasks.delete_user_sended_sms_result",
+            "schedule": crontab(minute="20"),
+        },
+        "user-to-1c-every-10-min": {
+            "task": "celery_mongo.tasks.user_to_1c_task",
+            "schedule": crontab(minute="*/10"),
+            "options": {"retry": True},
+        },
+        "load-order_history-every-5-min": {
+            "task": "celery_mongo.tasks.load_order_history_from_kafka_task",
+            "schedule": crontab(minute="*/5"),
+            "options": {"retry": True},
+        },
+        "update-form-status-every-10-min": {
+            "task": "celery_mongo.tasks.exchange_with_kafka_task",
+            "schedule": crontab(minute="*/10"),
+        },
+        "remove-old-forms-every-day": {
+            "task": "celery_mongo.tasks.remove_old_forms_task",
+            "schedule": crontab(hour="0", minute="0"),
+        },
+    }
 
 celery.conf.beat_schedule = beat_schedule
 
