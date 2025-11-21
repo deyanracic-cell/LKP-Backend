@@ -39,6 +39,8 @@ class OutsourcingService(abc.ABC):
     async def get_applications(
         self,
         supplier_id: str,
+        body: OutsourcingApplicationAddRowBody,
+        user: User,
         date_from: str | None = None,
         date_to: str | None = None,
         stores: str | None = None,
