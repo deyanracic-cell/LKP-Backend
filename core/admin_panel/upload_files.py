@@ -23,7 +23,7 @@ async def universal_upload(
     Args:
         request: Запрос FastAPI
         file: Загружаемый файл (из FormData)
-        entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
+        entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form', 'legitimacy')
         entity_id: ID сущности (может быть 'new' или отсутствовать при создании)
 
     Returns:

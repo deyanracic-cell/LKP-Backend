@@ -36,6 +36,7 @@ async def legitimacy_post(request: Request, id: str):
     innerHTML = form.get("innerHTML")
     priority = form.get("priority")
     disabled = form.get("disabled")
+    legitimacy_file = form.get("legitimacy_file")
     try:
         if legitimacy is None:
             raise HTTPException(400, detail="Legitimacy not found")
@@ -45,6 +46,10 @@ async def legitimacy_post(request: Request, id: str):
         legitimacy.innerHTML = innerHTML
         legitimacy.date = datetime.now()
         legitimacy.enabled = not disabled
+
+        if legitimacy_file:
+            legitimacy.file_path = legitimacy_file
+
         await engine.save(legitimacy)
 
         return RedirectResponse(f"{PREFIX_ADMIN}/legitimacy", status_code=303)
@@ -87,3 +92,83 @@ async def legitimacy_delete(request: Request, id: str):
         raise HTTPException(400, detail=str(e))
 
     return RedirectResponse(f"{PREFIX_ADMIN}/legitimacy")
+
+
+@router.post("/{legitimacy_id}/attachment/delete")
+async def legitimacy_attachment_delete(request: Request, legitimacy_id: str):
+    """
+    Удаляет конкретное вложение из легитимности по индексу
+
+    Args:
+        legitimacy_id: ID легитимности
+
+    Form data:
+        attachment_index: Индекс вложения в массиве attachments
+    """
+    try:
+        form = await request.form()
+        attachment_index = int(form.get("attachment_index", -1))
+
+        legitimacy = await engine.find_one(Legitimacy, Legitimacy.id == ObjectId(legitimacy_id))
+        if legitimacy is None:
+            raise HTTPException(404, detail="Legitimacy not found")
+
+        if legitimacy.attachments and 0 <= attachment_index < len(legitimacy.attachments):
+            deleted_file = legitimacy.attachments.pop(attachment_index)
+            await engine.save(legitimacy)
+            return {"status": "success", "message": f"Файл {deleted_file.get('file_name', '')} удален"}
+        else:
+            raise HTTPException(400, detail="Invalid attachment index")
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete attachment: {str(e)}")
+
+
+@router.delete("/{legitimacy_id}/attachment/{attachment_index}")
+async def legitimacy_attachment_delete_rest(request: Request, legitimacy_id: str, attachment_index: int):
+    """
+    Эндпоинт для удаления вложения (DELETE метод)
+
+    Args:
+        legitimacy_id: ID легитимности
+        attachment_index: Индекс вложения в массиве
+    """
+    from core.admin_panel.upload_files_helper import FileUploadHandler
+
+    try:
+        legitimacy = await engine.find_one(Legitimacy, Legitimacy.id == ObjectId(legitimacy_id))
+        if legitimacy is None:
+            raise HTTPException(404, detail="Legitimacy not found")
+
+        if legitimacy.attachments and 0 <= attachment_index < len(legitimacy.attachments):
+            deleted_file = legitimacy.attachments.pop(attachment_index)
+            file_url = deleted_file.get("file_url", "")
+            file_name = deleted_file.get("file_name", "")
+
+            # Сохраняем изменения в БД
+            await engine.save(legitimacy)
+
+            # Удаляем файл с диска
+            if file_url:
+                file_deleted = FileUploadHandler.delete_file_from_disk(file_url)
+                if file_deleted:
+                    return {
+                        "status": "success",
+                        "message": f"Файл {file_name} удален из БД и с диска",
+                    }
+                else:
+                    return {
+                        "status": "success",
+                        "message": f"Файл {file_name} удален из БД, но не удалось удалить с диска",
+                    }
+            else:
+                return {"status": "success", "message": f"Файл {file_name} удален из БД"}
+        else:
+            raise HTTPException(400, detail="Invalid attachment index")
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete attachment: {str(e)}")

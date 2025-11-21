@@ -74,10 +74,18 @@ async def document_get(request: Request, id: str):
 
 @router.get("/document-delete/{id}")
 async def document_delete(request: Request, id: str):
+    """Удаляет документ полностью (запись из БД и файл с диска)"""
+    from core.admin_panel.upload_files_helper import FileUploadHandler
+
     try:
         document = await engine.find_one(Documents, Documents.id == id)
         if document is None:
             raise HTTPException(400, detail="Documents not found")
+
+        # Удаляем файл с диска, если он есть
+        if document.file_path:
+            FileUploadHandler.delete_file_from_disk(document.file_path)
+
         await engine.delete(document)
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
@@ -85,3 +93,38 @@ async def document_delete(request: Request, id: str):
         raise HTTPException(400, detail=f"Failed to document delete: {e}")
 
     return RedirectResponse(f"{PREFIX_ADMIN}/documents")
+
+
+@router.delete("/{id}/file")
+async def document_file_delete(request: Request, id: str):
+    """Удаляет ТОЛЬКО файл документа (очищает file_path и удаляет файл с диска)"""
+    from core.admin_panel.upload_files_helper import FileUploadHandler
+
+    try:
+        document = await engine.find_one(Documents, Documents.id == id)
+        if document is None:
+            raise HTTPException(404, detail="Document not found")
+
+        file_path = document.file_path
+        if not file_path:
+            return {"status": "success", "message": "У документа нет прикрепленного файла"}
+
+        # Очищаем поле в БД
+        document.file_path = ""
+        await engine.save(document)
+
+        # Удаляем файл с диска
+        file_deleted = FileUploadHandler.delete_file_from_disk(file_path)
+
+        if file_deleted:
+            return {"status": "success", "message": "Файл успешно удален"}
+        else:
+            return {
+                "status": "success",
+                "message": "Поле file_path очищено, но файл не удалось удалить с диска",
+            }
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete file: {str(e)}")
