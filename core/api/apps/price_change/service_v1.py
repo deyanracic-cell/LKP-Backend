@@ -8,6 +8,7 @@ from core.api.apps.price_change.exceptions import (
     ApplicationGetException,
     ApplicationSendException,
     ExternalServiceException,
+    PriceChangeClosedException,
     PriceChangeException,
 )
 from core.api.apps.price_change.schemas.body import (
@@ -151,7 +152,12 @@ class PriceChangeService(AbstractPriceChange):
             raise PriceChangeException(*json.loads(content.body).get("messages"))
 
         if content.get("error"):
-            raise PriceChangeException(*content.get("messages"))
+            messages = content.get("messages", [])
+            if len(messages) > 0 and messages[0] == "Заявка закрыта для редактирования":
+                messages = messages[0] + " в 1С!"
+                raise PriceChangeClosedException(messages)
+
+            raise PriceChangeException(*messages)
 
     @staticmethod
     def _normalize_last_price_in_body(body) -> None:
@@ -232,6 +238,9 @@ class PriceChangeService(AbstractPriceChange):
                     )
                 res.append(content.get("data"))
                 logger.info(f"Заявка #{i+1} успешно получена: app_id={app_id}")
+        except PriceChangeClosedException as e:
+            logger.error(f"Заявка закрыта для редактирования: {e}, supplier_id={supplier_id}")
+            raise
         except ApplicationSendException as e:
             logger.error(f"Ошибка получения созданной заявки: {e}, supplier_id={supplier_id}")
             raise
@@ -256,6 +265,9 @@ class PriceChangeService(AbstractPriceChange):
                     )
                 res.append(content.get("data")[0])
                 logger.info(f"Заявка #{i+1} для отправки успешно получена: app_id={app_id}")
+        except PriceChangeClosedException as e:
+            logger.error(f"Заявка закрыта для редактирования: {e}, supplier_id={supplier_id}")
+            raise
         except ApplicationSendException as e:
             logger.error(f"Ошибка получения заявки для отправки: {e}, supplier_id={supplier_id}")
             raise
@@ -411,6 +423,12 @@ class PriceChangeService(AbstractPriceChange):
                         )
                     res.append(content.get("data"))
                     logger.info(f"Заявка #{i+1} успешно отправлена на согласование: app_id={data.price_change_app_id}")
+                except PriceChangeClosedException as e:
+                    logger.error(
+                        f"Заявка #{i+1} закрыта для редактирования: {e}, app_id={data.price_change_app_id}, "
+                        f"user_uuid={body.user_uuid}"
+                    )
+                    raise
                 except ApplicationSendException as e:
                     logger.error(
                         f"Ошибка отправки заявки #{i+1} на согласование: {e}, app_id={data.price_change_app_id}, "
