@@ -193,7 +193,7 @@ class AuthService(AbstractAuth):
 
     async def login(self, body: AuthLoginBody, client_host=None) -> tuple[dict, User]:
         db_user = await get_user_from_login(body.login)
-        # await self._validate_login(body.login, body.password, db_user, client_host)
+        await self._validate_login(body.login, body.password, db_user, client_host)
         user_data = await self._login(db_user)
         data = TokenData.from_security_service_token_data(token_data=user_data)
 
