@@ -127,6 +127,37 @@ class CommService(AbstractComm):
         return content.get("data")
 
     async def set_current_supplier(self, login: str, current_supplier):
+        """
+        Установка текущего поставщика пользователю.
+
+        Обновляет как legacy-поле current_supplier, так и нормализованное current_customer.
+
+        Parameters
+        ----------
+        login : str
+            Логин пользователя
+        current_supplier : dict
+            Данные поставщика (словарь с id и value)
+        """
+        from core.api.apps.customer.models import Customer
+        from core.srv.db.mongodb import engine as db_engine
+
         user = await self._user_repository.get_user_by_id(login)
         user.current_supplier = current_supplier
+
+        # Синхронизация с нормализованным полем current_customer
+        if current_supplier and isinstance(current_supplier, dict):
+            supplier_code = current_supplier.get("id") or current_supplier.get("supplier_code")
+            if supplier_code:
+                supplier_code = str(supplier_code)
+                customer = await db_engine.find_one(Customer, Customer.code == supplier_code)
+                if customer:
+                    user.current_customer = customer.id
+                else:
+                    # Если контрагент не найден, создаем его
+                    name = current_supplier.get("value") or current_supplier.get("name") or "Неизвестно"
+                    new_customer = Customer(code=supplier_code, name=name)
+                    await db_engine.save(new_customer)
+                    user.current_customer = new_customer.id
+
         await self._user_repository.save_user(user)

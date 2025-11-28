@@ -48,8 +48,10 @@ class User(Model):
     UUID: Optional[str] = ""
     email: Optional[str] = None
     services: Optional[Union[list, dict, List[Service]]] = []  # Список сервисов из 1с
-    suppliers: Optional[list] = []  # Список поставщиков из 1с
-    current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
+    suppliers: Optional[list] = []  # Список поставщиков из 1с (legacy, будет удалено в Этапе 8)
+    current_supplier: Optional[dict] = None  # Текущий поставщик из 1с (legacy, будет удалено в Этапе 8)
+    customers: Optional[List[ObjectId]] = []  # Нормализованный список ссылок на контрагентов (Customer)
+    current_customer: Optional[ObjectId] = None  # Ссылка на текущего выбранного контрагента (Customer)
     name: Optional[str] = None
     company: Optional[str] = None
     not_use_phone: Optional[bool] = False
