@@ -27,6 +27,12 @@ class ExternalServicesContainer(containers.DeclarativeContainer):
     # Общий HTTP-клиент для других сервисов
     general_http_client = providers.Factory(HttpClientAdapter)
 
+    # HTTP-клиент для 1C сервиса
+    _1c_http_client = providers.Factory(AsyncBaseApi)
+
+    # Logger instance provider
+    _logger_instance = providers.Factory(MessagesLog)
+
     # Внешние сервисы
     corportal_service = providers.Factory(CorPortalService, http_client=corportal_http_client)
 
@@ -34,8 +40,8 @@ class ExternalServicesContainer(containers.DeclarativeContainer):
     client1c_service = providers.Factory(
         Client1cService,
         authorization=f"Basic {LKP_AUTHORIZATION}",
-        api_client=AsyncBaseApi(),
-        logger_instance=MessagesLog(),
+        api_client=_1c_http_client,
+        logger_instance=_logger_instance,
         base_url=LKP_1C_URL,
     )
 

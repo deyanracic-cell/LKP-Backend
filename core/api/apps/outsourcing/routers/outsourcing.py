@@ -165,6 +165,8 @@ async def api_add_application_day(
         )
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        return ErrorResponseData(messages=e.args)
     return ApplicationsSuccessResponseData(data=data)
 
 
