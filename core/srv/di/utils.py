@@ -9,6 +9,7 @@ from core.api.apps.documents.containers import DocumentsContainer
 from core.api.apps.form_supplier.containers import CacheContainer, FormSupplierContainer
 from core.api.apps.instructions.containers import InstructionsContainer
 from core.api.apps.invoices.containers import InvoiceContainer
+from core.api.apps.merchandising.containers import MerchandisingContainer
 from core.api.apps.notifications.containers import NotificationsContainer
 from core.api.apps.outsourcing.containers import OutsourcingContainer
 from core.api.apps.price_change.containers import PriceChangeContainer
@@ -72,6 +73,7 @@ class DIUtils:
             wares=WaresContainer(),
             notifications=NotificationsContainer(),
             banners_report=ReportContainer(),
+            merchandising=MerchandisingContainer(),
         )
 
     @classmethod
