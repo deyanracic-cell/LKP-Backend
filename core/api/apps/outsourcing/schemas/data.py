@@ -36,12 +36,12 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     employee: str = Field(description="ФИО сотрудника")
     change_plan: bool = Field(alias="changePlan")
 
-    @classmethod
     @field_validator("gender", mode="before")
     def check_gender(cls, value):
         if not value:
             return GenderTypeOut.ANY
-        gender = {GenderType.ANY.value: 'Любой', GenderType.MALE.value: 'Мужской', GenderType.FEMALE.value: 'Женский'}
+        gender = {GenderType.ANY.value: GenderTypeOut.ANY, GenderType.MALE.value: GenderTypeOut.MALE,
+                  GenderType.FEMALE.value: GenderTypeOut.FEMALE}
         return gender.get(value, GenderTypeOut.ANY)
 
 
@@ -58,14 +58,15 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
         description="Список дат в периоде", alias="outsourcingApplication"
     )
     comment: str | None = Field("", description="Комментарий")
-    gender: str | None = Field("", description="Список рекомендуемых полов сотрудников")
+    gender: GenderTypeOut | None = Field("", description="Список рекомендуемых полов сотрудников")
 
-    @classmethod
     @field_validator("gender", mode="before")
-    def check_gender(cls, value, values):
+    def check_gender(cls, value):
         if not value:
             return GenderTypeOut.ANY
-        return GenderTypeOut[value]
+        gender = {GenderType.ANY.value: GenderTypeOut.ANY, GenderType.MALE.value: GenderTypeOut.MALE,
+                  GenderType.FEMALE.value: GenderTypeOut.FEMALE}
+        return gender.get(value, GenderTypeOut.ANY)
 
     @classmethod
     @field_validator("guid_string_task", mode="before")
