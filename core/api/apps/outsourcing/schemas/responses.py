@@ -6,8 +6,7 @@ from core.api.apps.outsourcing.schemas.data import (
     IdData,
     OutsourcingApplicationComplete,
     OutsourcingApplicationDayEmployeeData,
-    OutsourcingApplicationSplit,
-    OutsourcingApplicationsWithPagesData,
+    OutsourcingApplicationsData,
     OutsourcingEmployeeData,
     OutsourcingEmployeeStatusData,
     OutsourcingEmployeesWorkTimeData,
@@ -33,7 +32,7 @@ class ExcelSuccessResponseData(SuccessResponseData):
 
 
 class ApplicationsSuccessResponseData(SuccessResponseData):
-    data: OutsourcingApplicationsWithPagesData
+    data: List[OutsourcingApplicationsData]
 
 
 class ValueSuccessResponseData(SuccessResponseData):
@@ -90,7 +89,3 @@ class OutsourcingQualityReportSuccessResponseData(SuccessResponseData):
 
 class OutsourcingApplicationCompleteData(SuccessResponseData):
     data: OutsourcingApplicationComplete
-
-
-class OutsourcingApplicationSplitData(SuccessResponseData):
-    data: OutsourcingApplicationSplit
