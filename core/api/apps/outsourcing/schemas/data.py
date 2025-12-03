@@ -41,8 +41,8 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     def check_gender(cls, value):
         if not value:
             return GenderTypeOut.ANY
-        # gender = {GenderType.ANY.value: 'Любой', GenderType.MALE.value: 'Мужской', GenderType.FEMALE.value: 'Женский'}
-        return GenderTypeOut[value]
+        gender = {GenderType.ANY.value: 'Любой', GenderType.MALE.value: 'Мужской', GenderType.FEMALE.value: 'Женский'}
+        return gender.get(value, GenderTypeOut.ANY)
 
 
 class OutsourcingApplicationsData(BaseModelSchemaODM):
