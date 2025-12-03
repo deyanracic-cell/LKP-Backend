@@ -24,6 +24,8 @@ class GenderTypeOut(enum.Enum):
 
 class OutsourcingApplicationData(BaseModelSchemaODM):
     date: Optional[datetime.date] = Field(description="Дата")
+    time_start: Optional[datetime.time] = Field(None, description="Время начала", alias="timeStart")
+    time_end: Optional[datetime.time] = Field(None, description="Время окончания", alias="timeEnd")
     comment: str = Field(description="Комментарий")
     count_fact: int = Field(description="Потребность факт", alias="countFact")
     count_plan: int = Field(description="Потребность план", alias="countPlan")
@@ -52,8 +54,6 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
         description="идентификатор строки заявки",
         alias="guidStringTask",
     )
-    time_start: Optional[str] = Field(None, description="Время начала", alias="timeStart")
-    time_end: Optional[str] = Field(None, description="Время окончания", alias="timeEnd")
     outsourcing_application: List[OutsourcingApplicationData] = Field(
         description="Список дат в периоде", alias="outsourcingApplication"
     )
@@ -116,7 +116,6 @@ class OutsourcingEmployeeExcelData(BaseModel):
     firstname: str
     patronymic: str
     birthdate: datetime.date
-    document_type: str
     passport_series: str
     passport_number: str
     passport_issue_date: datetime.date

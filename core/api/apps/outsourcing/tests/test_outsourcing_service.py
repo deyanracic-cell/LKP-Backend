@@ -1,5 +1,5 @@
 """
-Модульные тесты для OutsourcingServiceImpl.
+Unit tests for OutsourcingServiceImpl.
 """
 
 import pytest
@@ -13,7 +13,6 @@ from core.api.apps.outsourcing.schemas.body import (
 )
 from core.api.apps.outsourcing.schemas.data import (
     OutsourcingApplicationsData,
-    OutsourcingApplicationsWithPagesData,
     OutsourcingEmployeeStatus,
     OutsourcingEmployeeStatusData,
     OutsourcingEmployeesWorkTypeData,
@@ -22,11 +21,11 @@ from core.api.apps.outsourcing.services.v1.outsourcing import OutsourcingService
 
 
 class TestOutsourcingServiceImpl:
-    """Тестовый класс для OutsourcingServiceImpl."""
+    """Test class for OutsourcingServiceImpl."""
 
     @pytest.fixture
     def service(self, mock_client_1c, mock_employee_service) -> OutsourcingServiceImpl:
-        """Создание экземпляра OutsourcingServiceImpl для тестирования."""
+        """Create OutsourcingServiceImpl instance for testing."""
         return OutsourcingServiceImpl(_client1C=mock_client_1c, _employee_service=mock_employee_service)
 
     @pytest.mark.asyncio
@@ -36,22 +35,20 @@ class TestOutsourcingServiceImpl:
         mock_client_1c,
         sample_applications_data: list,
     ) -> None:
-        """Тест успешного получения заявок."""
+        """Test successful retrieval of applications."""
+        # Arrange
         supplier_id = "11508"
-        # Новая структура API с rows и pagesInfo
-        mock_client_1c.get.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
+        mock_client_1c.get.return_value = {"data": sample_applications_data}
 
+        # Act
         result = await service.get_applications(supplier_id)
 
+        # Assert
         mock_client_1c.get.assert_called_once()
-        # Проверяем что результат имеет правильную структуру
-        assert isinstance(result, OutsourcingApplicationsWithPagesData)
-        assert len(result.applications) == 1
-        assert isinstance(result.applications[0], OutsourcingApplicationsData)
-        assert result.applications[0].shop.id == "1"
-        assert result.applications[0].shop.value == "Тестовый магазин 1"
-        # pagesInfo должна быть None, так как тестовые данные не содержат её
-        assert result.pages_info is None
+        assert len(result) == 1
+        assert isinstance(result[0], OutsourcingApplicationsData)
+        assert result[0].shop.id == "1"
+        assert result[0].shop.value == "Test Shop 1"
 
     @pytest.mark.asyncio
     async def test_get_applications_with_filters(
@@ -60,7 +57,8 @@ class TestOutsourcingServiceImpl:
         mock_client_1c,
         sample_applications_data: list,
     ) -> None:
-        """Тест получения заявок с фильтрами."""
+        """Test applications retrieval with filters."""
+        # Arrange
         supplier_id = "11508"
         date_from = "2023-12-01"
         date_to = "2023-12-31"
@@ -68,9 +66,9 @@ class TestOutsourcingServiceImpl:
         type_work = "work-type-1"
         direction = "direction-1"
 
-        # Новая структура API с rows и pagesInfo
-        mock_client_1c.get.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
+        mock_client_1c.get.return_value = {"data": sample_applications_data}
 
+        # Act
         await service.get_applications(
             supplier_id=supplier_id,
             date_from=date_from,
@@ -80,6 +78,7 @@ class TestOutsourcingServiceImpl:
             direction=direction,
         )
 
+        # Assert
         mock_client_1c.get.assert_called_once()
         call_args = mock_client_1c.get.call_args
         assert "dateFrom" in call_args[1]["params"]
@@ -87,166 +86,6 @@ class TestOutsourcingServiceImpl:
         assert "stores" in call_args[1]["params"]
         assert "typeWork" in call_args[1]["params"]
         assert "direction" in call_args[1]["params"]
-
-    @pytest.mark.asyncio
-    async def test_get_applications_with_pagination(
-        self,
-        service: OutsourcingServiceImpl,
-        mock_client_1c,
-        sample_applications_data: list,
-    ) -> None:
-        """Тест получения заявок с параметрами пагинации."""
-        supplier_id = "11508"
-        start = 1
-        size = 20
-        # Новая структура API с rows и pagesInfo
-        mock_client_1c.get.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
-
-        await service.get_applications(
-            supplier_id=supplier_id,
-            start=start,
-            size=size,
-        )
-
-        mock_client_1c.get.assert_called_once()
-        call_args = mock_client_1c.get.call_args
-        assert "start" in call_args[1]["params"]
-        assert "size" in call_args[1]["params"]
-        assert call_args[1]["params"]["start"] == start
-        assert call_args[1]["params"]["size"] == size
-
-    @pytest.mark.asyncio
-    async def test_get_applications_with_all_parameters(
-        self,
-        service: OutsourcingServiceImpl,
-        mock_client_1c,
-        sample_applications_data: list,
-    ) -> None:
-        """Тест получения заявок со всеми параметрами включая пагинацию."""
-        supplier_id = "11508"
-        date_from = "2023-12-01"
-        date_to = "2023-12-31"
-        stores = "1,2,3"
-        type_work = "work-type-1"
-        direction = "direction-1"
-        start = 5
-        size = 10
-        # Новая структура API с rows и pagesInfo
-        mock_client_1c.get.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
-
-        await service.get_applications(
-            supplier_id=supplier_id,
-            date_from=date_from,
-            date_to=date_to,
-            stores=stores,
-            type_work=type_work,
-            direction=direction,
-            start=start,
-            size=size,
-        )
-
-        mock_client_1c.get.assert_called_once()
-        call_args = mock_client_1c.get.call_args
-        assert "dateFrom" in call_args[1]["params"]
-        assert "dateTo" in call_args[1]["params"]
-        assert "stores" in call_args[1]["params"]
-        assert "typeWork" in call_args[1]["params"]
-        assert "direction" in call_args[1]["params"]
-        assert "start" in call_args[1]["params"]
-        assert "size" in call_args[1]["params"]
-        assert call_args[1]["params"]["start"] == start
-        assert call_args[1]["params"]["size"] == size
-
-    @pytest.mark.asyncio
-    async def test_get_applications_with_filters_success(
-        self,
-        service: OutsourcingServiceImpl,
-        mock_client_1c,
-        sample_applications_data: list,
-    ) -> None:
-        """Тест успешного получения заявок с фильтрацией."""
-        from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationsFilter, OutsourcingApplicationsOrder
-
-        supplier_id = "11508"
-        date_from = "2023-12-01"
-        date_to = "2023-12-31"
-        filters = [OutsourcingApplicationsFilter(id="shop", value="20")]
-        order = [OutsourcingApplicationsOrder(id="typeWork", asc=True)]
-        start = 1
-        size = 5
-        # Новая структура API с rows и pagesInfo
-        mock_client_1c.post.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": None}}
-
-        result = await service.get_applications_with_filters(
-            supplier_id=supplier_id,
-            date_from=date_from,
-            date_to=date_to,
-            filters=filters,
-            order=order,
-            start=start,
-            size=size,
-        )
-
-        mock_client_1c.post.assert_called_once()
-        call_args = mock_client_1c.post.call_args
-        assert "dateFrom" in call_args[1]["params"]
-        assert "dateTo" in call_args[1]["params"]
-        assert "start" in call_args[1]["params"]
-        assert "size" in call_args[1]["params"]
-        # Проверяем тело запроса с фильтрами и сортировкой
-        body_data = call_args[0][1]
-        assert "filter" in body_data
-        assert "order" in body_data
-        assert body_data["filter"][0]["id"] == "shop"
-        assert body_data["filter"][0]["value"] == "20"
-        assert body_data["order"][0]["id"] == "typeWork"
-        assert body_data["order"][0]["asc"] is True
-        # Проверяем что результат имеет правильную структуру
-        assert isinstance(result, OutsourcingApplicationsWithPagesData)
-        assert len(result.applications) == 1
-
-    @pytest.mark.asyncio
-    async def test_get_applications_with_filters_with_pages_info(
-        self,
-        service: OutsourcingServiceImpl,
-        mock_client_1c,
-        sample_applications_data: list,
-    ) -> None:
-        """Тест получения заявок с фильтрацией и информацией о пагинации."""
-        from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationsFilter, OutsourcingApplicationsOrder
-
-        supplier_id = "11508"
-        date_from = "2023-12-01"
-        date_to = "2023-12-31"
-        filters = [OutsourcingApplicationsFilter(id="shop", value="20")]
-        order = [OutsourcingApplicationsOrder(id="typeWork", asc=True)]
-        start = 1
-        size = 5
-
-        # Мокируем ответ с pagesInfo в новой структуре
-        pages_info_1c = {"rowsTotal": 10, "pagesTotal": 2, "rowsInPage": 5, "minPageRow": 1, "maxPageRow": 5}
-        mock_client_1c.post.return_value = {"data": {"rows": sample_applications_data, "pagesInfo": pages_info_1c}}
-
-        result = await service.get_applications_with_filters(
-            supplier_id=supplier_id,
-            date_from=date_from,
-            date_to=date_to,
-            filters=filters,
-            order=order,
-            start=start,
-            size=size,
-        )
-
-        # Проверяем структуру результата
-        assert isinstance(result, OutsourcingApplicationsWithPagesData)
-        assert len(result.applications) == 1
-        assert result.pages_info is not None
-        assert result.pages_info.total == 10
-        assert result.pages_info.current_page == 1
-        assert result.pages_info.pages_count == 2
-        assert result.pages_info.has_next is True
-        assert result.pages_info.has_prev is False
-        assert result.pages_info.per_page == 5
 
     @pytest.mark.asyncio
     async def test_get_application_day_employees_success(
@@ -254,11 +93,13 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_client_1c,
     ) -> None:
-        """Тест успешного получения сотрудников дня."""
+        """Test successful retrieval of day employees."""
+        # Arrange
         supplier_id = "11508"
         expected_data = [{"employee": "test-employee"}]
         mock_client_1c.get.return_value = {"data": expected_data}
 
+        # Act
         result = await service.get_application_day_employees(
             supplier_id=supplier_id,
             date_start="2023-12-01",
@@ -270,6 +111,7 @@ class TestOutsourcingServiceImpl:
             guid_task="task-guid",
         )
 
+        # Assert
         mock_client_1c.get.assert_called_once()
         assert result == expected_data
 
@@ -283,15 +125,18 @@ class TestOutsourcingServiceImpl:
         test_user: User,
         sample_employee_statuses: dict,
     ) -> None:
-        """Тест успешного добавления строки заявки."""
+        """Test successful addition of application row."""
+        # Arrange
         supplier_id = "11508"
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = {
             "employee-guid-1": sample_employee_statuses["employee-guid-1"]
         }
         mock_client_1c.post.return_value = {"success": True}
 
+        # Act
         result = await service.add_application_row(supplier_id, sample_application_add_row_body, test_user)
 
+        # Assert
         mock_employee_service.employee_unreliable_statuses_by_guids.assert_called_once()
         mock_client_1c.post.assert_called_once()
         assert result is True
@@ -305,16 +150,18 @@ class TestOutsourcingServiceImpl:
         test_user: User,
         sample_employee_statuses: dict,
     ) -> None:
-        """Тест добавления строки заявки с плохим статусом сотрудника."""
+        """Test application row addition with bad employee status."""
+        # Arrange
         supplier_id = "11508"
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = {
-            "employee-guid-1": sample_employee_statuses["employee-guid-2"]  # Статус ОТКЛОНЕНИЕ
+            "employee-guid-1": sample_employee_statuses["employee-guid-2"]  # REJECTION status
         }
 
+        # Act & Assert
         with pytest.raises(OutsourcingBadStatusException) as exc_info:
             await service.add_application_row(supplier_id, sample_application_add_row_body, test_user)
 
-        assert "Тестовый сотрудник 2" in str(exc_info.value)
+        assert "Test Employee 2" in str(exc_info.value)
         assert "Неблагонадежный" in str(exc_info.value)
 
     @pytest.mark.asyncio
@@ -327,15 +174,18 @@ class TestOutsourcingServiceImpl:
         test_user: User,
         sample_employee_statuses: dict,
     ) -> None:
-        """Тест успешного добавления дня заявки."""
+        """Test successful addition of application day."""
+        # Arrange
         supplier_id = "11508"
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = {
             "employee-guid-1": sample_employee_statuses["employee-guid-1"]
         }
         mock_client_1c.post.return_value = {"success": True}
 
+        # Act
         result = await service.add_application_day(supplier_id, sample_application_add_day_body, test_user)
 
+        # Assert
         mock_employee_service.employee_unreliable_statuses_by_guids.assert_called_once()
         mock_client_1c.post.assert_called_once()
         assert result is True
@@ -348,7 +198,8 @@ class TestOutsourcingServiceImpl:
         mock_employee_service,
         test_user: User,
     ) -> None:
-        """Тест добавления дня заявки с пустым GUID сотрудника."""
+        """Test application day addition with empty employee guid."""
+        # Arrange
         from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationAddDay
 
         supplier_id = "11508"
@@ -370,9 +221,11 @@ class TestOutsourcingServiceImpl:
 
         mock_client_1c.post.return_value = {"success": True}
 
+        # Act
         result = await service.add_application_day(supplier_id, body, test_user)
 
-        # Не должен вызывать проверку статуса сотрудника для пустых GUID
+        # Assert
+        # Should not call employee status check for empty GUIDs
         mock_employee_service.employee_unreliable_statuses_by_guids.assert_not_called()
         mock_client_1c.post.assert_called_once()
         assert result is True
@@ -384,12 +237,15 @@ class TestOutsourcingServiceImpl:
         mock_client_1c,
         sample_statistic_data: dict,
     ) -> None:
-        """Тест успешного получения статистики аутсорсинга."""
+        """Test successful retrieval of outsourcing statistics."""
+        # Arrange
         supplier_id = "11508"
         mock_client_1c.get.return_value = {"data": sample_statistic_data}
 
+        # Act
         result = await service.get_outsourcing_statistic(supplier_id)
 
+        # Assert
         mock_client_1c.get.assert_called_once()
         assert result == sample_statistic_data
 
@@ -400,11 +256,14 @@ class TestOutsourcingServiceImpl:
         mock_client_1c,
         sample_work_types_data: list,
     ) -> None:
-        """Тест успешного получения типов работы сотрудников."""
+        """Test successful retrieval of employees work types."""
+        # Arrange
         mock_client_1c.get.return_value = {"data": sample_work_types_data}
 
+        # Act
         result = await service.get_employees_work_type()
 
+        # Assert
         mock_client_1c.get.assert_called_once()
         assert len(result) == 2
         assert all(isinstance(item, OutsourcingEmployeesWorkTypeData) for item in result)
@@ -417,13 +276,16 @@ class TestOutsourcingServiceImpl:
         sample_application_complete_body: OutsourcingApplicationCompleteBody,
         test_user: User,
     ) -> None:
-        """Тест успешного завершения заявки."""
+        """Test successful application completion."""
+        # Arrange
         supplier_id = "11508"
         expected_status = True
         mock_client_1c.post.return_value = {"data": [{"status": expected_status}]}
 
+        # Act
         result = await service.add_application_complete(supplier_id, sample_application_complete_body, test_user)
 
+        # Assert
         mock_client_1c.post.assert_called_once()
         assert result == expected_status
 
@@ -433,7 +295,8 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_employee_service,
     ) -> None:
-        """Тест проверки статуса сотрудников с несколькими проблемными сотрудниками."""
+        """Test employee status check with multiple problematic employees."""
+        # Arrange
         supplier_id = "11508"
         employee_guids = ["guid-1", "guid-2", "guid-3"]
 
@@ -466,13 +329,14 @@ class TestOutsourcingServiceImpl:
 
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = statuses
 
+        # Act & Assert
         with pytest.raises(OutsourcingBadStatusException) as exc_info:
             await service._check_employees_status(supplier_id, employee_guids)
 
         error_message = str(exc_info.value)
         assert "Employee 1: Неблагонадежный" in error_message
         assert "Employee 2: Отправлено на доработку" in error_message
-        assert "Employee 3" not in error_message  # Этот должен пройти
+        assert "Employee 3" not in error_message  # This one should pass
 
     @pytest.mark.asyncio
     async def test_check_employees_status_all_passed(
@@ -480,7 +344,8 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_employee_service,
     ) -> None:
-        """Тест проверки статуса сотрудников когда все сотрудники проходят проверку."""
+        """Test employee status check when all employees pass verification."""
+        # Arrange
         supplier_id = "11508"
         employee_guids = ["guid-1", "guid-2"]
 
@@ -505,24 +370,27 @@ class TestOutsourcingServiceImpl:
 
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = statuses
 
-        # не должно вызывать исключение
+        # Act - should not raise exception
         await service._check_employees_status(supplier_id, employee_guids)
 
-        # исключение не вызвано
+        # Assert - no exception raised
         mock_employee_service.employee_unreliable_statuses_by_guids.assert_called_once_with(supplier_id, employee_guids)
 
+    # FIXME-009: The validate function in utils.py has inconsistent error handling
+    # It checks for both status_code attribute and dict structure which could lead to conflicts
     @pytest.mark.asyncio
     async def test_validate_error_handling(
         self,
         service: OutsourcingServiceImpl,
         mock_client_1c,
     ) -> None:
-        """Тест обработки ошибок в функции validate."""
-        # тестовый случай для словаря с ошибкой
+        """Test error handling in validate function."""
+        # Arrange - test case for dict with error
         supplier_id = "11508"
         error_response = {"error": True, "messages": ["Test error message"]}
         mock_client_1c.get.return_value = error_response
 
+        # Act & Assert
         with pytest.raises(OutsourcingException) as exc_info:
             await service.get_applications(supplier_id)
 
@@ -534,10 +402,12 @@ class TestOutsourcingServiceImpl:
         service: OutsourcingServiceImpl,
         mock_client_1c,
     ) -> None:
-        """Тест обработки ошибок для пустого содержимого."""
+        """Test error handling for empty content."""
+        # Arrange
         supplier_id = "11508"
         mock_client_1c.get.return_value = None
 
+        # Act & Assert
         with pytest.raises(Exception) as exc_info:
             await service.get_applications(supplier_id)
 

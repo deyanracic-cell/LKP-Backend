@@ -161,7 +161,3 @@ class OutsourcingApplicationsSearchBody(BaseModel):
     pagination: OutsourcingApplicationsPagination = Field(description="Параметры пагинации")
     filter: Optional[List[OutsourcingApplicationsFilter]] = Field(default=[], description="Фильтры для поиска")
     order: Optional[List[OutsourcingApplicationsOrder]] = Field(default=[], description="Параметры сортировки")
-
-
-class OutsourcingApplicationSplitBody(OutsourcingApplicationAddDayBody):
-    pass

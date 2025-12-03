@@ -1,5 +1,5 @@
 """
-Модульные тесты для модуля утилит аутсорсинга.
+Unit tests for outsourcing utils module.
 """
 
 import json
@@ -13,112 +13,140 @@ from core.api.apps.outsourcing.utils import add_parameter, add_user_body, valida
 
 
 class TestOutsourcingUtils:
-    """Тестовый класс для утилитарных функций аутсорсинга."""
+    """Test class for outsourcing utility functions."""
 
     def test_add_parameter_with_valid_string(self) -> None:
-        """Тест add_parameter с корректным строковым значением."""
+        """Test add_parameter with valid string value."""
+        # Arrange
         params = {"existing": "value"}
         name = "new_param"
         value = "test_value"
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert result[name] == value
         assert result["existing"] == "value"
         assert len(result) == 2
 
     def test_add_parameter_with_valid_int(self) -> None:
-        """Тест add_parameter с корректным целочисленным значением."""
+        """Test add_parameter with valid integer value."""
+        # Arrange
         params = {}
         name = "count"
         value = 42
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert result[name] == value
         assert len(result) == 1
 
     def test_add_parameter_with_zero_int(self) -> None:
-        """Тест add_parameter с нулевым целочисленным значением."""
+        """Test add_parameter with zero integer value."""
+        # Arrange
         params = {}
         name = "count"
         value = 0
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert result[name] == value
         assert len(result) == 1
 
     def test_add_parameter_with_empty_string(self) -> None:
-        """Тест add_parameter с пустым строковым значением."""
+        """Test add_parameter with empty string value."""
+        # Arrange
         params = {"existing": "value"}
         name = "empty_param"
         value = ""
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert name not in result
         assert result["existing"] == "value"
         assert len(result) == 1
 
     def test_add_parameter_with_none_value(self) -> None:
-        """Тест add_parameter со значением None."""
+        """Test add_parameter with None value."""
+        # Arrange
         params = {"existing": "value"}
         name = "none_param"
         value = None
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert name not in result
         assert result["existing"] == "value"
         assert len(result) == 1
 
     def test_add_parameter_with_none_string(self) -> None:
-        """Тест add_parameter со строковым значением 'None'."""
+        """Test add_parameter with 'None' string value."""
+        # Arrange
         params = {}
         name = "param"
         value = "None"
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert name not in result
         assert len(result) == 0
 
     def test_add_parameter_with_undefined_string(self) -> None:
-        """Тест add_parameter со строковым значением 'undefined'."""
+        """Test add_parameter with 'undefined' string value."""
+        # Arrange
         params = {}
         name = "param"
         value = "undefined"
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert name not in result
         assert len(result) == 0
 
     def test_add_parameter_with_false_boolean(self) -> None:
-        """Тест add_parameter с булевым значением False."""
+        """Test add_parameter with False boolean value."""
+        # Arrange
         params = {}
         name = "param"
         value = False
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert result[name] == value
         assert len(result) == 1
 
     def test_add_parameter_with_true_boolean(self) -> None:
-        """Тест add_parameter с булевым значением True."""
+        """Test add_parameter with True boolean value."""
+        # Arrange
         params = {}
         name = "param"
         value = True
 
+        # Act
         result = add_parameter(name, value, params)
 
+        # Assert
         assert result[name] == value
         assert len(result) == 1
 
     def test_add_user_body_success(self, test_user: User) -> None:
-        """Тест успешного добавления данных пользователя в body."""
+        """Test successful addition of user data to body."""
+        # Arrange
         from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationCompleteBody
 
         body = OutsourcingApplicationCompleteBody(
@@ -128,8 +156,10 @@ class TestOutsourcingUtils:
             dateTo="2023-12-31",
         )
 
+        # Act
         result = add_user_body(body, test_user)
 
+        # Assert
         assert "user_uuid" in result
         assert "user_login" in result
         assert result["user_uuid"] == test_user.UUID
@@ -138,7 +168,8 @@ class TestOutsourcingUtils:
         assert result["store"] == "store-1"
 
     def test_add_user_body_preserves_original_data(self, test_user: User) -> None:
-        """Тест, что add_user_body сохраняет все исходные данные body."""
+        """Test that add_user_body preserves all original body data."""
+        # Arrange
         from core.api.apps.outsourcing.schemas.body import (
             OutsourcingApplicationAddRow,
             OutsourcingApplicationAddRowBody,
@@ -160,8 +191,10 @@ class TestOutsourcingUtils:
             ],
         )
 
+        # Act
         result = add_user_body(body, test_user)
 
+        # Assert
         assert result["type_work"] == "work-type-1"
         assert result["direction"] == "direction-1"
         assert result["store"] == "store-1"
@@ -171,42 +204,49 @@ class TestOutsourcingUtils:
         assert result["user_login"] == test_user.login
 
     def test_validate_with_valid_dict(self) -> None:
-        """Тест функции validate с корректным словарем."""
+        """Test validate function with valid dictionary."""
+        # Arrange
         content = {"data": "test", "status": "success"}
 
-        # Выполнение и проверка - не должно выбрасывать исключение
+        # Act & Assert - should not raise exception
         validate(content)
 
     def test_validate_with_valid_list(self) -> None:
-        """Тест функции validate с корректным списком."""
+        """Test validate function with valid list."""
+        # Arrange
         content = [{"item": "test"}]
 
-        # не должно выбрасывать исключение
+        # Act & Assert - should not raise exception
         validate(content)
 
     def test_validate_with_empty_content(self) -> None:
-        """Тест функции validate с пустым содержимым."""
+        """Test validate function with empty content."""
+        # Arrange
         content = None
 
+        # Act & Assert
         with pytest.raises(Exception) as exc_info:
             validate(content)
 
         assert "при получении данных произошла ошибка" in str(exc_info.value)
 
     def test_validate_with_empty_dict(self) -> None:
-        """Тест функции validate с пустым словарем."""
+        """Test validate function with empty dictionary."""
+        # Arrange
         content = {}
 
-        # должно выбрасывать исключение для пустого содержимого
+        # Act & Assert - should raise exception for empty content
         with pytest.raises(Exception) as exc_info:
             validate(content)
 
         assert "при получении данных произошла ошибка" in str(exc_info.value)
 
     def test_validate_with_error_dict(self) -> None:
-        """Тест функции validate с ошибкой в словаре."""
+        """Test validate function with error in dictionary."""
+        # Arrange
         content = {"error": True, "messages": ["Test error message", "Another error"]}
 
+        # Act & Assert
         with pytest.raises(OutsourcingException) as exc_info:
             validate(content)
 
@@ -214,56 +254,64 @@ class TestOutsourcingUtils:
         assert "Another error" in str(exc_info.value)
 
     def test_validate_with_error_dict_no_messages(self) -> None:
-        """Тест функции validate с ошибкой в словаре, но без сообщений."""
+        """Test validate function with error dict but no messages."""
+        # Arrange
         content = {"error": True}
 
+        # Act & Assert
         with pytest.raises((OutsourcingException, TypeError)):
             validate(content)
 
     def test_validate_with_false_error_flag(self) -> None:
-        """Тест функции validate с флагом ошибки, установленным в False."""
+        """Test validate function with error flag set to False."""
+        # Arrange
         content = {"error": False, "data": "test"}
 
-        # не должно выбрасывать исключение
+        # Act & Assert - should not raise exception
         validate(content)
 
-    # FIXME-004: Функция validate имеет непоследовательную обработку ошибок для объектов с status_code
-    # Она проверяет status_code == 400, но не обрабатывает другие HTTP-коды состояния правильно
+    # FIXME-004: The validate function has inconsistent error handling for objects with status_code
+    # It checks for status_code == 400 but doesn't handle other HTTP status codes properly
     def test_validate_with_status_code_400(self) -> None:
-        """Тест функции validate с объектом, имеющим status_code 400."""
+        """Test validate function with object having status_code 400."""
+        # Arrange
         mock_response = Mock()
         mock_response.status_code = 400
         mock_response.body = json.dumps({"messages": ["Bad request error"]})
 
+        # Act & Assert
         with pytest.raises(OutsourcingException) as exc_info:
             validate(mock_response)
 
         assert "Bad request error" in str(exc_info.value)
 
     def test_validate_with_status_code_200(self) -> None:
-        """Тест функции validate с объектом, имеющим status_code 200."""
+        """Test validate function with object having status_code 200."""
+        # Arrange
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.body = json.dumps({"data": "success"})
 
-        # не должно выбрасывать исключение для статуса, отличного от 400
+        # Act & Assert - should not raise exception for non-400 status
         validate(mock_response)
 
     def test_validate_with_status_code_500(self) -> None:
-        """Тест функции validate с объектом, имеющим status_code 500."""
+        """Test validate function with object having status_code 500."""
+        # Arrange
         mock_response = Mock()
         mock_response.status_code = 500
         mock_response.body = json.dumps({"messages": ["Server error"]})
 
-        # в настоящее время не обрабатывает ошибки 500, не должно выбрасывать
+        # Act & Assert - currently doesn't handle 500 errors, should not raise
         validate(mock_response)
 
     def test_validate_with_invalid_json_body(self) -> None:
-        """Тест функции validate с некорректным JSON в body."""
+        """Test validate function with invalid JSON in body."""
+        # Arrange
         mock_response = Mock()
         mock_response.status_code = 400
         mock_response.body = "invalid json"
 
-        # должно выбрасывать из-за ошибки парсинга JSON
+        # Act & Assert - should raise due to JSON parsing error
         with pytest.raises(json.JSONDecodeError):
             validate(mock_response)
