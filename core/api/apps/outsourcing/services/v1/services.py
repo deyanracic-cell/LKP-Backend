@@ -8,16 +8,13 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationAddDayBody,
     OutsourcingApplicationAddRowBody,
     OutsourcingApplicationCompleteBody,
-    OutsourcingApplicationsFilter,
-    OutsourcingApplicationsOrder,
     OutsourcingAttachmentsAdd,
     OutsourcingEmployee,
 )
 from core.api.apps.outsourcing.schemas.data import (
     ApplicationAttachmentsListData,
     OutsourcingApplicationDayEmployeeData,
-    OutsourcingApplicationSplit,
-    OutsourcingApplicationsWithPagesData,
+    OutsourcingApplicationsData,
     OutsourcingCity,
     OutsourcingDirection,
     OutsourcingEmployeeData,
@@ -48,21 +45,8 @@ class OutsourcingService(abc.ABC):
         guid_string_task: str | None = None,
         start: int | None = None,
         size: int | None = None,
-    ) -> OutsourcingApplicationsWithPagesData:
+    ) -> List[OutsourcingApplicationsData]:
         """Метод для получения заявки на аутсорс"""
-
-    @abc.abstractmethod
-    async def get_applications_with_filters(
-        self,
-        supplier_id: str,
-        date_from: str,
-        date_to: str,
-        filters: List[OutsourcingApplicationsFilter],
-        order: List[OutsourcingApplicationsOrder],
-        start: int,
-        size: int,
-    ) -> OutsourcingApplicationsWithPagesData:
-        """Метод для получения заявок на аутсорс с фильтрацией и сортировкой"""
 
     @abc.abstractmethod
     async def get_application_day_employees(
@@ -99,12 +83,6 @@ class OutsourcingService(abc.ABC):
         self, supplier_id: str, body: OutsourcingApplicationCompleteBody, user: User
     ) -> bool:
         """Метод для завершения работы с заявкой"""
-
-    @abc.abstractmethod
-    async def add_application_day_split(
-        self, supplier_id, body: OutsourcingApplicationAddDayBody, user: User
-    ) -> OutsourcingApplicationSplit:
-        """Метод для разбиения заявки на несколько сотрудников"""
 
 
 class OutsourcingPretensionService(abc.ABC):

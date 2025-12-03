@@ -16,7 +16,7 @@ class TestOutsourcingUtils:
     """Тестовый класс для утилитарных функций аутсорсинга."""
 
     def test_add_parameter_with_valid_string(self) -> None:
-        """Тест add_parameter с корректным строковым значением."""
+        """Тест add_parameter с допустимым строковым значением."""
         params = {"existing": "value"}
         name = "new_param"
         value = "test_value"
@@ -28,7 +28,7 @@ class TestOutsourcingUtils:
         assert len(result) == 2
 
     def test_add_parameter_with_valid_int(self) -> None:
-        """Тест add_parameter с корректным целочисленным значением."""
+        """Тест add_parameter с допустимым целочисленным значением."""
         params = {}
         name = "count"
         value = 42
@@ -118,7 +118,7 @@ class TestOutsourcingUtils:
         assert len(result) == 1
 
     def test_add_user_body_success(self, test_user: User) -> None:
-        """Тест успешного добавления данных пользователя в body."""
+        """Тест успешного добавления данных пользователя в тело."""
         from core.api.apps.outsourcing.schemas.body import OutsourcingApplicationCompleteBody
 
         body = OutsourcingApplicationCompleteBody(
@@ -138,7 +138,7 @@ class TestOutsourcingUtils:
         assert result["store"] == "store-1"
 
     def test_add_user_body_preserves_original_data(self, test_user: User) -> None:
-        """Тест, что add_user_body сохраняет все исходные данные body."""
+        """Тест того, что add_user_body сохраняет все исходные данные тела."""
         from core.api.apps.outsourcing.schemas.body import (
             OutsourcingApplicationAddRow,
             OutsourcingApplicationAddRowBody,
@@ -171,17 +171,17 @@ class TestOutsourcingUtils:
         assert result["user_login"] == test_user.login
 
     def test_validate_with_valid_dict(self) -> None:
-        """Тест функции validate с корректным словарем."""
+        """Тест функции validate с допустимым словарем."""
         content = {"data": "test", "status": "success"}
 
-        # Выполнение и проверка - не должно выбрасывать исключение
+        # не должно вызывать исключение
         validate(content)
 
     def test_validate_with_valid_list(self) -> None:
-        """Тест функции validate с корректным списком."""
+        """Тест функции validate с допустимым списком."""
         content = [{"item": "test"}]
 
-        # не должно выбрасывать исключение
+        # не должно вызывать исключение
         validate(content)
 
     def test_validate_with_empty_content(self) -> None:
@@ -197,7 +197,7 @@ class TestOutsourcingUtils:
         """Тест функции validate с пустым словарем."""
         content = {}
 
-        # должно выбрасывать исключение для пустого содержимого
+        # должно вызывать исключение для пустого содержимого
         with pytest.raises(Exception) as exc_info:
             validate(content)
 
@@ -214,7 +214,7 @@ class TestOutsourcingUtils:
         assert "Another error" in str(exc_info.value)
 
     def test_validate_with_error_dict_no_messages(self) -> None:
-        """Тест функции validate с ошибкой в словаре, но без сообщений."""
+        """Тест функции validate с словарем ошибки, но без сообщений."""
         content = {"error": True}
 
         with pytest.raises((OutsourcingException, TypeError)):
@@ -224,11 +224,11 @@ class TestOutsourcingUtils:
         """Тест функции validate с флагом ошибки, установленным в False."""
         content = {"error": False, "data": "test"}
 
-        # не должно выбрасывать исключение
+        # не должно вызывать исключение
         validate(content)
 
-    # FIXME-004: Функция validate имеет непоследовательную обработку ошибок для объектов с status_code
-    # Она проверяет status_code == 400, но не обрабатывает другие HTTP-коды состояния правильно
+    # FIXME-004: Функция validate имеет непоследовательную обработку ошибок для объектов со status_code
+    # Она проверяет status_code == 400, но не обрабатывает другие HTTP коды состояния должным образом
     def test_validate_with_status_code_400(self) -> None:
         """Тест функции validate с объектом, имеющим status_code 400."""
         mock_response = Mock()
@@ -246,7 +246,7 @@ class TestOutsourcingUtils:
         mock_response.status_code = 200
         mock_response.body = json.dumps({"data": "success"})
 
-        # не должно выбрасывать исключение для статуса, отличного от 400
+        # не должно вызывать исключение для статуса не-400
         validate(mock_response)
 
     def test_validate_with_status_code_500(self) -> None:
@@ -255,15 +255,15 @@ class TestOutsourcingUtils:
         mock_response.status_code = 500
         mock_response.body = json.dumps({"messages": ["Server error"]})
 
-        # в настоящее время не обрабатывает ошибки 500, не должно выбрасывать
+        # в настоящее время не обрабатывает ошибки 500, не должно вызывать исключение
         validate(mock_response)
 
     def test_validate_with_invalid_json_body(self) -> None:
-        """Тест функции validate с некорректным JSON в body."""
+        """Тест функции validate с недопустимым JSON в теле."""
         mock_response = Mock()
         mock_response.status_code = 400
         mock_response.body = "invalid json"
 
-        # должно выбрасывать из-за ошибки парсинга JSON
+        # должно вызывать исключение из-за ошибки парсинга JSON
         with pytest.raises(json.JSONDecodeError):
             validate(mock_response)
