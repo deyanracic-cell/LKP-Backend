@@ -143,6 +143,10 @@ class CorPortalProtocol(Protocol):
         """Проверить статус формы поставщика в корпоративном портале."""
         ...
 
+    async def get_password(self, email: str, company: int) -> Optional[str]:
+        """Получить пароль пользователя из корпоративного портала."""
+        ...
+
 
 class DaDataProtocol(Protocol):
     """Протокол для DaData сервиса."""

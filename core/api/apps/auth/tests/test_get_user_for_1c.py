@@ -58,58 +58,71 @@ class TestGetUserFor1C:
         )
 
     @pytest.mark.asyncio
-    async def test_get_user_for_1c_user_exists(self, auth_service, user):
-        """Тест получения пользователя для 1C - пользователь существует."""
-        login = "test_user"
+    async def test_get_user_for_1c_user_exists_with_password(self, auth_service, user):
+        """Тест получения пользователя для 1C с паролем из внешнего сервиса."""
+        email = "test@example.com"
+        company = 123
+        external_password = "external_password_from_portal"
 
         # Мокируем получение пользователя из репозитория
         auth_service._user_repository.get_user_by_login.return_value = user
 
-        result = await auth_service.get_user_for_1c(login)
+        # Мокируем получение пароля из внешнего сервиса
+        auth_service._corportal_service.get_password.return_value = external_password
+
+        db_user, password = await auth_service.get_user_for_1c(email, company)
 
         # Проверяем результат
-        assert result is not None
-        assert isinstance(result, User)
-        assert result.login == user.login
-        assert result.hashed_password == user.hashed_password
-        assert result.name == user.name
+        assert db_user is not None
+        assert isinstance(db_user, User)
+        assert db_user.login == user.login
+        assert db_user.name == user.name
+        assert password == external_password
 
-        # Проверяем, что метод репозитория был вызван
-        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=login)
+        # Проверяем, что методы были вызваны с правильными параметрами
+        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=email)
+        auth_service._corportal_service.get_password.assert_called_once_with(email=email, company=company)
 
     @pytest.mark.asyncio
     async def test_get_user_for_1c_user_not_found(self, auth_service):
         """Тест получения пользователя для 1C - пользователь не найден."""
-        login = "nonexistent_user"
+        email = "nonexistent@example.com"
+        company = 123
 
         # Мокируем метод get_user_by_login - возвращаем None
         auth_service._user_repository.get_user_by_login.return_value = None
 
         # Ожидаем HTTPException с кодом 400
         with pytest.raises(HTTPException) as exc_info:
-            await auth_service.get_user_for_1c(login)
+            await auth_service.get_user_for_1c(email, company)
 
         # Проверка сообщения об ошибке
         assert exc_info.value.status_code == 400
         assert "не найден" in str(exc_info.value.detail).lower()
-        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=login)
+        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=email)
+        # Пароль не должен запрашиваться если пользователь не найден
+        auth_service._corportal_service.get_password.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_get_user_for_1c_with_empty_name(self, auth_service, user):
-        """Тест получения пользователя для 1C - пользователь без имени."""
-        login = "test_user"
-        user.name = None
+    async def test_get_user_for_1c_password_none(self, auth_service, user):
+        """Тест получения пользователя для 1C - внешний сервис вернул None для пароля."""
+        email = "test@example.com"
+        company = 123
 
         # Мокируем получение пользователя из репозитория
         auth_service._user_repository.get_user_by_login.return_value = user
 
-        result = await auth_service.get_user_for_1c(login)
+        # Мокируем получение пароля - внешний сервис вернул None
+        auth_service._corportal_service.get_password.return_value = None
 
-        # Проверяем результат
-        assert result is not None
-        assert isinstance(result, User)
-        assert result.login == user.login
-        assert result.name is None
+        db_user, password = await auth_service.get_user_for_1c(email, company)
 
-        # Проверяем, что метод репозитория был вызван
-        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=login)
+        # Проверяем результат - пользователь найден, но пароль None
+        assert db_user is not None
+        assert isinstance(db_user, User)
+        assert db_user.login == user.login
+        assert password is None
+
+        # Проверяем, что методы были вызваны
+        auth_service._user_repository.get_user_by_login.assert_called_once_with(login=email)
+        auth_service._corportal_service.get_password.assert_called_once_with(email=email, company=company)

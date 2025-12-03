@@ -75,21 +75,22 @@ class Redirection1CData(BaseModelSchema):
     """Data schema for 1C redirection endpoint."""
 
     login: str
-    hashed_password: Optional[str]
+    password: Optional[str]
     name: Optional[str]
 
     @classmethod
-    def create_from_user(cls, user: User):
-        """Create Redirection1CData from User model.
+    def create_from_user_and_password(cls, user: User, password: Optional[str]):
+        """Create Redirection1CData from User model and external password.
 
         Args:
             user: User model instance
+            password: Password from external service
 
         Returns:
-            Redirection1CData instance with user credentials
+            Redirection1CData instance with user credentials and external password
         """
         return cls(
             login=user.login,
-            hashed_password=user.hashed_password,
+            password=password,
             name=user.name if user.name else user.login,
         )
