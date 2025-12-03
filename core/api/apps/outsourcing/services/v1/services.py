@@ -43,8 +43,6 @@ class OutsourcingService(abc.ABC):
         type_work: str | None = None,
         direction: str | None = None,
         guid_string_task: str | None = None,
-        start: int | None = None,
-        size: int | None = None,
     ) -> List[OutsourcingApplicationsData]:
         """Метод для получения заявки на аутсорс"""
 

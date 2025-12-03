@@ -35,8 +35,6 @@ class OutsourcingServiceImpl(OutsourcingService):
         type_work=None,
         direction=None,
         guid_string_task=None,
-        start: int | None = None,
-        size: int | None = None,
     ):
         params = {}
         # raise OutsourcingException('tes/t')
@@ -47,8 +45,6 @@ class OutsourcingServiceImpl(OutsourcingService):
         params = add_parameter("typeWork", type_work, params)
         params = add_parameter("direction", direction, params)
         # params = add_parameter('guidStringTask', guid_string_task, params)
-        params = add_parameter("start", start, params)
-        params = add_parameter("size", size, params)
         url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
         content = await self._client1C.get(url, MethodResult.Data, params=params)
         utils.validate(content)

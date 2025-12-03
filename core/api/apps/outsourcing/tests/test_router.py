@@ -1,5 +1,5 @@
 """
-Модульные тесты для эндпоинтов роутера аутсорсинга.
+Unit tests for outsourcing router endpoints.
 """
 
 from unittest.mock import AsyncMock
@@ -18,11 +18,11 @@ from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeSe
 
 
 class TestOutsourcingRouter:
-    """Тестовый класс для эндпоинтов роутера аутсорсинга."""
+    """Test class for outsourcing router endpoints."""
 
     @pytest.fixture
     def mock_outsourcing_service(self) -> AsyncMock:
-        """Мок сервиса аутсорсинга для тестирования."""
+        """Mock outsourcing service for testing."""
         mock = AsyncMock(spec=OutsourcingService)
         mock.get_outsourcing_statistic = AsyncMock()
         mock.get_applications = AsyncMock()
@@ -35,7 +35,7 @@ class TestOutsourcingRouter:
 
     @pytest.fixture
     def mock_employee_service(self) -> AsyncMock:
-        """Мок сервиса сотрудников для тестирования."""
+        """Mock employee service for testing."""
         mock = AsyncMock(spec=OutsourcingEmployeeService)
         mock.employee_unreliable_status = AsyncMock()
         mock.get_employees_work_time = AsyncMock()
@@ -43,15 +43,15 @@ class TestOutsourcingRouter:
 
     @pytest.fixture
     def mock_get_user(self, test_user: User) -> AsyncMock:
-        """Мок зависимости get_user."""
+        """Mock get_user dependency."""
         mock = AsyncMock(return_value=test_user)
         return mock
 
     @pytest.fixture
     def simple_test_client(self) -> TestClient:
-        """Простой тестовый клиент без сложности внедрения зависимостей."""
+        """Simple test client without dependency injection complexity."""
         app = FastAPI()
-        # Добавляем базовые маршруты для тестирования без внедрения зависимостей
+        # Add basic routes for testing without dependency injection
         from core.api.apps.outsourcing.routers.outsourcing import v1_0
 
         app.include_router(v1_0, prefix="/api/v1.0/outsourcing")
@@ -62,56 +62,53 @@ class TestOutsourcingRouter:
         test_client: TestClient,
         sample_statistic_data: dict,
     ) -> None:
-        """Тест успешного получения статистики аутсорсинга."""
+        """Test successful retrieval of outsourcing statistics."""
+        # Arrange
         supplier_id = "11508"
 
+        # Act
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
         assert "resultCode" in response_data
         assert "messages" in response_data
-        # Проверяем, что базовая структура корректна
+        # Check basic structure is correct
 
     def test_api_get_outsourcing_statistic_error(
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест получения статистики аутсорсинга с ошибкой."""
- # - тест сервисом недоступным сервисом
+        """Test outsourcing statistics retrieval with error."""
+        # Arrange - test with unavailable service
         supplier_id = "invalid-supplier"
 
+        # Act
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
 
-        assert response.status_code == 200  # API возвращает 200 даже для ошибок
+        # Assert
+        assert response.status_code == 200  # API returns 200 even for errors
         response_data = response.json()
         assert "messages" in response_data
-        # FIXME-016: Обработка ошибок требует улучшения - должен возвращать правильные HTTP коды ошибок
+        # FIXME-016: Error handling needs improvement - should return proper HTTP error codes
 
     def test_api_applications_success(
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест успешного получения заявок."""
+        """Test successful retrieval of applications."""
+        # Arrange
         supplier_id = "11508"
         date_from = "2023-12-01"
         date_to = "2023-12-31"
         stores = "1,2,3"
-        start = 1
-        size = 20
 
-        response = test_client.get(
-            f"/api/v1.0/outsourcing/applications/{supplier_id}",
-            params={
-                "dateFrom": date_from,
-                "dateTo": date_to,
-                "stores": stores,
-                "start": start,
-                "size": size,
-            }
-        )
+        # Act
+        response = test_client.get(f"/api/v1.0/outsourcing/applications/{supplier_id}/{date_from}/{date_to}/{stores}")
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
@@ -123,98 +120,47 @@ class TestOutsourcingRouter:
         test_client: TestClient,
         sample_application_add_row_body: OutsourcingApplicationAddRowBody,
     ) -> None:
-        """Тест успешного добавления строки заявки."""
+        """Test successful addition of application row."""
+        # Arrange
         supplier_id = "11508"
         date_from = "2023-12-01"
         date_to = "2023-12-31"
 
-        # Сериализация с правильной обработкой алиасов
+        # Serialize with proper alias handling
         body_dict = sample_application_add_row_body.model_dump(by_alias=True)
 
+        # Act
         response = test_client.post(
-            f"/api/v1.0/outsourcing/applications/appoint/{supplier_id}/{date_from}/{date_to}", json=body_dict
+            f"/api/v1.0/outsourcing/applications/{supplier_id}/{date_from}/{date_to}", json=body_dict
         )
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
         assert "resultCode" in response_data
         assert "messages" in response_data
-
-    def test_api_applications_with_pagination_defaults(
-        self,
-        test_client: TestClient,
-    ) -> None:
-        """Тест получения заявок со значениями пагинации по умолчанию."""
-        supplier_id = "11508"
-
- # - используем значения по умолчанию start=1, size=20
-        response = test_client.get(f"/api/v1.0/outsourcing/applications/{supplier_id}")
-
-        assert response.status_code == 200
-        response_data = response.json()
-        assert "data" in response_data
-        assert "resultCode" in response_data
-        assert "messages" in response_data
-
-    def test_api_applications_with_custom_pagination(
-        self,
-        test_client: TestClient,
-    ) -> None:
-        """Тест получения заявок с пользовательскими значениями пагинации."""
-        supplier_id = "11508"
-        start = 5
-        size = 10
-
-        response = test_client.get(
-            f"/api/v1.0/outsourcing/applications/{supplier_id}",
-            params={
-                "start": start,
-                "size": size,
-            }
-        )
-
-        assert response.status_code == 200
-        response_data = response.json()
-        assert "data" in response_data
-        assert "resultCode" in response_data
-        assert "messages" in response_data
-
-    def test_api_applications_pagination_validation(
-        self,
-        test_client: TestClient,
-    ) -> None:
-        """Тест валидации параметров пагинации."""
-        supplier_id = "11508"
-
- # - тест недопустимого значения start (должно быть >= 1)
-        response = test_client.get(
-            f"/api/v1.0/outsourcing/applications/{supplier_id}",
-            params={
-                "start": 0,  # Недопустимо: должно быть >= 1
-                "size": 20,
-            }
-        )
-
-        assert response.status_code == 422  # Ошибка валидации
 
     def test_api_add_application_day_success(
         self,
         test_client: TestClient,
         sample_application_add_day_body: OutsourcingApplicationAddDayBody,
     ) -> None:
-        """Тест успешного добавления дня заявки."""
+        """Test successful addition of application day."""
+        # Arrange
         supplier_id = "11508"
         date_from = "2023-12-01"
         date_to = "2023-12-31"
 
-        # Сериализация с правильной обработкой алиасов
+        # Serialize with proper alias handling
         body_dict = sample_application_add_day_body.model_dump(by_alias=True)
 
+        # Act
         response = test_client.post(
             f"/api/v1.0/outsourcing/applications/day/{supplier_id}/{date_from}/{date_to}", json=body_dict
         )
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
@@ -225,14 +171,17 @@ class TestOutsourcingRouter:
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест успешного получения статуса ненадежности сотрудника."""
+        """Test successful retrieval of employee unreliable status."""
+        # Arrange
         supplier_id = "11508"
         employee_guid = "employee-guid-1"
 
+        # Act
         response = test_client.get(
             f"/api/v1.0/outsourcing/applications/{supplier_id}/employees/{employee_guid}/unreliable/status"
         )
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
@@ -243,9 +192,11 @@ class TestOutsourcingRouter:
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест успешного получения типов работы сотрудников."""
+        """Test successful retrieval of employees work types."""
+        # Act
         response = test_client.get("/api/v1.0/outsourcing/work_type")
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
@@ -257,14 +208,17 @@ class TestOutsourcingRouter:
         test_client: TestClient,
         sample_application_complete_body: OutsourcingApplicationCompleteBody,
     ) -> None:
-        """Тест успешного завершения заявки."""
+        """Test successful application completion."""
+        # Arrange
         supplier_id = "11508"
 
-        # Сериализация с правильной обработкой алиасов
+        # Serialize with proper alias handling
         body_dict = sample_application_complete_body.model_dump(by_alias=True)
 
+        # Act
         response = test_client.post(f"/api/v1.0/outsourcing/applications/complete_work/{supplier_id}", json=body_dict)
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
@@ -275,16 +229,19 @@ class TestOutsourcingRouter:
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест успешного получения рабочего времени сотрудников."""
+        """Test successful retrieval of employees work time."""
+        # Arrange
         supplier_id = "11508"
         date_from = "2023-12-01"
         date_to = "2023-12-31"
         store = "store-1"
 
+        # Act
         response = test_client.get(
             f"/api/v1.0/outsourcing/employees/work_time/{supplier_id}/{date_from}/{date_to}/{store}"
         )
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
@@ -295,7 +252,8 @@ class TestOutsourcingRouter:
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест успешного получения сотрудников дня заявки."""
+        """Test successful retrieval of application day employees."""
+        # Arrange
         supplier_id = "11508"
         date_start = "2023-12-01"
         date_end = "2023-12-01"
@@ -305,45 +263,50 @@ class TestOutsourcingRouter:
         guid_task = "task-guid"
         gender = "ANY"
 
+        # Act
         response = test_client.get(
             f"/api/v1.0/outsourcing/application/employees/{supplier_id}/{date_start}/{date_end}/{store}/{direction}/"
             f"{type_work}/{guid_task}/{gender}"
         )
 
+        # Assert
         assert response.status_code == 200
         response_data = response.json()
         assert "data" in response_data
         assert "resultCode" in response_data
         assert "messages" in response_data
 
-    # FIXME-017: Эндпоинты роутера не валидируют параметры пути должным образом
-    # Отсутствует валидация формата supplier_id и других параметров пути
+    # FIXME-017: Router endpoints don't validate path parameters properly
+    # Missing validation for supplier_id format and other path parameters
     def test_invalid_supplier_id_format(
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест эндпоинта с недопустимым форматом supplier_id."""
- # - тест сервисом недопустимым supplier_id
+        """Test endpoint with invalid supplier_id format."""
+        # Arrange - test with invalid supplier_id
         supplier_id = "invalid-supplier-id"
 
+        # Act
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
 
- # - В настоящее время принимает любую строку, должен валидировать формат
-        # Этот тест документирует текущее поведение, которое может потребовать исправления
+        # Assert - Currently accepts any string, should validate format
+        # This test documents current behavior that might need fixing
         assert response.status_code == 200
 
-    # FIXME-018: Ответы об ошибках используют код состояния 200 вместо правильных HTTP кодов ошибок
-    # Должен возвращать 400 для ошибок клиента, 500 для ошибок сервера
+    # FIXME-018: Error responses use 200 status code instead of proper HTTP error codes
+    # Should return 400 for client errors, 500 for server errors
     def test_error_response_status_codes(
         self,
         test_client: TestClient,
     ) -> None:
-        """Тест того, что ответы об ошибках используют соответствующие HTTP коды состояния."""
+        """Test that error responses use appropriate HTTP status codes."""
+        # Arrange
         supplier_id = "invalid"
 
+        # Act
         response = test_client.get(f"/api/v1.0/outsourcing/statistic/{supplier_id}")
 
- # - В настоящее время возвращает 200, должен возвращать 400 или 500
-        assert response.status_code == 200  # Это проблематично - должен быть код ошибки
+        # Assert - Currently returns 200, should return 400 or 500
+        assert response.status_code == 200  # This is problematic - should be error code
         response_data = response.json()
         assert "messages" in response_data
