@@ -18,6 +18,7 @@ from core.api.apps.price_change.schemas.body import (
     PriceChangeApplicationSendToApproveData,
 )
 from core.api.apps.price_change.schemas.responses import (
+    ApplicationAppoveSuccessResponseData,
     ApplicationAttachmentsSuccessResponseData,
     ApplicationCreatedSuccessResponseData,
     ApplicationGetSuccessResponseData,
@@ -404,8 +405,11 @@ async def api_application_send_to_approve(
     Отправляет заявку на согласование
     """
     try:
-        application_id = await service.application_send_to_approve(body)
-        data = await service.get_application(application_id=application_id)
+        application_ids = await service.application_send_to_approve(body)
+        data = []
+        for i in application_ids:
+            result = await service.get_application(application_id=i["id"])
+            data.append(result)
     except PriceChangeClosedException as e:
         return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
@@ -413,7 +417,7 @@ async def api_application_send_to_approve(
     except ApplicationSendException as e:
         return ErrorResponseData(messages=e.args)
 
-    return ApplicationsSuccessResponseData(data=data)
+    return ApplicationAppoveSuccessResponseData(data=data)
 
 
 @v1_0.post(

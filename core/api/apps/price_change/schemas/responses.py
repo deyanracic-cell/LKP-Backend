@@ -48,6 +48,10 @@ class ApplicationGetSuccessResponseData(SuccessResponseData):
     data: ApplicationGetData
 
 
+class ApplicationAppoveSuccessResponseData(SuccessResponseData):
+    data: List[ApplicationGetData]
+
+
 class ApplicationCreatedSuccessResponseData(SuccessResponseData):
     data: List[ApplicationGetData]
 

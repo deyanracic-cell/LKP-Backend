@@ -73,7 +73,7 @@ class ApplicationWaresListData(WaresGroupListWaresData):
 class ApplicationGetData(BaseModelSchemaODM):
     id: str = Field(description="Идентификатор", alias="id")
     number: str = Field(description="Номер", alias="number")
-    name: str = Field(description="Номер", alias="name")
+    name: str = Field(description="Наименование", alias="name")
     status: Value = Field(description="Статус заявки", alias="status")
     comment: str = Field(description="Комментарий", alias="comment")
     direction: Optional[Value] = Field(description="Формат магазинов", alias="direction")

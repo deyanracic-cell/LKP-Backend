@@ -360,7 +360,8 @@ class PriceChangeService(AbstractPriceChange):
     async def get_application(self, application_id=None, activity=None, searched_wares=None):
         try:
             params = {}
-            params["activity"] = int(activity)
+            if activity is not None:
+                params["activity"] = int(activity)
             params = self._add_parameter("searchedWares", searched_wares, params)
             url = f"price/application/{application_id}"
             content = await self.__client1C.get_endpoint(url, MethodResult.Data, params=params)
