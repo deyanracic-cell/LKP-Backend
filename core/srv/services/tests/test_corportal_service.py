@@ -234,12 +234,13 @@ class TestCorPortalServiceGetPassword:
         email = "test@example.com"
         company = 123
 
-        mock_response = {"data": {"password": ""}}
+        # The method expects {"body": "<json-string>"} format
+        mock_response = {"body": '{"password": ""}'}
         mock_http_client.get.return_value = mock_response
 
         result = await corportal_service.get_password(email=email, company=company)
 
-        # Должен вернуть пустую строку если API так ответил
+        # Should return empty string if API returns empty password
         assert result == ""
 
     @pytest.mark.asyncio
