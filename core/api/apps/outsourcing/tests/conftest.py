@@ -130,8 +130,9 @@ def test_app(
 
     applications_with_pages = OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
 
-    outsourcing_service.get_applications.return_value = applications_with_pages
-    outsourcing_service.get_applications_with_filters.return_value = applications_with_pages
+    # ApplicationsSuccessResponseData.data expects List[OutsourcingApplicationsWithPagesData]
+    outsourcing_service.get_applications.return_value = [applications_with_pages]
+    outsourcing_service.get_applications_with_filters.return_value = [applications_with_pages]
     outsourcing_service.get_employees_work_type.return_value = sample_work_types_data
     outsourcing_service.add_application_row.return_value = True
     outsourcing_service.add_application_day.return_value = True

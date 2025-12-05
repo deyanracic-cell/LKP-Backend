@@ -309,7 +309,7 @@ class TestCheckPortalRoute:
 
 
 class TestRedirection1CRoute:
-    """Тесты для эндпоинта /redirection1C/{login}.
+    """Тесты для эндпоинта /redirection1C.
 
     Запуск тестов этого класса:
     python -m pytest core/api/apps/auth/tests/test_routes_simple.py::TestRedirection1CRoute --cov=core \
@@ -341,17 +341,18 @@ class TestRedirection1CRoute:
 
     @pytest.mark.asyncio
     async def test_get_user_for_1c_success(self, mock_service, test_user):
-        """Тест успешного получения пользователя для 1C."""
-        # Мокируем метод get_user_for_1c
-        mock_service.get_user_for_1c.return_value = test_user
+        """Тест успешного получения пользователя и пароля для 1C."""
+        # Мокируем метод get_user_for_1c - возвращает tuple (user, password)
+        external_password = "password_from_external_service"
+        mock_service.get_user_for_1c.return_value = (test_user, external_password)
 
-        result = await mock_service.get_user_for_1c("test_user")
+        user, password = await mock_service.get_user_for_1c("test@example.com", 123)
 
-        assert result is not None
-        assert result.login == test_user.login
-        assert result.hashed_password == test_user.hashed_password
-        assert result.name == test_user.name
-        mock_service.get_user_for_1c.assert_called_once_with("test_user")
+        assert user is not None
+        assert user.login == test_user.login
+        assert user.name == test_user.name
+        assert password == external_password
+        mock_service.get_user_for_1c.assert_called_once_with("test@example.com", 123)
 
     @pytest.mark.asyncio
     async def test_get_user_for_1c_user_not_found(self, mock_service):
@@ -362,25 +363,24 @@ class TestRedirection1CRoute:
         mock_service.get_user_for_1c.side_effect = HTTPException(status_code=400, detail="Пользователь не найден")
 
         with pytest.raises(HTTPException) as exc_info:
-            await mock_service.get_user_for_1c("nonexistent_user")
+            await mock_service.get_user_for_1c("nonexistent@example.com", 123)
 
         assert exc_info.value.status_code == 400
         assert "не найден" in str(exc_info.value.detail).lower()
-        mock_service.get_user_for_1c.assert_called_once_with("nonexistent_user")
+        mock_service.get_user_for_1c.assert_called_once_with("nonexistent@example.com", 123)
 
     @pytest.mark.asyncio
-    async def test_get_user_for_1c_with_empty_name(self, mock_service, test_user):
-        """Тест получения пользователя для 1C без имени."""
-        # Устанавливаем имя в None
-        test_user.name = None
-        mock_service.get_user_for_1c.return_value = test_user
+    async def test_get_user_for_1c_password_none(self, mock_service, test_user):
+        """Тест получения пользователя для 1C когда внешний сервис вернул None для пароля."""
+        # Мокируем метод - пароль None
+        mock_service.get_user_for_1c.return_value = (test_user, None)
 
-        result = await mock_service.get_user_for_1c("test_user")
+        user, password = await mock_service.get_user_for_1c("test@example.com", 123)
 
-        assert result is not None
-        assert result.login == test_user.login
-        assert result.name is None
-        mock_service.get_user_for_1c.assert_called_once_with("test_user")
+        assert user is not None
+        assert user.login == test_user.login
+        assert password is None
+        mock_service.get_user_for_1c.assert_called_once_with("test@example.com", 123)
 
     @pytest.mark.asyncio
     async def test_redirection1c_route_pattern_coverage(self):
@@ -396,6 +396,6 @@ class TestRedirection1CRoute:
             if hasattr(route, "path"):
                 route_paths.append(route.path)
 
-        # Проверяем что новый роут добавлен
+        # Проверяем что новый роут добавлен с обновленным путем
         assert "api_redirection_1c" in route_names
-        assert "/redirection1C/{login}" in route_paths
+        assert "/redirection1C" in route_paths

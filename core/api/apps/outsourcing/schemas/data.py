@@ -10,6 +10,12 @@ from core.base.data import ObjectData
 from core.base.schemas.odm.core import BaseModelSchemaODM
 
 
+class GenderType(enum.Enum):
+    ANY = "ANY"
+    MALE = "MALE"
+    FEMALE = "FEMALE"
+
+
 class GenderTypeOut(enum.Enum):
     ANY = "Любой"
     MALE = "М"
@@ -33,8 +39,12 @@ class OutsourcingApplicationData(BaseModelSchemaODM):
     def check_gender(cls, value):
         if not value:
             return GenderTypeOut.ANY
-        # gender = {GenderType.ANY.value: 'Любой', GenderType.MALE.value: 'Мужской', GenderType.FEMALE.value: 'Женский'}
-        return GenderTypeOut[value]
+        gender = {
+            GenderType.ANY.value: GenderTypeOut.ANY,
+            GenderType.MALE.value: GenderTypeOut.MALE,
+            GenderType.FEMALE.value: GenderTypeOut.FEMALE,
+        }
+        return gender.get(value, GenderTypeOut.ANY)
 
 
 class OutsourcingApplicationsData(BaseModelSchemaODM):
@@ -52,14 +62,19 @@ class OutsourcingApplicationsData(BaseModelSchemaODM):
         description="Список дат в периоде", alias="outsourcingApplication"
     )
     comment: str | None = Field("", description="Комментарий")
-    gender: str | None = Field("", description="Список рекомендуемых полов сотрудников")
+    gender: GenderTypeOut | None = Field("", description="Список рекомендуемых полов сотрудников")
 
     @classmethod
     @field_validator("gender", mode="before")
-    def check_gender(cls, value, values):
+    def check_gender(cls, value):
         if not value:
             return GenderTypeOut.ANY
-        return GenderTypeOut[value]
+        gender = {
+            GenderType.ANY.value: GenderTypeOut.ANY,
+            GenderType.MALE.value: GenderTypeOut.MALE,
+            GenderType.FEMALE.value: GenderTypeOut.FEMALE,
+        }
+        return gender.get(value, GenderTypeOut.ANY)
 
     @classmethod
     @field_validator("guid_string_task", mode="before")
@@ -110,7 +125,6 @@ class OutsourcingEmployeeExcelData(BaseModel):
     firstname: str
     patronymic: str
     birthdate: datetime.date
-    document_type: str
     passport_series: str
     passport_number: str
     passport_issue_date: datetime.date
