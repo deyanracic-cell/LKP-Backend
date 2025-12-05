@@ -32,7 +32,7 @@ class ExcelSuccessResponseData(SuccessResponseData):
 
 
 class ApplicationsSuccessResponseData(SuccessResponseData):
-    data: OutsourcingApplicationsWithPagesData
+    data: List[OutsourcingApplicationsWithPagesData]
 
 
 class ValueSuccessResponseData(SuccessResponseData):

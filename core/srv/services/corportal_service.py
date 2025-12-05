@@ -236,8 +236,8 @@ class CorPortalService(CorPortalProtocol):
 
             # Обработка успешного ответа
             if isinstance(response, dict):
-                # Если ответ содержит data.password
-                data = response.get("data", {})
+                body = response.get("body", {})
+                data = json.loads(body)
                 if isinstance(data, dict) and "password" in data:
                     logger.info(f"Пароль успешно получен из CorPortal для email={email}")
                     return data["password"]

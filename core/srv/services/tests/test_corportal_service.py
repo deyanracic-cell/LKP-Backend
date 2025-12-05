@@ -162,7 +162,7 @@ class TestCorPortalServiceGetPassword:
         company = 123
         expected_password = "secure_password_123"
 
-        mock_response = {"data": {"password": expected_password}}
+        mock_response = {"body": '{"password": "' + expected_password + '"}'}
         mock_http_client.get.return_value = mock_response
 
         result = await corportal_service.get_password(email=email, company=company)
@@ -193,7 +193,7 @@ class TestCorPortalServiceGetPassword:
         company = 123
 
         # Ответ без поля data.password
-        mock_response = {"data": {}}
+        mock_response = {"body": "{}"}
         mock_http_client.get.return_value = mock_response
 
         result = await corportal_service.get_password(email=email, company=company)
