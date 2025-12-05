@@ -42,6 +42,10 @@ class AbstractClient1c(abc.ABC):
     async def patch(self, url: str, data: Union[Dict, list, str] = None, params: dict = None):
         """Метод для выполнения patch-запроса к сервисам 1С"""
 
+    @abc.abstractmethod
+    def update_user_guid(self, user_guid: str):
+        """Метод для добавления заголовка с гуидом пользователя ЛКП"""
+
 
 class Client1cService(AbstractClient1c):
     def __init__(self, authorization: str, api_client: AbstractAsyncHTTP, logger: AbstractLogger, base_url: str = ""):
@@ -192,3 +196,6 @@ class Client1cService(AbstractClient1c):
             raise HTTPException(status_code=e.status_code, detail=e.detail)
         except Exception:
             raise HTTPException(status_code=400, detail="недоступен сервер 1с")
+
+    def update_user_guid(self, user_guid: str):
+        self.__headers["X-User-GUID"] = user_guid

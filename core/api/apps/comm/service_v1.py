@@ -3,6 +3,7 @@ import dataclasses
 import json
 from typing import List
 
+from core.api.apps.auth.models import User
 from core.api.apps.comm.exceptions import CommException
 from core.api.apps.comm.schemas.data import SuppliersData, Value, WaresGroupCommData
 from core.api.apps.scheduledelivery.schemas.data import StoresData, WaresGroupData
@@ -130,3 +131,18 @@ class CommService(AbstractComm):
         user = await self._user_repository.get_user_by_id(login)
         user.current_supplier = current_supplier
         await self._user_repository.save_user(user)
+
+    async def get_wares_groups_from_suppliers(self, supplier_id: str, user: User):
+        user_suppliers = [supplier["id"] for supplier in user.suppliers]
+        if supplier_id not in user_suppliers:
+            raise Exception("Указан недоступный контрагент")
+
+        url = f"{LKP_1C_URL}/core/supplier/{supplier_id}/wares_groups"
+        try:
+            content = await self._client1C.get(url, MethodResult.Data)
+            if content["error"] != 0:
+                raise Exception(f"Ошибка на стороне 1с: {content['messages']}")
+        except Exception as e:
+            raise Exception(f"Недоступен сервер 1с: {e.args}")
+
+        return content.get("data")
