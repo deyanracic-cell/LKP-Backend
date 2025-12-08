@@ -117,7 +117,6 @@ def test_app(
 
     # Устанавливаем возвращаемые значения для моков
     outsourcing_service.get_outsourcing_statistic.return_value = sample_statistic_data
-    # FIXME-002: Моки должны возвращать правильную структуру OutsourcingApplicationsWithPagesData
     from core.api.apps.outsourcing.schemas.data import (
         OutsourcingApplicationsData,
         OutsourcingApplicationsWithPagesData,
@@ -130,9 +129,9 @@ def test_app(
 
     applications_with_pages = OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
 
-    # ApplicationsSuccessResponseData.data expects List[OutsourcingApplicationsWithPagesData]
-    outsourcing_service.get_applications.return_value = [applications_with_pages]
-    outsourcing_service.get_applications_with_filters.return_value = [applications_with_pages]
+    # ApplicationsSuccessResponseData.data expects OutsourcingApplicationsWithPagesData (single object, not list)
+    outsourcing_service.get_applications.return_value = applications_with_pages
+    outsourcing_service.get_applications_with_filters.return_value = applications_with_pages
     outsourcing_service.get_employees_work_type.return_value = sample_work_types_data
     outsourcing_service.add_application_row.return_value = True
     outsourcing_service.add_application_day.return_value = True
