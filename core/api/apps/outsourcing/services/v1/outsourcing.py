@@ -156,12 +156,12 @@ class OutsourcingServiceImpl(OutsourcingService):
         url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
         content = await self._client1C.post(url, body_data, params=params)
         cont = content.get("data")
-        logger.info("data from 1C: %s", cont)
+        logger.info(f"data from 1C: {cont}")
 
         utils.validate(content)
         data_1c = content.get("data")
 
-        logger.info("data_1c = %s", data_1c)
+        logger.info(f"data_1c = {data_1c}")
 
         # Извлекаем pagesInfo и данные приложений из структурированного ответа
         pages_info = None
@@ -171,7 +171,7 @@ class OutsourcingServiceImpl(OutsourcingService):
         rows = data_1c.get("rows", [])
         pages_info_1c = data_1c.get("pagesInfo", {})
 
-        logger.info("Processing structured response. Rows count: %s, pagesInfo: %s", len(rows), pages_info_1c)
+        logger.info(f"Processing structured response. Rows count: {len(rows)}, pagesInfo: {pages_info_1c}")
 
         # Адаптируем информацию о пагинации
         if pages_info_1c:
@@ -190,7 +190,7 @@ class OutsourcingServiceImpl(OutsourcingService):
                 data.comment = "; ".join(list(comment))
                 applications.append(data)
 
-        logger.info("Parsed applications count: %s, pagesInfo: %s", len(applications), pages_info)
+        logger.info(f"Parsed applications count: {len(applications)}, pagesInfo: {pages_info}")
         return OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
 
     async def get_application_day_employees(
