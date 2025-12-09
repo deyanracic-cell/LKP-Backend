@@ -4,7 +4,11 @@ from fastapi.params import Path, Query
 from starlette.exceptions import HTTPException
 
 from core.api.apps.price_change.containers import PriceChangeContainer
-from core.api.apps.price_change.exceptions import ApplicationSendException, PriceChangeException
+from core.api.apps.price_change.exceptions import (
+    ApplicationSendException,
+    PriceChangeClosedException,
+    PriceChangeException,
+)
 from core.api.apps.price_change.schemas.body import (
     IDBody,
     PriceChangeApplicationAdd,
@@ -14,6 +18,7 @@ from core.api.apps.price_change.schemas.body import (
     PriceChangeApplicationSendToApproveData,
 )
 from core.api.apps.price_change.schemas.responses import (
+    ApplicationAppoveSuccessResponseData,
     ApplicationAttachmentsSuccessResponseData,
     ApplicationCreatedSuccessResponseData,
     ApplicationGetSuccessResponseData,
@@ -204,6 +209,9 @@ async def api_application_add(
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
+    except PriceChangeClosedException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
@@ -236,6 +244,9 @@ async def api_application_chg(
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
+    except PriceChangeClosedException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
@@ -368,6 +379,8 @@ async def api_application_re_approve(
     try:
         application_id = await service.application_re_approve(body)
         data = await service.get_applications(supplier_id, application_id)
+    except PriceChangeClosedException as e:
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
     except ApplicationSendException as e:
@@ -392,14 +405,19 @@ async def api_application_send_to_approve(
     Отправляет заявку на согласование
     """
     try:
-        application_id = await service.application_send_to_approve(body)
-        data = await service.get_application(application_id=application_id)
+        application_ids = await service.application_send_to_approve(body)
+        data = []
+        for i in application_ids:
+            result = await service.get_application(application_id=i["id"])
+            data.append(result)
+    except PriceChangeClosedException as e:
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
     except ApplicationSendException as e:
         return ErrorResponseData(messages=e.args)
 
-    return ApplicationsSuccessResponseData(data=data)
+    return ApplicationAppoveSuccessResponseData(data=data)
 
 
 @v1_0.post(
@@ -421,6 +439,8 @@ async def api_application_cancel_formation(
     try:
         application_id = await service.application_cancel_formation(body)
         data = await service.get_applications(supplier_id, application_id)
+    except PriceChangeClosedException as e:
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
     except ApplicationSendException as e:
