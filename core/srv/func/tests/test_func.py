@@ -21,7 +21,6 @@ from core.base.models import UserSendedSmsResult
 from core.base.test_base import BaseTestCase
 from core.srv.func.func import (
     PermissionUtils,
-    async_api_client,
     authorized_path_append,
     camel_case,
     delete_user_sended_sms_result,
@@ -897,27 +896,3 @@ class TestPermissionUtils(BaseTestCase):
 
         assert isinstance(result, JSONResponse)
         assert result.status_code == 401
-
-
-class TestAsyncApiClient(BaseTestCase):
-    """Тесты для глобального экземпляра async_api_client.
-
-    Запуск тестов этого класса:
-    python -m pytest core/srv/func/tests/test_func.py::TestAsyncApiClient --cov=core.srv.func.func --cov-report=term --cov-report=html --cov-config=.coveragerc -v
-    """
-
-    def test_async_api_client_instance(self):
-        """Тест что async_api_client является экземпляром AsyncBaseApi."""
-        from core.srv.func.http_client import AsyncBaseApi
-
-        assert isinstance(async_api_client, AsyncBaseApi)
-
-    def test_async_api_client_has_default_headers(self):
-        """Тест что async_api_client имеет дефолтные заголовки."""
-        expected_headers = {
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-            "User-Agent": "LKP",
-        }
-
-        assert async_api_client.headers == expected_headers

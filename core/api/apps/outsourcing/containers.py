@@ -22,12 +22,18 @@ class OutsourcingContainer(containers.DeclarativeContainer):
 
     wiring_config = containers.WiringConfiguration(packages=[".routers"])
 
+    # HTTP-клиент для unreliable сервиса
+    _unreliable_http_client = providers.Factory(AsyncBaseApi)
+
+    # Logger instance provider
+    _unreliable_logger = providers.Factory(MessagesLog)
+
     _client_unreliable = providers.Singleton(
         Client1cService,
         authorization=UNRELIABLE_AUTHORIZATION,
+        api_client=_unreliable_http_client,
+        logger_instance=_unreliable_logger,
         base_url=UNRELIABLE_URL,
-        api_client=AsyncBaseApi(),
-        logger=MessagesLog(),
     )
 
     unreliable_service = providers.Singleton(OutsourcingUnreliableServiceImpl, _client_unreliable=_client_unreliable)

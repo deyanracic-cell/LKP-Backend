@@ -1,9 +1,9 @@
-import logging
 from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Query
 from fastapi.params import Body, Path
+from loguru import logger
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
@@ -27,8 +27,6 @@ from core.api.apps.outsourcing.schemas.responses import (
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
-
-logger = logging.getLogger(__name__)
 
 v1_0 = APIRouter()
 
@@ -149,9 +147,13 @@ async def api_add_application_row(
     Назначает сотрудников по строке
     """
     try:
-        await service.add_application_row(supplier_id, body, user)
+        await service.add_application_row(supplier_id, body, user, date_from, date_to)
         data = await service.get_applications(
-            supplier_id, date_from, date_to, body.store, body.type_work, body.direction, body.guid_string_task
+            supplier_id=supplier_id,
+            body=body,
+            user=user,
+            date_from=date_from,
+            date_to=date_to,
         )
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
@@ -181,6 +183,8 @@ async def api_add_application_day(
         await service.add_application_day(supplier_id, body, user)
         data = await service.get_applications(supplier_id, body, user, date_from, date_to)
     except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+    except Exception as e:
         return ErrorResponseData(messages=e.args)
     return ApplicationsSuccessResponseData(data=data)
 

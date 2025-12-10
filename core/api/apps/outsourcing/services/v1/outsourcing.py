@@ -1,7 +1,8 @@
 import dataclasses
-import logging
 import math
 from typing import List
+
+from loguru import logger
 
 import core.api.apps.outsourcing.utils as utils
 from core.api.apps.auth.models import User
@@ -25,8 +26,6 @@ from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
-
-logger = logging.getLogger(__name__)
 
 
 def _adapt_pages_info_from_1c(pages_info_1c: dict, start: int = 0, size: int = 10) -> OutsourcingPagesInfo:
@@ -218,12 +217,26 @@ class OutsourcingServiceImpl(OutsourcingService):
         utils.validate(content)
         return content.get("data")
 
-    async def add_application_row(self, supplier_id, body: OutsourcingApplicationAddRowBody, user: User):
+    async def add_application_row(
+        self,
+        supplier_id: str,
+        body: OutsourcingApplicationAddRowBody,
+        user: User,
+        date_from: str | None = None,
+        date_to: str | None = None,
+    ):
+        """
+        Добавляет строку заявки с назначением сотрудников.
+        """
         employee_guids = [employee.employee for employee in body.employees]
         await self._check_employees_status(supplier_id, employee_guids)
 
+        params = {}
+        params = add_parameter("dateFrom", date_from, params)
+        params = add_parameter("dateTo", date_to, params)
+
         url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
-        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
+        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)), params=params)
         utils.validate(content)
         return True
 
