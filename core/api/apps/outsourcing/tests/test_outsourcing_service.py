@@ -330,15 +330,24 @@ class TestOutsourcingServiceImpl:
     ) -> None:
         """Тест успешного добавления строки заявки."""
         supplier_id = "11508"
+        date_from = "2023-12-01"
+        date_to = "2023-12-31"
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = {
             "employee-guid-1": sample_employee_statuses["employee-guid-1"]
         }
         mock_client_1c.post.return_value = {"success": True}
 
-        result = await service.add_application_row(supplier_id, sample_application_add_row_body, test_user)
+        result = await service.add_application_row(
+            supplier_id, sample_application_add_row_body, test_user, date_from, date_to
+        )
 
         mock_employee_service.employee_unreliable_statuses_by_guids.assert_called_once()
         mock_client_1c.post.assert_called_once()
+        # Проверяем, что params с date_from и date_to были переданы
+        call_kwargs = mock_client_1c.post.call_args.kwargs
+        assert "params" in call_kwargs
+        assert call_kwargs["params"]["dateFrom"] == date_from
+        assert call_kwargs["params"]["dateTo"] == date_to
         assert result is True
 
     @pytest.mark.asyncio
@@ -352,12 +361,16 @@ class TestOutsourcingServiceImpl:
     ) -> None:
         """Тест добавления строки заявки с плохим статусом сотрудника."""
         supplier_id = "11508"
+        date_from = "2023-12-01"
+        date_to = "2023-12-31"
         mock_employee_service.employee_unreliable_statuses_by_guids.return_value = {
             "employee-guid-1": sample_employee_statuses["employee-guid-2"]  # Статус ОТКЛОНЕНИЕ
         }
 
         with pytest.raises(OutsourcingBadStatusException) as exc_info:
-            await service.add_application_row(supplier_id, sample_application_add_row_body, test_user)
+            await service.add_application_row(
+                supplier_id, sample_application_add_row_body, test_user, date_from, date_to
+            )
 
         assert "Тестовый сотрудник 2" in str(exc_info.value)
         assert "Неблагонадежный" in str(exc_info.value)
