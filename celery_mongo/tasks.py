@@ -25,11 +25,14 @@ containers = DIUtils.initialize_containers()
 
 
 async def kafka_tasks():
+    logger.info("Try to get statuses and wares groups from Kafka")
     tasks = (
         update_form_status_from_kafka(),
         load_wares_groups_from_kafka(),
     )
     await asyncio.gather(*tasks)
+    logger.info("Exchange Kafka task done")
+    return True
 
 
 async def test():

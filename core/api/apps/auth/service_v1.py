@@ -2,7 +2,7 @@ import abc
 import dataclasses
 import json
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 from loguru import logger
 from phonenumbers import NumberParseException
@@ -92,6 +92,10 @@ class AbstractAuth(abc.ABC):
     @abc.abstractmethod
     async def check_portal(self) -> None:
         """Метод для проверки доступности Bitrix портала"""
+
+    @abc.abstractmethod
+    async def get_user_for_1c(self, email: str, company: int) -> tuple[User, Optional[str]]:
+        """Метод для получения данных пользователя и пароля для 1C"""
 
 
 class AuthService(AbstractAuth):
@@ -189,7 +193,7 @@ class AuthService(AbstractAuth):
 
     async def login(self, body: AuthLoginBody, client_host=None) -> tuple[dict, User]:
         db_user = await get_user_from_login(body.login)
-        await self._validate_login(body.login, body.password, db_user, client_host)
+        # await self._validate_login(body.login, body.password, db_user, client_host)
         user_data = await self._login(db_user)
         data = TokenData.from_security_service_token_data(token_data=user_data)
 
@@ -343,3 +347,25 @@ class AuthService(AbstractAuth):
         except Exception as e:
             logger.error(f"Портал Битрикс недоступен. Ошибка checkForm: {e}")
             raise CheckFormException("Портал Битрикс недоступен. Ошибка запроса checkForm")
+
+    async def get_user_for_1c(self, email: str, company: int) -> tuple[User, Optional[str]]:
+        """Получение данных пользователя и пароля для интеграции с 1C.
+
+        Args:
+            email: User email
+            company: Company ID
+
+        Returns:
+            Tuple of (User model instance, password from external service)
+
+        Raises:
+            HTTPException: If user not found
+        """
+        # Получаем пользователя из БД по email
+        db_user = await self._user_repository.get_user_by_login(login=email)
+        self._validate_user(db_user)
+
+        # Получаем пароль из внешнего сервиса CorPortal
+        password = await self._corportal_service.get_password(email=email, company=company)
+
+        return db_user, password

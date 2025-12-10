@@ -5,7 +5,7 @@ from dependency_injector import containers, providers
 from core.srv.config import LKP_1C_URL, LKP_AUTHORIZATION, LKP_CORPORTAL_AUTHORIZATION, SMS_LOGIN, SMS_PASSWORD, SMS_URL
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
-from core.srv.services.client1c_service import Client1cService
+from core.srv.services.client1c_service import Client1cBusinessService
 from core.srv.services.corportal_service import CorPortalService
 from core.srv.services.dadata_service import DaDataService
 from core.srv.services.diadoc_service import DiadocService
@@ -36,9 +36,9 @@ class ExternalServicesContainer(containers.DeclarativeContainer):
     # Внешние сервисы
     corportal_service = providers.Factory(CorPortalService, http_client=corportal_http_client)
 
-    # 1C сервис (использует стандартную архитектуру с AbstractAsyncHTTP)
+    # 1C сервис с высокоуровневыми бизнес-методами
     client1c_service = providers.Factory(
-        Client1cService,
+        Client1cBusinessService,
         authorization=f"Basic {LKP_AUTHORIZATION}",
         api_client=_1c_http_client,
         logger_instance=_logger_instance,

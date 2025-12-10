@@ -2,11 +2,10 @@
 
 from typing import Any, Dict, Union
 
-from core.srv.services.client_1c.services.client_1c import Client1cService as BaseClient1cService
-from core.srv.services.client_1c.services.client_1c import MethodResult
+from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 
 
-class Client1cService(BaseClient1cService):
+class Client1cBusinessService(Client1cService):
     """Высокоуровневый сервис 1C с бизнес-специфичными методами.
 
     Этот сервис расширяет базовый Client1cService высокоуровневыми бизнес-методами
@@ -14,6 +13,8 @@ class Client1cService(BaseClient1cService):
 
     Все низкоуровневые HTTP-методы (get, post, put, delete, patch) унаследованы
     от базового класса.
+
+    Note: Используется в ExternalServicesContainer для модулей с бизнес-логикой (auth и др.)
     """
 
     async def get_cities(self) -> Any:

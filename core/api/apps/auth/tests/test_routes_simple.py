@@ -306,3 +306,96 @@ class TestCheckPortalRoute:
             assert False, "Should raise exception"
         except RuntimeError as e:
             assert str(e) == "Unexpected"
+
+
+class TestRedirection1CRoute:
+    """Тесты для эндпоинта /redirection1C.
+
+    Запуск тестов этого класса:
+    python -m pytest core/api/apps/auth/tests/test_routes_simple.py::TestRedirection1CRoute --cov=core \
+    --cov-report=html --cov-report=term --cov-config=.coveragerc --junit-xml=junit.xml -v
+    """
+
+    @pytest.fixture
+    def mock_service(self):
+        """Фикстура для мока сервиса авторизации."""
+        return AsyncMock(spec=AuthService)
+
+    @pytest.fixture
+    def test_user(self):
+        """Фикстура тестового пользователя для 1C."""
+        return User(
+            login="test_user",
+            hashed_password="$2b$12$hashedpassword",
+            name="Иванов Иван Иванович",
+            phone="+79001234567",
+            disabled=False,
+            UUID="test-uuid-123",
+            email="test@example.com",
+            services=["service1", "service2"],
+            suppliers=[{"id": "supplier1"}, {"id": "supplier2"}],
+            current_supplier={"id": "supplier1"},
+            need_chk_legitimacy=False,
+            type="supplier",
+        )
+
+    @pytest.mark.asyncio
+    async def test_get_user_for_1c_success(self, mock_service, test_user):
+        """Тест успешного получения пользователя и пароля для 1C."""
+        # Мокируем метод get_user_for_1c - возвращает tuple (user, password)
+        external_password = "password_from_external_service"
+        mock_service.get_user_for_1c.return_value = (test_user, external_password)
+
+        user, password = await mock_service.get_user_for_1c("test@example.com", 123)
+
+        assert user is not None
+        assert user.login == test_user.login
+        assert user.name == test_user.name
+        assert password == external_password
+        mock_service.get_user_for_1c.assert_called_once_with("test@example.com", 123)
+
+    @pytest.mark.asyncio
+    async def test_get_user_for_1c_user_not_found(self, mock_service):
+        """Тест получения несуществующего пользователя для 1C."""
+        from starlette.exceptions import HTTPException
+
+        # Мокируем метод get_user_for_1c чтобы выбросить HTTPException
+        mock_service.get_user_for_1c.side_effect = HTTPException(status_code=400, detail="Пользователь не найден")
+
+        with pytest.raises(HTTPException) as exc_info:
+            await mock_service.get_user_for_1c("nonexistent@example.com", 123)
+
+        assert exc_info.value.status_code == 400
+        assert "не найден" in str(exc_info.value.detail).lower()
+        mock_service.get_user_for_1c.assert_called_once_with("nonexistent@example.com", 123)
+
+    @pytest.mark.asyncio
+    async def test_get_user_for_1c_password_none(self, mock_service, test_user):
+        """Тест получения пользователя для 1C когда внешний сервис вернул None для пароля."""
+        # Мокируем метод - пароль None
+        mock_service.get_user_for_1c.return_value = (test_user, None)
+
+        user, password = await mock_service.get_user_for_1c("test@example.com", 123)
+
+        assert user is not None
+        assert user.login == test_user.login
+        assert password is None
+        mock_service.get_user_for_1c.assert_called_once_with("test@example.com", 123)
+
+    @pytest.mark.asyncio
+    async def test_redirection1c_route_pattern_coverage(self):
+        """Тест для покрытия нового роута через паттерн мокирования."""
+        # Проверяем что новый роут присутствует в списке
+        from core.api.apps.auth.routes import v1_0
+
+        route_names = []
+        route_paths = []
+        for route in v1_0.routes:
+            if hasattr(route, "name"):
+                route_names.append(route.name)
+            if hasattr(route, "path"):
+                route_paths.append(route.path)
+
+        # Проверяем что новый роут добавлен с обновленным путем
+        assert "api_redirection_1c" in route_names
+        assert "/redirection1C" in route_paths

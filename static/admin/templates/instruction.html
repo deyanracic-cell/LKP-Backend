@@ -37,6 +37,7 @@
                     <option value="priceChange" {% if data.router=='priceChange' %} selected {% endif %}>Переоценка</option>
                     <option value="outsourcing" {% if data.router=='outsourcing' %} selected {% endif %}>Аутсорсинг</option>
                     <option value="priceList" {% if data.router=='priceList' %} selected {% endif %}>Прайс-лист</option>
+                    <option value="merchandising" {% if data.router=='merchandising' %} selected {% endif %}>Мерчендайзинг</option>
                 </select>
             </div>
         </div>
@@ -65,6 +66,10 @@
                     </div>
                 </div>
                 <a href="#" class="existing-file-link mt-1 text-muted" download style="display: block; text-decoration: none; pointer-events: none;">Файл не выбран</a>
+                {# Кнопка удаления файла #}
+                <button type="button" class="btn btn-sm btn-outline-danger mt-2 delete-file-btn" style="display:none;" title="Удалить файл с диска и очистить поле">
+                    <i class="icofont-ui-delete"></i> Удалить файл
+                </button>
                 <div class="col-12 text-danger file-upload-component-error"></div>
             </div>
             <div class="col-md-3 text-center file-preview-container">
@@ -104,6 +109,7 @@
         const $previewPdf = $('.file-preview-pdf');
         const $previewImg = $('.file-preview-img');
         const $fileNameDisplay = $('#instruction-uploader .file-name-display');
+        const $deleteFileBtn = $('.delete-file-btn');
 
         function updateInstructionUI(filePath) {
             console.log('Updating UI for path:', filePath);
@@ -113,8 +119,10 @@
                 $previewImg.hide().attr('src', '');
                 $previewLink.attr('href', '#');
                 $previewContainer.hide();
+                $deleteFileBtn.hide();
                 return;
             }
+            $deleteFileBtn.show();
 
             const filename = filePath.split('/').pop();
             const extension = filename.split('.').pop().toLowerCase();
@@ -199,6 +207,39 @@
             }
         });
 
+        // Обработчик удаления файла
+        $deleteFileBtn.on('click', function() {
+            if (!confirm('Вы уверены, что хотите удалить файл? Файл будет удален с диска и поле будет очищено.')) {
+                return;
+            }
+
+            $deleteFileBtn.prop('disabled', true).text('Удаление...');
+
+            $.ajax({
+                url: `/admin/instructions/${instructionId}/file`,
+                method: 'DELETE',
+                success: function(response) {
+                    console.log('Файл удален:', response);
+                    // Очищаем поле
+                    $('#instruction').val('');
+                    // Обновляем UI
+                    updateInstructionUI('');
+                    $fileNameDisplay.text('Файл не выбран');
+                    // Сбрасываем FileUploader
+                    if (window.instructionUploader) {
+                        window.instructionUploader.handleClear();
+                    }
+                    alert(response.message || 'Файл успешно удален');
+                },
+                error: function(xhr, status, error) {
+                    console.error('Ошибка удаления файла:', error);
+                    alert('Ошибка при удалении файла: ' + (xhr.responseJSON?.detail || error));
+                },
+                complete: function() {
+                    $deleteFileBtn.prop('disabled', false).html('<i class="icofont-ui-delete"></i> Удалить файл');
+                }
+            });
+        });
     });
 </script>
 

@@ -202,7 +202,15 @@ class OutsourcingServiceTEST(OutsourcingService):
         ]
 
     async def get_application_day_employees(
-        self, supplier_id: str, date: str, store: str, type_work: str, direction: str, guid_task
+        self,
+        supplier_id: str,
+        date_start: str,
+        date_end: str,
+        gender: str,
+        store: str,
+        type_work: str,
+        direction: str,
+        guid_string_task: str | None = None,
     ):
         return [
             {

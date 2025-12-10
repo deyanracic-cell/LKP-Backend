@@ -146,3 +146,112 @@ class TestCorPortalService:
 
         # должен возвращать исходный текст если декодирование не удалось
         assert result == "\\xGG\\xHH"
+
+
+class TestCorPortalServiceGetPassword:
+    """Тесты для метода get_password CorPortalService.
+    Запуск тестов этого класса:
+    python -m pytest core/srv/services/tests/test_corportal_service.py::TestCorPortalServiceGetPassword \
+    --cov=core/srv/services --cov-report=html --cov-report=term --cov-config=.coveragerc -v
+    """
+
+    @pytest.mark.asyncio
+    async def test_get_password_success(self, corportal_service, mock_http_client):
+        """Тест успешного получения пароля пользователя."""
+        email = "test@example.com"
+        company = 123
+        expected_password = "secure_password_123"
+
+        mock_response = {"body": '{"password": "' + expected_password + '"}'}
+        mock_http_client.get.return_value = mock_response
+
+        result = await corportal_service.get_password(email=email, company=company)
+
+        assert result == expected_password
+        mock_http_client.get.assert_called_once_with(
+            "https://cp-sand.samberi.com/api/lkp/password.php", params={"email": email, "company": "123"}
+        )
+
+    @pytest.mark.asyncio
+    async def test_get_password_api_error(self, corportal_service, mock_http_client):
+        """Тест получения пароля когда API возвращает ошибку."""
+        email = "test@example.com"
+        company = 123
+
+        mock_response = {"error": True, "messages": ["User not found"]}
+        mock_http_client.get.return_value = mock_response
+
+        result = await corportal_service.get_password(email=email, company=company)
+
+        # Должен вернуть None при ошибке
+        assert result is None
+
+    @pytest.mark.asyncio
+    async def test_get_password_unexpected_format(self, corportal_service, mock_http_client):
+        """Тест получения пароля когда API возвращает неожиданный формат."""
+        email = "test@example.com"
+        company = 123
+
+        # Ответ без поля data.password
+        mock_response = {"body": "{}"}
+        mock_http_client.get.return_value = mock_response
+
+        result = await corportal_service.get_password(email=email, company=company)
+
+        # Должен вернуть None при неожиданном формате
+        assert result is None
+
+    @pytest.mark.asyncio
+    async def test_get_password_no_data_field(self, corportal_service, mock_http_client):
+        """Тест получения пароля когда в ответе нет поля data."""
+        email = "test@example.com"
+        company = 123
+
+        mock_response = {"something": "else"}
+        mock_http_client.get.return_value = mock_response
+
+        result = await corportal_service.get_password(email=email, company=company)
+
+        # Должен вернуть None при отсутствии поля data
+        assert result is None
+
+    @pytest.mark.asyncio
+    async def test_get_password_exception(self, corportal_service, mock_http_client):
+        """Тест получения пароля когда HTTP запрос выбрасывает exception."""
+        email = "test@example.com"
+        company = 123
+
+        mock_http_client.get.side_effect = Exception("Network error")
+
+        result = await corportal_service.get_password(email=email, company=company)
+
+        # Должен вернуть None при exception
+        assert result is None
+
+    @pytest.mark.asyncio
+    async def test_get_password_empty_password(self, corportal_service, mock_http_client):
+        """Тест получения пустого пароля."""
+        email = "test@example.com"
+        company = 123
+
+        # The method expects {"body": "<json-string>"} format
+        mock_response = {"body": '{"password": ""}'}
+        mock_http_client.get.return_value = mock_response
+
+        result = await corportal_service.get_password(email=email, company=company)
+
+        # Should return empty string if API returns empty password
+        assert result == ""
+
+    @pytest.mark.asyncio
+    async def test_get_password_none_response(self, corportal_service, mock_http_client):
+        """Тест получения пароля когда API возвращает None."""
+        email = "test@example.com"
+        company = 123
+
+        mock_http_client.get.return_value = None
+
+        result = await corportal_service.get_password(email=email, company=company)
+
+        # Должен вернуть None
+        assert result is None

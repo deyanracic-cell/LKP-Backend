@@ -15,7 +15,11 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationAddRowBody,
     OutsourcingApplicationCompleteBody,
 )
-from core.api.apps.outsourcing.schemas.data import OutsourcingEmployeeStatus, OutsourcingEmployeeStatusData
+from core.api.apps.outsourcing.schemas.data import (
+    OutsourcingApplicationsData,
+    OutsourcingEmployeeStatus,
+    OutsourcingEmployeeStatusData,
+)
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
@@ -113,7 +117,21 @@ def test_app(
 
     # Устанавливаем возвращаемые значения для моков
     outsourcing_service.get_outsourcing_statistic.return_value = sample_statistic_data
-    outsourcing_service.get_applications.return_value = sample_applications_data
+    from core.api.apps.outsourcing.schemas.data import (
+        OutsourcingApplicationsData,
+        OutsourcingApplicationsWithPagesData,
+        OutsourcingPagesInfo,
+    )
+
+    # Создаем объект с пагинацией для роутеров
+    applications = [OutsourcingApplicationsData.model_validate(app) for app in sample_applications_data]
+    pages_info = OutsourcingPagesInfo(total=1, currentPage=1, pagesCount=1, hasNext=False, hasPrev=False, perPage=20)
+
+    applications_with_pages = OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
+
+    # ApplicationsSuccessResponseData.data expects OutsourcingApplicationsWithPagesData (single object, not list)
+    outsourcing_service.get_applications.return_value = applications_with_pages
+    outsourcing_service.get_applications_with_filters.return_value = applications_with_pages
     outsourcing_service.get_employees_work_type.return_value = sample_work_types_data
     outsourcing_service.add_application_row.return_value = True
     outsourcing_service.add_application_day.return_value = True
@@ -164,7 +182,7 @@ def sample_applications_data() -> list:
                     "countPlan": 2,
                     "guidTask": "test-guid-task-1",
                     "guidStringTask": "test-guid-string-task-1",
-                    "gender": "ANY",
+                    "gender": "Любой",
                     "guidEmployee": "test-employee-guid-1",
                     "employee": "Test Employee 1",
                     "changePlan": False,
@@ -172,6 +190,19 @@ def sample_applications_data() -> list:
             ],
         }
     ]
+
+
+@pytest.fixture
+def sample_applications_with_pages_data(sample_applications_data) -> dict:
+    """Образец полного ответа с заявками и информацией о пагинации."""
+    from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationsWithPagesData, OutsourcingPagesInfo
+
+    pages_info = OutsourcingPagesInfo(total=10, currentPage=1, pagesCount=2, hasNext=True, hasPrev=False, perPage=5)
+
+    return OutsourcingApplicationsWithPagesData(
+        applications=[OutsourcingApplicationsData.model_validate(app) for app in sample_applications_data],
+        pagesInfo=pages_info,
+    )
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""Unit tests for high-level Client1cService wrapper."""
+"""Unit tests for high-level Client1cBusinessService wrapper."""
 
 from unittest.mock import AsyncMock, MagicMock
 
@@ -6,7 +6,7 @@ import pytest
 
 from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.messages_log import AbstractLogger
-from core.srv.services.client1c_service import Client1cService
+from core.srv.services.client1c_service import Client1cBusinessService
 
 
 @pytest.fixture
@@ -39,17 +39,17 @@ def mock_logger() -> AbstractLogger:
 
 
 @pytest.fixture
-def client1c_service(mock_api_client: AbstractAsyncHTTP, mock_logger: AbstractLogger) -> Client1cService:
-    """Create high-level Client1cService instance with mocked dependencies.
+def client1c_service(mock_api_client: AbstractAsyncHTTP, mock_logger: AbstractLogger) -> Client1cBusinessService:
+    """Create high-level Client1cBusinessService instance with mocked dependencies.
 
     Args:
         mock_api_client: Mock API client
         mock_logger: Mock logger
 
     Returns:
-        Client1cService instance
+        Client1cBusinessService instance
     """
-    return Client1cService(
+    return Client1cBusinessService(
         authorization="Basic test_auth",
         api_client=mock_api_client,
         logger_instance=mock_logger,
@@ -61,7 +61,9 @@ class TestClient1cServiceHighLevelMethods:
     """Test high-level business methods."""
 
     @pytest.mark.asyncio
-    async def test_get_cities(self, client1c_service: Client1cService, mock_api_client: AbstractAsyncHTTP) -> None:
+    async def test_get_cities(
+        self, client1c_service: Client1cBusinessService, mock_api_client: AbstractAsyncHTTP
+    ) -> None:
         """Test get_cities method."""
         expected_result = {"error": 0, "messages": [], "data": [{"id": 1, "name": "Moscow"}]}
 
@@ -74,7 +76,7 @@ class TestClient1cServiceHighLevelMethods:
 
     @pytest.mark.asyncio
     async def test_get_user_services(
-        self, client1c_service: Client1cService, mock_api_client: AbstractAsyncHTTP
+        self, client1c_service: Client1cBusinessService, mock_api_client: AbstractAsyncHTTP
     ) -> None:
         """Test get_user_services method."""
         expected_result = {"error": 0, "messages": [], "data": [{"service": "service1"}]}
@@ -88,7 +90,7 @@ class TestClient1cServiceHighLevelMethods:
 
     @pytest.mark.asyncio
     async def test_get_user_segments(
-        self, client1c_service: Client1cService, mock_api_client: AbstractAsyncHTTP
+        self, client1c_service: Client1cBusinessService, mock_api_client: AbstractAsyncHTTP
     ) -> None:
         """Test get_user_segments method."""
         expected_result = {"error": 0, "messages": [], "data": [{"segment": "segment1"}]}
@@ -102,7 +104,7 @@ class TestClient1cServiceHighLevelMethods:
 
     @pytest.mark.asyncio
     async def test_get_user_suppliers(
-        self, client1c_service: Client1cService, mock_api_client: AbstractAsyncHTTP
+        self, client1c_service: Client1cBusinessService, mock_api_client: AbstractAsyncHTTP
     ) -> None:
         """Test get_user_suppliers method."""
         expected_result = {"error": 0, "messages": [], "data": [{"supplier": "supplier1"}]}
@@ -115,7 +117,9 @@ class TestClient1cServiceHighLevelMethods:
         mock_api_client.get.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_get_endpoint(self, client1c_service: Client1cService, mock_api_client: AbstractAsyncHTTP) -> None:
+    async def test_get_endpoint(
+        self, client1c_service: Client1cBusinessService, mock_api_client: AbstractAsyncHTTP
+    ) -> None:
         """Test universal get_endpoint method."""
         expected_result = {"error": 0, "messages": [], "data": {}}
 
@@ -127,7 +131,9 @@ class TestClient1cServiceHighLevelMethods:
         mock_api_client.get.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_post_endpoint(self, client1c_service: Client1cService, mock_api_client: AbstractAsyncHTTP) -> None:
+    async def test_post_endpoint(
+        self, client1c_service: Client1cBusinessService, mock_api_client: AbstractAsyncHTTP
+    ) -> None:
         """Test universal post_endpoint method."""
         expected_result = {"error": 0, "messages": ["Created"], "data": {"id": 1}}
 

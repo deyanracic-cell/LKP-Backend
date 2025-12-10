@@ -92,6 +92,10 @@ class AbstractClient1c(abc.ABC):
             Данные ответа
         """
 
+    @abc.abstractmethod
+    def update_user_guid(self, user_guid: str):
+        """Метод для добавления заголовка с гуидом пользователя ЛКП"""
+
 
 class Client1cService(AbstractClient1c):
     """Конкретная реализация клиентского сервиса 1C.
@@ -112,7 +116,7 @@ class Client1cService(AbstractClient1c):
             base_url: Базовый URL для API 1C (опционально)
         """
         self.__api_client = api_client
-        self.__logger = logger_instance
+        self.__logger = logger
         self.__headers = {"Authorization": authorization}
         self.__base_url = base_url.rstrip("/") if base_url else ""
 
@@ -178,7 +182,9 @@ class Client1cService(AbstractClient1c):
 
             content = res.get("body")
 
-            # Обработать случай когда status_code None (ошибка соединения)
+            logger.info(f"Request to 1C: {url}")
+            logger.info(f"Status from 1C: {status_code}")
+
             if status_code is None:
                 res_error = res.get("error")
                 if res_error is not None and hasattr(res_error, "message"):
@@ -267,6 +273,9 @@ class Client1cService(AbstractClient1c):
             self.__handle_errors(status_code)
 
             body = res.get("body")
+
+            logger.info(f"Request to 1C: {url}")
+            logger.info(f"Status from 1C: {status_code}")
 
             # Проверить ошибки уровня приложения 1C
             if isinstance(body, Dict) and body.get("error"):
@@ -420,3 +429,6 @@ class Client1cService(AbstractClient1c):
         except Exception as e:
             logger.error(f"1C PATCH неожиданная ошибка: {str(e)}; url: {url}")
             raise HTTPException(status_code=400, detail="недоступен сервер 1с")
+
+    def update_user_guid(self, user_guid: str):
+        self.__headers["X-User-GUID"] = user_guid
