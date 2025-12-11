@@ -27,7 +27,9 @@ class TestOutsourcingServiceImpl:
     @pytest.fixture
     def service(self, mock_client_1c, mock_employee_service) -> OutsourcingServiceImpl:
         """Создание экземпляра OutsourcingServiceImpl для тестирования."""
-        return OutsourcingServiceImpl(_client1C=mock_client_1c, _employee_service=mock_employee_service)
+        return OutsourcingServiceImpl(
+            _client1C=mock_client_1c, _employee_service=mock_employee_service, _client1C_outsourcing=mock_client_1c
+        )
 
     @pytest.mark.asyncio
     async def test_get_applications_success(
