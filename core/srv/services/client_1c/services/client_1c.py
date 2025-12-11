@@ -116,7 +116,7 @@ class Client1cService(AbstractClient1c):
             base_url: Базовый URL для API 1C (опционально)
         """
         self.__api_client = api_client
-        self.__logger = logger
+        self.__logger = logger_instance
         self.__headers = {"Authorization": authorization}
         self.__base_url = base_url.rstrip("/") if base_url else ""
 
