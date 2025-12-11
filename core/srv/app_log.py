@@ -12,6 +12,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from core.loggers import app_logger
 from core.srv.config import LOG_LEVEL, LOG_USER, MONGODB_IP
 from core.srv.func.func import get_client_ip
+from core.srv.services.security.exceptions import BaseSecurityException
 from core.srv.services.users.containers import UsersAppContainer
 from core.srv.services.users.services.user import UserService
 
@@ -157,6 +158,9 @@ class AppLog:
                     try:
                         _user = await self._user_service.get_user_by_request(request)
                         user = _user.phone
+                    except BaseSecurityException as e:
+                        # Security exceptions (expired tokens, etc.) are expected and should be logged as warnings
+                        app_logger.logger.warning(f"Security exception while getting user info: {str(e)}")
                     except (ValueError, AttributeError):
                         app_logger.logger.opt(exception=True).error("Failed to get user info")
                     except Exception:
