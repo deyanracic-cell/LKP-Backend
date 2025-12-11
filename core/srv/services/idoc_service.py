@@ -13,13 +13,13 @@ from core.srv.services.protocols import IdocProtocol
 class IdocService(IdocProtocol):
     """Сервис для взаимодействия с API Idoc 1C через HTTP-протокол."""
 
-    def __init__(self, http_client: HttpClientAdapter = None):
+    def __init__(self, http_client: HttpClientAdapter):
         """Инициализация сервиса Idoc 1C.
 
         Args:
-            http_client: HTTP-клиент для выполнения запросов. Если не передан, создается новый.
+            http_client: HTTP-клиент для выполнения запросов (инжектируется через DI)
         """
-        self._http_client = http_client or HttpClientAdapter()
+        self._http_client = http_client
         self._base_url = IDOC_1C_BASE_URL
         self._auth = (IDOC_1C_USER, IDOC_1C_PASSWORD)
 

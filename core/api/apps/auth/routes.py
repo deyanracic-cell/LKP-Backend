@@ -63,13 +63,6 @@ async def api_test(
     """
     Тестовый роут
     """
-    # container = OrderHistoryTransferAppContainer()
-    # order_history_transfer = container.transfer_service()
-    # await order_history_transfer.import_order_history_in_db()
-    # from core.api.apps.user_managers.user_managers import User1CApiManager
-    #
-    # create_service = User1CApiManager()
-    # await create_service.update_access_group_user_in_1c()
     try:
         data = await service_city.get_cities()
     except PromoException as e:
