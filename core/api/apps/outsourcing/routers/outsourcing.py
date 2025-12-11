@@ -74,7 +74,7 @@ async def api_applications(
         start = body.pagination.page_number
         size = body.pagination.page_size
 
-        logger.info("Попытка получения заявки на аутсорс по: %s", supplier_id)
+        logger.info(f"Попытка получения заявки на аутсорс по: {supplier_id}")
 
         data = await service.get_applications_with_filters(
             supplier_id=supplier_id,
@@ -86,7 +86,7 @@ async def api_applications(
             size=size,
         )
 
-        logger.info("Ответ от 1С: %s ", data)
+        logger.info(f"Ответ от 1С: {data}")
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
