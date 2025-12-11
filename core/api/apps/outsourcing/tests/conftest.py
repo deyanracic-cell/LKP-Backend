@@ -21,6 +21,7 @@ from core.api.apps.outsourcing.schemas.data import (
     OutsourcingEmployeeStatusData,
 )
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
+from core.srv.services.client1c_outsourcing_service import Client1cOutsourcingService
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
@@ -47,6 +48,25 @@ def mock_client_1c() -> AsyncMock:
     mock = AsyncMock(spec=AbstractClient1c)
     mock.get = AsyncMock()
     mock.post = AsyncMock()
+    return mock
+
+
+@pytest.fixture
+def mock_client_1c_outsourcing() -> AsyncMock:
+    """Мок специализированного клиента 1С для outsourcing эндпоинтов."""
+    mock = AsyncMock(spec=Client1cOutsourcingService)
+    mock.get = AsyncMock()
+    mock.post = AsyncMock()
+    mock.put = AsyncMock()
+    mock.delete = AsyncMock()
+    mock.patch = AsyncMock()
+    mock.get_applications = AsyncMock()
+    mock.get_application_day_employees = AsyncMock()
+    mock.add_application_row = AsyncMock()
+    mock.add_application_day = AsyncMock()
+    mock.get_statistic = AsyncMock()
+    mock.get_employees_work_type = AsyncMock()
+    mock.complete_application = AsyncMock()
     return mock
 
 

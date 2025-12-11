@@ -23,9 +23,9 @@ from core.api.apps.outsourcing.schemas.data import (
 )
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
 from core.api.apps.outsourcing.utils import add_parameter
-from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.client1c_outsourcing_service import Client1cOutsourcingService
+from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
 def _adapt_pages_info_from_1c(pages_info_1c: dict, start: int = 0, size: int = 10) -> OutsourcingPagesInfo:
@@ -80,6 +80,7 @@ def _adapt_pages_info_from_1c(pages_info_1c: dict, start: int = 0, size: int = 1
 @dataclasses.dataclass
 class OutsourcingServiceImpl(OutsourcingService):
     _client1C: AbstractClient1c
+    _client1C_outsourcing: Client1cOutsourcingService
     _employee_service: OutsourcingEmployeeService
 
     async def get_applications(
@@ -99,8 +100,9 @@ class OutsourcingServiceImpl(OutsourcingService):
         params = {}
         params = add_parameter("dateFrom", date_from, params)
         params = add_parameter("dateTo", date_to, params)
-        url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
-        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)), params=params)
+
+        body_data = keys_to_camelcase(utils.add_user_body(body, user))
+        content = await self._client1C_outsourcing.get_applications(supplier_id, body_data, params)
 
         utils.validate(content)
         data_1c = content.get("data")
@@ -152,8 +154,7 @@ class OutsourcingServiceImpl(OutsourcingService):
             "order": [{"id": o.id, "asc": o.asc} for o in order],
         }
 
-        url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
-        content = await self._client1C.post(url, body_data, params=params)
+        content = await self._client1C_outsourcing.get_applications(supplier_id, body_data, params)
         cont = content.get("data")
         logger.info(f"data from 1C: {cont}")
 
@@ -212,8 +213,8 @@ class OutsourcingServiceImpl(OutsourcingService):
         params = add_parameter("typeWork", type_work, params)
         params = add_parameter("direction", direction, params)
         params = add_parameter("guidStringTask", guid_string_task, params)
-        url = f"{LKP_1C_URL}outsourcing/application/employees/{supplier_id}/"
-        content = await self._client1C.get(url, MethodResult.Data, params=params)
+
+        content = await self._client1C_outsourcing.get_application_day_employees(supplier_id, params)
         utils.validate(content)
         return content.get("data")
 
@@ -235,8 +236,8 @@ class OutsourcingServiceImpl(OutsourcingService):
         params = add_parameter("dateFrom", date_from, params)
         params = add_parameter("dateTo", date_to, params)
 
-        url = f"{LKP_1C_URL}outsourcing/applications/{supplier_id}/"
-        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)), params=params)
+        body_data = keys_to_camelcase(utils.add_user_body(body, user))
+        content = await self._client1C_outsourcing.add_application_row(supplier_id, body_data, params)
         utils.validate(content)
         return True
 
@@ -250,23 +251,20 @@ class OutsourcingServiceImpl(OutsourcingService):
         if employee_guids:
             await self._check_employees_status(supplier_id, employee_guids)
 
-        url = f"{LKP_1C_URL}outsourcing/applications/day/{supplier_id}/"
-        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
+        body_data = keys_to_camelcase(utils.add_user_body(body, user))
+        content = await self._client1C_outsourcing.add_application_day(supplier_id, body_data)
         utils.validate(content)
 
         return True
 
     async def get_outsourcing_statistic(self, supplier_id=None):
-        url = f"{LKP_1C_URL}outsourcing/statistic/{supplier_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1C_outsourcing.get_statistic(supplier_id)
         utils.validate(content)
         return content.get("data")
 
     async def get_employees_work_type(self):
-        url = f"{LKP_1C_URL}outsourcing/worktype"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1C_outsourcing.get_employees_work_type()
         utils.validate(content)
-
         return [OutsourcingEmployeesWorkTypeData.model_validate(item) for item in content.get("data")]
 
     async def _check_employees_status(self, supplier_id: str, employee_guids: List[str]) -> None:
@@ -281,8 +279,8 @@ class OutsourcingServiceImpl(OutsourcingService):
             raise OutsourcingBadStatusException(".  \n".join(errors))
 
     async def add_application_complete(self, supplier_id: str, body: OutsourcingApplicationCompleteBody, user: User):
-        url = f"{LKP_1C_URL}outsourcing/status/{supplier_id}/"
-        content = await self._client1C.post(url, keys_to_camelcase(utils.add_user_body(body, user)))
+        body_data = keys_to_camelcase(utils.add_user_body(body, user))
+        content = await self._client1C_outsourcing.complete_application(supplier_id, body_data)
         utils.validate(content)
 
         return content.get("data")[0].get("status")

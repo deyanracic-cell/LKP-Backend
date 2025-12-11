@@ -17,15 +17,19 @@ from core.srv.services.sms_service import SmsService
 class ExternalServicesContainer(containers.DeclarativeContainer):
     """Контейнер для внешних сервисов с dependency injection."""
 
-    # HTTP-клиенты со специфичными конфигурациями
-    corportal_http_client = providers.Factory(
-        HttpClientAdapter, headers={"Authorization": f"Basic {LKP_CORPORTAL_AUTHORIZATION}"}
+    # HTTP-клиенты для адаптеров
+    _corportal_async_client = providers.Factory(
+        AsyncBaseApi, headers={"Authorization": f"Basic {LKP_CORPORTAL_AUTHORIZATION}"}
     )
+    _general_async_client = providers.Factory(AsyncBaseApi)
+
+    # HTTP-клиенты со специфичными конфигурациями
+    corportal_http_client = providers.Factory(HttpClientAdapter, http_client=_corportal_async_client)
 
     # DaData HTTP-клиент больше не нужен - используем библиотеку напрямую
 
     # Общий HTTP-клиент для других сервисов
-    general_http_client = providers.Factory(HttpClientAdapter)
+    general_http_client = providers.Factory(HttpClientAdapter, http_client=_general_async_client)
 
     # HTTP-клиент для 1C сервиса
     _1c_http_client = providers.Factory(AsyncBaseApi)
@@ -47,7 +51,7 @@ class ExternalServicesContainer(containers.DeclarativeContainer):
 
     dadata_service = providers.Factory(DaDataService)
 
-    idoc_service = providers.Factory(IdocService)
+    idoc_service = providers.Factory(IdocService, http_client=general_http_client)
 
     diadoc_service = providers.Factory(DiadocService)
 
