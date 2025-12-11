@@ -33,7 +33,7 @@ class Client1cOutsourcingService(Client1cService):
 
     async def add_application_row(self, supplier_id: str, data: Dict[str, Any], params: Dict[str, Any] = None) -> Any:
         """Добавить строку заявки."""
-        return await self.post(self._build_url(f"applications/{supplier_id}/"), data, params)
+        return await self.post(self._build_url(f"applications/row/{supplier_id}/"), data, params)
 
     async def add_application_day(self, supplier_id: str, data: Dict[str, Any]) -> Any:
         """Добавить заявку на день."""
