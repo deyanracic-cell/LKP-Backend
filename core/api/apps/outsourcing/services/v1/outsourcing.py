@@ -265,7 +265,6 @@ class OutsourcingServiceImpl(OutsourcingService):
     async def get_employees_work_type(self):
         content = await self._client1C_outsourcing.get_employees_work_type()
         utils.validate(content)
-
         return [OutsourcingEmployeesWorkTypeData.model_validate(item) for item in content.get("data")]
 
     async def _check_employees_status(self, supplier_id: str, employee_guids: List[str]) -> None:
