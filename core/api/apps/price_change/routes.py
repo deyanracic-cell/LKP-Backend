@@ -209,6 +209,9 @@ async def api_application_add(
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
+    except PriceChangeClosedException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
@@ -241,6 +244,9 @@ async def api_application_chg(
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
+    except PriceChangeClosedException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
@@ -373,6 +379,8 @@ async def api_application_re_approve(
     try:
         application_id = await service.application_re_approve(body)
         data = await service.get_applications(supplier_id, application_id)
+    except PriceChangeClosedException as e:
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
     except ApplicationSendException as e:
@@ -431,6 +439,8 @@ async def api_application_cancel_formation(
     try:
         application_id = await service.application_cancel_formation(body)
         data = await service.get_applications(supplier_id, application_id)
+    except PriceChangeClosedException as e:
+        return ErrorResponseData(messages=e.args)
     except PriceChangeException as e:
         return ErrorResponseData(messages=e.args)
     except ApplicationSendException as e:

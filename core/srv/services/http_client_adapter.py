@@ -2,15 +2,23 @@
 
 from typing import Any, Dict, List, Union
 
-from core.srv.func.http_client import AsyncBaseApi
+from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.services.protocols import HttpClientProtocol
 
 
 class HttpClientAdapter(HttpClientProtocol):
-    """Адаптер, который оборачивает AsyncBaseApi для реализации HttpClientProtocol."""
+    """Адаптер, который оборачивает AbstractAsyncHTTP для реализации HttpClientProtocol.
 
-    def __init__(self, headers: Dict[str, str] = None):
-        self._client = AsyncBaseApi(headers=headers or {})
+    Note: HTTP-клиент должен быть передан через конструктор (DI).
+    """
+
+    def __init__(self, http_client: AbstractAsyncHTTP):
+        """Инициализировать адаптер с HTTP-клиентом.
+
+        Args:
+            http_client: HTTP-клиент, реализующий AbstractAsyncHTTP
+        """
+        self._client = http_client
 
     async def get(self, url: str, headers: Dict[str, str] = None, params: Dict[str, Any] = None) -> Dict[str, Any]:
         """Выполнить GET запрос."""

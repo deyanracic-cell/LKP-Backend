@@ -1,8 +1,9 @@
 from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.params import Body, Path
+from loguru import logger
 
 from core.api.apps.auth.models import User
 from core.api.apps.outsourcing.containers import OutsourcingContainer
@@ -11,6 +12,7 @@ from core.api.apps.outsourcing.schemas.body import (
     OutsourcingApplicationAddDayBody,
     OutsourcingApplicationAddRowBody,
     OutsourcingApplicationCompleteBody,
+    OutsourcingApplicationsSearchBody,
 )
 from core.api.apps.outsourcing.schemas.data import OutsourcingApplicationComplete
 from core.api.apps.outsourcing.schemas.responses import (
@@ -52,8 +54,8 @@ async def api_get_outsourcing_statistic(
     return GetOutsourcingStatisticSuccessResponseData(data=data)
 
 
-@v1_0.get(
-    "/applications/{supplier_id}/{date_from}/{date_to}/{stores}",
+@v1_0.post(
+    "/applications/{supplier_id}",
     responses={
         200: {"model": ApplicationsSuccessResponseData, "description": "OK"},
         400: {"model": ErrorResponseData, "description": "Api error"},
@@ -62,16 +64,29 @@ async def api_get_outsourcing_statistic(
 @inject
 async def api_applications(
     supplier_id: str = Path(..., description="Код поставщика"),
-    date_from: Optional[str] = Path(..., description="Период с..."),
-    date_to: Optional[str] = Path(..., description="Период по..."),
-    stores: Optional[str] = Path(..., description="Список магазинов"),
+    body: OutsourcingApplicationsSearchBody = Body(...),
     service: OutsourcingService = Depends(Provide[OutsourcingContainer.outsourcing_service]),
 ):
     """
-    Получает заявки на аутсорс
+    Получает заявки на аутсорс с фильтрацией и пагинацией
     """
     try:
-        data = await service.get_applications(supplier_id, date_from, date_to, stores)
+        start = body.pagination.page_number
+        size = body.pagination.page_size
+
+        logger.info(f"Попытка получения заявки на аутсорс по: {supplier_id}")
+
+        data = await service.get_applications_with_filters(
+            supplier_id=supplier_id,
+            date_from=body.date_from,
+            date_to=body.date_to,
+            filters=body.filter,
+            order=body.order,
+            start=start,
+            size=size,
+        )
+
+        logger.info(f"Ответ от 1С: {data}")
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
 
@@ -79,7 +94,7 @@ async def api_applications(
 
 
 @v1_0.get(
-    "/application/employees/{supplier_id}/{date_start}/{date_end}/{store}/{direction}/{type_work}/{guid_task}/{gender}",
+    "/application/employees/{supplier_id}/{date_start}/{date_end}/{store}/{direction}/{type_work}/{gender}",
     responses={
         200: {"model": OutsourcingApplicationDayEmployeesResponseData, "description": "OK"},
         400: {"model": ErrorResponseData, "description": "Api error"},
@@ -93,16 +108,18 @@ async def api_application_day_employees(
     store: Optional[str] = Path(..., description="Магазин"),
     direction: Optional[str] = Path(..., description="Направление"),
     type_work: Optional[str] = Path(..., description="Вид работы"),
-    guid_task: Optional[str] = Path(..., description="Идентификатор заявки"),
     gender: Optional[str] = Path(..., description="Пол сотрудника"),
+    guid_string_task: Optional[str] = Query(
+        None, description="Идентификаторы заявок через запятую (например: guid1,guid2,guid3)"
+    ),
     service: OutsourcingService = Depends(Provide[OutsourcingContainer.outsourcing_service]),
 ):
     """
-    Получает сотрудников заявки Планирование дня на аутсорс
+    Получает сотрудников заявки Планирование дня на аутсорс.
     """
     try:
         data = await service.get_application_day_employees(
-            supplier_id, date_start, date_end, gender, store, type_work, direction, guid_task
+            supplier_id, date_start, date_end, gender, store, type_work, direction, guid_string_task
         )
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
@@ -111,7 +128,7 @@ async def api_application_day_employees(
 
 
 @v1_0.post(
-    "/applications/{supplier_id}/{date_from}/{date_to}",
+    "/applications/row/{supplier_id}/{date_from}/{date_to}",
     responses={
         200: {"model": ApplicationsSuccessResponseData, "description": "Ok"},
         400: {"model": ErrorResponseData, "description": "Api error"},
@@ -130,9 +147,13 @@ async def api_add_application_row(
     Назначает сотрудников по строке
     """
     try:
-        await service.add_application_row(supplier_id, body, user)
+        await service.add_application_row(supplier_id, body, user, date_from, date_to)
         data = await service.get_applications(
-            supplier_id, date_from, date_to, body.store, body.type_work, body.direction, body.guid_string_task
+            supplier_id=supplier_id,
+            body=body,
+            user=user,
+            date_from=date_from,
+            date_to=date_to,
         )
     except OutsourcingException as e:
         return ErrorResponseData(messages=e.args)
@@ -160,10 +181,10 @@ async def api_add_application_day(
     """
     try:
         await service.add_application_day(supplier_id, body, user)
-        data = await service.get_applications(
-            supplier_id, date_from, date_to, body.store, body.type_work, body.direction, body.guid_string_task
-        )
+        data = await service.get_applications(supplier_id, body, user, date_from, date_to)
     except OutsourcingException as e:
+        return ErrorResponseData(messages=e.args)
+    except Exception as e:
         return ErrorResponseData(messages=e.args)
     return ApplicationsSuccessResponseData(data=data)
 

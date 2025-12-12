@@ -13,13 +13,10 @@ from core.api.apps.auth.models import User
 from core.base.models import UserSendedSmsResult
 from core.srv.config import AUTHORIZED_PATH, AUTHORIZED_ZONE
 from core.srv.db.mongodb import engine
-from core.srv.func.http_client import AsyncBaseApi
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.security.services.user_security import UserSecurityService
 from core.srv.services.users.containers import UsersAppContainer
 from core.srv.services.users.services.user import UserService
-
-async_api_client = AsyncBaseApi()
 
 
 async def get_user_legitim(user: User) -> User:

@@ -1,7 +1,7 @@
 FROM python:3.10
 
-COPY .pip.conf /etc/pip.conf
-COPY .uv.toml /etc/uv/uv.toml
+# COPY .pip.conf /etc/pip.conf
+# COPY .uv.toml /etc/uv/uv.toml
 RUN pip install uv
 
 WORKDIR /app

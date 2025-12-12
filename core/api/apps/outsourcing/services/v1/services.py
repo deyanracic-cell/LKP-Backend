@@ -37,6 +37,8 @@ class OutsourcingService(abc.ABC):
     async def get_applications(
         self,
         supplier_id: str,
+        body: OutsourcingApplicationAddRowBody,
+        user: User,
         date_from: str | None = None,
         date_to: str | None = None,
         stores: str | None = None,
@@ -56,9 +58,9 @@ class OutsourcingService(abc.ABC):
         store: str,
         type_work: str,
         direction: str,
-        guid_task: str,
+        guid_string_task: str | None = None,
     ) -> List[OutsourcingApplicationDayEmployeeData]:
-        """Метод для получения сотрудников в заявке на день на аутсорс"""
+        """Метод для получения сотрудников в заявке на день на аутсорс."""
 
     @abc.abstractmethod
     async def add_application_row(self, supplier_id: str, body: OutsourcingApplicationAddRowBody, user: User) -> bool:
