@@ -28,10 +28,6 @@ class OutsourcingNotValidExcelException(OutsourcingException):
     pass
 
 
-class ExternalServiceException(Exception):
-    """Исключение для ошибок внешних сервисов"""
-
-
 class OutsourcingExcelValidateException(OutsourcingException):
     """Не заполнены обязательные поля"""
 
