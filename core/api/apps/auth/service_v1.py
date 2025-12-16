@@ -2,7 +2,7 @@ import abc
 import dataclasses
 import json
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 from loguru import logger
 from phonenumbers import NumberParseException
@@ -94,8 +94,8 @@ class AbstractAuth(abc.ABC):
         """Метод для проверки доступности Bitrix портала"""
 
     @abc.abstractmethod
-    async def get_user_for_1c(self, login: str) -> User:
-        """Метод для получения данных пользователя для 1C"""
+    async def get_user_for_1c(self, email: str, company: int) -> tuple[User, Optional[str]]:
+        """Метод для получения данных пользователя и пароля для 1C"""
 
 
 class AuthService(AbstractAuth):
@@ -250,9 +250,6 @@ class AuthService(AbstractAuth):
         info_sms = await get_info_sms(phone=phone, code=db_user.code)
         if info_sms:
             await engine.delete(info_sms)
-            # if not info_sms.sended:
-            #     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=info_sms.text)
-            # else:
             return SmsResultData(phone=phone, sended=info_sms.sended, text=info_sms.text)
         else:
             return SmsResultData(phone=phone, sended=False, text="Не удалось отправить сообщение")
@@ -348,18 +345,24 @@ class AuthService(AbstractAuth):
             logger.error(f"Портал Битрикс недоступен. Ошибка checkForm: {e}")
             raise CheckFormException("Портал Битрикс недоступен. Ошибка запроса checkForm")
 
-    async def get_user_for_1c(self, login: str) -> User:
-        """Получение данных пользователя для интеграции с 1C.
+    async def get_user_for_1c(self, email: str, company: int) -> tuple[User, Optional[str]]:
+        """Получение данных пользователя и пароля для интеграции с 1C.
 
         Args:
-            login: User login
+            email: User email
+            company: Company ID
 
         Returns:
-            User model instance
+            Tuple of (User model instance, password from external service)
 
         Raises:
             HTTPException: If user not found
         """
-        db_user = await self._user_repository.get_user_by_login(login=login)
+        # Получаем пользователя из БД по email
+        db_user = await self._user_repository.get_user_by_login(login=email)
         self._validate_user(db_user)
-        return db_user
+
+        # Получаем пароль из внешнего сервиса CorPortal
+        password = await self._corportal_service.get_password(email=email, company=company)
+
+        return db_user, password

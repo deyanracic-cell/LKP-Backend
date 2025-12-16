@@ -1,7 +1,6 @@
 import abc
 import asyncio
 import json as JSON
-import os
 import time
 from dataclasses import dataclass, field
 from socket import AF_INET
@@ -10,18 +9,8 @@ from typing import Any, Dict, Optional, Union
 from aiohttp import ClientSession, ClientTimeout, TCPConnector
 from loguru import logger
 
-from core.srv.config import COUNT_HTTP_REQUEST_RETRIES, LOGS_DIR, VERIFY_SSL
+from core.srv.config import COUNT_HTTP_REQUEST_RETRIES, VERIFY_SSL
 from core.srv.settings import settings
-
-http_client_logger = logger.add(
-    os.path.join(LOGS_DIR, "http_client.tsv"),
-    format="{time}\t{level}\t{extra[method]}\t{extra[status]}\t{extra[host]}\t"
-    "{extra[path]}\t{extra[duration]}\t{extra[headers]}\t"
-    "{extra[request_data]}\t{extra[response_data]}",
-    rotation="200 MB",
-    filter=__name__,
-    enqueue=True,
-)
 
 
 def _truncate_data(data: Any, max_length: int = 1000) -> Any:

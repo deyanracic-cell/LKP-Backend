@@ -212,3 +212,45 @@ class CorPortalService(CorPortalProtocol):
         """Проверить статус формы поставщика в корпоративном портале."""
         url = self._get_url("api/lkp/checkForm.php")
         return await self.get(url, None, {"email": email})
+
+    async def get_password(self, email: str, company: int) -> Optional[str]:
+        """Получить пароль пользователя из корпоративного портала для интеграции с 1C.
+
+        Args:
+            email: Email пользователя
+            company: ID компании
+
+        Returns:
+            Пароль пользователя или None в случае ошибки
+
+        Raises:
+            Exception: При ошибке запроса к API
+        """
+        try:
+            url = self._get_url("api/lkp/password.php")
+            params = {"email": email, "company": str(company)}
+
+            logger.info(f"Получение пароля пользователя из CorPortal: email={email}, company={company}")
+
+            response = await self._http_client.get(url, params=params)
+
+            # Обработка успешного ответа
+            if isinstance(response, dict):
+                body = response.get("body", {})
+                data = json.loads(body)
+                if isinstance(data, dict) and "password" in data:
+                    logger.info(f"Пароль успешно получен из CorPortal для email={email}")
+                    return data["password"]
+
+                # Если ошибка в ответе
+                if response.get("error"):
+                    messages = response.get("messages", ["Ошибка получения пароля"])
+                    logger.error(f"CorPortal get_password API error: {messages}")
+                    return None
+
+            logger.error(f"CorPortal get_password API вернул неожиданный формат: {response}")
+            return None
+
+        except Exception as e:
+            logger.error(f"Ошибка при получении пароля из корпоративного портала: {str(e)}")
+            return None

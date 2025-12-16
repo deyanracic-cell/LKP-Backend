@@ -21,6 +21,7 @@ from core.api.apps.outsourcing.schemas.data import (
     OutsourcingEmployeeStatusData,
 )
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
+from core.srv.services.client1c_outsourcing_service import Client1cOutsourcingService
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
@@ -47,6 +48,25 @@ def mock_client_1c() -> AsyncMock:
     mock = AsyncMock(spec=AbstractClient1c)
     mock.get = AsyncMock()
     mock.post = AsyncMock()
+    return mock
+
+
+@pytest.fixture
+def mock_client_1c_outsourcing() -> AsyncMock:
+    """Мок специализированного клиента 1С для outsourcing эндпоинтов."""
+    mock = AsyncMock(spec=Client1cOutsourcingService)
+    mock.get = AsyncMock()
+    mock.post = AsyncMock()
+    mock.put = AsyncMock()
+    mock.delete = AsyncMock()
+    mock.patch = AsyncMock()
+    mock.get_applications = AsyncMock()
+    mock.get_application_day_employees = AsyncMock()
+    mock.add_application_row = AsyncMock()
+    mock.add_application_day = AsyncMock()
+    mock.get_statistic = AsyncMock()
+    mock.get_employees_work_type = AsyncMock()
+    mock.complete_application = AsyncMock()
     return mock
 
 
@@ -117,7 +137,6 @@ def test_app(
 
     # Устанавливаем возвращаемые значения для моков
     outsourcing_service.get_outsourcing_statistic.return_value = sample_statistic_data
-    # FIXME-002: Моки должны возвращать правильную структуру OutsourcingApplicationsWithPagesData
     from core.api.apps.outsourcing.schemas.data import (
         OutsourcingApplicationsData,
         OutsourcingApplicationsWithPagesData,
@@ -130,6 +149,7 @@ def test_app(
 
     applications_with_pages = OutsourcingApplicationsWithPagesData(applications=applications, pagesInfo=pages_info)
 
+    # ApplicationsSuccessResponseData.data expects OutsourcingApplicationsWithPagesData (single object, not list)
     outsourcing_service.get_applications.return_value = applications_with_pages
     outsourcing_service.get_applications_with_filters.return_value = applications_with_pages
     outsourcing_service.get_employees_work_type.return_value = sample_work_types_data

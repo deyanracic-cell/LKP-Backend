@@ -1,5 +1,4 @@
 import json
-import os
 import re
 import time
 import traceback
@@ -11,8 +10,9 @@ from loguru import logger
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from core.loggers import app_logger
-from core.srv.config import LOG_LEVEL, LOG_OVERTIME_DURATION, LOG_USER, LOGS_DIR, MONGODB_IP
+from core.srv.config import LOG_LEVEL, LOG_USER, MONGODB_IP
 from core.srv.func.func import get_client_ip
+from core.srv.services.security.exceptions import BaseSecurityException
 from core.srv.services.users.containers import UsersAppContainer
 from core.srv.services.users.services.user import UserService
 
@@ -42,26 +42,8 @@ class AppLog:
         """
         Инициализация логера с некоторыми настройками.
         """
-        # базовый логгер
-        logger.add(
-            os.path.join(LOGS_DIR, "log.csv"),
-            format="{time},{level},{extra[client]},{extra[user]},{extra[method]},{extra[path]},"
-            '"{message}",{extra[code]},{extra[duration]},{extra[headers]},,{extra[body]}',
-            filter=lambda record: "client" in record["extra"],
-            retention="2 days",
-            enqueue=True,
-        )
 
         # логгер для запросов, которые обрабатывались дольше заданного времени
-        logger.add(
-            os.path.join(LOGS_DIR, "log_overtime.csv"),
-            format="{time},{level},{extra[client]},{extra[user]},{extra[method]},{extra[path]},"
-            '"{message}",{extra[code]},{extra[duration]}',
-            rotation="500 MB",
-            filter=lambda record: "client" in record["extra"]
-            and record.get("extra", {}).get("duration", 0) > LOG_OVERTIME_DURATION,
-            enqueue=True,
-        )
 
         self._my_logger = logger.bind(
             client="",
@@ -168,7 +150,19 @@ class AppLog:
         if LOG_LEVEL == 3 or (LOG_LEVEL == 2 and response.status_code >= 400) or (LOG_LEVEL == 1 and is_error):
             user = None
             path = request.url.path
-            if LOG_USER and "api" in path and all(s not in path for s in ("login", "registration")):
+            if (
+                LOG_USER
+                and "api" in path
+                and all(
+                    s not in path
+                    for s in (
+                        "login",
+                        "tokenrefresh",
+                        "registration",
+                        "notifications",
+                    )
+                )
+            ):
                 cookie = request.headers.get("cookie")
                 if cookie:
                     user = request.cookies.get("userlogin")
@@ -176,6 +170,9 @@ class AppLog:
                     try:
                         _user = await self._user_service.get_user_by_request(request)
                         user = _user.phone
+                    except BaseSecurityException as e:
+                        # Security exceptions (expired tokens, etc.) are expected and should be logged as warnings
+                        app_logger.logger.warning(f"Security exception while getting user info: {str(e)}")
                     except (ValueError, AttributeError):
                         app_logger.logger.opt(exception=True).error("Failed to get user info")
                     except Exception:

@@ -14,6 +14,7 @@ from core.api.apps.scheduledelivery.schemas.data import (
     SettingsData,
     StoresData,
     WaresGroupData,
+    WaresGroupsFromSupplier,
 )
 from core.base.schemas.responses import SuccessResponseData
 
@@ -93,3 +94,7 @@ class ScheduleDeliveryPossibleOptionsSuccessResponseData(SuccessResponseData):
 
 class ScheduleDeliveryPeriodSuccessResponseData(SuccessResponseData):
     data: PeriodData
+
+
+class WaresGroupsFromSupplierResponseData(SuccessResponseData):
+    data: List[WaresGroupsFromSupplier]

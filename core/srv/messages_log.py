@@ -1,10 +1,7 @@
 import abc
-import os
 from typing import Any
 
 from loguru import logger
-
-from core.srv.config import LOGS_DIR
 
 
 class AbstractLogger(abc.ABC):
@@ -26,14 +23,15 @@ class MessagesLog(AbstractLogger):
         if cls._instance is None:
             cls._instance = super(MessagesLog, cls).__new__(cls)
 
-            logger.add(
-                os.path.join(LOGS_DIR, "messages_log.csv"),
-                filter=lambda record: record["extra"].get("messages_log") == "1",
-                format="{time}, {level}, {message}, {extra[user]}, {extra[method]}",
-                rotation="00:00",
-                compression="zip",
-                enqueue=True,
-            )
+            # File logging disabled - using stdout/stderr only
+            # logger.add(
+            #     os.path.join(LOGS_DIR, "messages_log.csv"),
+            #     filter=lambda record: record["extra"].get("messages_log") == "1",
+            #     format="{time}, {level}, {message}, {extra[user]}, {extra[method]}",
+            #     rotation="00:00",
+            #     compression="zip",
+            #     enqueue=True,
+            # )
             cls._my_logger = logger.bind(user="", method="")
 
         return cls._instance

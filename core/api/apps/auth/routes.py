@@ -1,5 +1,5 @@
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Body, Depends, Path, Request, Response
+from fastapi import APIRouter, Body, Depends, Path, Query, Request, Response
 from phonenumbers import NumberParseException
 from starlette import status
 from starlette.background import BackgroundTasks
@@ -63,13 +63,6 @@ async def api_test(
     """
     Тестовый роут
     """
-    # container = OrderHistoryTransferAppContainer()
-    # order_history_transfer = container.transfer_service()
-    # await order_history_transfer.import_order_history_in_db()
-    # from core.api.apps.user_managers.user_managers import User1CApiManager
-    #
-    # create_service = User1CApiManager()
-    # await create_service.update_access_group_user_in_1c()
     try:
         data = await service_city.get_cities()
     except PromoException as e:
@@ -169,7 +162,7 @@ async def api_check_form(
 
 
 @v1_0.get(
-    "/redirection1C/{login}",
+    "/redirection1C",
     responses={
         200: {"model": Redirection1CSuccessResponseData, "description": "Success found user credentials"},
         400: {"model": ErrorResponseData, "description": "User not found error"},
@@ -178,19 +171,22 @@ async def api_check_form(
 @inject
 async def api_redirection_1c(
     response: Response,
-    login: str = Path(..., description="User login"),
+    email: str = Query(..., description="User email"),
+    company: int = Query(..., description="Company ID"),
     service: AuthService = Depends(Provide[AuthContainer.auth_service]),
 ):
     """
-    Get user credentials for 1C redirection by login
+    Get user credentials for 1C redirection by email and company
+
+    Password is retrieved from external CorPortal service
     """
     try:
-        db_user = await service.get_user_for_1c(login=login)
+        db_user, password = await service.get_user_for_1c(email=email, company=company)
     except HTTPException as e:
         response.status_code = e.status_code
         return ErrorResponseData(messages=[e.detail])
 
-    data = Redirection1CData.create_from_user(user=db_user)
+    data = Redirection1CData.create_from_user_and_password(user=db_user, password=password)
     return Redirection1CSuccessResponseData(data=data)
 
 
