@@ -149,6 +149,7 @@ class UserDBManagerForApi:
                     inn=user_data.inn,
                     type=user_data.type,
                     group=user_data.group,
+                    main_user=False,  # Default false, will be set to true after form submission
                 )
             users_list.append(user)
 

@@ -600,10 +600,63 @@ class FormSupplierService(AbstractFormSupplier):
                 form.status = FormSupplierStatuses.SENT.value
                 await engine.save(form)
 
+                # Set main_user flag for first user who submitted form with this INN and supplier
+                await self._set_main_user_flag(form.user_login, body)
+
             return True
         except Exception as e:
             logger.error(f"Ошибка сохранения формы в корпоративном портале: {str(e)}")
             raise FormSupplierException(f"Не удалось сохранить форму: {str(e)}")
+
+    async def _set_main_user_flag(self, user_login: str, body: FormSupplierBody):
+        """
+        Set main_user flag for the first user who submitted form with this INN and supplier.
+
+        Args:
+            user_login: User login who submitted the form
+            body: Form supplier body with INN and supplier data
+        """
+        try:
+            user = await engine.find_one(User, User.login == user_login)
+            if not user:
+                return
+
+            # Extract INN and supplier code from form
+            inn = body.first_step.inn if body.first_step else None
+            if not inn or not user.suppliers:
+                return
+
+            # Get supplier codes from user
+            supplier_codes = []
+            for supplier in user.suppliers:
+                if isinstance(supplier, dict):
+                    code = supplier.get("supplier_code") or supplier.get("id")
+                    if code:
+                        supplier_codes.append(code)
+
+            if not supplier_codes:
+                return
+
+            # Check if there are already main users with same INN and any of supplier codes
+            for supplier_code in supplier_codes:
+                existing_main_users = await engine.find(
+                    User,
+                    {
+                        "inn": inn,
+                        "suppliers.supplier_code": supplier_code,
+                        "main_user": True,
+                    },
+                )
+
+                # If no main user exists for this INN and supplier, set current user as main
+                if not existing_main_users:
+                    user.main_user = True
+                    await engine.save(user)
+                    logger.info(f"Set main_user=True for user {user_login} with INN {inn} and supplier {supplier_code}")
+                    break  # Only need to set once
+
+        except Exception as e:
+            logger.error(f"Error setting main_user flag for {user_login}: {str(e)}")
 
     async def check_status_form_corportal(self, email):
         """Проверка статуса формы в корпоративном портале."""

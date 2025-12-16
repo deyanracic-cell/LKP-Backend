@@ -63,6 +63,7 @@ class User(Model):
     inn: Optional[str] = ""
     type: Optional[str] = ""
     group: Optional[str] = ""
+    main_user: Optional[bool] = False
 
     async def check_authorization_code(self, code: str):
         if self.code != code:

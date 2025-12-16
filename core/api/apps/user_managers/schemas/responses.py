@@ -68,3 +68,25 @@ class UserAccessGroupsOperations1CScheme(BaseModelSchemaODM):
 
 class UserAccessGroupsOperationsResponseScheme(SuccessResponseData):
     data: UserAccessGroupsOperationsScheme
+
+
+class UserCheckDataScheme(BaseModelSchemaODM):
+    """Schema for user check response data"""
+
+    user: str = Field(description="Full user name")
+    id: str = Field(description="User UUID")
+    inn: str = Field(description="User INN")
+    name: str = Field(description="Company name")
+    firstname: Optional[str] = Field(None, description="First name")
+    surname: Optional[str] = Field(None, description="Surname")
+    patronymic: Optional[str] = Field(None, description="Patronymic")
+    phone: Optional[str] = Field(None, description="Phone number")
+    email: str = Field(description="Email address")
+    main_user: bool = Field(description="Main user flag")
+    authorization_date: Optional[str] = Field(None, description="Authorization date")
+
+
+class CheckUsersResponseScheme(SuccessResponseData):
+    """Response schema for check_users endpoint"""
+
+    data: List[UserCheckDataScheme]

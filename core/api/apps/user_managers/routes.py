@@ -1,11 +1,12 @@
 from typing import List
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.user_managers.exceptions import UserManagersException
 from core.api.apps.user_managers.schemas.responses import (
+    CheckUsersResponseScheme,
     NewUserScheme,
     NewUserSupplierResponseScheme,
     UserAccessGroupsOperationsResponseScheme,
@@ -92,3 +93,36 @@ async def update_user(
         return ErrorResponseData(messages=e.args)
 
     return UserUpdateResponseSchema(data=user_data)
+
+
+@v1_0.get(
+    "/check_users",
+    response_model=CheckUsersResponseScheme,
+    status_code=status.HTTP_200_OK,
+    responses={
+        200: {"model": CheckUsersResponseScheme, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
+@inject
+async def check_users(
+    response: Response,
+    supplierId: int = Query(..., description="Supplier ID"),
+    INN: str = Query(..., description="INN number"),
+    service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
+):
+    """
+    Check users by supplier ID and INN.
+
+    Returns all users who have accounts and received roles (services).
+    """
+    try:
+        users_data = await service.check_users_handler(supplierId, INN)
+    except UserManagersException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=[str(e)])
+
+    return CheckUsersResponseScheme(data=users_data)
