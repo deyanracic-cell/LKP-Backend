@@ -1,10 +1,9 @@
 import abc
-from datetime import datetime
 from typing import List, Optional
 
 from tzlocal import get_localzone
 
-from core.api.apps.auth.models import User
+from core.api.apps.auth.models import Role, User
 from core.api.apps.user_managers.schemas.responses import (
     NewUserEmailScheme,
     NewUserScheme,
@@ -32,8 +31,12 @@ class AbstractUserManagers(abc.ABC):
         """Метод для Обновить права пользователя"""
 
     @abc.abstractmethod
-    async def check_users_handler(self, supplier_id: int, inn: str) -> List[UserCheckDataScheme]:
-        """Метод для проверки пользователей по ID поставщика и ИНН"""
+    async def check_users_handler(self, supplier_id: int) -> List[UserCheckDataScheme]:
+        """Метод для проверки пользователей по ID поставщика"""
+
+    @abc.abstractmethod
+    async def update_access_permission_handler(self, users_data: List[dict]) -> List[UserCheckDataScheme]:
+        """Метод для обновления прав доступа (main_user)"""
 
 
 class UserManagersService(AbstractUserManagers):
@@ -54,42 +57,34 @@ class UserManagersService(AbstractUserManagers):
         adding_roles_user_handler = RolesUserManager(user_data=user_data)
         await adding_roles_user_handler.update_user_access_groups()
 
-    async def check_users_handler(self, supplier_id: int, inn: str) -> List[UserCheckDataScheme]:
-        """
-        Check users by supplier ID and INN.
-
-        Args:
-            supplier_id: Supplier ID to filter users
-            inn: INN to filter users
-
-        Returns:
-            List of users matching criteria
-        """
-        # Find users with matching INN and supplier ID
+    async def check_users_handler(self, supplier_id: int) -> List[UserCheckDataScheme]:
+        """Проверка пользователей по ID контрагента"""
+        # Поиск пользователей с указанным ID контрагента и ролями
         users = await engine.find(
             User,
             {
-                "inn": inn,
                 "suppliers.supplier_code": supplier_id,
-                "roles": {"$exists": True, "$ne": []},  # Has roles
+                "roles": {"$exists": True, "$ne": []},
             },
         )
 
         result = []
         for user in users:
-            # Extract name components - assuming name is full name
+            # Извлечение компонентов имени
             name_parts = (user.name or "").split() if user.name else []
             surname = name_parts[0] if len(name_parts) > 0 else ""
             firstname = name_parts[1] if len(name_parts) > 1 else ""
             patronymic = name_parts[2] if len(name_parts) > 2 else ""
 
-            # Get authorization date from ObjectId creation time
-            authorization_date: Optional[str] = None
-            if hasattr(user.id, "generation_time"):
+            # Получение даты авторизации из поля authorized_at или ObjectId
+            authorized_at: Optional[str] = None
+            if user.authorized_at:
+                authorized_at = user.authorized_at.strftime("%d.%m.%Y")
+            elif hasattr(user.id, "generation_time"):
                 auth_dt = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
-                authorization_date = auth_dt.strftime("%d.%m.%Y")
+                authorized_at = auth_dt.strftime("%d.%m.%Y")
 
-            # Get company name from suppliers or current_supplier
+            # Получение названия компании
             company_name = ""
             if user.current_supplier and isinstance(user.current_supplier, dict):
                 company_name = user.current_supplier.get("name", "") or user.current_supplier.get("value", "")
@@ -99,6 +94,14 @@ class UserManagersService(AbstractUserManagers):
                         if supplier.get("supplier_code") == supplier_id or supplier.get("id") == supplier_id:
                             company_name = supplier.get("value", "")
                             break
+
+            # Получение названий ролей
+            role_names = []
+            if user.roles:
+                for role_id in user.roles:
+                    role = await engine.find_one(Role, Role.id == role_id)
+                    if role:
+                        role_names.append(role.name)
 
             user_data = UserCheckDataScheme(
                 user=user.name or "",
@@ -111,8 +114,76 @@ class UserManagersService(AbstractUserManagers):
                 phone=user.phone or "",
                 email=user.email or user.login,
                 main_user=user.main_user or False,
-                authorization_date=authorization_date,
+                authorized_at=authorized_at,
+                roles=role_names,
             )
             result.append(user_data)
+
+        return result
+
+    async def update_access_permission_handler(self, users_data: List[dict]) -> List[UserCheckDataScheme]:
+        """Обновление признака главного пользователя (только один main_user=true)"""
+        # Валидация: только один пользователь должен иметь main_user=true
+        main_users_count = sum(1 for user in users_data if user.get("main_user") is True)
+        if main_users_count != 1:
+            raise ValueError("Ровно один пользователь должен иметь main_user=true")
+
+        result = []
+
+        for user_data in users_data:
+            email = user_data.get("email")
+            main_user_flag = user_data.get("main_user", False)
+
+            if not email:
+                continue
+
+            # Поиск пользователя по email
+            user = await engine.find_one(User, User.email == email)
+            if not user:
+                continue
+
+            # Обновление флага main_user
+            user.main_user = main_user_flag
+            await engine.save(user)
+
+            # Подготовка данных для ответа
+            name_parts = (user.name or "").split() if user.name else []
+            surname = name_parts[0] if len(name_parts) > 0 else ""
+            firstname = name_parts[1] if len(name_parts) > 1 else ""
+            patronymic = name_parts[2] if len(name_parts) > 2 else ""
+
+            # Получение даты авторизации
+            authorized_at: Optional[str] = None
+            if user.authorized_at:
+                authorized_at = user.authorized_at.strftime("%d.%m.%Y")
+            elif hasattr(user.id, "generation_time"):
+                auth_dt = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
+                authorized_at = auth_dt.strftime("%d.%m.%Y")
+
+            company_name = user_data.get("name", "")
+
+            # Получение названий ролей
+            role_names = []
+            if user.roles:
+                for role_id in user.roles:
+                    role = await engine.find_one(Role, Role.id == role_id)
+                    if role:
+                        role_names.append(role.name)
+
+            updated_user_data = UserCheckDataScheme(
+                user=user.name or "",
+                id=user.UUID or "",
+                inn=user.inn or "",
+                name=company_name,
+                firstname=firstname,
+                surname=surname,
+                patronymic=patronymic,
+                phone=user.phone or "",
+                email=user.email or user.login,
+                main_user=user.main_user,
+                authorized_at=authorized_at,
+                roles=role_names,
+            )
+            result.append(updated_user_data)
 
         return result

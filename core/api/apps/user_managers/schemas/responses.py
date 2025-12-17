@@ -71,22 +71,29 @@ class UserAccessGroupsOperationsResponseScheme(SuccessResponseData):
 
 
 class UserCheckDataScheme(BaseModelSchemaODM):
-    """Schema for user check response data"""
+    """Данные пользователя для check_users"""
 
-    user: str = Field(description="Full user name")
-    id: str = Field(description="User UUID")
-    inn: str = Field(description="User INN")
-    name: str = Field(description="Company name")
-    firstname: Optional[str] = Field(None, description="First name")
-    surname: Optional[str] = Field(None, description="Surname")
-    patronymic: Optional[str] = Field(None, description="Patronymic")
-    phone: Optional[str] = Field(None, description="Phone number")
-    email: str = Field(description="Email address")
-    main_user: bool = Field(description="Main user flag")
-    authorization_date: Optional[str] = Field(None, description="Authorization date")
+    user: str = Field(description="Полное имя")
+    id: str = Field(description="UUID")
+    inn: str = Field(description="ИНН")
+    name: str = Field(description="Компания")
+    firstname: Optional[str] = Field(None, description="Имя")
+    surname: Optional[str] = Field(None, description="Фамилия")
+    patronymic: Optional[str] = Field(None, description="Отчество")
+    phone: Optional[str] = Field(None, description="Телефон")
+    email: str = Field(description="Email")
+    main_user: bool = Field(description="Главный пользователь")
+    authorized_at: Optional[str] = Field(None, description="Дата авторизации")
+    roles: List[str] = Field(default_factory=list, description="Роли")
 
 
 class CheckUsersResponseScheme(SuccessResponseData):
-    """Response schema for check_users endpoint"""
+    """Ответ check_users"""
+
+    data: List[UserCheckDataScheme]
+
+
+class UpdateAccessPermissionResponseScheme(SuccessResponseData):
+    """Ответ update_access_permission"""
 
     data: List[UserCheckDataScheme]

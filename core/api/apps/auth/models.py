@@ -1,3 +1,4 @@
+from datetime import datetime
 from random import randint
 from typing import Any, List, Optional, Union
 
@@ -63,7 +64,10 @@ class User(Model):
     inn: Optional[str] = ""
     type: Optional[str] = ""
     group: Optional[str] = ""
-    main_user: Optional[bool] = False
+    main_user: Optional[bool] = False  # Признак главного пользователя
+    created_at: Optional[datetime] = Field(default=None, description="Дата создания УЗ")
+    updated_at: Optional[datetime] = Field(default=None, description="Дата обновления УЗ")
+    authorized_at: Optional[datetime] = Field(default=None, description="Дата последней авторизации")
 
     async def check_authorization_code(self, code: str):
         if self.code != code:

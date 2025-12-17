@@ -9,6 +9,7 @@ from core.api.apps.user_managers.schemas.responses import (
     CheckUsersResponseScheme,
     NewUserScheme,
     NewUserSupplierResponseScheme,
+    UpdateAccessPermissionResponseScheme,
     UserAccessGroupsOperationsResponseScheme,
     UserAccessGroupsOperationsScheme,
     UserUpdateResponseSchema,
@@ -107,17 +108,12 @@ async def update_user(
 @inject
 async def check_users(
     response: Response,
-    supplierId: int = Query(..., description="Supplier ID"),
-    INN: str = Query(..., description="INN number"),
+    supplierId: int = Query(..., description="ID контрагента"),
     service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
 ):
-    """
-    Check users by supplier ID and INN.
-
-    Returns all users who have accounts and received roles (services).
-    """
+    """Проверка пользователей по ID контрагента"""
     try:
-        users_data = await service.check_users_handler(supplierId, INN)
+        users_data = await service.check_users_handler(supplierId)
     except UserManagersException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
@@ -126,3 +122,31 @@ async def check_users(
         return ErrorResponseData(messages=[str(e)])
 
     return CheckUsersResponseScheme(data=users_data)
+
+
+@v1_0.post(
+    "/update_access_permission",
+    response_model=UpdateAccessPermissionResponseScheme,
+    status_code=status.HTTP_200_OK,
+    responses={
+        200: {"model": UpdateAccessPermissionResponseScheme, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api error"},
+    },
+)
+@inject
+async def update_access_permission(
+    response: Response,
+    users_data: List[dict],
+    service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
+):
+    """Переключение главного пользователя (только один main_user=true на контрагента)"""
+    try:
+        updated_users = await service.update_access_permission_handler(users_data)
+    except UserManagersException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+    except Exception as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=[str(e)])
+
+    return UpdateAccessPermissionResponseScheme(data=updated_users)

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from typing import List, Optional, Union
 
 from odmantic import query
@@ -136,6 +137,7 @@ class UserDBManagerForApi:
             else:
                 # create
                 login = user_data.email.lower()
+                current_time = datetime.now()
 
                 user = User(
                     login=login,
@@ -149,7 +151,10 @@ class UserDBManagerForApi:
                     inn=user_data.inn,
                     type=user_data.type,
                     group=user_data.group,
-                    main_user=False,  # Default false, will be set to true after form submission
+                    main_user=False,  # По умолчанию false, будет установлен в true после отправки анкеты
+                    created_at=current_time,
+                    updated_at=current_time,
+                    authorized_at=None,
                 )
             users_list.append(user)
 

@@ -96,6 +96,21 @@
             </div>
         </div>
 
+        <div class="row mb-3">
+            <div class="col-6">
+                <div class="input-group">
+                    <span class="input-group-text">Дата создания:</span>
+                    <input type="text" class="form-control" value="{% if data.created_at != None %}{{data.created_at.strftime('%d.%m.%Y %H:%M')}}{% else %}Не установлено{% endif %}" readonly>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="input-group">
+                    <span class="input-group-text">Последний вход:</span>
+                    <input type="text" class="form-control" value="{% if data.authorized_at != None %}{{data.authorized_at.strftime('%d.%m.%Y %H:%M')}}{% else %}Никогда{% endif %}" readonly>
+                </div>
+            </div>
+        </div>
+
         <div class="row col-md-4 group_block">
             <fieldset id="role_group">
                 <table id="tblroles">
