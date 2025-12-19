@@ -142,8 +142,7 @@
                 <table>
                     <thead>
                         <tr>
-{#                            <th><span class="mb-2 h5"><input class="form-check-input" type="checkbox" disabled>Suppliers</span></th>#}
-                            <th><span class="mb-2 h5">Suppliers</span></th>
+                            <th><span class="mb-2 h5">Suppliers (legacy)</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -153,6 +152,31 @@
                                     {% if item.id == data.current_supplier.id %} checked="checked" {% endif %}
                             > <span class="form-check-label">{{ item.value }}</span></td></tr>
                         {% endfor %}
+                    {% endif %}
+                    </tbody>
+                </table>
+            </fieldset>
+        </div>
+
+        <br>
+
+        <div class="row col-md-4">
+            <fieldset id="customer_group">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><span class="mb-2 h5">Customers (новое)</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% if data.customers_data %}
+                        {% for customer in data.customers_data %}
+                            <tr><td><input class="form-check-input" type="checkbox" value="{{ customer.id }}" disabled
+                                    {% if data.current_customer and customer.id == data.current_customer %} checked="checked" {% endif %}
+                            > <span class="form-check-label">{{ customer.code }} - {{ customer.name }}</span></td></tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td class="text-muted">Нет данных (синхронизация при логине)</td></tr>
                     {% endif %}
                     </tbody>
                 </table>

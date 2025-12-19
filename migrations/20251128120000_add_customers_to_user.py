@@ -1,16 +1,19 @@
 """
-Миграция: Добавление полей customers и current_customer в User.
+Миграция: Заполнение поля FormSupplier.customer ссылками на Customer.
 
-Данная миграция добавляет нормализованные поля для хранения ссылок на контрагентов
-вместо денормализованных списков словарей.
+Данная миграция связывает анкеты поставщиков с нормализованной коллекцией контрагентов.
+
+Логика:
+- Для каждой FormSupplier находим User по user_login
+- Берем первого контрагента из User.customers (если есть несколько)
+- Устанавливаем FormSupplier.customer = первый ObjectId из User.customers
+- Если у User.customers пусто, пытаемся синхронизировать из FormSupplier.current_supplier
 
 Changelog:
-- Добавляет поле customers: List[ObjectId] во все документы user
-- Добавляет поле current_customer: Optional[ObjectId] во все документы user
-- Заполняет customers ссылками на Customer на основе suppliers
-- Заполняет current_customer ссылкой на Customer на основе current_supplier
-- Сохраняет старые поля suppliers и current_supplier для обратной совместимости
-- Идемпотентна: можно запускать повторно без проблем
+- Заполняет поле customer в FormSupplier ссылкой на Customer
+- Использует связку user_login -> User.login -> User.customers[0]
+- Fallback на FormSupplier.current_supplier если User.customers пусто
+- Идемпотентна: можно запускать повторно
 """
 
 from loguru import logger
@@ -18,151 +21,106 @@ from mongodb_migrations.base import BaseMigration
 
 
 class Migration(BaseMigration):
-    """Добавление нормализованных полей customers и current_customer в User."""
+    """Заполнение поля customer в FormSupplier."""
 
     def upgrade(self):
-        """Выполнение миграции: добавление и заполнение полей customers и current_customer."""
-        logger.info("Начало миграции добавления полей customers и current_customer в User...")
+        """Выполнение миграции: заполнение FormSupplier.customer."""
+        logger.info("Начало миграции заполнения FormSupplier.customer...")
 
         stats = {
-            "users_processed": 0,
-            "users_with_suppliers": 0,
-            "customers_linked": 0,
-            "current_customers_linked": 0,
-            "suppliers_not_found": 0,
-            "batch_updates": 0,
+            "forms_processed": 0,
+            "forms_updated": 0,
+            "users_not_found": 0,
+            "customers_not_found": 0,
+            "already_filled": 0,
         }
 
-        # Получаем всех пользователей
-        users = self.db.user.find({})
-        batch_updates = []
-        BATCH_SIZE = 1000
+        # Получаем все анкеты
+        forms = self.db.formsupplier.find({})
 
-        for user in users:
-            stats["users_processed"] += 1
-            user_id = user["_id"]
+        for form in forms:
+            stats["forms_processed"] += 1
+            form_id = form["_id"]
+            user_login = form.get("user_login")
 
-            # Если поля уже существуют, пропускаем
-            if "customers" in user and "current_customer" in user:
-                logger.debug(f"Пользователь {user.get('login')} уже имеет поля customers и current_customer, пропуск")
+            # Если поле customer уже заполнено, пропускаем
+            if form.get("customer"):
+                stats["already_filled"] += 1
+                logger.debug(f"Анкета {form_id} уже имеет заполненное поле customer, пропуск")
                 continue
 
-            # Инициализируем новые поля
-            customers_ids = []
-            current_customer_id = None
+            if not user_login:
+                logger.warning(f"Анкета {form_id} не имеет user_login, пропуск")
+                continue
 
-            # Обрабатываем suppliers
-            suppliers = user.get("suppliers")
-            if suppliers and isinstance(suppliers, list):
-                stats["users_with_suppliers"] += 1
-                processed_codes = set()  # Для дедупликации
+            # Ищем пользователя
+            user = self.db.user.find_one({"_id": user_login})
+            if not user:
+                stats["users_not_found"] += 1
+                logger.warning(f"Пользователь {user_login} не найден для анкеты {form_id}")
+                continue
 
-                for supplier in suppliers:
-                    if not isinstance(supplier, dict):
-                        continue
+            # Получаем первого контрагента из списка customers
+            customers = user.get("customers", [])
+            customer_id = None
 
-                    # Извлекаем код (приоритет supplier_code, fallback на id)
-                    code = supplier.get("supplier_code") or supplier.get("id")
-                    if not code:
-                        continue
+            if customers and isinstance(customers, list) and len(customers) > 0:
+                # Берем первого контрагента
+                customer_id = customers[0]
+                logger.debug(
+                    f"Для пользователя {user_login} найдено {len(customers)} контрагентов, "
+                    f"выбран первый: {customer_id}"
+                )
+            else:
+                # Fallback: пытаемся синхронизировать из FormSupplier.current_supplier
+                current_supplier = form.get("current_supplier")
+                if current_supplier:
+                    supplier_code = None
+                    if isinstance(current_supplier, str):
+                        supplier_code = current_supplier
+                    elif isinstance(current_supplier, dict):
+                        supplier_code = current_supplier.get("id") or current_supplier.get("supplier_code")
 
-                    # Конвертируем в строку
-                    code = str(code)
+                    if supplier_code:
+                        supplier_code = str(supplier_code)
+                        customer = self.db.customer.find_one({"code": supplier_code})
+                        if customer:
+                            customer_id = customer["_id"]
+                            logger.debug(
+                                f"Для анкеты {form_id} синхронизирован контрагент "
+                                f"из FormSupplier.current_supplier: {customer_id}"
+                            )
 
-                    # Избегаем дубликатов
-                    if code in processed_codes:
-                        continue
-                    processed_codes.add(code)
+            if not customer_id:
+                stats["customers_not_found"] += 1
+                logger.warning(f"Не найден контрагент для пользователя {user_login} в анкете {form_id}")
+                continue
 
-                    # Ищем контрагента в справочнике
-                    customer = self.db.customer.find_one({"code": code})
-                    if customer:
-                        customers_ids.append(customer["_id"])
-                        stats["customers_linked"] += 1
-                    else:
-                        stats["suppliers_not_found"] += 1
-                        logger.warning(
-                            f"Контрагент с кодом {code} не найден в справочнике "
-                            f"для пользователя {user.get('login')}"
-                        )
-
-            # Обрабатываем current_supplier
-            current_supplier = user.get("current_supplier")
-            if current_supplier:
-                supplier_code = None
-
-                if isinstance(current_supplier, str):
-                    supplier_code = current_supplier
-                elif isinstance(current_supplier, dict):
-                    # Извлекаем код из словаря (приоритет id, fallback на supplier_code)
-                    supplier_code = current_supplier.get("id") or current_supplier.get("supplier_code")
-
-                if supplier_code:
-                    supplier_code = str(supplier_code)
-                    customer = self.db.customer.find_one({"code": supplier_code})
-                    if customer:
-                        current_customer_id = customer["_id"]
-                        stats["current_customers_linked"] += 1
-                    else:
-                        logger.warning(
-                            f"Текущий контрагент с кодом {supplier_code} не найден в справочнике "
-                            f"для пользователя {user.get('login')}"
-                        )
-
-            # Добавляем обновление в batch
-            batch_updates.append(
-                {
-                    "filter": {"_id": user_id},
-                    "update": {
-                        "$set": {
-                            "customers": customers_ids,
-                            "current_customer": current_customer_id,
-                        }
-                    },
-                }
-            )
-
-            # Выполняем batch update при достижении лимита
-            if len(batch_updates) >= BATCH_SIZE:
-                self._execute_batch_update(batch_updates)
-                stats["batch_updates"] += 1
-                batch_updates = []
-
-        # Выполняем оставшиеся обновления
-        if batch_updates:
-            self._execute_batch_update(batch_updates)
-            stats["batch_updates"] += 1
+            # Обновляем анкету
+            try:
+                self.db.formsupplier.update_one({"_id": form_id}, {"$set": {"customer": customer_id}})
+                stats["forms_updated"] += 1
+                logger.debug(f"Обновлена анкета {form_id}, установлен customer: {customer_id}")
+            except Exception as e:  # noqa: BLE001
+                logger.error(f"Ошибка при обновлении анкеты {form_id}: {e}")
 
         logger.info(
-            f"Миграция завершена. Обработано пользователей: {stats['users_processed']}, "
-            f"из них с поставщиками: {stats['users_with_suppliers']}, "
-            f"связано контрагентов: {stats['customers_linked']}, "
-            f"установлено текущих контрагентов: {stats['current_customers_linked']}, "
-            f"не найдено в справочнике: {stats['suppliers_not_found']}, "
-            f"выполнено batch-обновлений: {stats['batch_updates']}"
+            f"Миграция завершена. Обработано анкет: {stats['forms_processed']}, "
+            f"обновлено: {stats['forms_updated']}, "
+            f"уже заполнено: {stats['already_filled']}, "
+            f"пользователей не найдено: {stats['users_not_found']}, "
+            f"контрагентов не найдено: {stats['customers_not_found']}"
         )
-
-    def _execute_batch_update(self, batch_updates):
-        """
-        Выполнение пакетного обновления пользователей.
-
-        Parameters
-        ----------
-        batch_updates : list
-            Список операций обновления
-        """
-        for update_op in batch_updates:
-            self.db.user.update_one(update_op["filter"], update_op["update"])
 
     def downgrade(self):
         """
-        Откат миграции: удаление полей customers и current_customer из всех документов User.
+        Откат миграции: удаление поля customer из всех документов FormSupplier.
 
-        Это безопасно, т.к. мы не изменяем suppliers и current_supplier.
+        Это безопасно, т.к. мы не изменяем другие поля.
         """
-        logger.info("Откат добавления полей customers и current_customer в User...")
+        logger.info("Откат заполнения поля customer в FormSupplier...")
 
-        result = self.db.user.update_many({}, {"$unset": {"customers": "", "current_customer": ""}})
+        result = self.db.formsupplier.update_many({}, {"$unset": {"customer": ""}})
 
-        logger.info(f"Удалены поля customers и current_customer из {result.modified_count} пользователей")
+        logger.info(f"Удалено поле customer из {result.modified_count} анкет")
         logger.info("Откат завершен")

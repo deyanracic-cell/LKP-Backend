@@ -51,7 +51,7 @@ class UndersupplyActualServiceLevelItem(BaseModelSchemaODM):
     category: Optional[str] = Field(description="Категория номенклатуры")
     family: Optional[str] = Field(description="Семья номенклатуры")
     item_code: Optional[int] = Field(description="Код номенклатуры", alias="itemCode")
-    supplier_code: Optional[int] = Field(None, description="Код поставщика", alias="supplierCode")
+    supplier_code: Optional[str] = Field(None, description="Код поставщика", alias="supplierCode")
     producer: Optional[str] = Field(description="Производитель")
     order_number: Optional[str] = Field(description="Номер заказа", alias="orderNumber")
 
