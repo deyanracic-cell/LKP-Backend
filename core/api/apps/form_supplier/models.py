@@ -2,7 +2,7 @@ import enum
 from datetime import datetime
 from typing import List, Optional
 
-from odmantic import EmbeddedModel, Field, Model
+from odmantic import EmbeddedModel, Field, Model, ObjectId
 from pydantic import BaseModel
 
 from core.api.apps.form_supplier.schemas.data import DiaDocCounteragentData
@@ -271,6 +271,7 @@ class FormSupplierFourthStep(BaseModel):
 class FormSupplier(Model):
     user_login: str = Field(description="Идентификатор/логин пользователя")
     current_supplier: Optional[str] = Field(description="Поставщик")
+    customer: Optional[ObjectId] = Field(default=None, description="Ссылка на справочник контрагентов (Customer)")
     status: str = Field(description="Статус анкеты FormSupplierStatuses")
     offer_id: Optional[str] = Field(default=None, description="Идентификатор анкеты Bitrix")
     created_at: datetime = Field(default_factory=datetime.now, description="Дата создания анкеты")

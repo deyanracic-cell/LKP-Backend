@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Optional, Union
@@ -17,6 +18,7 @@ from core.api.apps.user_managers.schemas.responses import (
 )
 from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
+from core.srv.func.customer_helpers import sync_supplier_dict_to_customer
 from core.srv.messages_log import MessagesLog
 from core.srv.services.protocols import Client1cProtocol
 
@@ -29,6 +31,8 @@ from core.srv.services.tasks.containers import (
 from core.srv.services.tasks.exceptions import OutdatedTaskException
 from core.srv.services.tasks.models import UpdateAccessGroupIn1CTaskData, UploadUserTo1CTaskData
 from core.srv.services.tasks.services import TasksService
+
+logger = logging.getLogger(__name__)
 
 
 class UserDBManagerForApi:
@@ -67,13 +71,29 @@ class UserDBManagerForApi:
             User, query.or_(User.login == self._user_data.email.lower(), User.email == self._user_data.email)
         )
 
-    def add_suppliers(self, user):
-        """
-        Добавление поставщиков пользователю
-        """
+    async def add_suppliers(self, user: User) -> User:
+        """Добавление поставщиков пользователю с синхронизацией Customer."""
+        # Update legacy suppliers field
         sup_ids = [sup.get("supplier_code") for sup in user.suppliers]
-        if self._user_data.supplier_codes not in sup_ids:
-            user.suppliers.append(Supplier(supplier_code=self._user_data.supplier_codes))
+        supplier_code_str = str(self._user_data.supplier_codes)
+        if supplier_code_str not in sup_ids:
+            user.suppliers.append(Supplier(supplier_code=supplier_code_str))
+
+        # Synchronize with Customer collection
+        if not user.customers:
+            user.customers = []
+
+        supplier_code_str = str(self._user_data.supplier_codes)
+        supplier_dict = {"id": supplier_code_str, "value": f"Контрагент {supplier_code_str}"}
+
+        try:
+            customer_id = await sync_supplier_dict_to_customer(supplier_dict)
+            if customer_id not in user.customers:
+                user.customers.append(customer_id)
+                logger.info(f"Added customer {customer_id} to user {user.login}")
+        except Exception as e:
+            logger.error(f"Failed to sync supplier to customer for user {user.login}: {e}")
+
         return user
 
     @staticmethod
@@ -96,14 +116,12 @@ class UserDBManagerForApi:
             raise ValueError("Пользователя с таким email не существует")
 
     async def update_user(self):
-        """
-        Метод для изменения пользователя
-        """
+        """Обновление пользователя с синхронизацией поставщиков."""
         user = await self.find_user_by_email()
         await self.check_missing_user(user)
         user.hashed_password = self._user_data.password
         user.name = self._user_data.full_name
-        user = self.add_suppliers(user)
+        user = await self.add_suppliers(user)  # Now async
 
         res = await engine.save(user)
         if res:
@@ -112,12 +130,28 @@ class UserDBManagerForApi:
         return res
 
     async def create_users(self):
-        """
-        Метод для создания пользователей
-        """
+        """Создание пользователей с синхронизацией Customer."""
         users_list = []
         for user_data in self._users_data:
-            suppliers = [Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else []
+            suppliers = [Supplier(supplier_code=str(user_data.supplier_codes))] if user_data.supplier_codes else []
+
+            # Synchronize with Customer collection
+            customer_ids = []
+            if user_data.supplier_codes:
+                codes_list = (
+                    [user_data.supplier_codes]
+                    if not isinstance(user_data.supplier_codes, list)
+                    else user_data.supplier_codes
+                )
+                for code_val in codes_list:
+                    code_str = str(code_val)
+                    supplier_dict = {"id": code_str, "value": f"Контрагент {code_str}"}
+                    try:
+                        customer_id = await sync_supplier_dict_to_customer(supplier_dict)
+                        customer_ids.append(customer_id)
+                    except Exception as e:
+                        logger.error(f"Failed to sync supplier {code_str} to customer: {e}")
+
             roles = []
             if user_data.roles:
                 for role_name in user_data.roles:
@@ -128,14 +162,15 @@ class UserDBManagerForApi:
             self._user_data = user_data
             user = await self.find_user_by_email()
             if user:
-                # уже существует
+                # User already exists
                 if user.suppliers:
                     raise ValueError("Пользователь с таким email уже существует")
 
-                # обновим поставщиков
+                # Update suppliers and customers
                 user.suppliers = suppliers
+                user.customers = customer_ids
             else:
-                # create
+                # Create new user
                 login = user_data.email.lower()
                 current_time = datetime.now()
 
@@ -143,6 +178,7 @@ class UserDBManagerForApi:
                     login=login,
                     name=user_data.full_name,
                     suppliers=suppliers,
+                    customers=customer_ids,  # New field
                     hashed_password=user_data.password,
                     email=user_data.email.lower(),
                     phone=user_data.phone,
@@ -161,7 +197,7 @@ class UserDBManagerForApi:
         result = await engine.save_all(users_list)
         if result:
             for user in users_list:
-                if len(user.suppliers):
+                if len(user.suppliers) or len(user.customers or []):
                     await self._upload_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
 
         return result
@@ -240,17 +276,17 @@ class User1CApiManager:
             raise User1CApiManagerException(res.get("messages"))
 
     @staticmethod
-    def _generate_supplier_codes(user: User) -> Optional[Union[int, List[Union[int, str]]]]:
-        supplier_codes = []
+    def _generate_supplier_codes(user: User) -> Optional[List[str]]:
+        """Генерация списка кодов поставщиков из данных пользователя."""
+        supplier_codes: List[str] = []
         if user.suppliers:
             for sup in user.suppliers:
-                code = dict(sup).get("supplier_code") or dict(sup).get("id")
-                if code:
-                    supplier_codes.append(int(code))
-                else:
-                    raise User1CApiManagerException(f"Отсутствует код поставщика для {user.login}: {user.suppliers}")
+                code = dict(sup).get("supplier_code")
+                if not code:
+                    raise User1CApiManagerException(f"Missing supplier_code for user {user.login}: {user.suppliers}")
+                supplier_codes.append(str(code))
 
-        return supplier_codes
+        return supplier_codes if supplier_codes else None
 
     @staticmethod
     def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:

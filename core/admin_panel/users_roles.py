@@ -10,6 +10,7 @@ from loguru import logger
 from odmantic import ObjectId, query
 
 from core.api.apps.auth.models import Permission, Role, Service, User
+from core.api.apps.customer.models import Customer
 from core.api.apps.user_managers.user_services_managers import UserServiceRoleDBManger
 from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
@@ -158,8 +159,27 @@ async def user_get(
     roles = await roles_with_selected(user.roles if user else [])
     user_auth = await get_item_user(request)
 
+    # Загружаем данные контрагентов для отображения
+    customers_data = []
+    if user and user.customers:
+        try:
+            # Фильтруем по списку ObjectId
+            customer_ids = [cust_id for cust_id in user.customers if isinstance(cust_id, ObjectId)]
+            if customer_ids:
+                customers_data = await engine.find(Customer, {"_id": {"$in": customer_ids}})
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"Ошибка при загрузке контрагентов для пользователя {login}: {e}")
+
     return templates.TemplateResponse(
-        "user.html", {"request": request, "data": user, "roles": roles, "login_old": login, "user_auth": user_auth}
+        "user.html",
+        {
+            "request": request,
+            "data": user,
+            "roles": roles,
+            "login_old": login,
+            "user_auth": user_auth,
+            "customers_data": customers_data,
+        },
     )
 
 
