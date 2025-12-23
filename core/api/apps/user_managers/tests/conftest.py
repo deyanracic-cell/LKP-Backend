@@ -1,7 +1,5 @@
 """Фикстуры для тестов user_managers"""
 
-from unittest.mock import AsyncMock, patch
-
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
@@ -22,9 +20,6 @@ def app() -> FastAPI:
 async def async_client(app: FastAPI) -> AsyncClient:
     """Возвращает асинхронный HTTP клиент с обходом авторизации"""
 
-    # FIXME-004: Патчим внутренние методы RequestVerificationService
-    # чтобы обойти всю авторизацию для тестов
-
     # Создаем фейкового пользователя
     mock_user = User(
         login="test@test.com",
@@ -35,31 +30,23 @@ async def async_client(app: FastAPI) -> AsyncClient:
     )
     object.__setattr__(mock_user, "id", ObjectId())
 
-    async def mock_verify_token_header(*args, **kwargs):
-        """Mock that bypasses all verification"""
-        return None
-
-    async def mock_get_user_by_token(*args, **kwargs):
-        """Return fake user"""
+    async def mock_verify_token_header():
+        """Mock dependency that bypasses token verification"""
         return mock_user
 
-    async def mock_has_access(*args, **kwargs):
-        """Always grant access"""
-        return True
+    async def mock_verify_token_auth():
+        """Mock dependency that bypasses auth verification"""
+        return mock_user
 
-    # Патчим все методы верификации
-    with patch.object(
-        RequestVerificationService, "verify_token_header", new=AsyncMock(side_effect=mock_verify_token_header)
-    ):
-        with patch.object(
-            RequestVerificationService, "verify_token_auth", new=AsyncMock(side_effect=mock_verify_token_header)
-        ):
-            with patch.object(RequestVerificationService, "_get_user_by_token", new=AsyncMock(return_value=mock_user)):
-                with patch.object(
-                    RequestVerificationService, "_has_access", new=AsyncMock(side_effect=mock_has_access)
-                ):
-                    # Добавляем Authorization header по умолчанию для всех запросов
-                    headers = {"Authorization": "JWT test-token"}
+    # Переопределяем зависимости FastAPI для тестов
+    app.dependency_overrides[RequestVerificationService.verify_token_header] = mock_verify_token_header
+    app.dependency_overrides[RequestVerificationService.verify_token_auth] = mock_verify_token_auth
 
-                    async with AsyncClient(app=app, base_url="http://test", headers=headers) as client:
-                        yield client
+    # Добавляем Authorization header для совместимости
+    headers = {"Authorization": "JWT test-token"}
+
+    async with AsyncClient(app=app, base_url="http://test", headers=headers) as client:
+        yield client
+
+    # Очищаем переопределения после тестов
+    app.dependency_overrides.clear()
