@@ -53,6 +53,7 @@ class TestRegistrationService:
         mock_service = Service(
             name="test_service",  # name is primary key
             code="test_service",
+            code_1c="12345",
             title="Test Service",
             description="Test Description",
             partner_view=True,
@@ -65,6 +66,7 @@ class TestRegistrationService:
         assert result[0].code == "test_service"
         assert result[0].title == "Test Service"
         assert result[0].description == "Test Description"
+        assert result[0].code_1c == "12345"
 
     @pytest.mark.asyncio
     async def test_get_services_filter_supplier_form(self, registration_service, mock_mongodb_engine):
@@ -74,6 +76,7 @@ class TestRegistrationService:
             Service(
                 name="supplier_form",
                 code="supplier_form",
+                code_1c="",
                 title="Supplier Form",
                 description="Form",
                 partner_view=True,
@@ -81,6 +84,7 @@ class TestRegistrationService:
             Service(
                 name="other_service",
                 code="other_service",
+                code_1c="67890",
                 title="Other Service",
                 description="Other",
                 partner_view=True,
@@ -98,9 +102,30 @@ class TestRegistrationService:
         """Тест сортировки сервисов по названию"""
 
         mock_services = [
-            Service(name="service_z", code="service_z", title="Z Service", description="Last", partner_view=True),
-            Service(name="service_a", code="service_a", title="A Service", description="First", partner_view=True),
-            Service(name="service_m", code="service_m", title="M Service", description="Middle", partner_view=True),
+            Service(
+                name="service_z",
+                code="service_z",
+                code_1c="111",
+                title="Z Service",
+                description="Last",
+                partner_view=True,
+            ),
+            Service(
+                name="service_a",
+                code="service_a",
+                code_1c="222",
+                title="A Service",
+                description="First",
+                partner_view=True,
+            ),
+            Service(
+                name="service_m",
+                code="service_m",
+                code_1c="333",
+                title="M Service",
+                description="Middle",
+                partner_view=True,
+            ),
         ]
         mock_mongodb_engine.find.return_value = mock_services
 

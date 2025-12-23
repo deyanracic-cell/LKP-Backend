@@ -3,7 +3,12 @@ def get_user_roles_pipeline(service_name):
         {"$match": {"services": {"$in": [service_name]}}},
         {"$unwind": {"path": "$services", "preserveNullAndEmptyArrays": True}},
         {
-            "$lookup": {"from": "service", "localField": "services", "foreignField": "_id", "as": "role_services"},
+            "$lookup": {
+                "from": "service",
+                "localField": "services",
+                "foreignField": "_id",
+                "as": "role_services",
+            },
         },
         {
             "$addFields": {

@@ -32,6 +32,7 @@ async def users_get(
     name: Optional[str] = None,
     email: Optional[str] = None,
     phone: Optional[str] = None,
+    main_user: Optional[str] = None,
     role: Optional[str] = None,
     page: int = 1,
     page_size: int = 50,
@@ -42,7 +43,8 @@ async def users_get(
     Список пользователей
     """
     logger.info(
-        f"users_get: {login}, {name}, {email}, {phone}, {role}, {page}, {page_size}, {sort_column}, {sort_direction}"
+        f"users_get: {login}, {name}, {email}, {phone}, {main_user}, {role}, "
+        f"{page}, {page_size}, {sort_column}, {sort_direction}"
     )
 
     params = {}
@@ -55,6 +57,8 @@ async def users_get(
         params["email"] = {"$regex": re.escape(email), "$options": "i"}
     if phone and phone != "":
         params["phone"] = phone.replace(r"[^\d]", "")
+    if main_user and main_user != "":
+        params["main_user"] = main_user.lower() == "true"
     if role and role != "":
         try:
             role_id = ObjectId(role)
@@ -112,6 +116,7 @@ async def users_get(
                 "name": name or "",
                 "email": email or "",
                 "phone": phone or "",
+                "main_user": main_user or "",
                 "role": role or "",
             },
             "sort": {"column": sort_column, "direction": sort_direction},
@@ -144,7 +149,12 @@ async def permissions_with_selected(selected_permissions):
                 selected = True
                 break
         permissions.append(
-            {"id": permission.id, "method": permission.method, "endpoint": permission.endpoint, "selected": selected}
+            {
+                "id": permission.id,
+                "method": permission.method,
+                "endpoint": permission.endpoint,
+                "selected": selected,
+            }
         )
 
     return permissions
@@ -153,22 +163,22 @@ async def permissions_with_selected(selected_permissions):
 @router.get("/users/{login}")
 @inject
 async def user_get(
-    request: Request, login: str, user_service: UserService = Depends(Provide[UsersAppContainer.user_service])
+    request: Request,
+    login: str,
+    user_service: UserService = Depends(Provide[UsersAppContainer.user_service]),
 ):
     user = await user_service.get_user_by_id(login)
     roles = await roles_with_selected(user.roles if user else [])
     user_auth = await get_item_user(request)
 
-    # Загружаем данные контрагентов для отображения
+    # Загружаем данные контрагентов для отображения в админке
     customers_data = []
     if user and user.customers:
         try:
-            # Фильтруем по списку ObjectId
-            customer_ids = [cust_id for cust_id in user.customers if isinstance(cust_id, ObjectId)]
-            if customer_ids:
-                customers_data = await engine.find(Customer, {"_id": {"$in": customer_ids}})
-        except Exception as e:  # noqa: BLE001
-            logger.error(f"Ошибка при загрузке контрагентов для пользователя {login}: {e}")
+            customers_data = await engine.find(Customer, Customer.id.in_(user.customers))
+            logger.debug(f"Загружено {len(customers_data)} контрагентов для пользователя {login}")
+        except Exception as e:
+            logger.error(f"Ошибка загрузки контрагентов для пользователя {login}: {e}")
 
     return templates.TemplateResponse(
         "user.html",
@@ -253,7 +263,8 @@ async def roles_get(request: Request):
     permissions = await engine.find(Permission)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse(
-        "roles.html", {"request": request, "items": items, "permissions": permissions, "user_auth": user_auth}
+        "roles.html",
+        {"request": request, "items": items, "permissions": permissions, "user_auth": user_auth},
     )
 
 
@@ -278,7 +289,13 @@ async def role_get(request: Request, id):
 
     return templates.TemplateResponse(
         "role.html",
-        {"request": request, "data": item, "role_old": id, "permissions": permissions, "user_auth": user_auth},
+        {
+            "request": request,
+            "data": item,
+            "role_old": id,
+            "permissions": permissions,
+            "user_auth": user_auth,
+        },
     )
 
 
@@ -408,7 +425,8 @@ async def services_get(request: Request):
     roles = await engine.find(Role)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse(
-        "services.html", {"request": request, "services": services, "roles": roles, "user_auth": user_auth}
+        "services.html",
+        {"request": request, "services": services, "roles": roles, "user_auth": user_auth},
     )
 
 

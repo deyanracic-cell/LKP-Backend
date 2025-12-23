@@ -30,6 +30,7 @@ class Service(Model):
     roles: Optional[List[ObjectId]] = []
     title: Optional[str] = ""
     code: Optional[str] = ""
+    code_1c: Optional[str] = ""
     description: Optional[str] = ""
     partner_view: Optional[bool] = False
 

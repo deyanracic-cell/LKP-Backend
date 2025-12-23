@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Union
 
 from pydantic import Field
 
@@ -9,7 +9,7 @@ from core.base.schemas.responses import SuccessResponseData
 
 
 class NewUserScheme(BaseModelSchemaODM):
-    supplier_codes: str | List[str] = Field(description="Код/коды поставщика")
+    supplier_codes: Union[int, List[Union[int, str]]] = Field(description="Код/коды поставщика")
     email: str = Field(description="Электронная почта")
     password: Optional[str] = Field(None, description="Пароль")
     phone: Optional[str] = Field(None, description="Номер телефона")
@@ -22,7 +22,7 @@ class NewUserScheme(BaseModelSchemaODM):
 
 
 class NewUserFor1CScheme(BaseModelSchemaODM):
-    supplier_codes: Optional[List[str]] = Field(None, description="Код/коды поставщика")
+    supplier_codes: Optional[Union[int, List[Union[int, str]]]] = Field(description="Код/коды поставщика")
     password: str = Field(description="Пароль")
     full_name: Optional[str] = Field(description="Полное имя")
 

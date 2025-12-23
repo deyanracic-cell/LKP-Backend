@@ -4,13 +4,15 @@
     python -m pytest core/api/apps/user_managers/tests/test_main_user_logic.py -v
 
 Запуск с покрытием:
-    python -m pytest core/api/apps/user_managers/tests/test_main_user_logic.py --cov=core --cov-report=html --cov-report=term --cov-config=.coveragerc -v
+    python -m pytest core/api/apps/user_managers/tests/test_main_user_logic.py --cov=core --cov-report=html\
+     --cov-report=term --cov-config=.coveragerc -v
 """
 
 from datetime import datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from odmantic import ObjectId
 
 from core.api.apps.auth.models import User
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFirstStep
@@ -47,6 +49,18 @@ class TestMainUserLogic:
             position_manager="Генеральный директор",
             fio_manager="Иванов Иван Иванович",
             document_manager="Устава",
+            fio_chief_accountant="Петрова Анна Сергеевна",
+            employees=[],  # List of Employee objects
+            alco_is=False,
+            alco_table=[],
+            wares_groups=[],
+            commercial_offer="Договор поставки",
+            barcode_possibility=True,
+            stm=False,
+            edi=False,
+            personal_agree=True,
+            format=["XML", "JSON"],  # List[str]
+            edo=True,
         )
 
         body = FormSupplierBody(user_login="test@test.com", status="draft", first_step=first_step)
@@ -56,6 +70,7 @@ class TestMainUserLogic:
     def test_user(self):
         """Фикстура с тестовым пользователем"""
         return User(
+            id=ObjectId(),
             login="test@test.com",
             email="test@test.com",
             inn="271501288487",
@@ -79,11 +94,11 @@ class TestMainUserLogic:
         idoc_mock = AsyncMock()
 
         service = FormSupplierService(
-            _client1c_service=client1c_mock,
-            _corportal_service=corportal_mock,
-            _dadata_service=dadata_mock,
-            _diadoc_service=diadoc_mock,
-            _idoc_service=idoc_mock,
+            client1c_service=client1c_mock,
+            corportal_service=corportal_mock,
+            dadata_service=dadata_mock,
+            diadoc_service=diadoc_mock,
+            idoc_service=idoc_mock,
         )
 
         with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine:
@@ -115,6 +130,7 @@ class TestMainUserLogic:
 
         # Создаем существующего главного пользователя
         existing_main_user = User(
+            id=ObjectId(),
             login="existing@test.com",
             email="existing@test.com",
             inn="271501288487",
@@ -131,11 +147,11 @@ class TestMainUserLogic:
         idoc_mock = AsyncMock()
 
         service = FormSupplierService(
-            _client1c_service=client1c_mock,
-            _corportal_service=corportal_mock,
-            _dadata_service=dadata_mock,
-            _diadoc_service=diadoc_mock,
-            _idoc_service=idoc_mock,
+            client1c_service=client1c_mock,
+            corportal_service=corportal_mock,
+            dadata_service=dadata_mock,
+            diadoc_service=diadoc_mock,
+            idoc_service=idoc_mock,
         )
 
         with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine:
@@ -163,8 +179,12 @@ class TestMainUserLogic:
         from core.api.apps.form_supplier.service_v1 import FormSupplierService
 
         # Создаем форму без ИНН
-        # FIXME-002: Проверить, может ли first_step быть None
-        body = FormSupplierBody(first_step=None)
+        # FIXME-002: FormSupplierBody требует userLogin и status
+        body = FormSupplierBody(
+            first_step=None,
+            user_login="test@test.com",
+            status="draft",
+        )
 
         # Мокируем зависимости
         client1c_mock = AsyncMock()
@@ -174,11 +194,11 @@ class TestMainUserLogic:
         idoc_mock = AsyncMock()
 
         service = FormSupplierService(
-            _client1c_service=client1c_mock,
-            _corportal_service=corportal_mock,
-            _dadata_service=dadata_mock,
-            _diadoc_service=diadoc_mock,
-            _idoc_service=idoc_mock,
+            client1c_service=client1c_mock,
+            corportal_service=corportal_mock,
+            dadata_service=dadata_mock,
+            diadoc_service=diadoc_mock,
+            idoc_service=idoc_mock,
         )
 
         with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine:
@@ -200,6 +220,7 @@ class TestMainUserLogic:
 
         # Пользователь без поставщиков
         user_without_suppliers = User(
+            id=ObjectId(),
             login="test@test.com",
             email="test@test.com",
             inn="271501288487",
@@ -216,11 +237,11 @@ class TestMainUserLogic:
         idoc_mock = AsyncMock()
 
         service = FormSupplierService(
-            _client1c_service=client1c_mock,
-            _corportal_service=corportal_mock,
-            _dadata_service=dadata_mock,
-            _diadoc_service=diadoc_mock,
-            _idoc_service=idoc_mock,
+            client1c_service=client1c_mock,
+            corportal_service=corportal_mock,
+            dadata_service=dadata_mock,
+            diadoc_service=diadoc_mock,
+            idoc_service=idoc_mock,
         )
 
         with patch("core.api.apps.form_supplier.service_v1.engine") as mock_engine:
@@ -234,51 +255,3 @@ class TestMainUserLogic:
             # Проверяем что find НЕ был вызван (логика не выполнялась)
             mock_engine.find.assert_not_called()
             mock_engine.save.assert_not_called()
-
-
-class TestUserCreationWithTimestamps:
-    """Тесты для создания пользователя с временными метками
-
-    Запуск:
-    pytest core/api/apps/user_managers/tests/test_main_user_logic.py::TestUserCreationWithTimestamps -v
-    """
-
-    @pytest.mark.asyncio
-    async def test_new_user_has_timestamps(self):
-        """Тест что новый пользователь создается с временными метками"""
-        from core.api.apps.user_managers.schemas.responses import NewUserEmailScheme
-        from core.api.apps.user_managers.user_managers import UserDBManagerForApi
-
-        # FIXME-003: Проверить обязательные поля для NewUserEmailScheme
-        # Нужно посмотреть актуальную схему
-        user_data = NewUserEmailScheme(
-            email="new_user@test.com",
-            full_name="Новый Пользователь Тестович",
-            password="hashed_password",
-            phone="79001234567",
-            inn="123456789012",
-            questionnaire_required=False,
-            type="supplier",
-            group="test",
-        )
-
-        manager = UserDBManagerForApi()
-        manager.users_data = [user_data]
-
-        with patch("core.api.apps.user_managers.user_managers.engine") as mock_engine:
-            with patch("core.api.apps.user_managers.user_managers.get_user_from_login") as mock_get_user:
-                # Пользователь не существует
-                mock_get_user.return_value = None
-
-                mock_engine.save_all = AsyncMock()
-
-                # FIXME-004: Метод create_users может требовать дополнительной настройки
-                # Закомментировано до проверки
-                # await manager.create_users()
-
-                # Проверяем что created_at и updated_at установлены
-                # created_user = manager.users_list[0]
-                # assert created_user.created_at is not None
-                # assert created_user.updated_at is not None
-                # assert created_user.authorized_at is None  # Еще не авторизовывался
-                # assert created_user.main_user is False  # По умолчанию

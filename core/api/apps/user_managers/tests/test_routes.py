@@ -4,7 +4,8 @@
     python -m pytest core/api/apps/user_managers/tests/test_routes.py -v
 
 Запуск с покрытием:
-    python -m pytest core/api/apps/user_managers/tests/test_routes.py --cov=core --cov-report=html --cov-report=term --cov-config=.coveragerc -v
+    python -m pytest core/api/apps/user_managers/tests/test_routes.py --cov=core --cov-report=html --cov-report=term\
+     --cov-config=.coveragerc -v
 """
 
 from datetime import datetime
@@ -30,8 +31,11 @@ class TestCheckUsersEndpoint(BaseTestCase):
         """Фикстура с тестовыми пользователями"""
         role1_id = ObjectId()
         role2_id = ObjectId()
+        user1_id = ObjectId()
+        user2_id = ObjectId()
 
         user1 = User(
+            id=user1_id,
             login="user1@test.com",
             email="user1@test.com",
             phone="79001234567",
@@ -48,6 +52,7 @@ class TestCheckUsersEndpoint(BaseTestCase):
         )
 
         user2 = User(
+            id=user2_id,
             login="user2@test.com",
             email="user2@test.com",
             phone="79009876543",
@@ -79,42 +84,49 @@ class TestCheckUsersEndpoint(BaseTestCase):
         users, _ = mock_users
 
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
-            with patch("core.srv.security.dependencies.RequestVerificationService.verify_token_header"):
-                # Мокируем поиск пользователей
-                mock_engine.find = AsyncMock(return_value=users)
+            # Мокируем поиск пользователей
+            mock_engine.find = AsyncMock(return_value=users)
 
-                # Мокируем поиск ролей для каждого пользователя
-                async def mock_find_one(model, condition):
-                    if model == Role:
-                        for role in mock_roles:
-                            if role.id == condition:
-                                return role
-                    return None
+            # Создаем словарь role_id -> role для быстрого поиска
+            roles_dict = {role.id: role for role in mock_roles}
 
-                mock_engine.find_one = AsyncMock(side_effect=mock_find_one)
+            async def mock_find_one(model, condition=None):
+                if model == Role:
+                    # Condition это QueryExpression типа {'_id': {'$eq': ObjectId(...)}}
+                    try:
+                        # Извлекаем ObjectId из query expression
+                        if isinstance(condition, dict) and "_id" in condition:
+                            role_id = condition["_id"].get("$eq")
+                            if role_id and role_id in roles_dict:
+                                return roles_dict[role_id]
+                    except Exception:
+                        pass
+                return None
 
-                response = await async_client.get("/api/v1.0/user_handlers/check_users?supplierId=105980")
+            mock_engine.find_one = AsyncMock(side_effect=mock_find_one)
 
-                assert response.status_code == status.HTTP_200_OK
-                data = response.json()
+            response = await async_client.get("/api/v1.0/user_handlers/check_users?supplierId=105980")
 
-                assert data["resultCode"] == 0
-                assert len(data["data"]) == 2
+            assert response.status_code == status.HTTP_200_OK
+            data = response.json()
 
-                # Проверка первого пользователя
-                user1_data = data["data"][0]
-                assert user1_data["email"] == "user1@test.com"
-                assert user1_data["main_user"] is True
-                assert user1_data["authorized_at"] == "17.12.2025"
-                assert "supplier_form" in user1_data["roles"]
-                assert "invoice" in user1_data["roles"]
+            assert data["resultCode"] == 0
+            assert len(data["data"]) == 2
 
-                # Проверка второго пользователя
-                user2_data = data["data"][1]
-                assert user2_data["email"] == "user2@test.com"
-                assert user2_data["main_user"] is False
-                assert user2_data["authorized_at"] == "16.12.2025"
-                assert "supplier_form" in user2_data["roles"]
+            # Проверка первого пользователя
+            user1_data = data["data"][0]
+            assert user1_data["email"] == "user1@test.com"
+            assert user1_data["mainUser"] is True  # camelCase alias
+            assert user1_data["authorizedAt"] == "17.12.2025"  # camelCase alias
+            assert "supplier_form" in user1_data["roles"]
+            assert "invoice" in user1_data["roles"]
+
+            # Проверка второго пользователя
+            user2_data = data["data"][1]
+            assert user2_data["email"] == "user2@test.com"
+            assert user2_data["mainUser"] is False  # camelCase alias
+            assert user2_data["authorizedAt"] == "16.12.2025"  # camelCase alias
+            assert "supplier_form" in user2_data["roles"]
 
     @pytest.mark.asyncio
     async def test_check_users_no_users_found(self, async_client):
@@ -149,8 +161,11 @@ class TestUpdateAccessPermissionEndpoint(BaseTestCase):
     def mock_users_for_update(self):
         """Фикстура с пользователями для обновления"""
         role_id = ObjectId()
+        user1_id = ObjectId()
+        user2_id = ObjectId()
 
         user1 = User(
+            id=user1_id,
             login="user1@test.com",
             email="user1@test.com",
             phone="79001234567",
@@ -167,6 +182,7 @@ class TestUpdateAccessPermissionEndpoint(BaseTestCase):
         )
 
         user2 = User(
+            id=user2_id,
             login="user2@test.com",
             email="user2@test.com",
             phone="79009876543",
@@ -188,22 +204,51 @@ class TestUpdateAccessPermissionEndpoint(BaseTestCase):
     async def test_update_access_permission_success(self, async_client, mock_users_for_update):
         """Тест успешного переключения главного пользователя"""
         users, role_id = mock_users_for_update
-        role = Role(id=role_id, name="supplier_form", description="Анкета поставщика")
+        role = Role(id=role_id, name="supplier_form", access=[])
 
         request_data = [
-            {"email": "user1@test.com", "main_user": False},
-            {"email": "user2@test.com", "main_user": True},
+            {
+                "id": "a1b2c3d4-5e6f-7g8h-9i0j-k1l2m3n4o5p6",
+                "user": "Тестовый Пользователь Один",
+                "inn": "271501288487",
+                "name": "ООО Тестовая компания",
+                "email": "user1@test.com",
+                "main_user": False,
+            },
+            {
+                "id": "a1b2c3d4-5e6f-7g8h-9i0j-k1l2m3n4o5p6",
+                "user": "Тестовый Пользователь Два",
+                "inn": "271501288487",
+                "name": "ООО Тестовая компания",
+                "email": "user2@test.com",
+                "main_user": True,
+            },
         ]
 
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
 
             async def mock_find_one(model, condition):
                 if model == User:
-                    for user in users:
-                        if user.email == condition:
-                            return user
+                    # ODMantic передает expression dict вида {'email': {'$eq': 'test@test.com'}}
+                    email = None
+                    if isinstance(condition, dict) and "email" in condition:
+                        email = condition["email"].get("$eq")
+                    elif isinstance(condition, str):
+                        # Fallback для случая, когда передан простой email
+                        email = condition
+
+                    if email:
+                        for user in users:
+                            if user.email == email:
+                                return user
                 elif model == Role:
-                    if role.id == condition:
+                    # Для роли передается ObjectId или dict
+                    if isinstance(condition, dict) and "_id" in condition:
+                        role_id = condition["_id"].get("$eq")
+                    else:
+                        role_id = condition
+
+                    if role_id == role.id:
                         return role
                 return None
 
@@ -224,18 +269,34 @@ class TestUpdateAccessPermissionEndpoint(BaseTestCase):
 
             # Находим пользователей по email
             if user1_updated["email"] == "user1@test.com":
-                assert user1_updated["main_user"] is False
-                assert user2_updated["main_user"] is True
+                assert user1_updated["mainUser"] is False  # camelCase alias
+                assert user2_updated["mainUser"] is True  # camelCase alias
             else:
-                assert user2_updated["main_user"] is False
-                assert user1_updated["main_user"] is True
+                assert user2_updated["mainUser"] is False  # camelCase alias
+                assert user1_updated["mainUser"] is True  # camelCase alias
 
     @pytest.mark.asyncio
     async def test_update_access_permission_multiple_main_users(self, async_client):
         """Тест что нельзя установить несколько главных пользователей"""
         request_data = [
-            {"email": "user1@test.com", "main_user": True},
-            {"email": "user2@test.com", "main_user": True},
+            {
+                "id": "test-uuid-1",
+                "user": "Тестовый Пользователь Один",
+                "inn": "271501288487",
+                "name": "ООО Тестовая компания",
+                "email": "user1@test.com",
+                "main_user": True,
+                "roles": [],
+            },
+            {
+                "id": "test-uuid-2",
+                "user": "Тестовый Пользователь Два",
+                "inn": "271501288487",
+                "name": "ООО Тестовая компания",
+                "email": "user2@test.com",
+                "main_user": True,
+                "roles": [],
+            },
         ]
 
         response = await async_client.post("/api/v1.0/user_handlers/update_access_permission", json=request_data)
@@ -244,13 +305,32 @@ class TestUpdateAccessPermissionEndpoint(BaseTestCase):
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         data = response.json()
         assert "messages" in data
+        assert data["resultCode"] == 1
+        assert len(data["data"]) == 0  # Пустой список при ошибке
+        assert any("main_user" in msg for msg in data["messages"])
 
     @pytest.mark.asyncio
     async def test_update_access_permission_no_main_user(self, async_client):
         """Тест что должен быть хотя бы один главный пользователь"""
         request_data = [
-            {"email": "user1@test.com", "main_user": False},
-            {"email": "user2@test.com", "main_user": False},
+            {
+                "id": "test-uuid-1",
+                "user": "Тестовый Пользователь Один",
+                "inn": "271501288487",
+                "name": "ООО Тестовая компания",
+                "email": "user1@test.com",
+                "main_user": False,
+                "roles": [],
+            },
+            {
+                "id": "test-uuid-2",
+                "user": "Тестовый Пользователь Два",
+                "inn": "271501288487",
+                "name": "ООО Тестовая компания",
+                "email": "user2@test.com",
+                "main_user": False,
+                "roles": [],
+            },
         ]
 
         response = await async_client.post("/api/v1.0/user_handlers/update_access_permission", json=request_data)
@@ -259,6 +339,9 @@ class TestUpdateAccessPermissionEndpoint(BaseTestCase):
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         data = response.json()
         assert "messages" in data
+        assert data["resultCode"] == 1
+        assert len(data["data"]) == 0  # Пустой список при ошибке
+        assert any("main_user" in msg for msg in data["messages"])
 
 
 class TestUserTimestamps(BaseTestCase):
@@ -277,6 +360,7 @@ class TestUserTimestamps(BaseTestCase):
 
         # Создаем тестового пользователя
         test_user = User(
+            id=ObjectId(),
             login="test@test.com",
             email="test@test.com",
             UUID="test-uuid",
@@ -290,7 +374,9 @@ class TestUserTimestamps(BaseTestCase):
 
         user_security_service_mock = AsyncMock()
         mock_token_data = type(
-            "TokenData", (), {"access_token": "token", "refresh_token": "refresh", "expires_in": 3600}
+            "TokenData",
+            (),
+            {"access_token": "token", "refresh_token": "refresh", "expires_in": 3600},
         )()
         user_security_service_mock.create_token_data_by_user.return_value = mock_token_data
 

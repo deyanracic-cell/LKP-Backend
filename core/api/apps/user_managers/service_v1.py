@@ -35,7 +35,9 @@ class AbstractUserManagers(abc.ABC):
         """Метод для проверки пользователей по ID поставщика"""
 
     @abc.abstractmethod
-    async def update_access_permission_handler(self, users_data: List[dict]) -> List[UserCheckDataScheme]:
+    async def update_access_permission_handler(
+        self, users_data: List[UserCheckDataScheme]
+    ) -> List[UserCheckDataScheme]:
         """Метод для обновления прав доступа (main_user)"""
 
 
@@ -121,18 +123,20 @@ class UserManagersService(AbstractUserManagers):
 
         return result
 
-    async def update_access_permission_handler(self, users_data: List[dict]) -> List[UserCheckDataScheme]:
+    async def update_access_permission_handler(
+        self, users_data: List[UserCheckDataScheme]
+    ) -> List[UserCheckDataScheme]:
         """Обновление признака главного пользователя (только один main_user=true)"""
         # Валидация: только один пользователь должен иметь main_user=true
-        main_users_count = sum(1 for user in users_data if user.get("main_user") is True)
+        main_users_count = sum(1 for user in users_data if user.main_user is True)
         if main_users_count != 1:
             raise ValueError("Ровно один пользователь должен иметь main_user=true")
 
         result = []
 
         for user_data in users_data:
-            email = user_data.get("email")
-            main_user_flag = user_data.get("main_user", False)
+            email = user_data.email
+            main_user_flag = user_data.main_user
 
             if not email:
                 continue
@@ -160,7 +164,7 @@ class UserManagersService(AbstractUserManagers):
                 auth_dt = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
                 authorized_at = auth_dt.strftime("%d.%m.%Y")
 
-            company_name = user_data.get("name", "")
+            company_name = user_data.name
 
             # Получение названий ролей
             role_names = []

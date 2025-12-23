@@ -12,6 +12,7 @@ from core.api.apps.user_managers.schemas.responses import (
     UpdateAccessPermissionResponseScheme,
     UserAccessGroupsOperationsResponseScheme,
     UserAccessGroupsOperationsScheme,
+    UserCheckDataScheme,
     UserUpdateResponseSchema,
 )
 from core.api.apps.user_managers.service_v1 import UserManagersService
@@ -24,7 +25,10 @@ v1_0 = APIRouter()
     "/create_users",
     response_model=NewUserSupplierResponseScheme,
     status_code=status.HTTP_201_CREATED,
-    responses={400: {"model": ErrorResponseData, "description": "Api  error"}, 422: {"model": ErrorResponseData}},
+    responses={
+        400: {"model": ErrorResponseData, "description": "Api  error"},
+        422: {"model": ErrorResponseData},
+    },
 )
 @inject
 async def create_users(
@@ -48,7 +52,10 @@ async def create_users(
     "/update_access_groups",
     response_model=UserAccessGroupsOperationsResponseScheme,
     status_code=status.HTTP_201_CREATED,
-    responses={400: {"model": ErrorResponseData, "description": "Api  error"}, 422: {"model": ErrorResponseData}},
+    responses={
+        400: {"model": ErrorResponseData, "description": "Api  error"},
+        422: {"model": ErrorResponseData},
+    },
 )
 @inject
 async def update_user_access_groups(
@@ -136,7 +143,7 @@ async def check_users(
 @inject
 async def update_access_permission(
     response: Response,
-    users_data: List[dict],
+    users_data: List[UserCheckDataScheme],
     service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
 ):
     """Переключение главного пользователя (только один main_user=true на контрагента)"""
@@ -144,9 +151,9 @@ async def update_access_permission(
         updated_users = await service.update_access_permission_handler(users_data)
     except UserManagersException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
-        return ErrorResponseData(messages=e.args)
+        return UpdateAccessPermissionResponseScheme(result_code=1, messages=list(e.args), data=[])
     except Exception as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
-        return ErrorResponseData(messages=[str(e)])
+        return UpdateAccessPermissionResponseScheme(result_code=1, messages=[str(e)], data=[])
 
     return UpdateAccessPermissionResponseScheme(data=updated_users)
