@@ -73,6 +73,7 @@ from core.api.apps.form_supplier.schemas.data import (
     ValueLabelData,
 )
 from core.api.apps.form_supplier.schemas.messages import FormStatusKafkaMessageData
+from core.api.apps.form_supplier.schemas.responses import FormSupplierEditData
 from core.api.apps.notifications.schemas.body import NotificationCreateBody
 from core.api.apps.notifications.service_v1 import AbstractNotifications
 from core.base.data import ObjectData
@@ -192,6 +193,10 @@ class AbstractFormSupplier(abc.ABC):
     @abc.abstractmethod
     async def get_standard_forms(self) -> List[StandardFormContractData]:
         """Метод для получения типовых форм договора"""
+
+    @abc.abstractmethod
+    async def find_form_for_edit(self, email: str, inn: str, name: str):
+        """Метод для поиска анкеты по ИНН и наименованию для предоставления доступа к редактированию"""
 
 
 class FormSupplierService(AbstractFormSupplier):
@@ -538,6 +543,62 @@ class FormSupplierService(AbstractFormSupplier):
         data = await engine.find_one(FormSupplier, params, FormSupplier.status != FormSupplierStatuses.DELETED.value)
         return data
 
+    async def find_form_for_edit(self, email: str, inn: str, name: str) -> FormSupplierEditData:
+        """
+        Поиск анкеты по ИНН и наименованию для предоставления доступа к редактированию.
+
+        Args:
+            email: Email пользователя
+            inn: ИНН компании
+            name: Наименование компании (поддерживает частичное совпадение)
+
+        Returns:
+            FormSupplierEditData: Данные анкеты для редактирования
+
+        Raises:
+            FormSupplierException: Если анкета не найдена
+        """
+        logger.info(f"Поиск анкеты для редактирования: email={email}, inn={inn}, name={name}")
+
+        # Поиск анкеты по ИНН и наименованию в первом шаге
+        query = {}
+        if email:
+            query["user_login"] = email
+        if inn:
+            query["first_step.inn"] = inn
+        if name:
+            query["first_step.full_name"] = {"$regex": name, "$options": "i"}
+
+        form = await engine.find_one(FormSupplier, query)
+
+        if form is None:
+            logger.warning(f"Анкета не найдена: email={email}, inn={inn}, name={name}")
+            raise FormSupplierException("Анкета с указанными ИНН и наименованием не найдена")
+
+        # Определяем статус для получения status_name
+        try:
+            status_obj = FormSupplierStatuses(form.status)
+            status_name = status_obj.status_name
+        except ValueError:
+            status_name = "Неизвестный статус"
+
+        form_data = keys_to_camelcase(form.model_dump())
+
+        logger.info(f"Анкета найдена успешно: form_id={form.id}, status={form.status}")
+
+        return FormSupplierEditData(
+            email=email,
+            inn=form.first_step.inn,
+            login=form.user_login,
+            name=form.first_step.full_name,
+            form_date=form.created_at,
+            questionnaire_required=True,
+            questionnaire_can_edit=True,
+            status=form.status,
+            status_name=status_name,
+            form_data=form_data,
+        )
+
     async def save_form_corportal(self, body):
         """Сохранение формы поставщика в корпоративном портале через протокол."""
         try:
@@ -599,6 +660,8 @@ class FormSupplierService(AbstractFormSupplier):
                     offer_id = str(offer_id)
                 form.offer_id = offer_id
                 form.status = FormSupplierStatuses.SENT.value
+                form.sent_at = datetime.now()
+                logger.info(f"Анкета отправлена на корпортал: form_id={form.id}, offer_id={offer_id}")
                 await engine.save(form)
 
                 # Set main_user flag for first user who submitted form with this INN and supplier
@@ -866,6 +929,13 @@ class UpdateFormStatusService(BaseService, AbstractUpdateFormStatusService):
         # обновляем статус
         status_name = FormSupplierStatuses(message.Status).status_name
         form.status = message.Status
+        form.updated_at = datetime.now()
+
+        # Устанавливаем sent_at если статус SENT и выше, и sent_at еще не установлен
+        if message.Status in ("2", "3", "4", "5", "6", "7", "8") and form.sent_at is None:
+            form.sent_at = datetime.now()
+            logger.info(f"Установлен sent_at для анкеты: form_id={form.id}, status={message.Status}")
+
         await engine.save(form)
 
         # запись истории
