@@ -4,6 +4,7 @@ from typing import List, Optional
 from tzlocal import get_localzone
 
 from core.api.apps.auth.models import Role, User
+from core.api.apps.customer.models import Customer
 from core.api.apps.user_managers.schemas.responses import (
     NewUserEmailScheme,
     NewUserScheme,
@@ -31,8 +32,8 @@ class AbstractUserManagers(abc.ABC):
         """Метод для Обновить права пользователя"""
 
     @abc.abstractmethod
-    async def check_users_handler(self, supplier_id: int) -> List[UserCheckDataScheme]:
-        """Метод для проверки пользователей по ID поставщика"""
+    async def check_users_handler(self, supplier_code: str) -> List[UserCheckDataScheme]:
+        """Метод для проверки пользователей по коду поставщика (Customer.code)"""
 
     @abc.abstractmethod
     async def update_access_permission_handler(
@@ -59,14 +60,18 @@ class UserManagersService(AbstractUserManagers):
         adding_roles_user_handler = RolesUserManager(user_data=user_data)
         await adding_roles_user_handler.update_user_access_groups()
 
-    async def check_users_handler(self, supplier_id: int) -> List[UserCheckDataScheme]:
-        """Проверка пользователей по ID контрагента"""
-        # Поиск пользователей с указанным ID контрагента и ролями
+    async def check_users_handler(self, supplier_code: str) -> List[UserCheckDataScheme]:
+        """Проверка пользователей по коду контрагента (Customer.code)"""
+        # Найти Customer по коду
+        customer = await engine.find_one(Customer, Customer.code == supplier_code)
+        if not customer:
+            raise ValueError(f"Customer with code {supplier_code} not found")
+
+        # Поиск пользователей, у которых есть ссылка на этого Customer
         users = await engine.find(
             User,
             {
-                "suppliers.supplier_code": supplier_id,
-                "roles": {"$exists": True, "$ne": []},
+                "customers": customer.id,
             },
         )
 
@@ -82,20 +87,19 @@ class UserManagersService(AbstractUserManagers):
             authorized_at: Optional[str] = None
             if user.authorized_at:
                 authorized_at = user.authorized_at.strftime("%d.%m.%Y")
-            elif hasattr(user.id, "generation_time"):
-                auth_dt = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
-                authorized_at = auth_dt.strftime("%d.%m.%Y")
+            else:
+                # Запасной вариант: получаем дату создания из ObjectId
+                try:
+                    # В ODMantic id доступен через атрибут модели
+                    if hasattr(user, "id") and user.id and hasattr(user.id, "generation_time"):
+                        auth_dt = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
+                        authorized_at = auth_dt.strftime("%d.%m.%Y")
+                except (AttributeError, TypeError):
+                    # Если не удалось получить дату из ObjectId, оставляем None
+                    pass
 
-            # Получение названия компании
-            company_name = ""
-            if user.current_supplier and isinstance(user.current_supplier, dict):
-                company_name = user.current_supplier.get("name", "") or user.current_supplier.get("value", "")
-            elif user.suppliers:
-                for supplier in user.suppliers:
-                    if isinstance(supplier, dict):
-                        if supplier.get("supplier_code") == supplier_id or supplier.get("id") == supplier_id:
-                            company_name = supplier.get("value", "")
-                            break
+            # Получение названия компании из Customer
+            company_name = customer.name
 
             # Получение названий ролей
             role_names = []
@@ -160,9 +164,14 @@ class UserManagersService(AbstractUserManagers):
             authorized_at: Optional[str] = None
             if user.authorized_at:
                 authorized_at = user.authorized_at.strftime("%d.%m.%Y")
-            elif hasattr(user.id, "generation_time"):
-                auth_dt = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
-                authorized_at = auth_dt.strftime("%d.%m.%Y")
+            else:
+                # Запасной вариант: получаем дату создания из ObjectId
+                try:
+                    if hasattr(user, "id") and user.id and hasattr(user.id, "generation_time"):
+                        auth_dt = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
+                        authorized_at = auth_dt.strftime("%d.%m.%Y")
+                except (AttributeError, TypeError):
+                    pass
 
             company_name = user_data.name
 

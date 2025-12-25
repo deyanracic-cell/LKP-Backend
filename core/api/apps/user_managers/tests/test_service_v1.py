@@ -136,7 +136,7 @@ class TestUserManagersService:
             mock_engine.find_one = AsyncMock(side_effect=mock_find_one)
             mock_engine.find = AsyncMock(return_value=users)
 
-            result = await service.check_users_handler(supplier_code="105980")
+            result = await service.check_users_handler("105980")
 
             assert len(result) == 2
             assert isinstance(result[0], UserCheckDataScheme)
@@ -164,9 +164,10 @@ class TestUserManagersService:
         """Тест когда контрагент не найден"""
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
             mock_engine.find_one = AsyncMock(return_value=None)
+            mock_engine.find = AsyncMock(return_value=[])
 
             with pytest.raises(ValueError, match="Customer with code 999999 not found"):
-                await service.check_users_handler(supplier_code="999999")
+                await service.check_users_handler("999999")
 
     @pytest.mark.asyncio
     async def test_check_users_handler_no_users(self, service, mock_customer):
@@ -175,7 +176,7 @@ class TestUserManagersService:
             mock_engine.find_one = AsyncMock(return_value=mock_customer)
             mock_engine.find = AsyncMock(return_value=[])
 
-            result = await service.check_users_handler(supplier_code="105980")
+            result = await service.check_users_handler("105980")
 
             assert len(result) == 0
 
@@ -222,7 +223,7 @@ class TestUserManagersService:
 
             mock_engine.find_one = AsyncMock(side_effect=mock_find_one)
 
-            result = await service.check_users_handler(supplier_code="100")
+            result = await service.check_users_handler("100")
 
             assert len(result) == 1
             assert result[0].surname == "Сидоров"

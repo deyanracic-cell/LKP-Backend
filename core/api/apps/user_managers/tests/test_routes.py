@@ -155,6 +155,7 @@ class TestCheckUsersEndpoint(BaseTestCase):
         """Тест когда контрагент не найден"""
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
             mock_engine.find_one = AsyncMock(return_value=None)  # Customer не найден
+            mock_engine.find = AsyncMock(return_value=[])  # На случай если дойдет до поиска users
 
             response = await async_client.get("/api/v1.0/user_handlers/check_users?supplierId=999999")
 
