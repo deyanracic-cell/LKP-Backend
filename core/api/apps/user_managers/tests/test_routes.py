@@ -16,6 +16,7 @@ from fastapi import status
 from odmantic import ObjectId
 
 from core.api.apps.auth.models import Role, User
+from core.api.apps.customer.models import Customer
 from core.base.test_base import BaseTestCase
 
 
@@ -27,12 +28,26 @@ class TestCheckUsersEndpoint(BaseTestCase):
     """
 
     @pytest.fixture
-    def mock_users(self):
+    def mock_customer(self):
+        """Фикстура с тестовым контрагентом"""
+        customer_id = ObjectId()
+        customer = Customer(
+            id=customer_id,
+            code="105980",
+            name="ООО Тестовая компания",
+            inn="271501288487",
+        )
+        object.__setattr__(customer, "id", customer_id)
+        return customer
+
+    @pytest.fixture
+    def mock_users(self, mock_customer):
         """Фикстура с тестовыми пользователями"""
         role1_id = ObjectId()
         role2_id = ObjectId()
         user1_id = ObjectId()
         user2_id = ObjectId()
+        customer_id = mock_customer.id
 
         user1 = User(
             id=user1_id,
@@ -42,8 +57,10 @@ class TestCheckUsersEndpoint(BaseTestCase):
             name="Иванов Иван Иванович",
             inn="271501288487",
             UUID="f3e2c3c0-4fd1-11f0-813d-005056bfd25b",
-            suppliers=[{"supplier_code": 105980, "value": "ООО Тестовая компания"}],
-            current_supplier={"name": "ООО Тестовая компания"},
+            customers=[customer_id],  # Новый подход
+            suppliers=[{"supplier_code": "105980", "value": "ООО Тестовая компания"}],  # Legacy
+            current_customer=customer_id,  # Новый подход
+            current_supplier={"name": "ООО Тестовая компания"},  # Legacy
             roles=[role1_id, role2_id],
             main_user=True,
             created_at=datetime(2025, 1, 1, 10, 0, 0),
@@ -59,8 +76,10 @@ class TestCheckUsersEndpoint(BaseTestCase):
             name="Петров Петр Петрович",
             inn="271501288487",
             UUID="a1b2c3d4-5e6f-7g8h-9i0j-k1l2m3n4o5p6",
-            suppliers=[{"supplier_code": 105980, "value": "ООО Тестовая компания"}],
-            current_supplier={"name": "ООО Тестовая компания"},
+            customers=[customer_id],  # Новый подход
+            suppliers=[{"supplier_code": "105980", "value": "ООО Тестовая компания"}],  # Legacy
+            current_customer=customer_id,  # Новый подход
+            current_supplier={"name": "ООО Тестовая компания"},  # Legacy
             roles=[role1_id],
             main_user=False,
             created_at=datetime(2025, 1, 10, 12, 0, 0),
@@ -79,8 +98,8 @@ class TestCheckUsersEndpoint(BaseTestCase):
         return [role1, role2]
 
     @pytest.mark.asyncio
-    async def test_check_users_success(self, async_client, mock_users, mock_roles):
-        """Тест успешного получения списка пользователей по supplierId"""
+    async def test_check_users_success(self, async_client, mock_customer, mock_users, mock_roles):
+        """Тест успешного получения списка пользователей по коду контрагента"""
         users, _ = mock_users
 
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
@@ -91,7 +110,9 @@ class TestCheckUsersEndpoint(BaseTestCase):
             roles_dict = {role.id: role for role in mock_roles}
 
             async def mock_find_one(model, condition=None):
-                if model == Role:
+                if model == Customer:
+                    return mock_customer
+                elif model == Role:
                     # Condition это QueryExpression типа {'_id': {'$eq': ObjectId(...)}}
                     try:
                         # Извлекаем ObjectId из query expression
@@ -116,6 +137,7 @@ class TestCheckUsersEndpoint(BaseTestCase):
             # Проверка первого пользователя
             user1_data = data["data"][0]
             assert user1_data["email"] == "user1@test.com"
+            assert user1_data["name"] == "ООО Тестовая компания"  # Из Customer
             assert user1_data["mainUser"] is True  # camelCase alias
             assert user1_data["authorizedAt"] == "17.12.2025"  # camelCase alias
             assert "supplier_form" in user1_data["roles"]
@@ -130,21 +152,20 @@ class TestCheckUsersEndpoint(BaseTestCase):
 
     @pytest.mark.asyncio
     async def test_check_users_no_users_found(self, async_client):
-        """Тест когда пользователи не найдены"""
+        """Тест когда контрагент не найден"""
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
-            mock_engine.find = AsyncMock(return_value=[])
+            mock_engine.find_one = AsyncMock(return_value=None)  # Customer не найден
 
             response = await async_client.get("/api/v1.0/user_handlers/check_users?supplierId=999999")
 
-            assert response.status_code == status.HTTP_200_OK
+            assert response.status_code == status.HTTP_404_NOT_FOUND
             data = response.json()
 
-            assert data["resultCode"] == 0
-            assert len(data["data"]) == 0
+            assert "Customer with code 999999 not found" in data["detail"]
 
     @pytest.mark.asyncio
     async def test_check_users_missing_supplier_id(self, async_client):
-        """Тест когда supplierId не передан"""
+        """Тест когда supplierId (код контрагента) не передан"""
         response = await async_client.get("/api/v1.0/user_handlers/check_users")
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY

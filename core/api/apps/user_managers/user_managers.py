@@ -6,6 +6,7 @@ from odmantic import query
 from starlette.exceptions import HTTPException
 
 from core.api.apps.auth.models import Role, User
+from core.api.apps.customer.models import Customer
 from core.api.apps.user_managers.models import AccessGroupOperation, Supplier
 from core.api.apps.user_managers.schemas.responses import (
     AccessGroupOperationScheme,
@@ -68,13 +69,38 @@ class UserDBManagerForApi:
             query.or_(User.login == self._user_data.email.lower(), User.email == self._user_data.email),
         )
 
-    def add_suppliers(self, user):
+    async def add_customers(self, user):
         """
-        Добавление поставщиков пользователю
+        Добавление контрагентов (Customer) пользователю через supplier_codes.
+
+        Этот метод находит или создает Customer по коду и добавляет ссылку в User.customers.
+        Также для обратной совместимости обновляет User.suppliers (устаревшее поле).
         """
-        sup_ids = [sup.get("supplier_code") for sup in user.suppliers]
-        if self._user_data.supplier_codes not in sup_ids:
-            user.suppliers.append(Supplier(supplier_code=self._user_data.supplier_codes))
+        supplier_code = str(self._user_data.supplier_codes)
+
+        # Найти или создать Customer
+        customer = await engine.find_one(Customer, Customer.code == supplier_code)
+        if not customer:
+            # Создаем нового Customer с минимальной информацией
+            customer = Customer(
+                code=supplier_code,
+                name=f"Контрагент {supplier_code}",  # Будет обновлено при синхронизации с 1С
+            )
+            await engine.save(customer)
+
+        # Добавляем в customers, если еще нет
+        if not user.customers:
+            user.customers = []
+        if customer.id not in user.customers:
+            user.customers.append(customer.id)
+
+        # Устаревшее поле: обновляем suppliers для обратной совместимости
+        sup_ids = [sup.get("supplier_code") for sup in user.suppliers] if user.suppliers else []
+        if supplier_code not in sup_ids:
+            if not user.suppliers:
+                user.suppliers = []
+            user.suppliers.append(Supplier(supplier_code=supplier_code))
+
         return user
 
     @staticmethod
@@ -104,7 +130,7 @@ class UserDBManagerForApi:
         await self.check_missing_user(user)
         user.hashed_password = self._user_data.password
         user.name = self._user_data.full_name
-        user = self.add_suppliers(user)
+        user = await self.add_customers(user)
 
         res = await engine.save(user)
         if res:
@@ -114,11 +140,29 @@ class UserDBManagerForApi:
 
     async def create_users(self):
         """
-        Метод для создания пользователей
+        Метод для создания пользователей.
+
+        Создает пользователей с ссылками на Customer (новый подход) и suppliers (устаревшее поле).
         """
         users_list = []
         for user_data in self._users_data:
-            suppliers = [Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else []
+            # Устаревшее поле suppliers для обратной совместимости с 1С
+            suppliers = [Supplier(supplier_code=str(user_data.supplier_codes))] if user_data.supplier_codes else []
+
+            # Новый подход: создание ссылок на Customer
+            customers = []
+            if user_data.supplier_codes:
+                supplier_code = str(user_data.supplier_codes)
+                customer = await engine.find_one(Customer, Customer.code == supplier_code)
+                if not customer:
+                    # Создаем нового Customer с минимальной информацией
+                    customer = Customer(
+                        code=supplier_code,
+                        name=f"Контрагент {supplier_code}",  # Будет обновлено при синхронизации с 1С
+                    )
+                    await engine.save(customer)
+                customers.append(customer.id)
+
             roles = []
             if user_data.roles:
                 for role_name in user_data.roles:
@@ -130,20 +174,22 @@ class UserDBManagerForApi:
             user = await self.find_user_by_email()
             if user:
                 # уже существует
-                if user.suppliers:
+                if user.customers or user.suppliers:
                     raise ValueError("Пользователь с таким email уже существует")
 
-                # обновим поставщиков
+                # обновим контрагентов
+                user.customers = customers
                 user.suppliers = suppliers
             else:
-                # create
+                # создаем нового
                 login = user_data.email.lower()
                 current_time = datetime.now()
 
                 user = User(
                     login=login,
                     name=user_data.full_name,
-                    suppliers=suppliers,
+                    customers=customers,  # Новый подход
+                    suppliers=suppliers,  # Устаревшее поле
                     hashed_password=user_data.password,
                     email=user_data.email.lower(),
                     phone=user_data.phone,

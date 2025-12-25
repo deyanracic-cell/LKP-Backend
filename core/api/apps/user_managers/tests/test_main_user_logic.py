@@ -15,6 +15,7 @@ import pytest
 from odmantic import ObjectId
 
 from core.api.apps.auth.models import User
+from core.api.apps.customer.models import Customer
 from core.api.apps.form_supplier.schemas.body import FormSupplierBody, FormSupplierFirstStep
 
 
@@ -28,7 +29,7 @@ class TestMainUserLogic:
     @pytest.fixture
     def form_body(self):
         """Фикстура с телом формы поставщика"""
-        # FIXME-001: FormSupplierFirstStep требует много обязательных полей
+        # FormSupplierFirstStep требует много обязательных полей.
         # В продакшене эти данные приходят из формы, для тестов используем минимальный набор
         first_step = FormSupplierFirstStep(
             inn="271501288487",
@@ -67,19 +68,36 @@ class TestMainUserLogic:
         return body
 
     @pytest.fixture
-    def test_user(self):
+    def test_customer(self):
+        """Фикстура с тестовым контрагентом"""
+        customer_id = ObjectId()
+        customer = Customer(
+            id=customer_id,
+            code="105980",
+            name="ООО Тестовая",
+            inn="271501288487",
+        )
+        object.__setattr__(customer, "id", customer_id)
+        return customer
+
+    @pytest.fixture
+    def test_user(self, test_customer):
         """Фикстура с тестовым пользователем"""
-        return User(
-            id=ObjectId(),
+        user_id = ObjectId()
+        user = User(
+            id=user_id,
             login="test@test.com",
             email="test@test.com",
             inn="271501288487",
             UUID="test-uuid",
-            suppliers=[{"supplier_code": 105980, "value": "ООО Тестовая"}],
+            customers=[test_customer.id],  # Новый подход
+            suppliers=[{"supplier_code": "105980", "value": "ООО Тестовая"}],  # Legacy
             main_user=False,
             created_at=datetime.now(),
             updated_at=datetime.now(),
         )
+        object.__setattr__(user, "id", user_id)
+        return user
 
     @pytest.mark.asyncio
     async def test_set_main_user_first_form_submission(self, form_body, test_user):

@@ -15,6 +15,7 @@ import pytest
 from odmantic import ObjectId
 
 from core.api.apps.auth.models import Role, User
+from core.api.apps.customer.models import Customer
 from core.api.apps.user_managers.schemas.responses import UserCheckDataScheme
 from core.api.apps.user_managers.service_v1 import UserManagersService
 
@@ -33,12 +34,26 @@ class TestUserManagersService:
         return UserManagersService(client1c_service=client1c_mock)
 
     @pytest.fixture
-    def mock_users(self):
+    def mock_customer(self):
+        """Фикстура с тестовым контрагентом"""
+        customer_id = ObjectId()
+        customer = Customer(
+            id=customer_id,
+            code="105980",
+            name="ООО Тестовая компания",
+            inn="271501288487",
+        )
+        object.__setattr__(customer, "id", customer_id)
+        return customer
+
+    @pytest.fixture
+    def mock_users(self, mock_customer):
         """Фикстура с тестовыми пользователями"""
         role1_id = ObjectId()
         role2_id = ObjectId()
         user1_id = ObjectId()
         user2_id = ObjectId()
+        customer_id = mock_customer.id
 
         user1 = User(
             id=user1_id,
@@ -48,8 +63,10 @@ class TestUserManagersService:
             name="Иванов Иван Иванович",
             inn="271501288487",
             UUID="f3e2c3c0-4fd1-11f0-813d-005056bfd25b",
-            suppliers=[{"supplier_code": 105980, "value": "ООО Тестовая компания"}],
-            current_supplier={"name": "ООО Тестовая компания"},
+            customers=[customer_id],  # Новый подход
+            suppliers=[{"supplier_code": "105980", "value": "ООО Тестовая компания"}],  # Legacy
+            current_customer=customer_id,  # Новый подход
+            current_supplier={"name": "ООО Тестовая компания"},  # Legacy
             roles=[role1_id, role2_id],
             main_user=True,
             created_at=datetime(2025, 1, 1, 10, 0, 0),
@@ -65,8 +82,10 @@ class TestUserManagersService:
             name="Петров Петр Петрович",
             inn="271501288487",
             UUID="a1b2c3d4-5e6f-7g8h-9i0j-k1l2m3n4o5p6",
-            suppliers=[{"supplier_code": 105980, "value": "ООО Тестовая компания"}],
-            current_supplier={"name": "ООО Тестовая компания"},
+            customers=[customer_id],  # Новый подход
+            suppliers=[{"supplier_code": "105980", "value": "ООО Тестовая компания"}],  # Legacy
+            current_customer=customer_id,  # Новый подход
+            current_supplier={"name": "ООО Тестовая компания"},  # Legacy
             roles=[role1_id],
             main_user=False,
             created_at=datetime(2025, 1, 10, 12, 0, 0),
@@ -75,7 +94,7 @@ class TestUserManagersService:
         )
 
         # Принудительно устанавливаем id как атрибут для доступа в тестах
-        # FIXME-002: В odmantic id недоступен напрямую у моков, устанавливаем вручную
+        # В odmantic id недоступен напрямую у моков, устанавливаем вручную
         object.__setattr__(user1, "id", user1_id)
         object.__setattr__(user2, "id", user2_id)
 
@@ -90,18 +109,19 @@ class TestUserManagersService:
         return [role1, role2]
 
     @pytest.mark.asyncio
-    async def test_check_users_handler_success(self, service, mock_users, mock_roles):
-        """Тест успешного получения пользователей по supplierId"""
+    async def test_check_users_handler_success(self, service, mock_customer, mock_users, mock_roles):
+        """Тест успешного получения пользователей по supplier_code"""
         users, _ = mock_users
 
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
-            mock_engine.find = AsyncMock(return_value=users)
-
             # Создаем словарь role_id -> role для быстрого поиска
             roles_dict = {role.id: role for role in mock_roles}
 
             async def mock_find_one(model, condition=None):
-                if model == Role:
+                if model == Customer:
+                    # Ищем Customer по code
+                    return mock_customer
+                elif model == Role:
                     # Condition это QueryExpression типа {'_id': {'$eq': ObjectId(...)}}
                     try:
                         # Извлекаем ObjectId из query expression
@@ -114,8 +134,9 @@ class TestUserManagersService:
                 return None
 
             mock_engine.find_one = AsyncMock(side_effect=mock_find_one)
+            mock_engine.find = AsyncMock(return_value=users)
 
-            result = await service.check_users_handler(supplier_id=105980)
+            result = await service.check_users_handler(supplier_code="105980")
 
             assert len(result) == 2
             assert isinstance(result[0], UserCheckDataScheme)
@@ -124,6 +145,7 @@ class TestUserManagersService:
             assert result[0].email == "user1@test.com"
             assert result[0].main_user is True
             assert result[0].authorized_at == "17.12.2025"
+            assert result[0].name == "ООО Тестовая компания"  # Из Customer
             assert len(result[0].roles) == 2
             assert "supplier_form" in result[0].roles
             assert "invoice" in result[0].roles
@@ -132,18 +154,28 @@ class TestUserManagersService:
             assert result[1].email == "user2@test.com"
             assert result[1].main_user is False
             # Так как authorized_at=None, используется id.generation_time
-            # FIXME-003: В реальной БД для пользователей без авторизации authorized_at должен быть пустым
-            # но так как у нас ObjectId с generation_time, он используется как fallback
+            # В реальной БД для пользователей без авторизации authorized_at должен быть пустым,
+            # но так как у нас ObjectId с generation_time, он используется как запасной вариант
             assert result[1].authorized_at is not None  # Берется из id.generation_time
             assert len(result[1].roles) == 1
 
     @pytest.mark.asyncio
-    async def test_check_users_handler_no_users(self, service):
-        """Тест когда пользователи не найдены"""
+    async def test_check_users_handler_no_customer(self, service):
+        """Тест когда контрагент не найден"""
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
+            mock_engine.find_one = AsyncMock(return_value=None)
+
+            with pytest.raises(ValueError, match="Customer with code 999999 not found"):
+                await service.check_users_handler(supplier_code="999999")
+
+    @pytest.mark.asyncio
+    async def test_check_users_handler_no_users(self, service, mock_customer):
+        """Тест когда пользователи не найдены для существующего контрагента"""
+        with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
+            mock_engine.find_one = AsyncMock(return_value=mock_customer)
             mock_engine.find = AsyncMock(return_value=[])
 
-            result = await service.check_users_handler(supplier_id=999999)
+            result = await service.check_users_handler(supplier_code="105980")
 
             assert len(result) == 0
 
@@ -152,6 +184,15 @@ class TestUserManagersService:
         """Тест корректного разбора ФИО пользователя"""
         role_id = ObjectId()
         user_id = ObjectId()
+        customer_id = ObjectId()
+
+        # Создаем тестового Customer
+        test_customer = Customer(
+            id=customer_id,
+            code="100",
+            name="Компания",
+        )
+        object.__setattr__(test_customer, "id", customer_id)
 
         user = User(
             id=user_id,
@@ -160,25 +201,28 @@ class TestUserManagersService:
             name="Сидоров Сидор Сидорович",
             inn="123456789012",
             UUID="test-uuid",
-            suppliers=[{"supplier_code": 100, "value": "Компания"}],
+            customers=[customer_id],  # Новый подход
+            suppliers=[{"supplier_code": "100", "value": "Компания"}],  # Legacy
             roles=[role_id],
             main_user=False,
         )
 
-        # FIXME-002: В odmantic id недоступен напрямую у моков, устанавливаем вручную
+        # В odmantic id недоступен напрямую у моков, устанавливаем вручную
         object.__setattr__(user, "id", user_id)
 
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
             mock_engine.find = AsyncMock(return_value=[user])
 
             async def mock_find_one(model, condition):
-                if model == Role:
+                if model == Customer:
+                    return test_customer
+                elif model == Role:
                     return Role(id=role_id, name="test_role", access=[], disabled=False)
                 return None
 
             mock_engine.find_one = AsyncMock(side_effect=mock_find_one)
 
-            result = await service.check_users_handler(supplier_id=100)
+            result = await service.check_users_handler(supplier_code="100")
 
             assert len(result) == 1
             assert result[0].surname == "Сидоров"

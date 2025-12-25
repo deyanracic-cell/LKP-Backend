@@ -2,6 +2,7 @@ from typing import List
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.exceptions import HTTPException
 
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.user_managers.exceptions import UserManagersException
@@ -109,24 +110,33 @@ async def update_user(
     status_code=status.HTTP_200_OK,
     responses={
         200: {"model": CheckUsersResponseScheme, "description": "OK"},
-        400: {"model": ErrorResponseData, "description": "Api error"},
+        400: {"description": "Bad Request - некорректный запрос"},
+        404: {"description": "Not Found - контрагент не найден"},
     },
 )
 @inject
 async def check_users(
-    response: Response,
-    supplierId: int = Query(..., description="ID контрагента"),
+    supplierId: str = Query(..., description="Код контрагента"),
     service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
 ):
-    """Проверка пользователей по ID контрагента"""
+    """Проверка пользователей по коду контрагента (Customer.code)"""
     try:
         users_data = await service.check_users_handler(supplierId)
+    except ValueError as e:
+        # Customer не найден - это 404 ошибка
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except UserManagersException as e:
-        response.status_code = status.HTTP_400_BAD_REQUEST
-        return ErrorResponseData(messages=e.args)
+        # Бизнес-логика ошибки - 400
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e.args[0]) if e.args else "Ошибка обработки запроса",
+        )
     except Exception as e:
-        response.status_code = status.HTTP_400_BAD_REQUEST
-        return ErrorResponseData(messages=[str(e)])
+        # Неожиданная ошибка - 500
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Внутренняя ошибка сервера: {str(e)}",
+        )
 
     return CheckUsersResponseScheme(data=users_data)
 
