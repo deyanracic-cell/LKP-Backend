@@ -161,7 +161,9 @@ class TestCheckUsersEndpoint(BaseTestCase):
             assert response.status_code == status.HTTP_404_NOT_FOUND
             data = response.json()
 
-            assert "Customer with code 999999 not found" in data["detail"]
+            # HTTPException перехватывается глобальным handler и форматируется как ErrorResponseData
+            assert data["resultCode"] == 1
+            assert "Customer with code 999999 not found" in str(data["messages"])
 
     @pytest.mark.asyncio
     async def test_check_users_missing_supplier_id(self, async_client):
