@@ -111,8 +111,8 @@ class CommService(AbstractComm):
         return content.get("data")
 
     async def get_available_temp_modes(self, supplier_id=None):
-        # FIXME-COMM-001: This endpoint is NOT in core/ section, but in scheduleDelivery/
-        # Should be refactored to use a separate ScheduleDeliveryProtocol or moved to correct service
+        # FIXME-COMM-001: Этот endpoint НЕ в секции core/, а в scheduleDelivery/
+        # Следует отрефакторить для использования отдельного ScheduleDeliveryProtocol или перенести в правильный сервис
         content = await self._client1c.get_endpoint(
             f"scheduleDelivery/supplier/availableTempModes/{supplier_id}"
         )

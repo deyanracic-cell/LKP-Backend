@@ -1,4 +1,4 @@
-"""Common fixtures for comm tests."""
+"""Общие фикстуры для тестов модуля comm."""
 
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock
@@ -16,10 +16,10 @@ from core.srv.db.repositories.users import UserMongoRepository
 
 @pytest.fixture
 def mock_user() -> User:
-    """Create a mock user for testing.
+    """Создать мок пользователя для тестирования.
 
     Returns:
-        User: Test user with supplier and service data
+        User: Тестовый пользователь с данными поставщика и сервисов
     """
     user = User(
         login="test_user@example.com",
@@ -38,26 +38,38 @@ def mock_user() -> User:
 
 @pytest.fixture
 def mock_client1c_protocol(mocker: "MockerFixture") -> AsyncMock:
-    """Create a mock for Client1cProtocol.
+    """Создать мок для Client1cProtocol.
 
     Args:
-        mocker: pytest-mock fixture
+        mocker: фикстура pytest-mock
 
     Returns:
-        AsyncMock: Mock object for Client1cProtocol
+        AsyncMock: Мок-объект для Client1cProtocol
     """
     mock_client = mocker.AsyncMock()
 
-    # Default responses for common methods
+    # Ответы по умолчанию для общих методов
     mock_client.get_user_segments.return_value = {"error": 0, "data": ["segment1", "segment2"]}
     mock_client.get_user_suppliers.return_value = {
         "error": 0,
         "data": {"suppliers": ["supplier1"], "currentSupplier": "supplier1"},
     }
-    mock_client.get_stores.return_value = {"error": 0, "data": [{"id": "store1", "name": "Store 1"}]}
-    mock_client.get_segments.return_value = {"error": 0, "data": [{"id": "seg1", "name": "Segment 1"}]}
-    mock_client.get_wares_groups.return_value = {"error": 0, "data": [{"id": "wg1", "name": "Wares Group 1"}]}
-    mock_client.get_available_stores.return_value = {"error": 0, "data": [{"id": "as1", "name": "Available Store 1"}]}
+    mock_client.get_stores.return_value = {
+        "error": 0,
+        "data": [{"id": "store1", "name": "Store 1"}],
+    }
+    mock_client.get_segments.return_value = {
+        "error": 0,
+        "data": [{"id": "seg1", "name": "Segment 1"}],
+    }
+    mock_client.get_wares_groups.return_value = {
+        "error": 0,
+        "data": [{"id": "wg1", "name": "Wares Group 1"}],
+    }
+    mock_client.get_available_stores.return_value = {
+        "error": 0,
+        "data": [{"id": "as1", "name": "Available Store 1"}],
+    }
     mock_client.get_available_segments.return_value = {
         "error": 0,
         "data": [{"id": "aseg1", "name": "Available Segment 1"}],
@@ -66,7 +78,10 @@ def mock_client1c_protocol(mocker: "MockerFixture") -> AsyncMock:
         "error": 0,
         "data": [{"id": "prod1", "name": "Producer 1"}],
     }
-    mock_client.get_endpoint.return_value = {"error": 0, "data": [{"id": "temp1", "name": "Temp Mode 1"}]}
+    mock_client.get_endpoint.return_value = {
+        "error": 0,
+        "data": [{"id": "temp1", "name": "Temp Mode 1"}],
+    }
     mock_client.get_supplier_wares_groups.return_value = {
         "error": 0,
         "data": [{"id": "swg1", "name": "Supplier Wares Group 1"}],
@@ -77,13 +92,13 @@ def mock_client1c_protocol(mocker: "MockerFixture") -> AsyncMock:
 
 @pytest.fixture
 def mock_user_repository(mocker: "MockerFixture") -> AsyncMock:
-    """Create a mock for UserMongoRepository.
+    """Создать мок для UserMongoRepository.
 
     Args:
-        mocker: pytest-mock fixture
+        mocker: фикстура pytest-mock
 
     Returns:
-        AsyncMock: Mock object for UserMongoRepository
+        AsyncMock: Мок-объект для UserMongoRepository
     """
     mock_repo = mocker.AsyncMock(spec=UserMongoRepository)
     return mock_repo
@@ -91,14 +106,13 @@ def mock_user_repository(mocker: "MockerFixture") -> AsyncMock:
 
 @pytest.fixture
 def comm_service(mock_client1c_protocol: AsyncMock, mock_user_repository: AsyncMock) -> CommService:
-    """Create CommService with mocked dependencies.
+    """Создать CommService с мок-зависимостями.
 
     Args:
-        mock_client1c_protocol: Mocked Client1cProtocol
-        mock_user_repository: Mocked UserMongoRepository
+        mock_client1c_protocol: Мок Client1cProtocol
+        mock_user_repository: Мок UserMongoRepository
 
     Returns:
-        CommService: Service instance with mocked dependencies
+        CommService: Экземпляр сервиса с мок-зависимостями
     """
     return CommService(_client1c=mock_client1c_protocol, _user_repository=mock_user_repository)
-
