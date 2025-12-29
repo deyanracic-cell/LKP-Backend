@@ -38,6 +38,38 @@ class Client1cBusinessService(Client1cService):
         """Получить поставщиков пользователя из 1C."""
         return await self.get(self._build_url(f"user/suppliers/{user_uuid}"), MethodResult.Data)
 
+    async def get_stores(self) -> Any:
+        """Получить список магазинов из 1C."""
+        return await self.get(self._build_url("stores"), MethodResult.Data)
+
+    async def get_segments(self) -> Any:
+        """Получить список сегментов из 1C."""
+        return await self.get(self._build_url("segments"), MethodResult.Data)
+
+    async def get_wares_groups(self) -> Any:
+        """Получить список групп товаров из 1C."""
+        return await self.get(self._build_url("wares_groups"), MethodResult.Data)
+
+    async def get_available_stores(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
+        """Получить доступные магазины для поставщика."""
+        return await self.get(self._build_url(f"supplier/availableStores/{supplier_id}"), MethodResult.Data, params)
+
+    async def get_available_segments(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
+        """Получить доступные сегменты для поставщика."""
+        return await self.get(
+            self._build_url(f"supplier/availableSegments/{supplier_id}"), MethodResult.Data, params
+        )
+
+    async def get_available_producers(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
+        """Получить доступных производителей для поставщика."""
+        return await self.get(
+            self._build_url(f"supplier/availableProducers/{supplier_id}"), MethodResult.Data, params
+        )
+
+    async def get_supplier_wares_groups(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
+        """Получить группы товаров для конкретного поставщика."""
+        return await self.get(self._build_url(f"supplier/{supplier_id}/wares_groups"), MethodResult.Data, params)
+
     async def get_endpoint(
         self, endpoint: str, method_result: MethodResult = MethodResult.Data, params: Dict[str, Any] = None
     ) -> Any:
