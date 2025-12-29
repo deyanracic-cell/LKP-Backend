@@ -1,4 +1,4 @@
-"""Tests for CommService."""
+"""Тесты для CommService."""
 
 import pytest
 
@@ -8,13 +8,13 @@ from core.api.apps.comm.service_v1 import CommService
 
 
 class TestCommServiceGetUserSegments:
-    """Tests for get_user_segments method."""
+    """Тесты для метода get_user_segments."""
 
     async def test_get_user_segments_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of user segments.
+        """Тест успешного получения сегментов пользователя.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_user_segments("test-user-id")
 
@@ -24,26 +24,29 @@ class TestCommServiceGetUserSegments:
     async def test_get_user_segments_with_error(
         self, comm_service: CommService, mock_client1c_protocol
     ) -> None:
-        """Test error handling when 1C returns error.
+        """Тест обработки ошибки при возврате ошибки от 1C.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
-            mock_client1c_protocol: Mocked Client1cProtocol
+            comm_service: фикстура CommService с мок-зависимостями
+            mock_client1c_protocol: мок Client1cProtocol
         """
-        mock_client1c_protocol.get_user_segments.return_value = {"error": 1, "messages": ["Test error"]}
+        mock_client1c_protocol.get_user_segments.return_value = {
+            "error": 1,
+            "messages": ["Test error"],
+        }
 
         with pytest.raises(CommException):
             await comm_service.get_user_segments("test-user-id")
 
 
 class TestCommServiceGetUserSuppliers:
-    """Tests for get_user_suppliers method."""
+    """Тесты для метода get_user_suppliers."""
 
     async def test_get_user_suppliers_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of user suppliers.
+        """Тест успешного получения поставщиков пользователя.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_user_suppliers("test-user-id")
 
@@ -52,13 +55,13 @@ class TestCommServiceGetUserSuppliers:
 
 
 class TestCommServiceGetStores:
-    """Tests for get_stores method."""
+    """Тесты для метода get_stores."""
 
     async def test_get_stores_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of stores list.
+        """Тест успешного получения списка магазинов.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_stores()
 
@@ -67,13 +70,13 @@ class TestCommServiceGetStores:
 
 
 class TestCommServiceGetSegments:
-    """Tests for get_segments method."""
+    """Тесты для метода get_segments."""
 
     async def test_get_segments_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of segments list.
+        """Тест успешного получения списка сегментов.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_segments()
 
@@ -82,13 +85,13 @@ class TestCommServiceGetSegments:
 
 
 class TestCommServiceGetWaresGroups:
-    """Tests for get_wares_groups method."""
+    """Тесты для метода get_wares_groups."""
 
     async def test_get_wares_groups_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of wares groups list.
+        """Тест успешного получения списка групп товаров.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_wares_groups()
 
@@ -97,13 +100,13 @@ class TestCommServiceGetWaresGroups:
 
 
 class TestCommServiceGetAvailableStores:
-    """Tests for get_available_stores method."""
+    """Тесты для метода get_available_stores."""
 
     async def test_get_available_stores_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of available stores for supplier.
+        """Тест успешного получения доступных магазинов для поставщика.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_available_stores("supplier1")
 
@@ -112,13 +115,13 @@ class TestCommServiceGetAvailableStores:
 
 
 class TestCommServiceGetAvailableWaresgroups:
-    """Tests for get_available_waresgroups method."""
+    """Тесты для метода get_available_waresgroups."""
 
     async def test_get_available_waresgroups_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of available wares groups for supplier.
+        """Тест успешного получения доступных групп товаров для поставщика.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_available_waresgroups("supplier1")
 
@@ -127,13 +130,13 @@ class TestCommServiceGetAvailableWaresgroups:
 
 
 class TestCommServiceGetAvailableProducers:
-    """Tests for get_available_producers method."""
+    """Тесты для метода get_available_producers."""
 
     async def test_get_available_producers_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of available producers for supplier.
+        """Тест успешного получения доступных производителей для поставщика.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_available_producers("supplier1")
 
@@ -142,13 +145,13 @@ class TestCommServiceGetAvailableProducers:
 
 
 class TestCommServiceGetAvailableTempModes:
-    """Tests for get_available_temp_modes method."""
+    """Тесты для метода get_available_temp_modes."""
 
     async def test_get_available_temp_modes_success(self, comm_service: CommService) -> None:
-        """Test successful retrieval of available temp modes for supplier.
+        """Тест успешного получения доступных температурных режимов для поставщика.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
+            comm_service: фикстура CommService с мок-зависимостями
         """
         result = await comm_service.get_available_temp_modes("supplier1")
 
@@ -159,17 +162,17 @@ class TestCommServiceGetAvailableTempModes:
 
 
 class TestCommServiceSetCurrentSupplier:
-    """Tests for set_current_supplier method."""
+    """Тесты для метода set_current_supplier."""
 
     async def test_set_current_supplier_success(
         self, comm_service: CommService, mock_user: User, mock_user_repository
     ) -> None:
-        """Test successful setting of current supplier.
+        """Тест успешной установки текущего поставщика.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
-            mock_user: Mock user fixture
-            mock_user_repository: Mocked UserMongoRepository
+            comm_service: фикстура CommService с мок-зависимостями
+            mock_user: мок пользователя
+            mock_user_repository: мок UserMongoRepository
         """
         mock_user_repository.get_user_by_id.return_value = mock_user
         new_supplier = {"id": "supplier2", "name": "Test Supplier 2"}
@@ -182,16 +185,16 @@ class TestCommServiceSetCurrentSupplier:
 
 
 class TestCommServiceGetWaresGroupsFromSuppliers:
-    """Tests for get_wares_groups_from_suppliers method."""
+    """Тесты для метода get_wares_groups_from_suppliers."""
 
     async def test_get_wares_groups_from_suppliers_success(
         self, comm_service: CommService, mock_user: User
     ) -> None:
-        """Test successful retrieval of wares groups from specific supplier.
+        """Тест успешного получения групп товаров от конкретного поставщика.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
-            mock_user: Mock user fixture
+            comm_service: фикстура CommService с мок-зависимостями
+            mock_user: мок пользователя
         """
         result = await comm_service.get_wares_groups_from_suppliers("supplier1", mock_user)
 
@@ -201,11 +204,11 @@ class TestCommServiceGetWaresGroupsFromSuppliers:
     async def test_get_wares_groups_from_suppliers_unauthorized(
         self, comm_service: CommService, mock_user: User
     ) -> None:
-        """Test error when requesting wares groups from unauthorized supplier.
+        """Тест ошибки при запросе групп товаров от неавторизованного поставщика.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
-            mock_user: Mock user fixture
+            comm_service: фикстура CommService с мок-зависимостями
+            mock_user: мок пользователя
         """
         with pytest.raises(Exception, match="Указан недоступный контрагент"):
             await comm_service.get_wares_groups_from_suppliers("unauthorized_supplier", mock_user)
@@ -213,12 +216,12 @@ class TestCommServiceGetWaresGroupsFromSuppliers:
     async def test_get_wares_groups_from_suppliers_1c_error(
         self, comm_service: CommService, mock_user: User, mock_client1c_protocol
     ) -> None:
-        """Test error handling when 1C returns error for supplier wares groups.
+        """Тест обработки ошибки при возврате ошибки от 1C для групп товаров поставщика.
 
         Args:
-            comm_service: CommService fixture with mocked dependencies
-            mock_user: Mock user fixture
-            mock_client1c_protocol: Mocked Client1cProtocol
+            comm_service: фикстура CommService с мок-зависимостями
+            mock_user: мок пользователя
+            mock_client1c_protocol: мок Client1cProtocol
         """
         mock_client1c_protocol.get_supplier_wares_groups.return_value = {
             "error": 1,
@@ -227,4 +230,3 @@ class TestCommServiceGetWaresGroupsFromSuppliers:
 
         with pytest.raises(Exception, match="Ошибка на стороне 1с"):
             await comm_service.get_wares_groups_from_suppliers("supplier1", mock_user)
-

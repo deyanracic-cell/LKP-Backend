@@ -1,2 +1,1 @@
-"""Tests for comm module."""
-
+"""Тесты для модуля comm."""
