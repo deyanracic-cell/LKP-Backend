@@ -8,7 +8,10 @@ from core.api.apps.auth.models import User
 from core.api.apps.banners.containers import BannersContainer, ReportContainer
 from core.api.apps.banners.exceptions import BannersException, ReportException
 from core.api.apps.banners.schemas.data import TradeTurnoverData
-from core.api.apps.banners.schemas.responses import BannersSuccessResponseData, BannerSuccessResponseData
+from core.api.apps.banners.schemas.responses import (
+    BannersSuccessResponseData,
+    BannerSuccessResponseData,
+)
 from core.api.apps.banners.service_v1 import BannersService, ReportService
 from core.base.schemas.responses import ErrorResponseData
 from core.srv.dependencies import get_user
