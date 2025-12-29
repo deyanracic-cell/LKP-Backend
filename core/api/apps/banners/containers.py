@@ -1,7 +1,7 @@
 from dependency_injector import containers, providers
 
 from core.api.apps.banners.service_v1 import BannersService, ReportService
-from core.srv.services.client_1c.containers import Client1cContainer
+from core.srv.services.external_services_container import ExternalServicesContainer
 
 
 class BannersContainer(containers.DeclarativeContainer):
@@ -17,9 +17,9 @@ class ReportContainer(containers.DeclarativeContainer):
 
     wiring_config = containers.WiringConfiguration(modules=[".routes"])
 
-    _client1c_container = providers.Container(Client1cContainer)
+    _external_services = providers.Container(ExternalServicesContainer)
 
     report_service = providers.Factory(
         ReportService,
-        client1c_container=_client1c_container,
+        _client1c=_external_services.client1c_service,
     )
