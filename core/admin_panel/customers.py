@@ -163,3 +163,48 @@ async def customer_delete(customer_id: str):
         raise HTTPException(400, detail=f"Ошибка удаления: {e}") from e
 
     return RedirectResponse(f"{PREFIX_ADMIN}/customers")
+
+
+@router.post("/{customer_id}/toggle_main_user")
+async def toggle_main_user(customer_id: str, request: Request):
+    """Переключение признака main_user на противоположное значение"""
+    try:
+        form = await request.form()
+        user_login = form.get("user_login")
+
+        if not user_login:
+            raise HTTPException(400, detail="user_login обязателен")
+
+        # Проверяем существование контрагента
+        customer = await engine.find_one(Customer, Customer.id == ObjectId(customer_id))
+        if not customer:
+            raise HTTPException(404, detail="Контрагент не найден")
+
+        # Проверяем существование пользователя
+        user = await engine.find_one(User, User.login == user_login)
+        if not user:
+            raise HTTPException(404, detail="Пользователь не найден")
+
+        # Проверяем, что пользователь связан с этим контрагентом
+        if ObjectId(customer_id) not in user.customers:
+            raise HTTPException(400, detail="Пользователь не связан с этим контрагентом")
+
+        # Переключаем значение main_user на противоположное
+        new_value = not user.main_user
+        user.main_user = new_value
+        await engine.save(user)
+
+        status_text = "главным" if new_value else "обычным"
+        logger.info(f"Пользователь {user_login} установлен как {status_text} для контрагента {customer.code}")
+
+        return {
+            "resultCode": 0,
+            "messages": [f"Пользователь установлен как {status_text}"],
+            "data": {"main_user": new_value},
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Ошибка при переключении главного пользователя: {e}")
+        raise HTTPException(400, detail=f"Ошибка переключения: {e}") from e

@@ -129,6 +129,10 @@
                                             <input type="email" class="form-control" id="email" name="email" value="{{ filters.email }}" placeholder="E-mail">
                                         </div>
                                         <div class="filter-column">
+                                            <!-- Placeholder для колонки Последний вход (без фильтра) -->
+                                            <span class="text-muted" style="font-size: 0.85rem;">Последний вход</span>
+                                        </div>
+                                        <div class="filter-column">
                                             <select class="form-select" id="main_user" name="main_user">
                                                 <option value="">Все</option>
                                                 <option value="true" {% if filters.main_user == 'true' %}selected{% endif %}>Главный</option>
@@ -156,6 +160,7 @@
                                                 <th class="{% if sort.column == 'login' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">Login</th>
                                                 <th class="{% if sort.column == 'phone' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">Phone</th>
                                                 <th class="{% if sort.column == 'email' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">E-mail</th>
+                                                <th>Last Login</th>
                                                 <th>Main User</th>
                                                 <th>Roles</th>
                                                 <th>Actions</th>
@@ -168,6 +173,13 @@
                                                     <td>{{ user.login }}</td>
                                                     <td>{{ user.phone if user.phone and user.phone != "None" else '' }}</td>
                                                     <td>{{ user.email if user.email and user.email != "None" else '' }}</td>
+                                                    <td>
+                                                        {% if user.authorized_at %}
+                                                            {{ user.authorized_at.strftime('%d.%m.%Y %H:%M:%S') }}
+                                                        {% else %}
+                                                            <span class="text-muted">—</span>
+                                                        {% endif %}
+                                                    </td>
                                                     <td class="text-center">
                                                         {% if user.main_user %}
                                                             <i class="icofont-check text-success" style="font-size: 20px;" title="Главный пользователь"></i>

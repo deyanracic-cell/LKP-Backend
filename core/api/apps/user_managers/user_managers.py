@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import List, Optional, Union
+from typing import List, Optional
 
 from odmantic import query
 from starlette.exceptions import HTTPException
@@ -198,7 +198,7 @@ class UserDBManagerForApi:
                     inn=user_data.inn,
                     type=user_data.type,
                     group=user_data.group,
-                    main_user=False,  # По умолчанию false, будет установлен в true после отправки анкеты
+                    main_user=False,  # По умолчанию false, устанавливается вручную через админ-панель
                     created_at=current_time,
                     updated_at=current_time,
                     authorized_at=None,
@@ -287,17 +287,24 @@ class User1CApiManager:
             raise User1CApiManagerException(res.get("messages"))
 
     @staticmethod
-    def _generate_supplier_codes(user: User) -> Optional[Union[int, List[Union[int, str]]]]:
-        supplier_codes = []
+    def _generate_supplier_codes(user: User) -> Optional[List[str]]:
+        """Генерация списка кодов поставщиков из данных пользователя."""
+        supplier_codes: List[str] = []
         if user.suppliers:
             for sup in user.suppliers:
                 code = dict(sup).get("supplier_code") or dict(sup).get("id")
-                if code:
-                    supplier_codes.append(int(code))
-                else:
-                    raise User1CApiManagerException(f"Отсутствует код поставщика для {user.login}: {user.suppliers}")
+                if not code:
+                    raise User1CApiManagerException(
+                        f"Отсутствует supplier_code/id для пользователя {user.login}: {user.suppliers}"
+                    )
+                try:
+                    supplier_codes.append(str(code))
+                except (ValueError, TypeError) as e:
+                    raise User1CApiManagerException(
+                        f"Некорректный supplier_code для пользователя {user.login}: {code}, ошибка: {e}"
+                    ) from e
 
-        return supplier_codes
+        return supplier_codes if supplier_codes else None
 
     @staticmethod
     def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:

@@ -33,10 +33,9 @@ async def get_user_customer_codes(user: User) -> List[str]:
         except Exception as e:
             logger.warning(f"Не удалось загрузить customers для пользователя {user.login}: {e}. Переход на suppliers.")
 
-    # Fallback на устаревшие suppliers, если customers недоступны
+    # Запасной вариант: используем устаревшее поле suppliers, если customers недоступны
     if not codes and user.suppliers:
         for sup in user.suppliers:
-            # Поддержка обоих полей "supplier_code" и устаревшего "id"
             code = dict(sup).get("supplier_code") or dict(sup).get("id")
             if code:
                 codes.append(str(code))

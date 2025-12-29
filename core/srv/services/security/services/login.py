@@ -82,7 +82,6 @@ class LoginService(AbstractLogin):
         return security.verify_password(plain_password, hashed_password)
 
     async def verify_password(self, client, login, plain_password, hashed_password):
-        return True
         try:
             failed_logins = await self.__get_failed_logins(client, login)
         except aioredis.exceptions.ConnectionError as e:

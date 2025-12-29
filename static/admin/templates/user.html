@@ -113,15 +113,10 @@
 
         <div class="row mb-3">
             <div class="col-6">
-                <div class="input-group">
-                    <span class="input-group-text" style="white-space: normal; text-align: left; line-height: 1.2;">Главный<br>пользователь:</span>
-                    <div class="form-control" style="background-color: #e9ecef;">
-                        {% if data.main_user %}
-                            <i class="icofont-check text-success" style="font-size: 20px;" title="Главный пользователь"></i>
-                        {% else %}
-                            <i class="icofont-close text-secondary" style="font-size: 20px;" title="Дополнительный пользователь"></i>
-                        {% endif %}
-                    </div>
+                <div class="form-check form-switch" title="Главный пользователь контрагента">
+                    <input class="form-check-input" id="main_user" name="main_user" type="checkbox" 
+                           {% if data.main_user %}checked{% endif %}>
+                    <label class="form-check-label" for="main_user">Главный пользователь</label>
                 </div>
             </div>
         </div>

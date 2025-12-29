@@ -50,8 +50,8 @@ class User(Model):
     UUID: Optional[str] = ""
     email: Optional[str] = None
     services: Optional[Union[list, dict, List[Service]]] = []  # Список сервисов из 1с
-    suppliers: Optional[list] = []  # Список поставщиков из 1с (legacy, будет удалено в Этапе 8)
-    current_supplier: Optional[dict] = None  # Текущий поставщик из 1с (legacy, будет удалено в Этапе 8)
+    suppliers: Optional[list] = []  # Список поставщиков из 1с (legacy, будет удалено)
+    current_supplier: Optional[dict] = None  # Текущий поставщик из 1с (legacy, будет удалено)
     customers: Optional[List[ObjectId]] = []  # Нормализованный список ссылок на контрагентов (Customer)
     current_customer: Optional[ObjectId] = None  # Ссылка на текущего выбранного контрагента (Customer)
     name: Optional[str] = None
@@ -67,7 +67,7 @@ class User(Model):
     inn: Optional[str] = ""
     type: Optional[str] = ""
     group: Optional[str] = ""
-    main_user: Optional[bool] = False  # Признак главного пользователя
+    main_user: bool = Field(default=False, description="Признак главного пользователя")
     created_at: Optional[datetime] = Field(default=None, description="Дата создания УЗ")
     updated_at: Optional[datetime] = Field(default=None, description="Дата обновления УЗ")
     authorized_at: Optional[datetime] = Field(default=None, description="Дата последней авторизации")

@@ -1,23 +1,25 @@
-from typing import List
+from typing import List, Optional
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.exceptions import HTTPException
 
+from core.api.apps.auth.models import User
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.user_managers.exceptions import UserManagersException
 from core.api.apps.user_managers.schemas.responses import (
     CheckUsersResponseScheme,
     NewUserScheme,
     NewUserSupplierResponseScheme,
+    UpdateAccessGroupsRequestScheme,
     UpdateAccessPermissionResponseScheme,
     UserAccessGroupsOperationsResponseScheme,
-    UserAccessGroupsOperationsScheme,
     UserCheckDataScheme,
     UserUpdateResponseSchema,
 )
 from core.api.apps.user_managers.service_v1 import UserManagersService
 from core.base.schemas.responses import ErrorResponseData
+from core.srv.dependencies import get_user
 
 v1_0 = APIRouter()
 
@@ -61,19 +63,19 @@ async def create_users(
 @inject
 async def update_user_access_groups(
     response: Response,
-    access_groups_data: UserAccessGroupsOperationsScheme,
+    request_body: UpdateAccessGroupsRequestScheme,
     service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
 ):
     """
     Запрос на изменение прав пользователя
     """
     try:
-        await service.update_user_access_groups_handler(access_groups_data)
+        await service.update_user_access_groups_handler(request_body.data)
     except UserManagersException as e:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return ErrorResponseData(messages=e.args)
 
-    return UserAccessGroupsOperationsResponseScheme(data=access_groups_data)
+    return UserAccessGroupsOperationsResponseScheme(data=request_body.data)
 
 
 @v1_0.post(
@@ -117,11 +119,12 @@ async def update_user(
 @inject
 async def check_users(
     supplierId: str = Query(..., description="Код контрагента"),
+    user: Optional[User] = Depends(get_user),
     service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
 ):
     """Проверка пользователей по коду контрагента (Customer.code)"""
     try:
-        users_data = await service.check_users_handler(supplierId)
+        users_data = await service.check_users_handler(supplierId, current_user=user)
     except ValueError as e:
         # Customer не найден - это 404 ошибка
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))

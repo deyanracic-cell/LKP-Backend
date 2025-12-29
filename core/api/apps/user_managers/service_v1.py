@@ -28,11 +28,13 @@ class AbstractUserManagers(abc.ABC):
         """Метод для Обновить пользователя"""
 
     @abc.abstractmethod
-    async def update_user_access_groups_handler(self, users_data: UserAccessGroupsOperationsScheme):
-        """Метод для Обновить права пользователя"""
+    async def update_user_access_groups_handler(self, users_data: List[UserAccessGroupsOperationsScheme]):
+        """Метод для Обновить права пользователей (массовая операция)"""
 
     @abc.abstractmethod
-    async def check_users_handler(self, supplier_code: str) -> List[UserCheckDataScheme]:
+    async def check_users_handler(
+        self, supplier_code: str, current_user: Optional[User] = None
+    ) -> List[UserCheckDataScheme]:
         """Метод для проверки пользователей по коду поставщика (Customer.code)"""
 
     @abc.abstractmethod
@@ -56,11 +58,18 @@ class UserManagersService(AbstractUserManagers):
         user_suppliers_db_handler = UserDBManagerForApi(user_data=NewUserEmailScheme(**dict(user_data)))
         await user_suppliers_db_handler.update_user()
 
-    async def update_user_access_groups_handler(self, user_data=None):
-        adding_roles_user_handler = RolesUserManager(user_data=user_data)
-        await adding_roles_user_handler.update_user_access_groups()
+    async def update_user_access_groups_handler(self, users_data: List[UserAccessGroupsOperationsScheme] = None):
+        """Обработка обновления групп доступа для нескольких пользователей"""
+        if not users_data:
+            return
 
-    async def check_users_handler(self, supplier_code: str) -> List[UserCheckDataScheme]:
+        for user_data in users_data:
+            adding_roles_user_handler = RolesUserManager(user_data=user_data)
+            await adding_roles_user_handler.update_user_access_groups()
+
+    async def check_users_handler(
+        self, supplier_code: str, current_user: Optional[User] = None
+    ) -> List[UserCheckDataScheme]:
         """Проверка пользователей по коду контрагента (Customer.code)"""
         # Найти Customer по коду
         customer = await engine.find_one(Customer, Customer.code == supplier_code)
@@ -109,6 +118,22 @@ class UserManagersService(AbstractUserManagers):
                     if role:
                         role_names.append(role.name)
 
+            # Получение сервисов пользователя
+            services = []
+            if user.services:
+                if isinstance(user.services, list):
+                    services = [
+                        s if isinstance(s, str) else (s.name if hasattr(s, "name") else str(s)) for s in user.services
+                    ]
+                elif isinstance(user.services, dict):
+                    services = list(user.services.keys())
+
+            # Определение, является ли этот пользователь текущим
+            is_current_user = False
+            if current_user:
+                # В ODMantic для User primary_field - это login, поэтому сравниваем по login
+                is_current_user = user.login == current_user.login
+
             user_data = UserCheckDataScheme(
                 user=user.name or "",
                 id=user.UUID or "",
@@ -122,6 +147,8 @@ class UserManagersService(AbstractUserManagers):
                 main_user=user.main_user or False,
                 authorized_at=authorized_at,
                 roles=role_names,
+                services=services,
+                currentUser=is_current_user,
             )
             result.append(user_data)
 
@@ -183,6 +210,16 @@ class UserManagersService(AbstractUserManagers):
                     if role:
                         role_names.append(role.name)
 
+            # Получение сервисов пользователя
+            services = []
+            if user.services:
+                if isinstance(user.services, list):
+                    services = [
+                        s if isinstance(s, str) else (s.name if hasattr(s, "name") else str(s)) for s in user.services
+                    ]
+                elif isinstance(user.services, dict):
+                    services = list(user.services.keys())
+
             updated_user_data = UserCheckDataScheme(
                 user=user.name or "",
                 id=user.UUID or "",
@@ -196,6 +233,8 @@ class UserManagersService(AbstractUserManagers):
                 main_user=user.main_user,
                 authorized_at=authorized_at,
                 roles=role_names,
+                services=services,
+                currentUser=False,
             )
             result.append(updated_user_data)
 

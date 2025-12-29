@@ -16,7 +16,11 @@ from odmantic import ObjectId
 
 from core.api.apps.auth.models import Role, User
 from core.api.apps.customer.models import Customer
-from core.api.apps.user_managers.schemas.responses import UserCheckDataScheme
+from core.api.apps.user_managers.schemas.responses import (
+    AccessGroupOperationScheme,
+    UserAccessGroupsOperationsScheme,
+    UserCheckDataScheme,
+)
 from core.api.apps.user_managers.service_v1 import UserManagersService
 
 
@@ -122,9 +126,9 @@ class TestUserManagersService:
                     # Ищем Customer по code
                     return mock_customer
                 elif model == Role:
-                    # Condition это QueryExpression типа {'_id': {'$eq': ObjectId(...)}}
+                    # Условие это выражение запроса типа {'_id': {'$eq': ObjectId(...)}}
                     try:
-                        # Извлекаем ObjectId из query expression
+                        # Извлекаем ObjectId из выражения запроса
                         if isinstance(condition, dict) and "_id" in condition:
                             role_id = condition["_id"].get("$eq")
                             if role_id and role_id in roles_dict:
@@ -149,15 +153,16 @@ class TestUserManagersService:
             assert len(result[0].roles) == 2
             assert "supplier_form" in result[0].roles
             assert "invoice" in result[0].roles
+            assert result[0].services == []
+            assert result[0].currentUser is False
 
             # Проверка второго пользователя
             assert result[1].email == "user2@test.com"
             assert result[1].main_user is False
-            # Так как authorized_at=None, используется id.generation_time
-            # В реальной БД для пользователей без авторизации authorized_at должен быть пустым,
-            # но так как у нас ObjectId с generation_time, он используется как запасной вариант
-            assert result[1].authorized_at is not None  # Берется из id.generation_time
+            assert result[1].authorized_at is not None  # Берется из времени создания ObjectId
             assert len(result[1].roles) == 1
+            assert result[1].services == []
+            assert result[1].currentUser is False
 
     @pytest.mark.asyncio
     async def test_check_users_handler_no_customer(self, service):
@@ -229,6 +234,8 @@ class TestUserManagersService:
             assert result[0].surname == "Сидоров"
             assert result[0].firstname == "Сидор"
             assert result[0].patronymic == "Сидорович"
+            assert result[0].services == []
+            assert result[0].currentUser is False
 
     @pytest.mark.asyncio
     async def test_update_access_permission_handler_success(self, service, mock_users, mock_roles):
@@ -249,6 +256,8 @@ class TestUserManagersService:
                 main_user=False,
                 authorized_at="17.12.2025",
                 roles=["supplier_form", "invoice"],
+                services=[],
+                currentUser=False,
             ),
             UserCheckDataScheme(
                 user="Петров Петр Петрович",
@@ -263,20 +272,22 @@ class TestUserManagersService:
                 main_user=True,
                 authorized_at="16.12.2025",
                 roles=["supplier_form"],
+                services=[],
+                currentUser=False,
             ),
         ]
 
         with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
 
             async def mock_find_one(model, condition):
-                # ODMantic передаёт expression, извлекаем email из него
+                # ODMantic передаёт выражение запроса, извлекаем email из него
                 if model == User:
-                    # condition это ODMantic expression типа User.email == "user@test.com"
-                    # Пытаемся извлечь значение из condition
+                    # условие это выражение ODMantic типа User.email == "user@test.com"
+                    # Пытаемся извлечь значение из условия
                     if hasattr(condition, "value"):
                         email = condition.value
                     else:
-                        # Fallback: возвращаем первого пользователя
+                        # Резервный вариант: возвращаем первого пользователя
                         return users[0] if users else None
 
                     for user in users:
@@ -319,6 +330,8 @@ class TestUserManagersService:
                 main_user=True,
                 authorized_at="17.12.2025",
                 roles=[],
+                services=[],
+                currentUser=False,
             ),
             UserCheckDataScheme(
                 user="Петров Петр Петрович",
@@ -333,6 +346,8 @@ class TestUserManagersService:
                 main_user=True,
                 authorized_at="16.12.2025",
                 roles=[],
+                services=[],
+                currentUser=False,
             ),
         ]
 
@@ -358,6 +373,8 @@ class TestUserManagersService:
                 main_user=False,
                 authorized_at="17.12.2025",
                 roles=[],
+                services=[],
+                currentUser=False,
             ),
             UserCheckDataScheme(
                 user="Петров Петр Петрович",
@@ -372,6 +389,8 @@ class TestUserManagersService:
                 main_user=False,
                 authorized_at="16.12.2025",
                 roles=[],
+                services=[],
+                currentUser=False,
             ),
         ]
 
@@ -381,7 +400,7 @@ class TestUserManagersService:
         assert "Ровно один пользователь должен иметь main_user=true" in str(exc_info.value)
 
     @pytest.mark.asyncio
-    async def test_update_access_permission_handler_user_not_found(self, service):
+    async def test_check_users_handler_user_not_found(self, service):
         """Тест когда пользователь не найден"""
         users_data = [
             UserCheckDataScheme(
@@ -397,6 +416,8 @@ class TestUserManagersService:
                 main_user=True,
                 authorized_at="01.01.2025",
                 roles=[],
+                services=[],
+                currentUser=False,
             )
         ]
 
@@ -407,3 +428,274 @@ class TestUserManagersService:
 
             # Пользователь не найден, поэтому результат пустой
             assert len(result) == 0
+
+    @pytest.mark.asyncio
+    async def test_check_users_handler_with_services_and_current_user(self, service, mock_customer):
+        """Тест проверки полей services и currentUser"""
+        role_id = ObjectId()
+        user1_id = ObjectId()
+        user2_id = ObjectId()
+        customer_id = mock_customer.id
+
+        # Пользователь 1 с сервисами (текущий)
+        current_user = User(
+            id=user1_id,
+            login="current@test.com",
+            email="current@test.com",
+            phone="79001111111",
+            name="Текущий Пользователь Тест",
+            inn="111111111111",
+            UUID="current-uuid-123",
+            customers=[customer_id],
+            roles=[role_id],
+            services=["service1", "service2", "service3"],
+            main_user=True,
+            authorized_at=datetime(2025, 12, 20, 10, 0, 0),
+        )
+        object.__setattr__(current_user, "id", user1_id)
+
+        # Пользователь 2 без сервисов (другой)
+        other_user = User(
+            id=user2_id,
+            login="other@test.com",
+            email="other@test.com",
+            phone="79002222222",
+            name="Другой Пользователь",
+            inn="222222222222",
+            UUID="other-uuid-456",
+            customers=[customer_id],
+            roles=[role_id],
+            services=[],
+            main_user=False,
+            authorized_at=datetime(2025, 12, 19, 10, 0, 0),
+        )
+        object.__setattr__(other_user, "id", user2_id)
+
+        with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
+            mock_engine.find_one = AsyncMock(
+                side_effect=lambda model, condition: (
+                    mock_customer
+                    if model == Customer
+                    else Role(id=role_id, name="test_role", access=[], disabled=False)
+                )
+            )
+            mock_engine.find = AsyncMock(return_value=[current_user, other_user])
+
+            # Вызов с указанием текущего пользователя
+            result = await service.check_users_handler("105980", current_user=current_user)
+
+            assert len(result) == 2
+
+            # Проверяем первого пользователя (текущий)
+            current_result = next((r for r in result if r.email == "current@test.com"), None)
+            assert current_result is not None
+            assert current_result.services == ["service1", "service2", "service3"]
+            assert current_result.currentUser is True
+
+            # Проверяем второго пользователя (другой)
+            other_result = next((r for r in result if r.email == "other@test.com"), None)
+            assert other_result is not None
+            assert other_result.services == []
+            assert other_result.currentUser is False
+
+    @pytest.mark.asyncio
+    async def test_check_users_handler_without_current_user(self, service, mock_customer):
+        """Тест проверки когда current_user не передан"""
+        role_id = ObjectId()
+        user_id = ObjectId()
+        customer_id = mock_customer.id
+
+        user = User(
+            id=user_id,
+            login="test@test.com",
+            email="test@test.com",
+            phone="79003333333",
+            name="Тестовый Пользователь",
+            inn="333333333333",
+            UUID="test-uuid-789",
+            customers=[customer_id],
+            roles=[role_id],
+            services=["service_a", "service_b"],
+            main_user=True,
+            authorized_at=datetime(2025, 12, 18, 10, 0, 0),
+        )
+        object.__setattr__(user, "id", user_id)
+
+        with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
+            mock_engine.find_one = AsyncMock(
+                side_effect=lambda model, condition: (
+                    mock_customer
+                    if model == Customer
+                    else Role(id=role_id, name="test_role", access=[], disabled=False)
+                )
+            )
+            mock_engine.find = AsyncMock(return_value=[user])
+
+            # Вызов БЕЗ указания текущего пользователя
+            result = await service.check_users_handler("105980", current_user=None)
+
+            assert len(result) == 1
+            assert result[0].services == ["service_a", "service_b"]
+            assert result[0].currentUser is False  # Должен быть False, т.к. current_user=None
+
+
+class TestUpdateAccessGroupsHandler:
+    """Тесты для update_user_access_groups_handler
+
+    Запуск:
+    pytest core/api/apps/user_managers/tests/test_service_v1.py::TestUpdateAccessGroupsHandler -v
+    """
+
+    @pytest.fixture
+    def service(self):
+        """Фикстура для создания сервиса"""
+        client1c_mock = AsyncMock()
+        return UserManagersService(client1c_service=client1c_mock)
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_single_user(self, service):
+        """Тест обновления access groups для одного пользователя"""
+        users_data = [
+            UserAccessGroupsOperationsScheme(
+                id="user-id-1",
+                email="test@test.com",
+                operations=[
+                    AccessGroupOperationScheme(id="op1", type="add", access_group="outsourcing"),
+                    AccessGroupOperationScheme(id="op2", type="delete", access_group="invoice"),
+                ],
+            )
+        ]
+
+        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_manager_class.return_value = mock_instance
+
+            await service.update_user_access_groups_handler(users_data)
+
+            # Проверяем что RolesUserManager был создан с правильными данными
+            mock_manager_class.assert_called_once()
+            call_args = mock_manager_class.call_args
+            assert call_args[1]["user_data"].email == "test@test.com"
+            assert len(call_args[1]["user_data"].operations) == 2
+
+            # Проверяем что метод update_user_access_groups был вызван
+            mock_instance.update_user_access_groups.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_multiple_users(self, service):
+        """Тест обновления access groups для нескольких пользователей"""
+        users_data = [
+            UserAccessGroupsOperationsScheme(
+                id="user-id-1",
+                email="user1@test.com",
+                operations=[
+                    AccessGroupOperationScheme(id="op1", type="add", access_group="outsourcing"),
+                ],
+            ),
+            UserAccessGroupsOperationsScheme(
+                id="user-id-2",
+                email="user2@test.com",
+                operations=[
+                    AccessGroupOperationScheme(id="op2", type="delete", access_group="invoice"),
+                    AccessGroupOperationScheme(id="op3", type="add", access_group="merchandising"),
+                ],
+            ),
+            UserAccessGroupsOperationsScheme(
+                email="user3@test.com",  # Без id
+                operations=[
+                    AccessGroupOperationScheme(type="add", access_group="schedule_delivery"),
+                ],
+            ),
+        ]
+
+        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_manager_class.return_value = mock_instance
+
+            await service.update_user_access_groups_handler(users_data)
+
+            # Проверяем что RolesUserManager был вызван 3 раза (по одному на пользователя)
+            assert mock_manager_class.call_count == 3
+            assert mock_instance.update_user_access_groups.call_count == 3
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_empty_list(self, service):
+        """Тест с пустым списком пользователей"""
+        users_data = []
+
+        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
+            await service.update_user_access_groups_handler(users_data)
+
+            # Метод не должен быть вызван для пустого списка
+            mock_manager_class.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_none_input(self, service):
+        """Тест с None вместо списка"""
+        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
+            await service.update_user_access_groups_handler(None)
+
+            # Метод не должен быть вызван для None
+            mock_manager_class.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_new_format_with_camelcase(self, service):
+        """Тест нового формата с camelCase полями"""
+        # Pydantic автоматически конвертирует accessGroup -> access_group благодаря алиасу
+        users_data = [
+            UserAccessGroupsOperationsScheme(
+                id="5f85f36d6dfecacc68428a46",
+                email="user@test.com",
+                operations=[
+                    AccessGroupOperationScheme(
+                        id="op-uuid-1", type="add", access_group="outsourcing"  # алиас работает в обе стороны
+                    ),
+                ],
+            )
+        ]
+
+        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_manager_class.return_value = mock_instance
+
+            await service.update_user_access_groups_handler(users_data)
+
+            # Проверяем что данные корректно переданы
+            call_args = mock_manager_class.call_args
+            user_data = call_args[1]["user_data"]
+            assert user_data.id == "5f85f36d6dfecacc68428a46"
+            assert user_data.email == "user@test.com"
+            assert user_data.operations[0].access_group == "outsourcing"
+            assert user_data.operations[0].type == "add"
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_batch_operations(self, service):
+        """Тест batch операций с разными типами"""
+        users_data = [
+            UserAccessGroupsOperationsScheme(
+                id="user-admin",
+                email="admin@company.com",
+                operations=[
+                    AccessGroupOperationScheme(id="op1", type="add", access_group="outsourcing"),
+                    AccessGroupOperationScheme(id="op2", type="add", access_group="merchandising"),
+                    AccessGroupOperationScheme(id="op3", type="add", access_group="schedule_delivery"),
+                    AccessGroupOperationScheme(id="op4", type="delete", access_group="invoice"),
+                ],
+            ),
+        ]
+
+        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_manager_class.return_value = mock_instance
+
+            await service.update_user_access_groups_handler(users_data)
+
+            # Проверяем что все 4 операции переданы
+            call_args = mock_manager_class.call_args
+            user_data = call_args[1]["user_data"]
+            assert len(user_data.operations) == 4
+
+            # Проверяем типы операций
+            operation_types = [op.type for op in user_data.operations]
+            assert operation_types.count("add") == 3
+            assert operation_types.count("delete") == 1

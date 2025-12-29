@@ -17,7 +17,6 @@ from pydantic.v1.json import pydantic_encoder
 from starlette.concurrency import run_in_threadpool
 
 from core.api.apps.auth.models import User
-from core.api.apps.customer.models import Customer
 from core.api.apps.form_supplier.entities import (
     CommercialOfferTypes,
     ConditionsOfSendingGoods,
@@ -664,80 +663,10 @@ class FormSupplierService(AbstractFormSupplier):
                 logger.info(f"Анкета отправлена на корпортал: form_id={form.id}, offer_id={offer_id}")
                 await engine.save(form)
 
-                # Set main_user flag for first user who submitted form with this INN and supplier
-                await self._set_main_user_flag(form.user_login, body)
-
             return True
         except Exception as e:
             logger.error(f"Ошибка сохранения формы в корпоративном портале: {str(e)}")
             raise FormSupplierException(f"Не удалось сохранить форму: {str(e)}")
-
-    async def _set_main_user_flag(self, user_login: str, body: FormSupplierBody):
-        """
-        Установка флага main_user для первого пользователя, отправившего форму с данным ИНН и контрагентом.
-
-        Args:
-            user_login: Логин пользователя, отправившего форму
-            body: Тело формы поставщика с ИНН и данными контрагента
-        """
-        try:
-            user = await engine.find_one(User, User.login == user_login)
-            if not user:
-                return
-
-            # Извлекаем ИНН и код контрагента из формы
-            inn = body.first_step.inn if body.first_step else None
-            if not inn:
-                return
-
-            # Получаем список Customer IDs пользователя (новый подход)
-            customer_ids = user.customers if user.customers else []
-
-            # Запасной вариант: старый подход через suppliers, если customers пусты
-            if not customer_ids and user.suppliers:
-                supplier_codes = []
-                for supplier in user.suppliers:
-                    if isinstance(supplier, dict):
-                        code = supplier.get("supplier_code") or supplier.get("id")
-                        if code:
-                            supplier_codes.append(str(code))
-
-                # Найти соответствующие Customer по кодам
-                if supplier_codes:
-                    customers = await engine.find(Customer, Customer.code.in_(supplier_codes))
-                    customer_ids = [c.id for c in customers]
-
-            if not customer_ids:
-                return
-
-            # Проверяем наличие main_user для каждого контрагента
-            for customer_id in customer_ids:
-                existing_main_users = await engine.find(
-                    User,
-                    {
-                        "inn": inn,
-                        "customers": customer_id,
-                        "main_user": True,
-                    },
-                )
-
-                # Если нет главного пользователя с таким ИНН и контрагентом, назначаем текущего
-                if not existing_main_users:
-                    user.main_user = True
-                    await engine.save(user)
-
-                    # Получаем код контрагента для логирования
-                    customer = await engine.find_one(Customer, Customer.id == customer_id)
-                    supplier_code = customer.code if customer else str(customer_id)
-
-                    logger.info(
-                        f"Установлен main_user=True для пользователя {user_login} с ИНН {inn} и "
-                        f"контрагентом {supplier_code}"
-                    )
-                    break  # Only need to set once
-
-        except Exception as e:
-            logger.error(f"Error setting main_user flag for {user_login}: {str(e)}")
 
     async def check_status_form_corportal(self, email):
         """Проверка статуса формы в корпоративном портале."""

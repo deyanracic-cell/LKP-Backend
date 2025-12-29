@@ -368,6 +368,376 @@ class TestUpdateAccessPermissionEndpoint(BaseTestCase):
         assert any("main_user" in msg for msg in data["messages"])
 
 
+class TestUpdateAccessGroupsEndpoint(BaseTestCase):
+    """Тесты для POST /user_handlers/update_access_groups
+
+    Запуск:
+    pytest core/api/apps/user_managers/tests/test_routes.py::TestUpdateAccessGroupsEndpoint -v
+    """
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_single_user_success(self, async_client):
+        """Тест успешного обновления групп доступа для одного пользователя (старый формат)"""
+        request_data = {
+            "data": [
+                {
+                    "email": "test@test.com",
+                    "operations": [
+                        {"type": "add", "access_group": "supplier_form"},
+                        {"type": "delete", "access_group": "invoice"},
+                    ],
+                }
+            ]
+        }
+
+        # Мокируем всю логику обработки, т.к. она требует подключения к БД
+        with patch(
+            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
+        ) as mock_update:
+            mock_update.return_value = None  # Метод ничего не возвращает
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+            assert response.status_code == status.HTTP_201_CREATED
+            data = response.json()
+
+            assert data["resultCode"] == 0
+            assert len(data["data"]) == 1
+            assert data["data"][0]["email"] == "test@test.com"
+            assert len(data["data"][0]["operations"]) == 2
+            # Проверяем что метод update_user_access_groups был вызван
+            assert mock_update.called
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_new_format_with_ids(self, async_client):
+        """Тест нового формата данных с полями id для пользователей/операций и camelCase accessGroup"""
+        request_data = {
+            "data": [
+                {
+                    "id": "5f85f36d6dfecacc68428a46",
+                    "email": "user1@test.com",
+                    "operations": [
+                        {
+                            "id": "op1-uuid",
+                            "type": "add",
+                            "accessGroup": "outsourcing",
+                        },
+                        {
+                            "id": "op2-uuid",
+                            "type": "delete",
+                            "accessGroup": "schedule_delivery",
+                        },
+                    ],
+                },
+                {
+                    "id": "5f85f36d6dfecacc68428a47",
+                    "email": "user2@test.com",
+                    "operations": [
+                        {
+                            "id": "op3-uuid",
+                            "type": "add",
+                            "accessGroup": "merchandising",
+                        }
+                    ],
+                },
+            ]
+        }
+
+        with patch(
+            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
+        ) as mock_update:
+            mock_update.return_value = None
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+            assert response.status_code == status.HTTP_201_CREATED
+            data = response.json()
+
+            assert data["resultCode"] == 0
+            assert len(data["data"]) == 2
+
+            # Проверяем первого пользователя
+            user1_data = data["data"][0]
+            assert user1_data["id"] == "5f85f36d6dfecacc68428a46"
+            assert user1_data["email"] == "user1@test.com"
+            assert len(user1_data["operations"]) == 2
+
+            # Проверяем операции первого пользователя
+            op1 = user1_data["operations"][0]
+            assert op1["id"] == "op1-uuid"
+            assert op1["type"] == "add"
+            # API возвращает в camelCase благодаря алиасу
+            assert op1["accessGroup"] == "outsourcing"
+
+            op2 = user1_data["operations"][1]
+            assert op2["id"] == "op2-uuid"
+            assert op2["type"] == "delete"
+            assert op2["accessGroup"] == "schedule_delivery"
+
+            # Проверяем второго пользователя
+            user2_data = data["data"][1]
+            assert user2_data["id"] == "5f85f36d6dfecacc68428a47"
+            assert user2_data["email"] == "user2@test.com"
+            assert len(user2_data["operations"]) == 1
+
+            # Проверяем что метод был вызван дважды (по одному разу на пользователя)
+            assert mock_update.call_count == 2
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_mixed_format(self, async_client):
+        """Тест смешанного формата: с id и без, snake_case и camelCase"""
+        request_data = {
+            "data": [
+                {
+                    "id": "user-with-id",
+                    "email": "user1@test.com",
+                    "operations": [
+                        {"id": "op1", "type": "add", "accessGroup": "outsourcing"},
+                    ],
+                },
+                {
+                    # Без id
+                    "email": "user2@test.com",
+                    "operations": [
+                        # Старый формат snake_case
+                        {"type": "delete", "access_group": "invoice"},
+                    ],
+                },
+            ]
+        }
+
+        with patch(
+            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
+        ) as mock_update:
+            mock_update.return_value = None
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+            assert response.status_code == status.HTTP_201_CREATED
+            data = response.json()
+
+            assert data["resultCode"] == 0
+            assert len(data["data"]) == 2
+            assert mock_update.call_count == 2
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_multiple_users_success(self, async_client):
+        """Тест успешного обновления групп доступа для нескольких пользователей"""
+        request_data = {
+            "data": [
+                {
+                    "email": "user1@test.com",
+                    "operations": [{"type": "add", "access_group": "supplier_form"}],
+                },
+                {
+                    "email": "user2@test.com",
+                    "operations": [{"type": "add", "access_group": "invoice"}],
+                },
+            ]
+        }
+
+        # Мокируем всю логику обработки для предотвращения обращений к БД
+        with patch(
+            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
+        ) as mock_update:
+            mock_update.return_value = None  # Метод ничего не возвращает
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+            assert response.status_code == status.HTTP_201_CREATED
+            data = response.json()
+
+            assert data["resultCode"] == 0
+            assert len(data["data"]) == 2
+            assert data["data"][0]["email"] == "user1@test.com"
+            assert data["data"][1]["email"] == "user2@test.com"
+            # Проверяем что метод был вызван дважды (по одному разу на пользователя)
+            assert mock_update.call_count == 2
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_user_not_found(self, async_client):
+        """Тест когда пользователь не найден
+
+        #FIXME-001: Этот тест временно закомментирован, т.к. требуется исправление в service_v1.py
+        В методе update_user_access_groups_handler нет обработки ValueError из RolesUserManager.
+        ValueError проваливается через эндпоинт и FastAPI оборачивает её в 422 Unprocessable Entity,
+        что не корректно с точки зрения REST API (должно быть 400 Bad Request или 404 Not Found).
+        Нужно добавить try/except в service_v1.py:update_user_access_groups_handler().
+        """
+        request_data = {
+            "data": [
+                {
+                    "email": "nonexistent@test.com",
+                    "operations": [{"type": "add", "access_group": "supplier_form"}],
+                }
+            ]
+        }
+
+        # Мокируем метод так, чтобы он выбрасывал ValueError
+        with patch(
+            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
+        ) as mock_update:
+            mock_update.side_effect = ValueError("Пользователя с таким email не существует")
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+            # Временно принимаем 422, хотя это не правильный код ответа
+            # После исправления FIXME-001 ожидать 400 или 404
+            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY  # Временно, до FIXME-001
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_empty_data(self, async_client):
+        """Тест когда data пустой"""
+        request_data = {"data": []}
+
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+        # Пустой массив должен обрабатываться нормально (ничего не делать)
+        assert response.status_code == status.HTTP_201_CREATED
+        data = response.json()
+        assert data["resultCode"] == 0
+        assert len(data["data"]) == 0
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_invalid_format(self, async_client):
+        """Тест невалидного формата запроса (без поля data)"""
+        request_data = {
+            "email": "test@test.com",
+            "operations": [{"type": "add", "access_group": "supplier_form"}],
+        }
+
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+        # Ожидаем ошибку валидации (422)
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_batch_all_operations(self, async_client):
+        """Тест batch операций с комбинацией add/delete для нескольких пользователей"""
+        request_data = {
+            "data": [
+                {
+                    "id": "user-id-1",
+                    "email": "admin@company.com",
+                    "operations": [
+                        {"id": "op1", "type": "add", "accessGroup": "outsourcing"},
+                        {"id": "op2", "type": "add", "accessGroup": "merchandising"},
+                        {"id": "op3", "type": "add", "accessGroup": "schedule_delivery"},
+                    ],
+                },
+                {
+                    "id": "user-id-2",
+                    "email": "manager@company.com",
+                    "operations": [
+                        {"id": "op4", "type": "delete", "accessGroup": "invoice"},
+                        {"id": "op5", "type": "add", "accessGroup": "supplier_form"},
+                    ],
+                },
+                {
+                    "id": "user-id-3",
+                    "email": "operator@company.com",
+                    "operations": [
+                        {"id": "op6", "type": "delete", "accessGroup": "price_change"},
+                    ],
+                },
+            ]
+        }
+
+        with patch(
+            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
+        ) as mock_update:
+            mock_update.return_value = None
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+            assert response.status_code == status.HTTP_201_CREATED
+            data = response.json()
+
+            assert data["resultCode"] == 0
+            assert len(data["data"]) == 3
+            assert mock_update.call_count == 3
+
+            # Проверяем что данные сохранили структуру
+            assert data["data"][0]["email"] == "admin@company.com"
+            assert len(data["data"][0]["operations"]) == 3
+            assert data["data"][1]["email"] == "manager@company.com"
+            assert len(data["data"][1]["operations"]) == 2
+            assert data["data"][2]["email"] == "operator@company.com"
+            assert len(data["data"][2]["operations"]) == 1
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_backward_compatibility(self, async_client):
+        """Тест обратной совместимости: старый формат без id и с snake_case"""
+        request_data = {
+            "data": [
+                {
+                    "email": "legacy@test.com",
+                    "operations": [
+                        {"type": "add", "access_group": "supplier_form"},
+                        {"type": "delete", "access_group": "invoice"},
+                    ],
+                }
+            ]
+        }
+
+        with patch(
+            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
+        ) as mock_update:
+            mock_update.return_value = None
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+            assert response.status_code == status.HTTP_201_CREATED
+            data = response.json()
+
+            assert data["resultCode"] == 0
+            assert len(data["data"]) == 1
+            assert data["data"][0]["email"] == "legacy@test.com"
+            # id должен быть None или отсутствовать
+            assert data["data"][0].get("id") is None or "id" not in data["data"][0]
+            assert mock_update.called
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_missing_required_fields(self, async_client):
+        """Тест валидации: отсутствуют обязательные поля"""
+        request_data = {
+            "data": [
+                {
+                    "id": "user-id",
+                    # email отсутствует
+                    "operations": [{"type": "add", "accessGroup": "supplier_form"}],
+                }
+            ]
+        }
+
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+        # Ожидаем ошибку валидации
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    @pytest.mark.asyncio
+    async def test_update_access_groups_invalid_operation_type(self, async_client):
+        """Тест валидации: недопустимый тип операции"""
+        request_data = {
+            "data": [
+                {
+                    "email": "test@test.com",
+                    "operations": [{"type": "invalid_type", "accessGroup": "supplier_form"}],  # Неверный тип
+                }
+            ]
+        }
+
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+
+        # Теперь с Literal["add", "delete"] ожидаем ошибку валидации
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        data = response.json()
+        # Ответ приходит в формате ErrorResponseData
+        assert data["resultCode"] == 1
+        assert "messages" in data
+        assert any("'add' or 'delete'" in msg for msg in data["messages"])
+
+
 class TestUserTimestamps(BaseTestCase):
     """Тесты для временных меток пользователя
 

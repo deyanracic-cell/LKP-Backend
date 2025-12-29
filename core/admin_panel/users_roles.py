@@ -214,6 +214,15 @@ async def user_post(request: Request, login: str):
         user.UUID = form.get("UUID")
         user.not_use_phone = form.get("not_use_phone")
 
+        # Обработка main_user checkbox: checked_val возвращает 1/0, которые могут быть числом или строкой
+        main_user_value = form.get("main_user")
+        user.main_user = main_user_value in ("1", 1, True, "true", "on")
+
+        logger.info(
+            f"Сохранение пользователя {login}: main_user получено={main_user_value}, "
+            f"тип={type(main_user_value)}, установлено={user.main_user}"
+        )
+
         roles_list = []
         form_roles = form.getlist("roles[]")
         for i in form_roles:
