@@ -89,34 +89,6 @@ class Client1cProtocol(Protocol):
         """Получить поставщиков пользователя из 1C."""
         ...
 
-    async def get_stores(self) -> Any:
-        """Получить список магазинов из 1C."""
-        ...
-
-    async def get_segments(self) -> Any:
-        """Получить список сегментов из 1C."""
-        ...
-
-    async def get_wares_groups(self) -> Any:
-        """Получить список групп товаров из 1C."""
-        ...
-
-    async def get_available_stores(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
-        """Получить доступные магазины для поставщика."""
-        ...
-
-    async def get_available_segments(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
-        """Получить доступные сегменты для поставщика."""
-        ...
-
-    async def get_available_producers(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
-        """Получить доступных производителей для поставщика."""
-        ...
-
-    async def get_supplier_wares_groups(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
-        """Получить группы товаров для конкретного поставщика."""
-        ...
-
     async def get_endpoint(self, endpoint: str, method_result=None, params: Dict[str, Any] = None) -> Any:
         """Универсальный GET для любых 1C эндпоинтов."""
         ...
