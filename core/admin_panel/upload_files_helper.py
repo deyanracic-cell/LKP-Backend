@@ -66,7 +66,7 @@ class FileUploadHandler:
 
         Args:
             file: Загружаемый файл
-            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form', 'politics')
+            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form')
             entity_id: ID сущности
             variable_name: Имя переменной (для обратной совместимости)
 
@@ -355,7 +355,7 @@ class FileUploadHandler:
         logger.info(f"[UPLOAD] Обновление сущности: тип={entity_type}, id={entity_id}, url={file_url}")
 
         try:
-            # Для legitimacy и politics передаем дополнительные параметры
+            # Для legitimacy передаем дополнительные параметры
             if entity_type == self.ENTITY_TYPE_LEGITIMACY:
                 return await self._update_legitimacy(entity_id, file_url, file_name, file_size, content_type)
 

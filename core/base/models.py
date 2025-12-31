@@ -40,7 +40,7 @@ class Legitimacy(Model):
 
 class Politics(Model):
     """
-    Модель статей политик компании
+    Модель политик компании.
 
     Attachments хранятся как список словарей с ключами:
     - file_url: str - URL файла
