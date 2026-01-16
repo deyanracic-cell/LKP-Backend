@@ -3,6 +3,8 @@ from mongodb_migrations.base import BaseMigration
 
 class Migration(BaseMigration):
     def upgrade(self):
+        if "wares_group" in self.db.list_collection_names():
+            return
         self.db.create_collection("wares_group")
         self.db.wares_group.insert_many(
             [

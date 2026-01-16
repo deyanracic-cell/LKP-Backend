@@ -355,17 +355,19 @@ class FileUploadHandler:
         logger.info(f"[UPLOAD] Обновление сущности: тип={entity_type}, id={entity_id}, url={file_url}")
 
         try:
-            # Для legitimacy передаем дополнительные параметры
+            # Для типов с поддержкой attachments передаем дополнительные параметры
             if entity_type == self.ENTITY_TYPE_LEGITIMACY:
                 return await self._update_legitimacy(entity_id, file_url, file_name, file_size, content_type)
 
             if entity_type == self.ENTITY_TYPE_POLITICS:
                 return await self._update_politics(entity_id, file_url, file_name, file_size, content_type)
 
+            if entity_type == self.ENTITY_TYPE_DOCUMENT:
+                return await self._update_documents(entity_id, file_url, file_name, file_size, content_type)
+
             # Для остальных типов используем простую сигнатуру
             update_methods = {
                 self.ENTITY_TYPE_INSTRUCTION: self._update_instruction,
-                self.ENTITY_TYPE_DOCUMENT: self._update_document,
                 self.ENTITY_TYPE_COMMERCIAL_OFFER: self._update_commercial_offer,
                 self.ENTITY_TYPE_STANDARD_FORM: self._update_standard_form,
             }
@@ -402,30 +404,6 @@ class FileUploadHandler:
             return False
         except Exception as e:
             logger.error(f"[UPLOAD] Ошибка при обновлении инструкции {entity_id}: {str(e)}")
-            return False
-
-    async def _update_document(self, entity_id: str, file_url: str) -> bool:
-        """
-        Обновляет путь к файлу документа
-
-        Args:
-            entity_id: ID документа
-            file_url: URL загруженного файла
-
-        Returns:
-            bool: True если документ был обновлен, иначе False
-        """
-        try:
-            result = await engine.find_one(Documents, Documents.id == entity_id)
-            if result:
-                result.file_path = file_url
-                await engine.save(result)
-                logger.success(f"[UPLOAD] Обновлен документ {entity_id}: file_path={file_url}")
-                return True
-            logger.warning(f"[UPLOAD] Документ {entity_id} не найден")
-            return False
-        except Exception as e:
-            logger.error(f"[UPLOAD] Ошибка при обновлении документа {entity_id}: {str(e)}")
             return False
 
     async def _update_commercial_offer(self, entity_id: str, file_url: str) -> bool:
@@ -570,6 +548,52 @@ class FileUploadHandler:
             return False
         except Exception as e:
             logger.error(f"[UPLOAD] Ошибка при добавлении вложения к политике {entity_id}: {str(e)}")
+            return False
+
+    async def _update_documents(
+        self, entity_id: str, file_url: str, file_name: str = "", file_size: int = 0, content_type: str = ""
+    ) -> bool:
+        """
+        Добавляет новое вложение к документу.
+
+        Args:
+            entity_id: ID документа
+            file_url: URL загруженного файла
+            file_name: Имя файла
+            file_size: Размер файла в байтах
+            content_type: MIME-тип файла
+
+        Returns:
+            bool: True если вложение было добавлено, иначе False
+        """
+        try:
+            from datetime import datetime
+
+            result = await engine.find_one(Documents, Documents.id == entity_id)
+            if result:
+                # Инициализируем attachments если None
+                if result.attachments is None:
+                    result.attachments = []
+
+                # Создаем новое вложение
+                new_attachment = {
+                    "file_url": file_url,
+                    "file_name": file_name,
+                    "uploaded_at": datetime.now().isoformat(),
+                    "file_size": file_size,
+                    "content_type": content_type,
+                }
+
+                # Добавляем в массив
+                result.attachments.append(new_attachment)
+
+                await engine.save(result)
+                logger.success(f"[UPLOAD] Добавлено вложение к документу {entity_id}: {file_name}")
+                return True
+            logger.warning(f"[UPLOAD] Документ {entity_id} не найден")
+            return False
+        except Exception as e:
+            logger.error(f"[UPLOAD] Ошибка при добавлении вложения к документу {entity_id}: {str(e)}")
             return False
 
     def _validate_file_type(self, file_type: str, entity_type: str) -> bool:
