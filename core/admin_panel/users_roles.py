@@ -16,8 +16,10 @@ from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
 from core.srv.config import PREFIX_ADMIN, TEMPLATES_DIR
 from core.srv.db.mongodb import engine
-from core.srv.func.func import get_item_user, get_user_from_login, to_object_id
+from core.srv.func.func import get_item_user, get_user_from_login
 from core.srv.security.security import get_password_hash
+from core.srv.services.tasks.containers import UpdateUserIn1CTasksContainer
+from core.srv.services.tasks.models import UploadUserTo1CTaskData
 from core.srv.services.users.containers import UsersAppContainer
 from core.srv.services.users.services.user import UserService
 
@@ -160,6 +162,24 @@ async def permissions_with_selected(selected_permissions):
     return permissions
 
 
+async def services_with_selected(selected_services):
+    """Подготовка списка сервисов с отметкой выбранных"""
+    services = []
+    _services = await engine.find(Service)
+    user_service_names = set()
+
+    if selected_services:
+        for svc in selected_services:
+            if isinstance(svc, str):
+                user_service_names.add(svc)
+
+    for service in _services:
+        selected = service.name in user_service_names
+        services.append({"name": service.name, "title": service.title or service.name, "selected": selected})
+
+    return services
+
+
 @router.get("/users/{login}")
 @inject
 async def user_get(
@@ -169,12 +189,14 @@ async def user_get(
 ):
     user = await user_service.get_user_by_id(login)
     roles = await roles_with_selected(user.roles if user else [])
+    services = await services_with_selected(user.services if user else [])
     user_auth = await get_item_user(request)
 
     # Загружаем данные контрагентов для отображения в админке
     customers_data = []
     if user and user.customers:
         try:
+            # pylint: disable=no-member
             customers_data = await engine.find(Customer, Customer.id.in_(user.customers))
             logger.debug(f"Загружено {len(customers_data)} контрагентов для пользователя {login}")
         except Exception as e:
@@ -186,6 +208,7 @@ async def user_get(
             "request": request,
             "data": user,
             "roles": roles,
+            "services": services,
             "login_old": login,
             "user_auth": user_auth,
             "customers_data": customers_data,
@@ -223,14 +246,31 @@ async def user_post(request: Request, login: str):
             f"тип={type(main_user_value)}, установлено={user.main_user}"
         )
 
-        roles_list = []
-        form_roles = form.getlist("roles[]")
-        for i in form_roles:
-            obj_id = to_object_id(i)
-            if obj_id:
-                role = await engine.find_one(Role, Role.id == obj_id)
-                roles_list.append(role.id)
-        user.roles = roles_list
+        # Обработка сервисов
+        services_list = []
+        form_services = form.getlist("services[]")
+        logger.info(f"Получены сервисы из формы для пользователя {login}: {form_services}")
+
+        # Собираем уникальные роли из всех выбранных сервисов
+        all_roles_from_services = set()
+
+        for service_name in form_services:
+            if service_name:
+                service = await engine.find_one(Service, Service.name == service_name)
+                if service:
+                    services_list.append(service_name)
+                    # Добавляем роли этого сервиса в общий набор
+                    if service.roles:
+                        all_roles_from_services.update(service.roles)
+                else:
+                    logger.warning(f"Сервис {service_name} не найден в БД")
+
+        user.services = services_list
+        logger.info(f"Установлены сервисы для пользователя {login}: {services_list}")
+
+        # Устанавливаем роли из всех выбранных сервисов
+        user.roles = list(all_roles_from_services)
+        logger.info(f"Установлены роли из сервисов для пользователя {login}: {len(user.roles)} ролей")
 
         psw = form.get("password")
         if psw is not None and psw != "":
@@ -243,8 +283,15 @@ async def user_post(request: Request, login: str):
                 raise HTTPException(400, detail=f"Invalid email: {e}")
 
         await engine.save(user)
+        logger.info(f"Пользователь {login} успешно сохранён в БД с сервисами: {user.services}")
 
-        return {"resultCode": 0, "messages": [], "data": []}
+        # Создаём задачу для отправки изменений в 1С
+        update_user_tasks_service = UpdateUserIn1CTasksContainer().service()
+        await update_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
+        logger.info(f"Создана задача отправки пользователя {login} в 1С")
+
+        # Редирект на список пользователей
+        return RedirectResponse(url=f"{PREFIX_ADMIN}/users", status_code=303)
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
     except Exception as e:
