@@ -9,6 +9,7 @@ from core.api.apps.comm.schemas.data import SuppliersData, Value, WaresGroupComm
 from core.api.apps.scheduledelivery.schemas.data import StoresData, WaresGroupData
 from core.base.data import ObjectData
 from core.srv.db.repositories.users import UserMongoRepository
+from core.srv.func.customer_helpers import sync_current_supplier_to_current_customer
 from core.srv.services.protocols import Client1cProtocol
 
 
@@ -113,15 +114,21 @@ class CommService(AbstractComm):
     async def get_available_temp_modes(self, supplier_id=None):
         # FIXME-COMM-001: Этот endpoint НЕ в секции core/, а в scheduleDelivery/
         # Следует отрефакторить для использования отдельного ScheduleDeliveryProtocol или перенести в правильный сервис
-        content = await self._client1c.get_endpoint(
-            f"scheduleDelivery/supplier/availableTempModes/{supplier_id}"
-        )
+        content = await self._client1c.get_endpoint(f"scheduleDelivery/supplier/availableTempModes/{supplier_id}")
         self._validate(content)
         return content.get("data")
 
     async def set_current_supplier(self, login: str, current_supplier):
+        """Установка текущего поставщика для пользователя с синхронизацией Customer."""
         user = await self._user_repository.get_user_by_id(login)
+
+        # Обновление устаревшего поля
         user.current_supplier = current_supplier
+
+        # Синхронизация с коллекцией Customer через helper
+        if current_supplier and isinstance(current_supplier, dict):
+            await sync_current_supplier_to_current_customer(user, current_supplier)
+
         await self._user_repository.save_user(user)
 
     async def get_wares_groups_from_suppliers(self, supplier_id: str, user: User):

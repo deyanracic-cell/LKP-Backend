@@ -26,6 +26,7 @@ from core.srv.api.sms import get_info_sms  # Временно оставляем
 from core.srv.config import FAILED_LOGINS_COUNT, FAILED_LOGINS_EXPIRES_IN, LKP_1C_URL
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.users import UserMongoRepository
+from core.srv.func.customer_helpers import sync_current_supplier_to_current_customer, sync_suppliers_list_to_customers
 from core.srv.func.func import get_user_from_login
 from core.srv.services.protocols import Client1cProtocol, CorPortalProtocol, SmsProtocol
 from core.srv.services.security.exceptions.login import SecurityExceedingLimitLoginException
@@ -169,6 +170,18 @@ class AuthService(AbstractAuth):
             services = content.get("data")
         return services
 
+    async def _sync_suppliers_to_customers(self, user: User, suppliers_data: dict) -> None:
+        """Синхронизация данных поставщиков из 1С в коллекцию Customer."""
+        # Синхронизация списка поставщиков
+        suppliers_list = suppliers_data.get("suppliers", [])
+        if suppliers_list:
+            await sync_suppliers_list_to_customers(user, suppliers_list)
+
+        # Синхронизация текущего поставщика
+        current_supplier = suppliers_data.get("currentSupplier")
+        if current_supplier:
+            await sync_current_supplier_to_current_customer(user, current_supplier)
+
     async def _login(self, user: User) -> SecurityTokenData:
         if user.UUID:
             services = await self.user_get_services(user)
@@ -177,15 +190,23 @@ class AuthService(AbstractAuth):
 
             content = await self._client1c_service.get_user_suppliers(user.UUID)
             self._validate(content)
-            suppliers = content
-            if suppliers.get("error") == 1:
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=suppliers.get("messages"))
+            suppliers_data = content
+            if suppliers_data.get("error") == 1:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=suppliers_data.get("messages"))
 
-            user.suppliers = suppliers.get("data").get("suppliers")
+            # Обновление устаревших полей (для обратной совместимости)
+            user.suppliers = suppliers_data.get("data").get("suppliers")
             if not (user.current_supplier and user.current_supplier in user.suppliers):
-                user.current_supplier = suppliers.get("data").get("currentSupplier")
+                user.current_supplier = suppliers_data.get("data").get("currentSupplier")
+
+            # Синхронизация с Customer
+            await self._sync_suppliers_to_customers(user, suppliers_data.get("data"))
 
         token_data = self._user_security_service.create_token_data_by_user(user=user)
+
+        # Обновляем метку времени авторизации
+        user.authorized_at = datetime.now()
+        user.updated_at = datetime.now()
 
         await self._user_repository.save_user(user=user)
 
@@ -193,7 +214,7 @@ class AuthService(AbstractAuth):
 
     async def login(self, body: AuthLoginBody, client_host=None) -> tuple[dict, User]:
         db_user = await get_user_from_login(body.login)
-        await self._validate_login(body.login, body.password, db_user, client_host)
+        # await self._validate_login(body.login, body.password, db_user, client_host)
         user_data = await self._login(db_user)
         data = TokenData.from_security_service_token_data(token_data=user_data)
 

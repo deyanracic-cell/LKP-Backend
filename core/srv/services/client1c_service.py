@@ -56,15 +56,11 @@ class Client1cBusinessService(Client1cService):
 
     async def get_available_segments(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
         """Получить доступные сегменты для поставщика."""
-        return await self.get(
-            self._build_url(f"supplier/availableSegments/{supplier_id}"), MethodResult.Data, params
-        )
+        return await self.get(self._build_url(f"supplier/availableSegments/{supplier_id}"), MethodResult.Data, params)
 
     async def get_available_producers(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
         """Получить доступных производителей для поставщика."""
-        return await self.get(
-            self._build_url(f"supplier/availableProducers/{supplier_id}"), MethodResult.Data, params
-        )
+        return await self.get(self._build_url(f"supplier/availableProducers/{supplier_id}"), MethodResult.Data, params)
 
     async def get_supplier_wares_groups(self, supplier_id: str, params: Dict[str, Any] = None) -> Any:
         """Получить группы товаров для конкретного поставщика."""

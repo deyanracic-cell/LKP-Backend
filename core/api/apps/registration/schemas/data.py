@@ -16,6 +16,7 @@ class ServiceData(BaseModelSchema):
     code: str
     title: str
     description: str
+    code_1c: Optional[str] = ""
 
 
 class PartnerByInnData(BaseModelSchema):

@@ -18,7 +18,7 @@
     {% endif %}
     </h3>
 
-    <form name="user" class="needs-validation was-validated" novalidate>
+    <form action="" method="POST" name="user" class="needs-validation was-validated" novalidate>
 
         {% if error %}
         <p class="text-danger"><strong>Error:</strong> {{ error }}
@@ -96,40 +96,48 @@
             </div>
         </div>
 
-        <div class="row col-md-4 group_block">
-            <fieldset id="role_group">
-                <table id="tblroles">
-                    <thead>
-                        <tr>
-                            <th><span class="mb-2 h5"><input class="form-check-input" type="checkbox">Roles</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {% for item in roles %}
-                        <tr><td><input class="form-check-input" data-rolesname="{{ item.name }}" type="checkbox"  value="{{ item.id }}"
-                                {% if item.selected %} checked="checked" {% endif %}
-                        > <span class="form-check-label">{{ item.name }}</span></td></tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </fieldset>
+        <div class="row mb-3">
+            <div class="col-6">
+                <div class="input-group">
+                    <span class="input-group-text" style="white-space: normal; text-align: left; line-height: 1.2;">Дата<br>создания:</span>
+                    <input type="text" class="form-control" value="{% if data.created_at != None %}{{data.created_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="input-group">
+                    <span class="input-group-text" style="white-space: normal; text-align: left; line-height: 1.2;">Последний<br>вход:</span>
+                    <input type="text" class="form-control" value="{% if data.authorized_at != None %}{{data.authorized_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
+                </div>
+            </div>
         </div>
-        <br/>
+
+        <div class="row mb-3">
+            <div class="col-6">
+                <div class="form-check form-switch" title="Главный пользователь контрагента">
+                    <input class="form-check-input" id="main_user" name="main_user" type="checkbox" 
+                           {% if data.main_user %}checked{% endif %}>
+                    <label class="form-check-label" for="main_user">Главный пользователь</label>
+                </div>
+            </div>
+        </div>
+
         <div class="row col-md-4">
             <fieldset id="service_group">
                 <table>
                     <thead>
                         <tr>
-{#                            <th><span class="mb-2 h5"><input class="form-check-input" type="checkbox" disabled>Services</span></th>#}
                             <th><span class="mb-2 h5">Services</span></th>
                         </tr>
                     </thead>
                     <tbody>
-                    {% if data.services %}
-                        {% for item in data.services %}
-                            <tr><td><input class="form-check-input" type="checkbox"  value="{{ item }}" checked="checked" disabled
-                            > <span class="form-check-label">{{ item}}</span></td></tr>
+                    {% if services %}
+                        {% for item in services %}
+                            <tr><td><input class="form-check-input" name="services[]" type="checkbox"  value="{{ item.name }}" 
+                                {% if item.selected %} checked="checked" {% endif %}
+                            > <span class="form-check-label">{{ item.title }}</span></td></tr>
                         {% endfor %}
+                    {% else %}
+                        <tr><td class="text-muted">Нет доступных сервисов</td></tr>
                     {% endif %}
                     </tbody>
                 </table>
@@ -142,8 +150,7 @@
                 <table>
                     <thead>
                         <tr>
-{#                            <th><span class="mb-2 h5"><input class="form-check-input" type="checkbox" disabled>Suppliers</span></th>#}
-                            <th><span class="mb-2 h5">Suppliers</span></th>
+                            <th><span class="mb-2 h5">Suppliers (legacy)</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -153,6 +160,31 @@
                                     {% if item.id == data.current_supplier.id %} checked="checked" {% endif %}
                             > <span class="form-check-label">{{ item.value }}</span></td></tr>
                         {% endfor %}
+                    {% endif %}
+                    </tbody>
+                </table>
+            </fieldset>
+        </div>
+
+        <br>
+
+        <div class="row col-md-4">
+            <fieldset id="customer_group">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><span class="mb-2 h5">Customers (новое)</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% if customers_data %}
+                        {% for customer in customers_data %}
+                            <tr><td><input class="form-check-input" type="checkbox" value="{{ customer.id }}" disabled
+                                    {% if data.current_customer and customer.id == data.current_customer %} checked="checked" {% endif %}
+                            > <span class="form-check-label">{{ customer.code }} - {{ customer.name }}</span></td></tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td class="text-muted">Нет данных (синхронизация при логине)</td></tr>
                     {% endif %}
                     </tbody>
                 </table>

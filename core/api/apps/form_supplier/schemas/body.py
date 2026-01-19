@@ -239,6 +239,7 @@ class FormSupplierBody(BaseModelSchemaODM):
     id: Optional[Union[str, ObjectId]] = Field(None, description="Идентификатор анкеты", alias="formId")
     user_login: str = Field(description="Идентификатор/логин пользователя", alias="userLogin")
     current_supplier: Optional[str] = Field(None, description="Поставщик", alias="currentSupplier")
+    customer: Optional[Union[str, ObjectId]] = Field(None, description="Ссылка на контрагента", alias="customer")
     status: str = Field(description="Статус анкеты")
     created_at: Optional[datetime] = Field(None, description="Дата создания анкеты", alias="createdAt")
     updated_at: Optional[datetime] = Field(None, description="Дата последнего обновления анкеты", alias="updatedAt")

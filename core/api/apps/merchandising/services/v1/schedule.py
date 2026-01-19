@@ -33,7 +33,7 @@ class MerchandiserScheduleService:
         self, start: int, size: int, filters: str, sorts: str, user: User, supplier_id: str
     ) -> (List[MerchandisersScheduleShortData], int):
         try:
-            MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+            await MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
             params = {"start": start, "size": size, "filter": filters, "sort": sorts, "supplierId": supplier_id}
 
             self._client1c.update_user_guid(str(user.UUID))
@@ -49,7 +49,7 @@ class MerchandiserScheduleService:
 
     @update_user_guid_before_call
     async def get_schedule(self, guid: str, user: User, supplier_id: str) -> MerchandisersScheduleData:
-        MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
         params = {"supplierId": supplier_id}
         try:
             response = await self._client1c.get(f"{LKP_1C_URL}{self._base_url}{guid}", MethodResult.Data, params)
@@ -63,7 +63,7 @@ class MerchandiserScheduleService:
 
     @update_user_guid_before_call
     async def create_schedule(self, body: ScheduleCreate, user: User) -> str:
-        MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
         data = keys_to_camelcase(body.model_dump(exclude_none=True))
         try:
             response = await self._client1c.post(f"{LKP_1C_URL}/{self._base_url}", data=data)
@@ -78,7 +78,7 @@ class MerchandiserScheduleService:
     @update_user_guid_before_call
     async def update_schedule(self, guid: str, body: ScheduleUpdate, user: User) -> str:
         try:
-            MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
+            await MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
             data = keys_to_camelcase(utils.add_user_body(body, user))
             response = await self._client1c.patch(f"{LKP_1C_URL}/{self._base_url}{guid}", data=data)
             if response["error"] == 0:
@@ -91,7 +91,7 @@ class MerchandiserScheduleService:
 
     @update_user_guid_before_call
     async def get_schedule_templates_list(self, supplier_id: str, user: User) -> Tuple[List[dict], int]:
-        MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
         params = {"supplierId": supplier_id}
         try:
             response = await self._client1c.get(
@@ -107,7 +107,7 @@ class MerchandiserScheduleService:
 
     @update_user_guid_before_call
     async def create_schedule_template(self, body: TemplateCreate, user: User, supplier_id: str) -> dict:
-        MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
         data = keys_to_camelcase(body.model_dump(exclude_none=True))
         params = {"supplierId": supplier_id}
 
@@ -124,7 +124,7 @@ class MerchandiserScheduleService:
 
     @update_user_guid_before_call
     async def get_schedule_template(self, guid: UUID, user: User, supplier_id: str) -> dict:
-        MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
         params = {"supplierId": supplier_id}
 
         try:
@@ -142,7 +142,7 @@ class MerchandiserScheduleService:
 
     @update_user_guid_before_call
     async def register_schedule_template(self, user: User, body, guid):
-        MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
         data = keys_to_camelcase(body.model_dump(exclude_none=True))
 
         try:
@@ -158,7 +158,7 @@ class MerchandiserScheduleService:
 
     @update_user_guid_before_call
     async def update_schedule_template(self, guid: UUID, body: TemplateUpdate, user: User) -> dict:
-        MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, body.supplier_id)
         data = keys_to_camelcase(body.model_dump(exclude_none=True))
 
         try:

@@ -35,9 +35,7 @@ class TestReportServiceGetTradeTurnoverReport:
             f"undersupply/reports/trade/turnover/{supplier_id}/{date_start}/{date_end}"
         )
 
-    async def test_get_trade_turnover_report_missing_supplier_id(
-        self, report_service: ReportService
-    ) -> None:
+    async def test_get_trade_turnover_report_missing_supplier_id(self, report_service: ReportService) -> None:
         """Тест ошибки при отсутствии supplier_id.
 
         Args:
@@ -46,9 +44,7 @@ class TestReportServiceGetTradeTurnoverReport:
         with pytest.raises(ReportException, match="Отсутствуют обязательные параметры"):
             await report_service.get_trade_turnover_report("", "2024-01-01", "2024-01-31")
 
-    async def test_get_trade_turnover_report_missing_date_start(
-        self, report_service: ReportService
-    ) -> None:
+    async def test_get_trade_turnover_report_missing_date_start(self, report_service: ReportService) -> None:
         """Тест ошибки при отсутствии date_start.
 
         Args:
@@ -57,9 +53,7 @@ class TestReportServiceGetTradeTurnoverReport:
         with pytest.raises(ReportException, match="Отсутствуют обязательные параметры"):
             await report_service.get_trade_turnover_report("supplier1", "", "2024-01-31")
 
-    async def test_get_trade_turnover_report_missing_date_end(
-        self, report_service: ReportService
-    ) -> None:
+    async def test_get_trade_turnover_report_missing_date_end(self, report_service: ReportService) -> None:
         """Тест ошибки при отсутствии date_end.
 
         Args:
@@ -126,9 +120,7 @@ class TestReportServiceGetTradeTurnoverReport:
         }
         mock_client1c_protocol.get_endpoint.return_value = complex_data
 
-        result = await report_service.get_trade_turnover_report(
-            "supplier1", "2024-01-01", "2024-12-31"
-        )
+        result = await report_service.get_trade_turnover_report("supplier1", "2024-01-01", "2024-12-31")
 
         assert result["total_turnover"] == 5000000
         assert len(result["items"]) == 3

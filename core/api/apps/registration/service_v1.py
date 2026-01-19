@@ -98,7 +98,12 @@ class RegistrationService(AbstractRegistration):
         sorted_data = sorted(data, key=lambda x: x.title)
 
         return [
-            ServiceData(code=service.code, title=service.title, description=service.description)
+            ServiceData(
+                code=service.code,
+                title=service.title,
+                description=service.description,
+                code_1c=service.code_1c or "",
+            )
             for service in sorted_data
             if service.code != "supplier_form"
         ]
