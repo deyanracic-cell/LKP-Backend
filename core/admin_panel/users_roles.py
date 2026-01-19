@@ -235,15 +235,19 @@ async def user_post(request: Request, login: str):
         user.email = form.get("email")
         user.phone = form.get("phone")
         user.UUID = form.get("UUID")
-        user.not_use_phone = form.get("not_use_phone")
+
+        # Обработка not_use_phone checkbox: checked_val возвращает 1/0, которые могут быть числом или строкой
+        not_use_phone_value = form.get("not_use_phone")
+        user.not_use_phone = not_use_phone_value in ("1", 1, True, "true", "on")
 
         # Обработка main_user checkbox: checked_val возвращает 1/0, которые могут быть числом или строкой
         main_user_value = form.get("main_user")
         user.main_user = main_user_value in ("1", 1, True, "true", "on")
 
         logger.info(
-            f"Сохранение пользователя {login}: main_user получено={main_user_value}, "
-            f"тип={type(main_user_value)}, установлено={user.main_user}"
+            f"Сохранение пользователя {login}: not_use_phone получено={not_use_phone_value}, "
+            f"установлено={user.not_use_phone}, main_user получено={main_user_value}, "
+            f"установлено={user.main_user}"
         )
 
         # Обработка сервисов

@@ -35,8 +35,8 @@ class Migration(BaseMigration):
             "already_filled": 0,
         }
 
-        # Получаем все анкеты
-        forms = self.db.formsupplier.find({})
+        # Получаем все анкеты (odmantic: FormSupplier -> form_supplier collection)
+        forms = self.db.form_supplier.find({})
 
         for form in forms:
             stats["forms_processed"] += 1
@@ -98,7 +98,7 @@ class Migration(BaseMigration):
 
             # Обновляем анкету
             try:
-                self.db.formsupplier.update_one({"_id": form_id}, {"$set": {"customer": customer_id}})
+                self.db.form_supplier.update_one({"_id": form_id}, {"$set": {"customer": customer_id}})
                 stats["forms_updated"] += 1
                 logger.debug(f"Обновлена анкета {form_id}, установлен customer: {customer_id}")
             except Exception as e:  # noqa: BLE001
@@ -120,7 +120,7 @@ class Migration(BaseMigration):
         """
         logger.info("Откат заполнения поля customer в FormSupplier...")
 
-        result = self.db.formsupplier.update_many({}, {"$unset": {"customer": ""}})
+        result = self.db.form_supplier.update_many({}, {"$unset": {"customer": ""}})
 
         logger.info(f"Удалено поле customer из {result.modified_count} анкет")
         logger.info("Откат завершен")
