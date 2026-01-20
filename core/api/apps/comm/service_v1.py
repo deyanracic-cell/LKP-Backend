@@ -10,7 +10,7 @@ from core.api.apps.scheduledelivery.schemas.data import StoresData, WaresGroupDa
 from core.base.data import ObjectData
 from core.srv.config import LKP_1C_URL
 from core.srv.db.repositories.users import UserMongoRepository
-from core.srv.func.customer_helpers import sync_current_supplier_to_current_customer
+from core.srv.func.customer_helpers import get_user_customer_codes, sync_current_supplier_to_current_customer
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
 
@@ -142,7 +142,8 @@ class CommService(AbstractComm):
         await self._user_repository.save_user(user)
 
     async def get_wares_groups_from_suppliers(self, supplier_id: str, user: User):
-        user_suppliers = [supplier["id"] for supplier in user.suppliers]
+        """Получение групп товаров от поставщика с проверкой доступа через Customer."""
+        user_suppliers = await get_user_customer_codes(user)
         if supplier_id not in user_suppliers:
             raise Exception("Указан недоступный контрагент")
 

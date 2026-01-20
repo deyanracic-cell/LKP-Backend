@@ -120,3 +120,31 @@ async def sync_current_supplier_to_current_customer(user: User, current_supplier
         logger.debug(f"Установлен current_customer для пользователя {user.login}: {customer_id}")
     except ValueError as e:
         logger.error(f"Не удалось синхронизировать current_supplier для пользователя {user.login}: {e}")
+
+
+async def get_current_customer_code(user: User) -> str | None:
+    """Получить код текущего контрагента с fallback на current_supplier."""
+    # Приоритет: current_customer
+    if user.current_customer:
+        try:
+            customer = await engine.find_one(Customer, Customer.id == user.current_customer)
+            if customer:
+                logger.debug(
+                    f"Получен код текущего контрагента из Customer для пользователя {user.login}: {customer.code}"
+                )
+                return customer.code
+        except Exception as e:
+            logger.warning(f"Не удалось загрузить current_customer для пользователя {user.login}: {e}")
+
+    # Fallback: current_supplier (устаревшее поле)
+    if user.current_supplier:
+        if isinstance(user.current_supplier, dict):
+            code = user.current_supplier.get("id") or user.current_supplier.get("supplier_code")
+            if code:
+                logger.debug(f"Получен код из устаревшего поля current_supplier для пользователя {user.login}: {code}")
+                return str(code)
+        elif isinstance(user.current_supplier, str):
+            logger.debug(f"Получен код из current_supplier (str) для пользователя {user.login}")
+            return user.current_supplier
+
+    return None

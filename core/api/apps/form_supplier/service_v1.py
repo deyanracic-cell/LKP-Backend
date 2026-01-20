@@ -475,18 +475,22 @@ class FormSupplierService(AbstractFormSupplier):
         return True
 
     async def registration_partner_steps(self, user: User, body: FormSupplierBody):
-        """Регистрация партнера."""
+        """Регистрация партнера с автоматическим заполнением поля customer."""
         try:
             id = body.id
             data = body.dict()
             data["date"] = datetime.now()
             del data["id"]
 
-            # FIXME-020: Добавляем обязательные поля времени для Pydantic v2
             if data["created_at"] is None:
                 data["created_at"] = datetime.now()
             if data["updated_at"] is None:
                 data["updated_at"] = datetime.now()
+
+            # Устанавливаем customer из User.customers (первый контрагент)
+            if user.customers and len(user.customers) > 0:
+                data["customer"] = user.customers[0]
+                logger.debug(f"Установлен customer для анкеты пользователя {user.login}: {user.customers[0]}")
 
             if id:
                 data["id"] = ObjectId(id)
@@ -506,6 +510,9 @@ class FormSupplierService(AbstractFormSupplier):
                     model_form.third_step = model_form_data.third_step
                 if model_form_data.fourth_step:
                     model_form.fourth_step = model_form_data.fourth_step
+                # Обновляем customer при редактировании
+                if model_form_data.customer:
+                    model_form.customer = model_form_data.customer
             else:
                 model_form = FormSupplier(**data)
                 items = await engine.find(
