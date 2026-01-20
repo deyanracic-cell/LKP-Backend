@@ -1,3 +1,4 @@
+import os
 import re
 from typing import Optional
 
@@ -10,6 +11,7 @@ from loguru import logger
 from odmantic import ObjectId, query
 
 from core.api.apps.auth.models import Permission, Role, Service, User
+from core.api.apps.form_supplier.models import FormSupplier, FormSupplierHistory
 from core.api.apps.user_managers.user_services_managers import UserServiceRoleDBManger
 from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
@@ -143,7 +145,12 @@ async def permissions_with_selected(selected_permissions):
                 selected = True
                 break
         permissions.append(
-            {"id": permission.id, "method": permission.method, "endpoint": permission.endpoint, "selected": selected}
+            {
+                "id": permission.id,
+                "method": permission.method,
+                "endpoint": permission.endpoint,
+                "selected": selected,
+            }
         )
 
     return permissions
@@ -152,14 +159,23 @@ async def permissions_with_selected(selected_permissions):
 @router.get("/users/{login}")
 @inject
 async def user_get(
-    request: Request, login: str, user_service: UserService = Depends(Provide[UsersAppContainer.user_service])
+    request: Request,
+    login: str,
+    user_service: UserService = Depends(Provide[UsersAppContainer.user_service]),
 ):
     user = await user_service.get_user_by_id(login)
     roles = await roles_with_selected(user.roles if user else [])
     user_auth = await get_item_user(request)
 
     return templates.TemplateResponse(
-        "user.html", {"request": request, "data": user, "roles": roles, "login_old": login, "user_auth": user_auth}
+        "user.html",
+        {
+            "request": request,
+            "data": user,
+            "roles": roles,
+            "login_old": login,
+            "user_auth": user_auth,
+        },
     )
 
 
@@ -212,13 +228,56 @@ async def user_post(request: Request, login: str):
         raise HTTPException(400, detail=f"Failed to add data: {e}")
 
 
+async def delete_user_supplier_forms(user_login: str) -> None:
+    """Удаляет анкеты поставщика и связанные файлы"""
+    try:
+        forms = await engine.find(FormSupplier, FormSupplier.user_login == user_login)
+
+        deleted_forms = 0
+        deleted_files = 0
+        deleted_history = 0
+
+        for form in forms:
+            if form.fourth_step and form.fourth_step.file_list:
+                for file_record in form.fourth_step.file_list:
+                    if file_record.path_real and os.path.isfile(file_record.path_real):
+                        try:
+                            os.remove(file_record.path_real)
+                            deleted_files += 1
+                            logger.info(f"Deleted file: {file_record.path_real}")
+                        except OSError as e:
+                            logger.warning(f"Failed to delete file {file_record.path_real}: {e}")
+
+            history_records = await engine.find(FormSupplierHistory, FormSupplierHistory.form_id == str(form.id))
+            for history in history_records:
+                await engine.delete(history)
+                deleted_history += 1
+
+            await engine.delete(form)
+            deleted_forms += 1
+
+        logger.info(
+            f"User {user_login} cleanup: {deleted_forms} forms, {deleted_files} files,"
+            f" {deleted_history} history records"
+        )
+
+    except Exception as e:
+        logger.error(f"Error deleting supplier forms for user {user_login}: {e}")
+        raise
+
+
 @router.get("/user-delete/{elm_id}")
 async def user_delete(request: Request, elm_id: str):
     try:
         user = await engine.find_one(User, User.login == elm_id)
         if user is None:
             raise HTTPException(400, detail="User not found")
+
+        await delete_user_supplier_forms(user.login)
+
         await engine.delete(user)
+        logger.info(f"User deleted: {user.login}")
+
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
     except Exception as e:
@@ -233,7 +292,8 @@ async def roles_get(request: Request):
     permissions = await engine.find(Permission)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse(
-        "roles.html", {"request": request, "items": items, "permissions": permissions, "user_auth": user_auth}
+        "roles.html",
+        {"request": request, "items": items, "permissions": permissions, "user_auth": user_auth},
     )
 
 
@@ -258,7 +318,13 @@ async def role_get(request: Request, id):
 
     return templates.TemplateResponse(
         "role.html",
-        {"request": request, "data": item, "role_old": id, "permissions": permissions, "user_auth": user_auth},
+        {
+            "request": request,
+            "data": item,
+            "role_old": id,
+            "permissions": permissions,
+            "user_auth": user_auth,
+        },
     )
 
 
@@ -388,7 +454,8 @@ async def services_get(request: Request):
     roles = await engine.find(Role)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse(
-        "services.html", {"request": request, "services": services, "roles": roles, "user_auth": user_auth}
+        "services.html",
+        {"request": request, "services": services, "roles": roles, "user_auth": user_auth},
     )
 
 

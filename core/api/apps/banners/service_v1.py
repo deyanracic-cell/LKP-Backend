@@ -57,9 +57,7 @@ class AbstractReport(abc.ABC):
     _client1c: Client1cProtocol
 
     @abc.abstractmethod
-    async def get_trade_turnover_report(
-        self, supplier_id: str, date_start: str, date_end: str
-    ) -> Dict[str, Any]:
+    async def get_trade_turnover_report(self, supplier_id: str, date_start: str, date_end: str) -> Dict[str, Any]:
         """Метод для получения данных отчета по товарообороту"""
 
 
@@ -79,9 +77,7 @@ class ReportService(AbstractReport):
         if content.get("error"):
             raise ReportException(*content.get("messages"))
 
-    async def get_trade_turnover_report(
-        self, supplier_id: str, date_start: str, date_end: str
-    ) -> Dict[str, Any]:
+    async def get_trade_turnover_report(self, supplier_id: str, date_start: str, date_end: str) -> Dict[str, Any]:
         if not all([supplier_id, date_start, date_end]):
             raise ReportException("Отсутствуют обязательные параметры")
 

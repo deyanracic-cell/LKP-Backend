@@ -1,13 +1,9 @@
 """Общие фикстуры для тестов модуля comm."""
 
-from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
-
-if TYPE_CHECKING:
-    from _pytest.fixtures import FixtureRequest
-    from pytest_mock.plugin import MockerFixture
+from pytest_mock import MockerFixture
 
 from core.api.apps.auth.models import User
 from core.api.apps.comm.service_v1 import CommService

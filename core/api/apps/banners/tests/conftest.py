@@ -1,15 +1,10 @@
 """Общие фикстуры для тестов модуля banners."""
 
-from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
-if TYPE_CHECKING:
-    from _pytest.fixtures import FixtureRequest
-    from pytest_mock.plugin import MockerFixture
-
 from odmantic import ObjectId
+from pytest_mock import MockerFixture
 
 from core.api.apps.auth.models import User
 from core.api.apps.banners.models import Banner
