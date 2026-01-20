@@ -15,7 +15,7 @@ role_codes = {
 
 
 class Supplier(Model):
-    supplier_code: int = Field(primary_field=True)
+    supplier_code: str = Field(primary_field=True)
     value: Optional[str] = None
 
 

@@ -28,6 +28,7 @@ from core.api.apps.outsourcing.schemas.data import (
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingUnreliableService
 from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.config import LKP_1C_URL
+from core.srv.func.customer_helpers import get_current_customer_code
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 from core.srv.services.excel.exceptions import UploadExcelException
@@ -109,7 +110,11 @@ class OutsourcingEmployeeServiceImpl(OutsourcingEmployeeService):
         except UploadExcelException as ue:
             raise OutsourcingExcelValidateException(f"Ошибка загрузки Excel: {ue}")
 
-        cities = await self._get_cities(user.current_supplier["id"])
+        current_supplier_code = await get_current_customer_code(user)
+        if not current_supplier_code:
+            raise OutsourcingExcelValidateException("У пользователя не установлен текущий контрагент")
+
+        cities = await self._get_cities(current_supplier_code)
 
         employees: List[OutsourcingEmployee] = [
             self._get_upload_data_to_employee(self._prepare_employee(d), cities) for d in employees_data

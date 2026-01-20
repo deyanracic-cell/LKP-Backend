@@ -17,6 +17,7 @@ from core.api.apps.merchandising.services.v1.services import MerchandiserService
 from core.api.apps.outsourcing import utils
 from core.srv.api.decorators import update_user_guid_before_call
 from core.srv.config import LKP_1C_URL
+from core.srv.func.customer_helpers import get_user_customer_codes
 from core.srv.func.func import keys_to_camelcase
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
 
@@ -34,7 +35,7 @@ class MerchandiserServiceImpl(MerchandiserService):
     ) -> (List[MerchandiserShortData], int):
         """Получить список мерчендайзеров с пагинацией"""
         try:
-            self.user_suppliers_validation(user, supplier_id)
+            await self.user_suppliers_validation(user, supplier_id)
             params = {"start": start, "size": size, "filter": filters, "sort": sorts, "supplierId": supplier_id}
             response = await self._client1c.get(f"{LKP_1C_URL}/{self._base_url}", MethodResult.Data, params=params)
 
@@ -50,7 +51,7 @@ class MerchandiserServiceImpl(MerchandiserService):
     async def create_merchandiser(self, body: MerchandiserCreate, user: User):
         """Создать нового мерчендайзера"""
         try:
-            self.user_suppliers_validation(user, body.supplier_id)
+            await self.user_suppliers_validation(user, body.supplier_id)
             data: Dict = keys_to_camelcase(utils.add_user_body(body, user))
             response = await self._client1c.post(f"{LKP_1C_URL}/{self._base_url}", data=data)
             if response["error"] == 0:
@@ -64,7 +65,7 @@ class MerchandiserServiceImpl(MerchandiserService):
     async def get_merchandiser_details(self, merchandiser_guid: UUID, supplier_id: str, user: User) -> MerchandiserData:
         """Получить данные мерчендайзера"""
         try:
-            self.user_suppliers_validation(user, supplier_id)
+            await self.user_suppliers_validation(user, supplier_id)
             params = {"supplierId": supplier_id}
             response = await self._client1c.get(
                 f"{LKP_1C_URL}{self._base_url}{merchandiser_guid}", MethodResult.Data, params
@@ -83,7 +84,7 @@ class MerchandiserServiceImpl(MerchandiserService):
     ) -> MerchandiserData:
         """Обновить данные мерчендайзера"""
         try:
-            self.user_suppliers_validation(user, body.supplier_id)
+            await self.user_suppliers_validation(user, body.supplier_id)
             data: Dict = keys_to_camelcase(body.model_dump(exclude_none=True))
             response = await self._client1c.patch(f"{LKP_1C_URL}{self._base_url}{merchandiser_guid}", data=data)
             data = response.get("data")
@@ -99,7 +100,7 @@ class MerchandiserServiceImpl(MerchandiserService):
     ) -> MerchandiserPhotoData:
         """Получить фото мерчендайзера"""
         try:
-            self.user_suppliers_validation(user, supplier_id)
+            await self.user_suppliers_validation(user, supplier_id)
             params = {"supplierId": supplier_id}
             response = await self._client1c.get(
                 f"{LKP_1C_URL}{self._base_url}{merchandiser_guid}/photo", MethodResult.Data, params
@@ -111,10 +112,16 @@ class MerchandiserServiceImpl(MerchandiserService):
             raise ExternalServiceException(f"Ошибка получения фото мерчендайзера: {str(e)}") from e
 
     @classmethod
-    def user_suppliers_validation(self, user: User, supplier_id):
-        user_suppliers = [supplier["id"] for supplier in user.suppliers]
-        if user_suppliers:
-            if supplier_id not in user_suppliers:
-                raise Exception("Указан недоступный контрагент")
-        else:
+    async def user_suppliers_validation(cls, user: User, supplier_id: str) -> None:
+        """Проверка доступа пользователя к указанному поставщику."""
+        try:
+            user_suppliers = await get_user_customer_codes(user)
+        except Exception as e:
+            logger.error(f"Failed to get customer codes for user {user.login}: {e}")
+            user_suppliers = []
+
+        if not user_suppliers:
             raise Exception("У пользователя не выставлены контрагенты")
+
+        if supplier_id not in user_suppliers:
+            raise Exception("Указан недоступный контрагент")

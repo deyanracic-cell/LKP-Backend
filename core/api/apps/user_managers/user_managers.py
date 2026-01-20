@@ -1,10 +1,13 @@
 from dataclasses import dataclass
-from typing import List, Optional, Union
+from datetime import datetime
+from typing import List, Optional
 
+from loguru import logger
 from odmantic import query
 from starlette.exceptions import HTTPException
 
 from core.api.apps.auth.models import Role, User
+from core.api.apps.customer.models import Customer
 from core.api.apps.user_managers.models import AccessGroupOperation, Supplier
 from core.api.apps.user_managers.schemas.responses import (
     AccessGroupOperationScheme,
@@ -63,16 +66,42 @@ class UserDBManagerForApi:
         Найти пользователя по почте
         """
         return await engine.find_one(
-            User, query.or_(User.login == self._user_data.email.lower(), User.email == self._user_data.email)
+            User,
+            query.or_(User.login == self._user_data.email.lower(), User.email == self._user_data.email),
         )
 
-    def add_suppliers(self, user):
+    async def add_customers(self, user):
         """
-        Добавление поставщиков пользователю
+        Добавление контрагентов (Customer) пользователю через supplier_codes.
+
+        Этот метод находит или создает Customer по коду и добавляет ссылку в User.customers.
+        Также для обратной совместимости обновляет User.suppliers (устаревшее поле).
         """
-        sup_ids = [sup.get("supplier_code") for sup in user.suppliers]
-        if self._user_data.supplier_codes not in sup_ids:
-            user.suppliers.append(Supplier(supplier_code=self._user_data.supplier_codes))
+        supplier_code = str(self._user_data.supplier_codes)
+
+        # Найти или создать Customer
+        customer = await engine.find_one(Customer, Customer.code == supplier_code)
+        if not customer:
+            # Создаем нового Customer с минимальной информацией
+            customer = Customer(
+                code=supplier_code,
+                name=f"Контрагент {supplier_code}",  # Будет обновлено при синхронизации с 1С
+            )
+            await engine.save(customer)
+
+        # Добавляем в customers, если еще нет
+        if not user.customers:
+            user.customers = []
+        if customer.id not in user.customers:
+            user.customers.append(customer.id)
+
+        # Устаревшее поле: обновляем suppliers для обратной совместимости
+        sup_ids = [sup.get("supplier_code") for sup in user.suppliers] if user.suppliers else []
+        if supplier_code not in sup_ids:
+            if not user.suppliers:
+                user.suppliers = []
+            user.suppliers.append(Supplier(supplier_code=supplier_code))
+
         return user
 
     @staticmethod
@@ -102,7 +131,7 @@ class UserDBManagerForApi:
         await self.check_missing_user(user)
         user.hashed_password = self._user_data.password
         user.name = self._user_data.full_name
-        user = self.add_suppliers(user)
+        user = await self.add_customers(user)
 
         res = await engine.save(user)
         if res:
@@ -112,11 +141,29 @@ class UserDBManagerForApi:
 
     async def create_users(self):
         """
-        Метод для создания пользователей
+        Метод для создания пользователей.
+
+        Создает пользователей с ссылками на Customer (новый подход) и suppliers (устаревшее поле).
         """
         users_list = []
         for user_data in self._users_data:
-            suppliers = [Supplier(supplier_code=user_data.supplier_codes)] if user_data.supplier_codes else []
+            # Устаревшее поле suppliers для обратной совместимости с 1С
+            suppliers = [Supplier(supplier_code=str(user_data.supplier_codes))] if user_data.supplier_codes else []
+
+            # Новый подход: создание ссылок на Customer
+            customers = []
+            if user_data.supplier_codes:
+                supplier_code = str(user_data.supplier_codes)
+                customer = await engine.find_one(Customer, Customer.code == supplier_code)
+                if not customer:
+                    # Создаем нового Customer с минимальной информацией
+                    customer = Customer(
+                        code=supplier_code,
+                        name=f"Контрагент {supplier_code}",  # Будет обновлено при синхронизации с 1С
+                    )
+                    await engine.save(customer)
+                customers.append(customer.id)
+
             roles = []
             if user_data.roles:
                 for role_name in user_data.roles:
@@ -128,19 +175,22 @@ class UserDBManagerForApi:
             user = await self.find_user_by_email()
             if user:
                 # уже существует
-                if user.suppliers:
+                if user.customers or user.suppliers:
                     raise ValueError("Пользователь с таким email уже существует")
 
-                # обновим поставщиков
+                # обновим контрагентов
+                user.customers = customers
                 user.suppliers = suppliers
             else:
-                # create
+                # создаем нового
                 login = user_data.email.lower()
+                current_time = datetime.now()
 
                 user = User(
                     login=login,
                     name=user_data.full_name,
-                    suppliers=suppliers,
+                    customers=customers,  # Новый подход
+                    suppliers=suppliers,  # Устаревшее поле
                     hashed_password=user_data.password,
                     email=user_data.email.lower(),
                     phone=user_data.phone,
@@ -149,6 +199,10 @@ class UserDBManagerForApi:
                     inn=user_data.inn,
                     type=user_data.type,
                     group=user_data.group,
+                    main_user=False,  # По умолчанию false, устанавливается вручную через админ-панель
+                    created_at=current_time,
+                    updated_at=current_time,
+                    authorized_at=None,
                 )
             users_list.append(user)
 
@@ -234,24 +288,39 @@ class User1CApiManager:
             raise User1CApiManagerException(res.get("messages"))
 
     @staticmethod
-    def _generate_supplier_codes(user: User) -> Optional[Union[int, List[Union[int, str]]]]:
-        supplier_codes = []
+    async def _generate_supplier_codes(user: User) -> Optional[List[str]]:
+        """Генерация списка кодов поставщиков через Customer с fallback на suppliers."""
+        from core.srv.func.customer_helpers import get_user_customer_codes
+
+        try:
+            codes = await get_user_customer_codes(user)
+            if codes:
+                return codes
+        except Exception as e:
+            logger.warning(f"Не удалось получить коды через Customer для {user.login}: {e}, fallback на suppliers")
+
+        # Fallback: используем устаревшее поле suppliers
+        supplier_codes: List[str] = []
         if user.suppliers:
             for sup in user.suppliers:
                 code = dict(sup).get("supplier_code") or dict(sup).get("id")
-                if code:
-                    supplier_codes.append(int(code))
-                else:
-                    raise User1CApiManagerException(f"Отсутствует код поставщика для {user.login}: {user.suppliers}")
+                if not code:
+                    raise User1CApiManagerException(
+                        f"Отсутствует supplier_code/id для пользователя {user.login}: {user.suppliers}"
+                    )
+                try:
+                    supplier_codes.append(str(code))
+                except (ValueError, TypeError) as e:
+                    raise User1CApiManagerException(
+                        f"Некорректный supplier_code для пользователя {user.login}: {code}, ошибка: {e}"
+                    ) from e
 
-        return supplier_codes
+        return supplier_codes if supplier_codes else None
 
     @staticmethod
-    def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
-        """
-        Формирование данных для отправки в 1с при создании пользователей
-        """
-        supplier_codes = User1CApiManager._generate_supplier_codes(user)
+    async def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
+        """Формирование данных для отправки в 1с при создании пользователей."""
+        supplier_codes = await User1CApiManager._generate_supplier_codes(user)
         return NewUserScheme(
             supplier_codes=supplier_codes,
             password=user.hashed_password,
@@ -261,11 +330,9 @@ class User1CApiManager:
         )
 
     @staticmethod
-    def _generate_data_to_send_on_update(user: User) -> NewUserFor1CScheme:
-        """
-        Формирование данных для отправки в 1с при обновлении ролей
-        """
-        supplier_codes = User1CApiManager._generate_supplier_codes(user)
+    async def _generate_data_to_send_on_update(user: User) -> NewUserFor1CScheme:
+        """Формирование данных для отправки в 1с при обновлении ролей."""
+        supplier_codes = await User1CApiManager._generate_supplier_codes(user)
         return NewUserFor1CScheme(supplier_codes=supplier_codes, password=user.hashed_password, full_name=user.name)
 
     @staticmethod
@@ -283,7 +350,7 @@ class User1CApiManager:
         for task in upload_user_to_1c_tasks:
             try:
                 user = await self._get_user_by_task(task)
-                new_user = self._generate_data_to_send_on_creation(user)
+                new_user = await self._generate_data_to_send_on_creation(user)
 
                 if not new_user.supplier_codes:
                     raise User1CApiManagerException("Отсутствуют поставщики")
@@ -307,7 +374,7 @@ class User1CApiManager:
         for task in update_user_in_1c_tasks:
             try:
                 user = await self._get_user_by_task(task)
-                new_user = self._generate_data_to_send_on_update(user)
+                new_user = await self._generate_data_to_send_on_update(user)
                 res = await self._client1c.put(
                     f"{self.base_url}user/", new_user.dict(by_alias=True), {"guid": user.UUID}
                 )
@@ -338,7 +405,8 @@ class User1CApiManager:
                 user_access_groups_operations = UserAccessGroupsOperations1CScheme(operation=operations)
 
                 res = await self._client1c.put(
-                    f"{self.base_url}user/{user.UUID}/accessGroups", user_access_groups_operations.dict(by_alias=True)
+                    f"{self.base_url}user/{user.UUID}/accessGroups",
+                    user_access_groups_operations.dict(by_alias=True),
                 )
                 self._error_handler(res)
                 await self._update_user_tasks_service.delete(task)

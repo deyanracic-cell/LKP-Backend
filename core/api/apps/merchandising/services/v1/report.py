@@ -25,7 +25,7 @@ class MerchandisingReportService:
         self, start_date: str, end_date: str, merchandiser: str, store: str, supplier_id: str, user: User
     ) -> List[StoreData]:
         """Получить отчет по продуктивности"""
-        MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
         params = {
             "startDate": start_date,
             "endDate": end_date,
@@ -50,7 +50,7 @@ class MerchandisingReportService:
         self, start_date: str, end_date: str, merchandiser: str, store: str, supplier_id: str, user: User
     ) -> List[ScheduleReportItem]:
         """Получить график работы мерчендайзеров"""
-        MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
 
         params = {
             "startDate": start_date,
@@ -76,7 +76,7 @@ class MerchandisingReportService:
         self, start_date: str, end_date: str, reason_for_deactivation: str, supplier_id: str, user: User
     ) -> List[DeactivationReportItem]:
         """Получить отчет по деактивации мерчендайзеров"""
-        MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
+        await MerchandiserServiceImpl.user_suppliers_validation(user, supplier_id)
         params = {
             "startDate": start_date,
             "endDate": end_date,

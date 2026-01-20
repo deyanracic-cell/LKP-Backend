@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from core.admin_panel.banners import router as banner_router
+from core.admin_panel.customers import router as customers_router
 from core.admin_panel.document_code_mappings import router as document_mappings_router
 from core.admin_panel.documents import router as documents_router
 from core.admin_panel.instructions import router as instructions_router
@@ -16,6 +17,9 @@ from core.srv.config import AUTHORIZED_ZONE, PREFIX_ADMIN
 admin_panel_router = APIRouter(include_in_schema=False)
 
 admin_panel_router.include_router(users_roles_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/users", AUTHORIZED_ZONE])
+admin_panel_router.include_router(
+    customers_router, prefix=f"{PREFIX_ADMIN}/customers", tags=["admin/customers", AUTHORIZED_ZONE]
+)
 admin_panel_router.include_router(
     banner_router, prefix=f"{PREFIX_ADMIN}/banners", tags=["admin/banners", AUTHORIZED_ZONE]
 )

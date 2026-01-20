@@ -1,15 +1,16 @@
-from typing import List, Optional, Union
+from typing import List, Literal, Optional
 
 from pydantic import Field
 
 from core.api.apps.auth.models import User
 from core.api.apps.user_managers.models import AccessGroupOperation
+from core.base.schemas.core import BaseModelSchema
 from core.base.schemas.odm.core import BaseModelSchemaODM
 from core.base.schemas.responses import SuccessResponseData
 
 
 class NewUserScheme(BaseModelSchemaODM):
-    supplier_codes: Union[int, List[Union[int, str]]] = Field(description="Код/коды поставщика")
+    supplier_codes: str | List[str] = Field(description="Код/коды поставщика")
     email: str = Field(description="Электронная почта")
     password: Optional[str] = Field(None, description="Пароль")
     phone: Optional[str] = Field(None, description="Номер телефона")
@@ -22,7 +23,7 @@ class NewUserScheme(BaseModelSchemaODM):
 
 
 class NewUserFor1CScheme(BaseModelSchemaODM):
-    supplier_codes: Optional[Union[int, List[Union[int, str]]]] = Field(description="Код/коды поставщика")
+    supplier_codes: Optional[List[str]] = Field(None, description="Код/коды поставщика")
     password: str = Field(description="Пароль")
     full_name: Optional[str] = Field(description="Полное имя")
 
@@ -32,9 +33,9 @@ class NewUserEmailScheme(NewUserScheme):
 
 
 class AccessGroupScheme(BaseModelSchemaODM):
-    access_group: str = Field(escription="Код группы доступа")
-    transaction_type: str = Field(escription="Операция Добавление/Изменение")
-    email: str = Field(escription="Электронная почта")
+    access_group: str = Field(description="Код группы доступа")
+    transaction_type: str = Field(description="Операция Добавление/Изменение")
+    email: str = Field(description="Электронная почта")
 
 
 class NewUserSupplierResponseScheme(SuccessResponseData):
@@ -50,14 +51,16 @@ class UserResponseScheme(SuccessResponseData):
 
 
 class AccessGroupOperationScheme(BaseModelSchemaODM):
-    type: str = Field(escription="Тип операции add/delete")
-    access_group: str = Field(escription="Код группы доступа")
+    id: Optional[str] = Field(None, description="ID операции (опционально)")
+    type: Literal["add", "delete"] = Field(description="Тип операции add/delete")
+    access_group: str = Field(description="Код группы доступа", alias="accessGroup")
 
     class Meta:
         odm_class = AccessGroupOperation
 
 
 class UserAccessGroupsOperationsScheme(BaseModelSchemaODM):
+    id: Optional[str] = Field(None, description="ID пользователя (опционально)")
     email: str
     operations: List[AccessGroupOperationScheme]
 
@@ -66,5 +69,42 @@ class UserAccessGroupsOperations1CScheme(BaseModelSchemaODM):
     operation: List[AccessGroupOperationScheme]
 
 
+class UpdateAccessGroupsRequestScheme(BaseModelSchema):
+    """Схема запроса для endpoint update_access_groups - принимает массив операций"""
+
+    data: List[UserAccessGroupsOperationsScheme]
+
+
 class UserAccessGroupsOperationsResponseScheme(SuccessResponseData):
-    data: UserAccessGroupsOperationsScheme
+    data: List[UserAccessGroupsOperationsScheme]
+
+
+class UserCheckDataScheme(BaseModelSchemaODM):
+    """Данные пользователя для check_users"""
+
+    user: str = Field(description="Полное имя")
+    id: str = Field(description="UUID")
+    inn: str = Field(description="ИНН")
+    name: str = Field(description="Компания")
+    firstname: Optional[str] = Field(None, description="Имя")
+    surname: Optional[str] = Field(None, description="Фамилия")
+    patronymic: Optional[str] = Field(None, description="Отчество")
+    phone: Optional[str] = Field(None, description="Телефон")
+    email: str = Field(description="Email")
+    main_user: bool = Field(description="Главный пользователь")
+    authorized_at: Optional[str] = Field(None, description="Дата авторизации")
+    roles: List[str] = Field(default_factory=list, description="Роли")
+    services: List[str] = Field(default_factory=list, description="Доступные сервисы")
+    currentUser: bool = Field(default=False, description="Текущий авторизованный пользователь")
+
+
+class CheckUsersResponseScheme(SuccessResponseData):
+    """Ответ check_users"""
+
+    data: List[UserCheckDataScheme]
+
+
+class UpdateAccessPermissionResponseScheme(SuccessResponseData):
+    """Ответ update_access_permission"""
+
+    data: List[UserCheckDataScheme]
