@@ -749,6 +749,7 @@ class TestUserTimestamps(BaseTestCase):
     async def test_authorized_at_updated_on_login(self):
         """Тест что authorized_at обновляется при логине"""
         from datetime import datetime
+        from unittest.mock import patch
 
         from core.api.apps.auth.service_v1 import AuthService
 
@@ -794,8 +795,16 @@ class TestUserTimestamps(BaseTestCase):
         # Мокируем user_get_services
         service.user_get_services = AsyncMock(return_value=[])
 
-        # Вызываем _login
-        await service._login(test_user)
+        # Мокируем UserServiceManager чтобы избежать обращений к БД
+        user_service_manager_mock = AsyncMock()
+        user_service_manager_mock.get_started_with_services = AsyncMock()
+
+        with patch(
+            "core.api.apps.auth.service_v1.UserServiceManager",
+            return_value=user_service_manager_mock,
+        ):
+            # Вызываем _login
+            await service._login(test_user)
 
         # Проверяем что authorized_at был установлен
         assert test_user.authorized_at is not None
