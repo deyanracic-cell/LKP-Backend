@@ -526,20 +526,108 @@ class TestUpdateEntityMethods:
         assert result is False
 
     @patch("core.admin_panel.upload_files_helper.engine")
-    async def test_update_document_success(self, mock_engine):
-        """Test successful document update"""
+    async def test_update_documents_not_found(self, mock_engine):
+        """Test document update when entity not found"""
+        mock_request = Mock(spec=Request)
+        mock_request.base_url = "http://localhost:8000/"
+        handler = FileUploadHandler(mock_request)
+
+        mock_engine.find_one = AsyncMock(return_value=None)
+
+        result = await handler._update_documents("999", "/path/to/file.pdf")
+
+        assert result is False
+
+    @patch("core.admin_panel.upload_files_helper.engine")
+    async def test_update_documents_database_error(self, mock_engine):
+        """Test document update with database error"""
         mock_request = Mock(spec=Request)
         mock_request.base_url = "http://localhost:8000/"
         handler = FileUploadHandler(mock_request)
 
         mock_document = Mock(spec=Documents)
+        mock_document.attachments = []
+        mock_engine.find_one = AsyncMock(return_value=mock_document)
+        mock_engine.save = AsyncMock(side_effect=Exception("Database error"))
+
+        result = await handler._update_documents("1", "/path/to/file.pdf")
+
+        assert result is False
+
+    @patch("core.admin_panel.upload_files_helper.engine")
+    async def test_update_documents_none_attachments(self, mock_engine):
+        """Test document update when attachments is None"""
+        mock_request = Mock(spec=Request)
+        mock_request.base_url = "http://localhost:8000/"
+        handler = FileUploadHandler(mock_request)
+
+        mock_document = Mock(spec=Documents)
+        mock_document.attachments = None  # None вместо списка
         mock_engine.find_one = AsyncMock(return_value=mock_document)
         mock_engine.save = AsyncMock(return_value=None)
 
-        result = await handler._update_document("1", "/path/to/file.pdf")
+        result = await handler._update_documents(
+            "1", "/path/to/file.pdf", file_name="test.pdf", file_size=2048, content_type="application/pdf"
+        )
 
         assert result is True
-        assert mock_document.file_path == "/path/to/file.pdf"
+        # Проверяем, что attachments инициализирован и файл добавлен
+        assert mock_document.attachments is not None
+        assert len(mock_document.attachments) == 1
+        assert mock_document.attachments[0]["file_name"] == "test.pdf"
+
+    @patch("core.admin_panel.upload_files_helper.engine")
+    async def test_update_documents_multiple_attachments(self, mock_engine):
+        """Test document update with multiple attachments"""
+        mock_request = Mock(spec=Request)
+        mock_request.base_url = "http://localhost:8000/"
+        handler = FileUploadHandler(mock_request)
+
+        mock_document = Mock(spec=Documents)
+        mock_document.attachments = [
+            {
+                "file_url": "/path/to/old_file.pdf",
+                "file_name": "old_file.pdf",
+                "uploaded_at": "2025-01-01T00:00:00",
+                "file_size": 1024,
+                "content_type": "application/pdf",
+            }
+        ]
+        mock_engine.find_one = AsyncMock(return_value=mock_document)
+        mock_engine.save = AsyncMock(return_value=None)
+
+        result = await handler._update_documents(
+            "1", "/path/to/new_file.pdf", file_name="new_file.pdf", file_size=3072, content_type="application/pdf"
+        )
+
+        assert result is True
+        # Проверяем, что новый файл добавлен к существующим
+        assert len(mock_document.attachments) == 2
+        assert mock_document.attachments[0]["file_name"] == "old_file.pdf"
+        assert mock_document.attachments[1]["file_name"] == "new_file.pdf"
+        assert mock_document.attachments[1]["file_size"] == 3072
+
+    @patch("core.admin_panel.upload_files_helper.engine")
+    async def test_update_documents_success(self, mock_engine):
+        """Test successful document update with attachments"""
+        mock_request = Mock(spec=Request)
+        mock_request.base_url = "http://localhost:8000/"
+        handler = FileUploadHandler(mock_request)
+
+        mock_document = Mock(spec=Documents)
+        mock_document.attachments = []  # Инициализируем пустой список для attachments
+        mock_engine.find_one = AsyncMock(return_value=mock_document)
+        mock_engine.save = AsyncMock(return_value=None)
+
+        result = await handler._update_documents(
+            "1", "/path/to/file.pdf", file_name="test.pdf", file_size=1024, content_type="application/pdf"
+        )
+
+        assert result is True
+        # Проверяем, что файл добавлен в attachments (новое поведение)
+        assert len(mock_document.attachments) == 1
+        assert mock_document.attachments[0]["file_url"] == "/path/to/file.pdf"
+        assert mock_document.attachments[0]["file_name"] == "test.pdf"
         mock_engine.save.assert_called_once_with(mock_document)
 
     @patch("core.admin_panel.upload_files_helper.engine")
@@ -584,16 +672,17 @@ class TestUpdateEntityFilePathRouter:
             mock_update.assert_called_once_with("1", "/path/to/file.pdf", "", 0, "")
 
     async def test_update_entity_file_path_document(self):
-        """Test entity file path update router for document"""
+        """Test entity file path update router for document with metadata"""
         mock_request = Mock(spec=Request)
         mock_request.base_url = "http://localhost:8000/"
         handler = FileUploadHandler(mock_request)
 
-        with patch.object(handler, "_update_document", return_value=True) as mock_update:
+        with patch.object(handler, "_update_documents", return_value=True) as mock_update:
             result = await handler._update_entity_file_path("document", "1", "/path/to/file.pdf")
 
             assert result is True
-            mock_update.assert_called_once_with("1", "/path/to/file.pdf")
+            # Для document передаются дополнительные параметры (пустые по умолчанию)
+            mock_update.assert_called_once_with("1", "/path/to/file.pdf", "", 0, "")
 
     async def test_update_entity_file_path_instruction(self):
         """Test entity file path update router for instruction"""
