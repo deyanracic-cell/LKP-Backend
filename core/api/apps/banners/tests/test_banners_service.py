@@ -3,7 +3,6 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from odmantic import ObjectId
 
 from core.api.apps.auth.models import User
 from core.api.apps.banners.exceptions import BannersException
@@ -39,9 +38,7 @@ class TestBannersServiceGetBanners:
             assert query["enabled"] is True
             assert "$or" in query
 
-    async def test_get_banners_without_user(
-        self, banners_service: BannersService, mock_banner: Banner
-    ) -> None:
+    async def test_get_banners_without_user(self, banners_service: BannersService, mock_banner: Banner) -> None:
         """Тест получения баннеров без пользователя (публичные баннеры).
 
         Args:
@@ -67,9 +64,7 @@ class TestBannersServiceGetBanners:
             assert len(result) == 1
             assert result[0].title == "Public Banner"
 
-    async def test_get_banners_sorted_by_priority(
-        self, banners_service: BannersService, mock_user: User
-    ) -> None:
+    async def test_get_banners_sorted_by_priority(self, banners_service: BannersService, mock_user: User) -> None:
         """Тест сортировки баннеров по приоритету.
 
         Args:
@@ -96,7 +91,7 @@ class TestBannersServiceGetBanners:
         with patch("core.api.apps.banners.service_v1.engine") as mock_engine:
             mock_engine.find = AsyncMock(return_value=[banner2, banner1])  # Уже отсортированы моком
 
-            result = await banners_service.get_banners(mock_user)
+            await banners_service.get_banners(mock_user)
 
             # Проверка параметра сортировки в вызове
             call_args = mock_engine.find.call_args
@@ -106,9 +101,7 @@ class TestBannersServiceGetBanners:
 class TestBannersServiceGetBanner:
     """Тесты для метода get_banner."""
 
-    async def test_get_banner_success(
-        self, banners_service: BannersService, mock_banner: Banner
-    ) -> None:
+    async def test_get_banner_success(self, banners_service: BannersService, mock_banner: Banner) -> None:
         """Тест успешного получения одного баннера по ID.
 
         Args:
@@ -141,9 +134,7 @@ class TestBannersServiceGetBanner:
 class TestBannersServiceBannerSave:
     """Тесты для метода banner_save."""
 
-    async def test_banner_save_success(
-        self, banners_service: BannersService, mock_banner: Banner
-    ) -> None:
+    async def test_banner_save_success(self, banners_service: BannersService, mock_banner: Banner) -> None:
         """Тест успешного сохранения баннера.
 
         Args:

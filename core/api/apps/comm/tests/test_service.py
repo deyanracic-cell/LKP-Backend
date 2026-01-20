@@ -21,9 +21,7 @@ class TestCommServiceGetUserSegments:
         assert result == ["segment1", "segment2"]
         comm_service._client1c.get_user_segments.assert_called_once_with("test-user-id")
 
-    async def test_get_user_segments_with_error(
-        self, comm_service: CommService, mock_client1c_protocol
-    ) -> None:
+    async def test_get_user_segments_with_error(self, comm_service: CommService, mock_client1c_protocol) -> None:
         """Тест обработки ошибки при возврате ошибки от 1C.
 
         Args:
@@ -187,9 +185,7 @@ class TestCommServiceSetCurrentSupplier:
 class TestCommServiceGetWaresGroupsFromSuppliers:
     """Тесты для метода get_wares_groups_from_suppliers."""
 
-    async def test_get_wares_groups_from_suppliers_success(
-        self, comm_service: CommService, mock_user: User
-    ) -> None:
+    async def test_get_wares_groups_from_suppliers_success(self, comm_service: CommService, mock_user: User) -> None:
         """Тест успешного получения групп товаров от конкретного поставщика.
 
         Args:
