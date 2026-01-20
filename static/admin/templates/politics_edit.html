@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'politics' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+
+<link rel="stylesheet" href="{{ url_for('static', path='common/css/cleditor/jquery.cleditor.css') }}">
+<script src="{{ url_for('static', path='common/js/cleditor/jquery.cleditor.min.js') }}"></script>
+<script src="{{ url_for('static', path='admin/js/banner.js') }}"></script>
+<script src="{{ url_for('static', path='admin/js/file-uploader.js') }}"></script>
+<style>
+    .input-group-text {
+        width: 5rem;
+    }
+    .file-preview-container {
+        /* Стили по умолчанию */
+    }
+</style>
+<div class="block1 row mb-3">
+    <h3 class="page-header col-md-2">Politics</h3>
+    <form action="" method="POST" >
+
+        <div class="row col-md-4">
+            <div class="input-group">
+                <span  class="input-group-text">Title:</span>
+                <input type="text" name="title" class="form-control" value="{{data.title}}" required>
+            </div>
+        </div>
+        <br>
+
+        <div class="row col-md-4">
+            <div>
+                <textarea id="input" name="innerHTML">{{data.innerHTML}}</textarea>
+            </div>
+        </div>
+
+        <br>
+
+        <div class="row col-md-12 mb-3">
+            <div class="col-md-9">
+                <label for="politics-file-input" class="form-label">Загрузить файлы политик (до 10МБ, все форматы кроме .exe)</label>
+                
+                {# Список загруженных файлов #}
+                {% if data and data.attachments and data.attachments|length > 0 %}
+                <div class="card mb-3">
+                    <div class="card-header bg-light">
+                        <strong>Загруженные файлы ({{ data.attachments|length }})</strong>
+                    </div>
+                    <ul class="list-group list-group-flush" id="attachments-list">
+                        {% for attachment in data.attachments %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center" data-index="{{ loop.index0 }}">
+                            <div class="flex-grow-1">
+                                <a href="{{ attachment.file_url }}" target="_blank" class="text-decoration-none">
+                                    <i class="icofont-file-pdf text-danger"></i>
+                                    <strong>{{ attachment.file_name }}</strong>
+                                </a>
+                                <div class="text-muted small">
+                                    Загружен: {{ attachment.uploaded_at[:10] }} 
+                                    {% if attachment.file_size %}
+                                    | Размер: {{ (attachment.file_size / 1024)|round(1) }} КБ
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-attachment-btn" 
+                                    data-index="{{ loop.index0 }}" 
+                                    data-filename="{{ attachment.file_name }}"
+                                    title="Удалить файл">
+                                <i class="icofont-ui-delete"></i>
+                            </button>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {# HTML загрузчика для новых файлов #}
+                <div class="file-upload-container" id="politics-uploader">
+                    <div class="input-group">
+                        <button type="button" class="btn btn-outline-primary file-select-btn">Добавить файл</button>
+                        <span class="form-control file-name-display">Файл не выбран</span>
+                        <input class="form-control d-none" name="file_input_ignore" type="file" accept="*/*">
+                        <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
+                    </div>
+                    {# Прогресс-бар добавится сюда #}
+                </div>
+                <small class="form-text text-muted mt-1">Вы можете загружать файлы по одному (до 10МБ). Запрещены .exe файлы. После загрузки каждого файла он появится в списке выше.</small>
+                {# Сообщение об ошибке от компонента #}
+                <div class="col-12 text-danger file-upload-component-error mt-2"></div>
+            </div>
+            {# контейнер для предпросмотра последнего файла #}
+            <div class="col-md-3 text-center file-preview-container" style="{% if not data or not data.attachments or data.attachments|length == 0 %}display:none;{% endif %}">
+                {% if data and data.attachments and data.attachments|length > 0 %}
+                <div class="card">
+                    <div class="card-header bg-light">Последний файл</div>
+                    <div class="card-body">
+                        {% set last_attachment = data.attachments[-1] %}
+                        {% if last_attachment.file_url.endswith('.pdf') %}
+                        <iframe src="{{ last_attachment.file_url }}" style="width:100%; height:200px;" frameborder="0"></iframe>
+                        {% elif last_attachment.file_url.endswith(('.jpg', '.jpeg', '.png', '.gif')) %}
+                        <img src="{{ last_attachment.file_url }}" style="max-width:100%; max-height:200px;" alt="Preview">
+                        {% else %}
+                        <i class="icofont-file-alt" style="font-size: 48px;"></i>
+                        <p class="small mt-2">{{ last_attachment.file_name }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <br>
+
+        <div class="form-check" style="margin-top: 5">
+            <input class="form-check-input" name="disabled" type="checkbox"  value="{{data.enabled}}"
+                   {% if data.enabled == False %}checked="checked"{% endif %}
+                   id="disabledInput">
+            <label class="form-check-label" for="disabledInput">Disabled</label>
+        </div>
+        <br>
+        <div class="col-12">
+            <div class="d-flex">
+                <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                <a href="/admin/politics" class="btn btn-small btn-secondary">Back</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    $(document).ready(function() {
+        const politicsId = '{{ data.id if data and data.id else "new" }}';
+        const $fileNameDisplay = $('#politics-uploader .file-name-display');
+        const $errorContainer = $('.file-upload-component-error');
+
+        // Инициализация FileUploader
+        try {
+            window.politicsUploader = new FileUploader({
+                selector: '#politics-uploader',
+                uploadUrl: '/admin/upload_files/upload',
+                entityId: politicsId,
+                entityType: 'politics',
+                fileType: 'file',
+                acceptTypes: '*/*',
+                maxFileSize: 10 * 1024 * 1024, // 10MB в байтах
+                onFileSelected: (file) => {
+                    console.log('Файл выбран:', file.name);
+                    // Проверка на .exe
+                    const fileExt = file.name.split('.').pop().toLowerCase();
+                    if (fileExt === 'exe') {
+                        alert('Файлы .exe запрещены для загрузки!');
+                        window.politicsUploader.handleClear();
+                        return false;
+                    }
+                    // Проверка размера
+                    if (file.size > 10 * 1024 * 1024) {
+                        alert('Размер файла превышает 10МБ!');
+                        window.politicsUploader.handleClear();
+                        return false;
+                    }
+                },
+                onFileUploaded: (data) => {
+                    console.log('Файл успешно загружен:', data);
+                    // Перезагружаем страницу для отображения нового файла в списке
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500);
+                },
+                onFileCleared: () => {
+                    $fileNameDisplay.text('Файл не выбран');
+                }
+            });
+            console.log('Politics FileUploader initialized.');
+        } catch (e) {
+            console.error("Ошибка инициализации FileUploader:", e);
+            $errorContainer.text('Ошибка инициализации компонента загрузки.');
+        }
+
+        // Обработчик удаления вложения
+        $('.delete-attachment-btn').on('click', function() {
+            const $btn = $(this);
+            const index = $btn.data('index');
+            const filename = $btn.data('filename');
+            
+            if (!confirm(`Вы уверены, что хотите удалить файл "${filename}"?`)) {
+                return;
+            }
+            
+            // Отключаем кнопку во время запроса
+            $btn.prop('disabled', true);
+            
+            // Отправляем AJAX запрос на удаление
+            $.ajax({
+                url: `/admin/politics/${politicsId}/attachment/${index}`,
+                method: 'DELETE',
+                success: function(response) {
+                    console.log('Файл удален:', response);
+                    // Удаляем элемент из списка
+                    $btn.closest('li').fadeOut(300, function() {
+                        $(this).remove();
+                        // Обновляем счетчик файлов
+                        const remaining = $('#attachments-list li').length;
+                        if (remaining === 0) {
+                            // Если файлов не осталось, скрываем весь блок
+                            $('.card').fadeOut(300, function() {
+                                $(this).remove();
+                            });
+                        } else {
+                            // Обновляем заголовок с количеством
+                            $('.card-header strong').text(`Загруженные файлы (${remaining})`);
+                        }
+                        // Перезагружаем страницу чтобы обновить предпросмотр
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 300);
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.error('Ошибка удаления файла:', error);
+                    alert('Ошибка при удалении файла: ' + (xhr.responseJSON?.message || error));
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
+    });
+</script>
+
+{% endblock %}
+

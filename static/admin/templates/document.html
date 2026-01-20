@@ -6,6 +6,9 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
 
+<link rel="stylesheet" href="{{ url_for('static', path='common/css/cleditor/jquery.cleditor.css') }}">
+<script src="{{ url_for('static', path='common/js/cleditor/jquery.cleditor.min.js') }}"></script>
+<script src="{{ url_for('static', path='admin/js/banner.js') }}"></script>
 <script src="{{ url_for('static', path='admin/js/file-uploader.js') }}"></script>
 <style>
     .input-group-text {
@@ -17,16 +20,16 @@
 </style>
 <div class="block1 row mb-3">
     <h3 class="page-header col-md-12">Document</h3>
-    <form action="" method="POST" id="document-form">
+    <form action="" method="POST">
 
         <div class="row col-md-12 mb-3">
             <div class="input-group">
                 <span class="input-group-text">Code:</span>
                 <select id="codeSelect" class="form-select" aria-label="Code" name="code" required>
                     <option value="">Не выбрано</option>
-                    <option value="confidentiality" {% if data.code=='confidentiality' %} selected {% endif %}>Соглашение о конфиденциальности</option>
-                    <option value="commercialSecret" {% if data.code=='commercialSecret' %} selected {% endif %}>Коммерческая тайна</option>
-                    <option value="documentsSupplier" {% if data.code=='documentsSupplier' %} selected {% endif %}>Документы для контрагента</option>
+                    <option value="confidentiality" {% if data and data.code=='confidentiality' %} selected {% endif %}>Соглашение о персональных данных</option>
+                    <option value="commercialSecret" {% if data and data.code=='commercialSecret' %} selected {% endif %}>Коммерческая тайна</option>
+                    <option value="documentsSupplier" {% if data and data.code=='documentsSupplier' %} selected {% endif %}>Документы для контрагента</option>
                 </select>
             </div>
         </div>
@@ -39,46 +42,87 @@
         </div>
 
         <div class="row col-md-12 mb-3">
-            <div class="col-md-9">
-                <label for="document-file-input" class="form-label">Загрузить файл документа</label>
-                {# Скрытое поле для URL #}
-                <input id="document_file" class="form-control" type="hidden" name="document_file"
-                       value="{% if data and data.file_path %}{{data.file_path}}{% endif %}">
+            <div>
+                <label for="input" class="form-label">innerHTML:</label>
+                <textarea id="input" name="innerHTML" class="form-control">{{data.innerHTML if data else ''}}</textarea>
+            </div>
+        </div>
 
-                {# HTML загрузчика #}
+        <br>
+
+        <div class="row col-md-12 mb-3">
+            <div class="col-md-9">
+                <label for="document-file-input" class="form-label">Загрузить файлы документа (до 10МБ, все форматы кроме .exe)</label>
+                
+                {# Список загруженных файлов #}
+                {% if data and data.attachments and data.attachments|length > 0 %}
+                <div class="card mb-3">
+                    <div class="card-header bg-light">
+                        <strong>Загруженные файлы ({{ data.attachments|length }})</strong>
+                    </div>
+                    <ul class="list-group list-group-flush" id="attachments-list">
+                        {% for attachment in data.attachments %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center" data-index="{{ loop.index0 }}">
+                            <div class="flex-grow-1">
+                                <a href="{{ attachment.file_url }}" target="_blank" class="text-decoration-none">
+                                    <i class="icofont-file-pdf text-danger"></i>
+                                    <strong>{{ attachment.file_name }}</strong>
+                                </a>
+                                <div class="text-muted small">
+                                    Загружен: {{ attachment.uploaded_at[:10] }} 
+                                    {% if attachment.file_size %}
+                                    | Размер: {{ (attachment.file_size / 1024)|round(1) }} КБ
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-attachment-btn" 
+                                    data-index="{{ loop.index0 }}" 
+                                    data-filename="{{ attachment.file_name }}"
+                                    title="Удалить файл">
+                                <i class="icofont-ui-delete"></i>
+                            </button>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {# HTML загрузчика для новых файлов #}
                 <div class="file-upload-container" id="document-uploader">
                     <div class="input-group">
-                        <button type="button" class="btn btn-outline-primary file-select-btn">Выбрать файл</button>
+                        <button type="button" class="btn btn-outline-primary file-select-btn">Добавить файл</button>
                         <span class="form-control file-name-display">Файл не выбран</span>
-                        <input class="form-control d-none" name="file_input_ignore" type="file" accept="*/*"> {# Принимаем любые файлы #}
+                        <input class="form-control d-none" name="file_input_ignore" type="file" accept="*/*">
                         <a href="javascript:void(0)" class="btn btn-outline-danger clear-form-btn" title="Очистить"><i class="icofont-close-circled"></i></a>
                     </div>
                     {# Прогресс-бар добавится сюда #}
                 </div>
-                 {# Ссылка на существующий файл #}
-                 <a href="#" class="existing-file-link mt-1 text-muted" download style="display: block; text-decoration: none; pointer-events: none;">Файл не выбран</a>
-                 {# Кнопка удаления файла #}
-                 <button type="button" class="btn btn-sm btn-outline-danger mt-2 delete-file-btn" style="display:none;" title="Удалить файл с диска и очистить поле">
-                     <i class="icofont-ui-delete"></i> Удалить файл
-                 </button>
-                 {# Сообщение об ошибке от компонента #}
-                 <div class="col-12 text-danger file-upload-component-error"></div>
+                <small class="form-text text-muted mt-1">Вы можете загружать файлы по одному (до 10МБ). Запрещены .exe файлы. После загрузки каждого файла он появится в списке выше.</small>
+                {# Сообщение об ошибке от компонента #}
+                <div class="col-12 text-danger file-upload-component-error mt-2"></div>
             </div>
-            {# контейнер для предпросмотра #}
-            <div class="col-md-3 text-center file-preview-container">
-                <a data-fancybox="document_gallery" class="file-preview-link" href="#">
-                    <iframe class="rounded mx-auto file-preview-pdf" src="#" style="width:200px; height:200px; display:none;" frameborder="0"></iframe>
-                    <img class="rounded mx-auto file-preview-img" src="#" style="max-width:200px; max-height:200px; display:none;" alt="Preview">
-                </a>
+            {# контейнер для предпросмотра последнего файла #}
+            <div class="col-md-3 text-center file-preview-container" style="{% if not data or not data.attachments or data.attachments|length == 0 %}display:none;{% endif %}">
+                {% if data and data.attachments and data.attachments|length > 0 %}
+                <div class="card">
+                    <div class="card-header bg-light">Последний файл</div>
+                    <div class="card-body">
+                        {% set last_attachment = data.attachments[-1] %}
+                        {% if last_attachment.file_url.endswith('.pdf') %}
+                        <iframe src="{{ last_attachment.file_url }}" style="width:100%; height:200px;" frameborder="0"></iframe>
+                        {% elif last_attachment.file_url.endswith(('.jpg', '.jpeg', '.png', '.gif')) %}
+                        <img src="{{ last_attachment.file_url }}" style="max-width:100%; max-height:200px;" alt="Preview">
+                        {% else %}
+                        <i class="icofont-file-alt" style="font-size: 48px;"></i>
+                        <p class="small mt-2">{{ last_attachment.file_name }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
             </div>
         </div>
 
-        <div class="row col-md-12 mb-3">
-            <div>
-                <label for="input" class="form-label">innerHTML:</label>
-                <textarea id="input" name="innerHTML" class="form-control" rows="5">{{data.innerHTML if data else ''}}</textarea>
-            </div>
-        </div>
+        <br>
 
         <div class="form-check mb-3">
             <input class="form-check-input" name="disabled" type="checkbox" value="true"
@@ -86,6 +130,8 @@
                    id="disabledInput">
             <label class="form-check-label" for="disabledInput">Disabled</label>
         </div>
+
+        <br>
 
         <div class="col-12">
             <div class="d-flex">
@@ -99,50 +145,16 @@
 <script>
     $(document).ready(function() {
         const documentId = '{{ data.id if data and data.id else "new" }}';
-        const initialPath = '{{ data.file_path if data and data.file_path else "" }}';
-
-        const $existingFileLink = $('.existing-file-link');
         const $fileNameDisplay = $('#document-uploader .file-name-display');
-        const $previewContainer = $('.file-preview-container');
-        const $previewLink = $('.file-preview-link');
-        const $previewPdf = $('.file-preview-pdf');
-        const $previewImg = $('.file-preview-img');
-        const $deleteFileBtn = $('.delete-file-btn');
+        const $errorContainer = $('.file-upload-component-error');
 
-        function updateDocumentUI(filePath) {
-            console.log('Updating Document UI for path:', filePath);
-            if (!filePath) {
-                $existingFileLink.text('Файл не выбран').addClass('text-muted').removeClass('text-primary').attr('href', '#').css('pointer-events', 'none');
-                $previewPdf.hide().attr('src', '');
-                $previewImg.hide().attr('src', '');
-                $previewLink.attr('href', '#');
-                $previewContainer.hide();
-                $deleteFileBtn.hide();
-                return;
-            }
-            $deleteFileBtn.show();
-            const filename = filePath.split('/').pop();
-            const extension = filename.split('.').pop().toLowerCase();
+        // Инициализация cleditor для innerHTML
+        $("#input").cleditor({
+            width: '100%',
+            height: 250
+        });
 
-            $existingFileLink.text('Файл: ' + filename)
-                             .removeClass('text-muted').addClass('text-primary')
-                             .attr('href', filePath).css('pointer-events', 'auto');
-            $previewLink.attr('href', filePath);
-            $previewContainer.show();
-
-            if (extension === 'pdf') {
-                $previewPdf.attr('src', filePath).show();
-                $previewImg.hide();
-            } else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) {
-                $previewImg.attr('src', filePath).show();
-                $previewPdf.hide();
-            } else {
-                $previewPdf.hide();
-                $previewImg.hide();
-                $previewContainer.hide();
-            }
-        }
-
+        // Инициализация FileUploader
         try {
             window.documentUploader = new FileUploader({
                 selector: '#document-uploader',
@@ -151,60 +163,83 @@
                 entityType: 'document',
                 fileType: 'file',
                 acceptTypes: '*/*',
-                parentFieldSelector: '#document_file',
+                maxFileSize: 10 * 1024 * 1024, // 10MB в байтах
                 onFileSelected: (file) => {
-                    updateDocumentUI(''); // Скрываем ссылку на старый файл
+                    console.log('Файл выбран:', file.name);
+                    // Проверка на .exe
+                    const fileExt = file.name.split('.').pop().toLowerCase();
+                    if (fileExt === 'exe') {
+                        alert('Файлы .exe запрещены для загрузки!');
+                        window.documentUploader.handleClear();
+                        return false;
+                    }
+                    // Проверка размера
+                    if (file.size > 10 * 1024 * 1024) {
+                        alert('Размер файла превышает 10МБ!');
+                        window.documentUploader.handleClear();
+                        return false;
+                    }
+                },
+                onFileUploaded: (data) => {
+                    console.log('Файл успешно загружен:', data);
+                    // Перезагружаем страницу для отображения нового файла в списке
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500);
                 },
                 onFileCleared: () => {
-                    updateDocumentUI(initialPath); // Показываем ссылку на исходный файл
                     $fileNameDisplay.text('Файл не выбран');
                 }
             });
             console.log('Document FileUploader initialized.');
-
-            // Отображаем начальный файл
-            if (initialPath) {
-                updateDocumentUI(initialPath);
-                $fileNameDisplay.text(initialPath.split('/').pop());
-            } else {
-                 $fileNameDisplay.text('Файл не выбран');
-            }
-
         } catch (e) {
             console.error("Ошибка инициализации FileUploader:", e);
-            $('.file-upload-component-error').text('Ошибка инициализации компонента загрузки.');
+            $errorContainer.text('Ошибка инициализации компонента загрузки.');
         }
 
-        // Обработчик удаления файла
-        $deleteFileBtn.on('click', function() {
-            if (!confirm('Вы уверены, что хотите удалить файл? Файл будет удален с диска и поле будет очищено.')) {
+        // Обработчик удаления вложения
+        $('.delete-attachment-btn').on('click', function() {
+            const $btn = $(this);
+            const index = $btn.data('index');
+            const filename = $btn.data('filename');
+            
+            if (!confirm(`Вы уверены, что хотите удалить файл "${filename}"?`)) {
                 return;
             }
-
-            $deleteFileBtn.prop('disabled', true).text('Удаление...');
-
+            
+            // Отключаем кнопку во время запроса
+            $btn.prop('disabled', true);
+            
+            // Отправляем AJAX запрос на удаление
             $.ajax({
-                url: `/admin/documents/${documentId}/file`,
+                url: `/admin/documents/${documentId}/attachment/${index}`,
                 method: 'DELETE',
                 success: function(response) {
                     console.log('Файл удален:', response);
-                    // Очищаем поле
-                    $('#document_file').val('');
-                    // Обновляем UI
-                    updateDocumentUI('');
-                    $fileNameDisplay.text('Файл не выбран');
-                    // Сбрасываем FileUploader
-                    if (window.documentUploader) {
-                        window.documentUploader.handleClear();
-                    }
-                    alert(response.message || 'Файл успешно удален');
+                    // Удаляем элемент из списка
+                    $btn.closest('li').fadeOut(300, function() {
+                        $(this).remove();
+                        // Обновляем счетчик файлов
+                        const remaining = $('#attachments-list li').length;
+                        if (remaining === 0) {
+                            // Если файлов не осталось, скрываем весь блок
+                            $('.card').fadeOut(300, function() {
+                                $(this).remove();
+                            });
+                        } else {
+                            // Обновляем заголовок с количеством
+                            $('.card-header strong').text(`Загруженные файлы (${remaining})`);
+                        }
+                        // Перезагружаем страницу чтобы обновить предпросмотр
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 300);
+                    });
                 },
                 error: function(xhr, status, error) {
                     console.error('Ошибка удаления файла:', error);
-                    alert('Ошибка при удалении файла: ' + (xhr.responseJSON?.detail || error));
-                },
-                complete: function() {
-                    $deleteFileBtn.prop('disabled', false).html('<i class="icofont-ui-delete"></i> Удалить файл');
+                    alert('Ошибка при удалении файла: ' + (xhr.responseJSON?.message || error));
+                    $btn.prop('disabled', false);
                 }
             });
         });

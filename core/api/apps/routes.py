@@ -12,6 +12,7 @@ from core.api.apps.merchandising.routers import v1_0 as merchandising_v_1_0
 from core.api.apps.notifications.routes import v1_0 as notifications_v_1_0
 from core.api.apps.outsourcing.routers import v1_0 as outsourcing_v_1_0
 from core.api.apps.outsourcing.routers import v1_0_no_protection as outsourcing_v_1_0_no_protection
+from core.api.apps.politics.routes import v1_0 as politics_v_1_0
 from core.api.apps.price_change.routes import v1_0 as price_change_v_1_0
 from core.api.apps.promo.routes import v1_0 as promo_v_1_0
 from core.api.apps.registration.routes import v1_0 as registration_v_1_0
@@ -43,6 +44,7 @@ public_router.include_router(banners_v_1_0, prefix=f"{API_VERSION}/banners", tag
 public_router.include_router(start_router, prefix=f"{PREFIX_ADMIN}")
 public_router.include_router(documents_v_1_0, prefix=f"{API_VERSION}/documents", tags=["documents"])
 public_router.include_router(instructions_v_1_0, prefix=f"{API_VERSION}/instructions", tags=["instructions"])
+public_router.include_router(politics_v_1_0, prefix=f"{API_VERSION}/politics", tags=["politics"])
 public_router.include_router(outsourcing_v_1_0_no_protection, prefix=f"{API_VERSION}/outsourcing", tags=["outsourcing"])
 public_router.include_router(tutorials_v_1_0, prefix=f"{API_VERSION}/tutorials", tags=["tutorials"])
 

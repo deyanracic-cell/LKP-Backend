@@ -10,7 +10,7 @@ from odmantic import ObjectId
 from core.api.apps.documents.models import Documents
 from core.api.apps.form_supplier.models import CommercialOfferFile, StandardFormContract
 from core.api.apps.instructions.models import Instructions
-from core.base.models import Legitimacy
+from core.base.models import Legitimacy, Politics
 from core.srv.config import DOCS_DIR, DOCS_URL
 from core.srv.db.mongodb import engine
 
@@ -31,6 +31,7 @@ class FileUploadHandler:
     ENTITY_TYPE_COMMERCIAL_OFFER = "commercial_offer"
     ENTITY_TYPE_STANDARD_FORM = "standard_form"
     ENTITY_TYPE_LEGITIMACY = "legitimacy"
+    ENTITY_TYPE_POLITICS = "politics"
 
     # Карта допустимых типов файлов для сущностей
     ENTITY_ALLOWED_TYPES = {
@@ -39,6 +40,7 @@ class FileUploadHandler:
         ENTITY_TYPE_COMMERCIAL_OFFER: [FILE_TYPE_PDF],
         ENTITY_TYPE_STANDARD_FORM: [FILE_TYPE_PDF, FILE_TYPE_WORD],
         ENTITY_TYPE_LEGITIMACY: [FILE_TYPE_PDF, FILE_TYPE_WORD, FILE_TYPE_EXCEL, FILE_TYPE_IMAGE, FILE_TYPE_OTHER],
+        ENTITY_TYPE_POLITICS: [FILE_TYPE_PDF, FILE_TYPE_WORD, FILE_TYPE_EXCEL, FILE_TYPE_IMAGE, FILE_TYPE_OTHER],
     }
 
     def __init__(self, request: Request):
@@ -60,7 +62,7 @@ class FileUploadHandler:
         variable_name: Optional[str] = None,
     ) -> Dict:
         """
-        Обрабатывает загрузку файла
+        Обрабатывает загрузку файла.
 
         Args:
             file: Загружаемый файл
@@ -78,6 +80,17 @@ class FileUploadHandler:
         )
 
         try:
+            # Валидация для politics: запрет .exe и ограничение 10МБ
+            if entity_type == self.ENTITY_TYPE_POLITICS:
+                if file.filename.lower().endswith(".exe"):
+                    logger.warning(f"[UPLOAD] Попытка загрузить запрещенный .exe файл для politics: {file.filename}")
+                    return self._format_response("", "", "error", "Файлы .exe запрещены для загрузки")
+
+                max_size = 10 * 1024 * 1024  # 10МБ
+                if hasattr(file, "size") and file.size > max_size:
+                    logger.warning(f"[UPLOAD] Файл превышает 10МБ для politics: {file.size} bytes")
+                    return self._format_response("", "", "error", "Размер файла превышает 10МБ")
+
             actual_entity_id, actual_entity_type = self._determine_entity_info(entity_id, entity_type, variable_name)
             logger.info(
                 f"[UPLOAD] Определены параметры: entity_type={actual_entity_type}, entity_id={actual_entity_id}"
@@ -320,10 +333,12 @@ class FileUploadHandler:
         content_type: str = "",
     ) -> bool:
         """
-        Обновляет путь к файлу в сущности (Instruction, Document, CommercialOfferFile, StandardFormContract, Legitimacy)
+        Обновляет путь к файлу в сущности (Instruction, Document, CommercialOfferFile, StandardFormContract,
+        Legitimacy, Politics).
 
         Args:
-            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form', 'legitimacy')
+            entity_type: Тип сущности ('instruction', 'document', 'commercial_offer', 'standard_form',
+                          'legitimacy', 'politics')
             entity_id: ID сущности
             file_url: URL загруженного файла
             file_name: Имя файла (опционально, для типов поддерживающих метаданные)
@@ -340,14 +355,19 @@ class FileUploadHandler:
         logger.info(f"[UPLOAD] Обновление сущности: тип={entity_type}, id={entity_id}, url={file_url}")
 
         try:
-            # Для legitimacy передаем дополнительные параметры
+            # Для типов с поддержкой attachments передаем дополнительные параметры
             if entity_type == self.ENTITY_TYPE_LEGITIMACY:
                 return await self._update_legitimacy(entity_id, file_url, file_name, file_size, content_type)
+
+            if entity_type == self.ENTITY_TYPE_POLITICS:
+                return await self._update_politics(entity_id, file_url, file_name, file_size, content_type)
+
+            if entity_type == self.ENTITY_TYPE_DOCUMENT:
+                return await self._update_documents(entity_id, file_url, file_name, file_size, content_type)
 
             # Для остальных типов используем простую сигнатуру
             update_methods = {
                 self.ENTITY_TYPE_INSTRUCTION: self._update_instruction,
-                self.ENTITY_TYPE_DOCUMENT: self._update_document,
                 self.ENTITY_TYPE_COMMERCIAL_OFFER: self._update_commercial_offer,
                 self.ENTITY_TYPE_STANDARD_FORM: self._update_standard_form,
             }
@@ -384,30 +404,6 @@ class FileUploadHandler:
             return False
         except Exception as e:
             logger.error(f"[UPLOAD] Ошибка при обновлении инструкции {entity_id}: {str(e)}")
-            return False
-
-    async def _update_document(self, entity_id: str, file_url: str) -> bool:
-        """
-        Обновляет путь к файлу документа
-
-        Args:
-            entity_id: ID документа
-            file_url: URL загруженного файла
-
-        Returns:
-            bool: True если документ был обновлен, иначе False
-        """
-        try:
-            result = await engine.find_one(Documents, Documents.id == entity_id)
-            if result:
-                result.file_path = file_url
-                await engine.save(result)
-                logger.success(f"[UPLOAD] Обновлен документ {entity_id}: file_path={file_url}")
-                return True
-            logger.warning(f"[UPLOAD] Документ {entity_id} не найден")
-            return False
-        except Exception as e:
-            logger.error(f"[UPLOAD] Ошибка при обновлении документа {entity_id}: {str(e)}")
             return False
 
     async def _update_commercial_offer(self, entity_id: str, file_url: str) -> bool:
@@ -505,6 +501,99 @@ class FileUploadHandler:
             return False
         except Exception as e:
             logger.error(f"[UPLOAD] Ошибка при добавлении вложения к легитимности {entity_id}: {str(e)}")
+            return False
+
+    async def _update_politics(
+        self, entity_id: str, file_url: str, file_name: str = "", file_size: int = 0, content_type: str = ""
+    ) -> bool:
+        """
+        Добавляет новое вложение к политике.
+
+        Args:
+            entity_id: ID политики
+            file_url: URL загруженного файла
+            file_name: Имя файла
+            file_size: Размер файла в байтах
+            content_type: MIME-тип файла
+
+        Returns:
+            bool: True если вложение было добавлено, иначе False
+        """
+        try:
+            from datetime import datetime
+
+            obj_id = ObjectId(entity_id)
+            result = await engine.find_one(Politics, Politics.id == obj_id)
+            if result:
+                # Инициализируем attachments если None
+                if result.attachments is None:
+                    result.attachments = []
+
+                # Создаем новое вложение
+                new_attachment = {
+                    "file_url": file_url,
+                    "file_name": file_name,
+                    "uploaded_at": datetime.now().isoformat(),
+                    "file_size": file_size,
+                    "content_type": content_type,
+                }
+
+                # Добавляем в массив
+                result.attachments.append(new_attachment)
+
+                await engine.save(result)
+                logger.success(f"[UPLOAD] Добавлено вложение к политике {entity_id}: {file_name}")
+                return True
+            logger.warning(f"[UPLOAD] Политика {entity_id} не найдена")
+            return False
+        except Exception as e:
+            logger.error(f"[UPLOAD] Ошибка при добавлении вложения к политике {entity_id}: {str(e)}")
+            return False
+
+    async def _update_documents(
+        self, entity_id: str, file_url: str, file_name: str = "", file_size: int = 0, content_type: str = ""
+    ) -> bool:
+        """
+        Добавляет новое вложение к документу.
+
+        Args:
+            entity_id: ID документа
+            file_url: URL загруженного файла
+            file_name: Имя файла
+            file_size: Размер файла в байтах
+            content_type: MIME-тип файла
+
+        Returns:
+            bool: True если вложение было добавлено, иначе False
+        """
+        try:
+            from datetime import datetime
+
+            result = await engine.find_one(Documents, Documents.id == entity_id)
+            if result:
+                # Инициализируем attachments если None
+                if result.attachments is None:
+                    result.attachments = []
+
+                # Создаем новое вложение
+                new_attachment = {
+                    "file_url": file_url,
+                    "file_name": file_name,
+                    "uploaded_at": datetime.now().isoformat(),
+                    "file_size": file_size,
+                    "content_type": content_type,
+                }
+
+                # Добавляем в массив
+                result.attachments.append(new_attachment)
+
+                await engine.save(result)
+                logger.success(f"[UPLOAD] Добавлено вложение к документу {entity_id}: {file_name}")
+                return True
+            logger.warning(f"[UPLOAD] Документ {entity_id} не найден")
+            return False
+        except Exception as e:
+            logger.error(f"[UPLOAD] Ошибка при добавлении вложения к документу {entity_id}: {str(e)}")
             return False
 
     def _validate_file_type(self, file_type: str, entity_type: str) -> bool:

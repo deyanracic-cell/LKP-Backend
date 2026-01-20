@@ -8,10 +8,9 @@ from core.api.apps.comm.exceptions import CommException
 from core.api.apps.comm.schemas.data import SuppliersData, Value, WaresGroupCommData
 from core.api.apps.scheduledelivery.schemas.data import StoresData, WaresGroupData
 from core.base.data import ObjectData
-from core.srv.config import LKP_1C_URL
 from core.srv.db.repositories.users import UserMongoRepository
 from core.srv.func.customer_helpers import get_user_customer_codes, sync_current_supplier_to_current_customer
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.protocols import Client1cProtocol
 
 
 class AbstractComm(abc.ABC):
@@ -58,10 +57,8 @@ class AbstractComm(abc.ABC):
 
 @dataclasses.dataclass
 class CommService(AbstractComm):
-    _client1C: AbstractClient1c
+    _client1c: Client1cProtocol
     _user_repository: UserMongoRepository
-    # def __init__(self, client1c_container):
-    #     self._client1C = client1c_container.service()
 
     @staticmethod
     def _validate(content):
@@ -75,56 +72,49 @@ class CommService(AbstractComm):
             raise CommException(*content.get("messages"))
 
     async def get_user_segments(self, user_id=None):
-        url = f"{LKP_1C_URL}core/user/segments/{user_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_user_segments(user_id)
         self._validate(content)
         return content.get("data")
 
     async def get_user_suppliers(self, user_id=None):
-        url = f"{LKP_1C_URL}core/user/suppliers/{user_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_user_suppliers(user_id)
         self._validate(content)
         return content.get("data")
 
     async def get_stores(self):
-        url = f"{LKP_1C_URL}core/stores"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_stores()
         self._validate(content)
         return content.get("data")
 
     async def get_segments(self):
-        url = f"{LKP_1C_URL}core/segments"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_segments()
         self._validate(content)
         return content.get("data")
 
     async def get_wares_groups(self):
-        url = f"{LKP_1C_URL}core/wares_groups"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_wares_groups()
         self._validate(content)
         return content.get("data")
 
     async def get_available_stores(self, supplier_id=None) -> List[StoresData]:
-        url = f"{LKP_1C_URL}core/supplier/availableStores/{supplier_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_available_stores(supplier_id)
         self._validate(content)
         return content.get("data")
 
     async def get_available_waresgroups(self, supplier_id=None):
-        url = f"{LKP_1C_URL}core/supplier/availableSegments/{supplier_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_available_segments(supplier_id)
         self._validate(content)
         return content.get("data")
 
     async def get_available_producers(self, supplier_id=None):
-        url = f"{LKP_1C_URL}core/supplier/availableProducers/{supplier_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_available_producers(supplier_id)
         self._validate(content)
         return content.get("data")
 
     async def get_available_temp_modes(self, supplier_id=None):
-        url = f"{LKP_1C_URL}scheduleDelivery/supplier/availableTempModes/{supplier_id}"
-        content = await self._client1C.get(url, MethodResult.Data)
+        # FIXME-COMM-001: Этот endpoint НЕ в секции core/, а в scheduleDelivery/
+        # Следует отрефакторить для использования отдельного ScheduleDeliveryProtocol или перенести в правильный сервис
+        content = await self._client1c.get_endpoint(f"scheduleDelivery/supplier/availableTempModes/{supplier_id}")
         self._validate(content)
         return content.get("data")
 
@@ -147,9 +137,8 @@ class CommService(AbstractComm):
         if supplier_id not in user_suppliers:
             raise Exception("Указан недоступный контрагент")
 
-        url = f"{LKP_1C_URL}/core/supplier/{supplier_id}/wares_groups"
         try:
-            content = await self._client1C.get(url, MethodResult.Data)
+            content = await self._client1c.get_supplier_wares_groups(supplier_id)
             if content["error"] != 0:
                 raise Exception(f"Ошибка на стороне 1с: {content['messages']}")
         except Exception as e:
