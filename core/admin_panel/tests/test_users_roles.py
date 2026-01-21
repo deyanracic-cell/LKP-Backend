@@ -48,6 +48,28 @@ class TestDeleteUserSupplierForms:
 
     @patch("core.admin_panel.users_roles.engine")
     @patch("os.path.isfile")
+    @patch("os.remove")
+    async def test_delete_user_supplier_forms_with_redis_cleanup(self, mock_os_remove, mock_isfile, mock_engine):
+        """Удаление анкеты с очисткой Redis"""
+        user_login = "test_user_redis"
+
+        form = Mock()
+        form.id = "form_id_redis"
+        form.fourth_step = None
+
+        mock_login_service = Mock()
+        mock_login_service.clear_failed_logins_by_login = AsyncMock(return_value=3)
+
+        mock_engine.find = AsyncMock(side_effect=[[form], []])
+        mock_engine.delete = AsyncMock()
+
+        await delete_user_supplier_forms(user_login, login_service=mock_login_service)
+
+        mock_login_service.clear_failed_logins_by_login.assert_called_once_with(user_login)
+        assert mock_engine.delete.call_count == 1
+
+    @patch("core.admin_panel.users_roles.engine")
+    @patch("os.path.isfile")
     async def test_delete_user_supplier_forms_no_files(self, mock_isfile, mock_engine):
         """Удаление анкеты без файлов"""
         user_login = "test_user_no_files"
@@ -110,14 +132,15 @@ class TestUserDelete:
         """Успешное удаление пользователя"""
         mock_request = Mock(spec=Request)
         test_user = User(login="test_user", email="test@example.com")
+        mock_login_service = Mock()
 
         mock_engine.find_one = AsyncMock(return_value=test_user)
         mock_engine.delete = AsyncMock()
         mock_delete_forms.return_value = AsyncMock()
 
-        result = await user_delete(mock_request, "test_user")
+        result = await user_delete(mock_request, "test_user", mock_login_service)
 
-        mock_delete_forms.assert_called_once_with("test_user")
+        mock_delete_forms.assert_called_once_with("test_user", login_service=mock_login_service)
         mock_engine.delete.assert_called_once_with(test_user)
         assert isinstance(result, RedirectResponse)
 
@@ -125,10 +148,11 @@ class TestUserDelete:
     async def test_user_delete_not_found(self, mock_engine):
         """Попытка удалить несуществующего пользователя"""
         mock_request = Mock(spec=Request)
+        mock_login_service = Mock()
         mock_engine.find_one = AsyncMock(return_value=None)
 
         with pytest.raises(HTTPException) as exc_info:
-            await user_delete(mock_request, "nonexistent_user")
+            await user_delete(mock_request, "nonexistent_user", mock_login_service)
 
         assert exc_info.value.status_code == 400
         assert "User not found" in exc_info.value.detail
@@ -139,12 +163,13 @@ class TestUserDelete:
         """Обработка ошибки при удалении анкет"""
         mock_request = Mock(spec=Request)
         test_user = User(login="test_user_error", email="test@example.com")
+        mock_login_service = Mock()
 
         mock_engine.find_one = AsyncMock(return_value=test_user)
         mock_delete_forms.side_effect = Exception("Cleanup error")
 
         with pytest.raises(HTTPException) as exc_info:
-            await user_delete(mock_request, "test_user_error")
+            await user_delete(mock_request, "test_user_error", mock_login_service)
 
         assert exc_info.value.status_code == 400
         assert "Failed to user delete" in exc_info.value.detail
