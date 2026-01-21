@@ -752,7 +752,6 @@ class TestUserTimestamps(BaseTestCase):
         from unittest.mock import patch
 
         from core.api.apps.auth.service_v1 import AuthService
-        from core.api.apps.user_managers.user_services_managers import UserServiceManager
 
         # Создаем тестового пользователя
         test_user = User(
@@ -796,8 +795,14 @@ class TestUserTimestamps(BaseTestCase):
         # Мокируем user_get_services
         service.user_get_services = AsyncMock(return_value=[])
 
-        # Мокируем UserServiceManager для избежания обращения к MongoDB
-        with patch.object(UserServiceManager, "get_started_with_services", new_callable=AsyncMock):
+        # Мокируем UserServiceManager чтобы избежать обращений к БД
+        user_service_manager_mock = AsyncMock()
+        user_service_manager_mock.get_started_with_services = AsyncMock()
+
+        with patch(
+            "core.api.apps.auth.service_v1.UserServiceManager",
+            return_value=user_service_manager_mock,
+        ):
             # Вызываем _login
             await service._login(test_user)
 

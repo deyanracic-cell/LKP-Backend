@@ -1,3 +1,4 @@
+import os
 import re
 from typing import Optional
 
@@ -11,6 +12,7 @@ from odmantic import ObjectId, query
 
 from core.api.apps.auth.models import Permission, Role, Service, User
 from core.api.apps.customer.models import Customer
+from core.api.apps.form_supplier.models import FormSupplier, FormSupplierHistory
 from core.api.apps.user_managers.user_services_managers import UserServiceRoleDBManger
 from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
@@ -118,7 +120,6 @@ async def users_get(
                 "name": name or "",
                 "email": email or "",
                 "phone": phone or "",
-                "main_user": main_user or "",
                 "role": role or "",
             },
             "sort": {"column": sort_column, "direction": sort_direction},
@@ -235,15 +236,19 @@ async def user_post(request: Request, login: str):
         user.email = form.get("email")
         user.phone = form.get("phone")
         user.UUID = form.get("UUID")
-        user.not_use_phone = form.get("not_use_phone")
+
+        # Обработка not_use_phone checkbox: checked_val возвращает 1/0, которые могут быть числом или строкой
+        not_use_phone_value = form.get("not_use_phone")
+        user.not_use_phone = not_use_phone_value in ("1", 1, True, "true", "on")
 
         # Обработка main_user checkbox: checked_val возвращает 1/0, которые могут быть числом или строкой
         main_user_value = form.get("main_user")
         user.main_user = main_user_value in ("1", 1, True, "true", "on")
 
         logger.info(
-            f"Сохранение пользователя {login}: main_user получено={main_user_value}, "
-            f"тип={type(main_user_value)}, установлено={user.main_user}"
+            f"Сохранение пользователя {login}: not_use_phone получено={not_use_phone_value}, "
+            f"установлено={user.not_use_phone}, main_user получено={main_user_value}, "
+            f"установлено={user.main_user}"
         )
 
         # Обработка сервисов
@@ -298,13 +303,56 @@ async def user_post(request: Request, login: str):
         raise HTTPException(400, detail=f"Failed to add data: {e}")
 
 
+async def delete_user_supplier_forms(user_login: str) -> None:
+    """Удаляет анкеты поставщика и связанные файлы"""
+    try:
+        forms = await engine.find(FormSupplier, FormSupplier.user_login == user_login)
+
+        deleted_forms = 0
+        deleted_files = 0
+        deleted_history = 0
+
+        for form in forms:
+            if form.fourth_step and form.fourth_step.file_list:
+                for file_record in form.fourth_step.file_list:
+                    if file_record.path_real and os.path.isfile(file_record.path_real):
+                        try:
+                            os.remove(file_record.path_real)
+                            deleted_files += 1
+                            logger.info(f"Deleted file: {file_record.path_real}")
+                        except OSError as e:
+                            logger.warning(f"Failed to delete file {file_record.path_real}: {e}")
+
+            history_records = await engine.find(FormSupplierHistory, FormSupplierHistory.form_id == str(form.id))
+            for history in history_records:
+                await engine.delete(history)
+                deleted_history += 1
+
+            await engine.delete(form)
+            deleted_forms += 1
+
+        logger.info(
+            f"User {user_login} cleanup: {deleted_forms} forms, {deleted_files} files,"
+            f" {deleted_history} history records"
+        )
+
+    except Exception as e:
+        logger.error(f"Error deleting supplier forms for user {user_login}: {e}")
+        raise
+
+
 @router.get("/user-delete/{elm_id}")
 async def user_delete(request: Request, elm_id: str):
     try:
         user = await engine.find_one(User, User.login == elm_id)
         if user is None:
             raise HTTPException(400, detail="User not found")
+
+        await delete_user_supplier_forms(user.login)
+
         await engine.delete(user)
+        logger.info(f"User deleted: {user.login}")
+
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
     except Exception as e:

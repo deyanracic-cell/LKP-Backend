@@ -6,6 +6,7 @@ from core.admin_panel.document_code_mappings import router as document_mappings_
 from core.admin_panel.documents import router as documents_router
 from core.admin_panel.instructions import router as instructions_router
 from core.admin_panel.legitimacy import router as legitimacy_router
+from core.admin_panel.politics import router as politics_router
 from core.admin_panel.registration import router as registration_router
 from core.admin_panel.tutorial import router as tutorial_router
 from core.admin_panel.upload_files import router as upload_files_routers
@@ -24,6 +25,9 @@ admin_panel_router.include_router(
 )
 admin_panel_router.include_router(
     legitimacy_router, prefix=f"{PREFIX_ADMIN}/legitimacy", tags=["admin/legitimacy", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    politics_router, prefix=f"{PREFIX_ADMIN}/politics", tags=["admin/politics", AUTHORIZED_ZONE]
 )
 admin_panel_router.include_router(
     instructions_router, prefix=f"{PREFIX_ADMIN}/instructions", tags=["admin/instructions", AUTHORIZED_ZONE]

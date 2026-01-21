@@ -128,3 +128,100 @@ async def document_file_delete(request: Request, id: str):
         raise e
     except Exception as e:
         raise HTTPException(400, detail=f"Failed to delete file: {str(e)}")
+
+
+@router.post("/{document_id}/attachment/delete")
+async def document_attachment_delete(request: Request, document_id: str):
+    """
+    Удаляет конкретное вложение из документа по индексу.
+
+    Args:
+        request: Объект запроса FastAPI
+        document_id: ID документа
+
+    Form data:
+        attachment_index: Индекс вложения в массиве attachments
+
+    Returns:
+        Dict: Результат операции удаления
+
+    Raises:
+        HTTPException: При ошибке удаления или невалидном индексе
+    """
+    try:
+        form = await request.form()
+        attachment_index = int(form.get("attachment_index", -1))
+
+        document = await engine.find_one(Documents, Documents.id == document_id)
+        if document is None:
+            raise HTTPException(404, detail="Document not found")
+
+        if document.attachments and 0 <= attachment_index < len(document.attachments):
+            deleted_file = document.attachments.pop(attachment_index)
+            await engine.save(document)
+            return {
+                "status": "success",
+                "message": f"Файл {deleted_file.get('file_name', '')} удален",
+            }
+        else:
+            raise HTTPException(400, detail="Invalid attachment index")
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete attachment: {str(e)}")
+
+
+@router.delete("/{document_id}/attachment/{attachment_index}")
+async def document_attachment_delete_rest(request: Request, document_id: str, attachment_index: int):
+    """
+    Эндпоинт для удаления вложения (DELETE метод).
+
+    Args:
+        request: Объект запроса FastAPI
+        document_id: ID документа
+        attachment_index: Индекс вложения в массиве
+
+    Returns:
+        Dict: Результат операции удаления
+
+    Raises:
+        HTTPException: При ошибке удаления или невалидном индексе
+    """
+    from core.admin_panel.upload_files_helper import FileUploadHandler
+
+    try:
+        document = await engine.find_one(Documents, Documents.id == document_id)
+        if document is None:
+            raise HTTPException(404, detail="Document not found")
+
+        if document.attachments and 0 <= attachment_index < len(document.attachments):
+            deleted_file = document.attachments.pop(attachment_index)
+            file_url = deleted_file.get("file_url", "")
+            file_name = deleted_file.get("file_name", "")
+
+            # Сохраняем изменения в БД
+            await engine.save(document)
+
+            # Удаляем файл с диска
+            if file_url:
+                file_deleted = FileUploadHandler.delete_file_from_disk(file_url)
+                if file_deleted:
+                    return {
+                        "status": "success",
+                        "message": f"Файл {file_name} удален из БД и с диска",
+                    }
+                else:
+                    return {
+                        "status": "success",
+                        "message": f"Файл {file_name} удален из БД, но не удалось удалить с диска",
+                    }
+            else:
+                return {"status": "success", "message": f"Файл {file_name} удален из БД"}
+        else:
+            raise HTTPException(400, detail="Invalid attachment index")
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete attachment: {str(e)}")

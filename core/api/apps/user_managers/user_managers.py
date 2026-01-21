@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Optional
 
+from loguru import logger
 from odmantic import query
 from starlette.exceptions import HTTPException
 
@@ -287,8 +288,18 @@ class User1CApiManager:
             raise User1CApiManagerException(res.get("messages"))
 
     @staticmethod
-    def _generate_supplier_codes(user: User) -> Optional[List[str]]:
-        """Генерация списка кодов поставщиков из данных пользователя."""
+    async def _generate_supplier_codes(user: User) -> Optional[List[str]]:
+        """Генерация списка кодов поставщиков через Customer с fallback на suppliers."""
+        from core.srv.func.customer_helpers import get_user_customer_codes
+
+        try:
+            codes = await get_user_customer_codes(user)
+            if codes:
+                return codes
+        except Exception as e:
+            logger.warning(f"Не удалось получить коды через Customer для {user.login}: {e}, fallback на suppliers")
+
+        # Fallback: используем устаревшее поле suppliers
         supplier_codes: List[str] = []
         if user.suppliers:
             for sup in user.suppliers:
@@ -307,11 +318,9 @@ class User1CApiManager:
         return supplier_codes if supplier_codes else None
 
     @staticmethod
-    def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
-        """
-        Формирование данных для отправки в 1с при создании пользователей
-        """
-        supplier_codes = User1CApiManager._generate_supplier_codes(user)
+    async def _generate_data_to_send_on_creation(user: User) -> NewUserScheme:
+        """Формирование данных для отправки в 1с при создании пользователей."""
+        supplier_codes = await User1CApiManager._generate_supplier_codes(user)
         return NewUserScheme(
             supplier_codes=supplier_codes,
             password=user.hashed_password,
@@ -321,11 +330,9 @@ class User1CApiManager:
         )
 
     @staticmethod
-    def _generate_data_to_send_on_update(user: User) -> NewUserFor1CScheme:
-        """
-        Формирование данных для отправки в 1с при обновлении ролей
-        """
-        supplier_codes = User1CApiManager._generate_supplier_codes(user)
+    async def _generate_data_to_send_on_update(user: User) -> NewUserFor1CScheme:
+        """Формирование данных для отправки в 1с при обновлении ролей."""
+        supplier_codes = await User1CApiManager._generate_supplier_codes(user)
         return NewUserFor1CScheme(supplier_codes=supplier_codes, password=user.hashed_password, full_name=user.name)
 
     @staticmethod
@@ -343,7 +350,7 @@ class User1CApiManager:
         for task in upload_user_to_1c_tasks:
             try:
                 user = await self._get_user_by_task(task)
-                new_user = self._generate_data_to_send_on_creation(user)
+                new_user = await self._generate_data_to_send_on_creation(user)
 
                 if not new_user.supplier_codes:
                     raise User1CApiManagerException("Отсутствуют поставщики")
@@ -367,7 +374,7 @@ class User1CApiManager:
         for task in update_user_in_1c_tasks:
             try:
                 user = await self._get_user_by_task(task)
-                new_user = self._generate_data_to_send_on_update(user)
+                new_user = await self._generate_data_to_send_on_update(user)
                 res = await self._client1c.put(
                     f"{self.base_url}user/", new_user.dict(by_alias=True), {"guid": user.UUID}
                 )

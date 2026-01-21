@@ -12,6 +12,7 @@ from core.api.apps.invoices.containers import InvoiceContainer
 from core.api.apps.merchandising.containers import MerchandisingContainer
 from core.api.apps.notifications.containers import NotificationsContainer
 from core.api.apps.outsourcing.containers import OutsourcingContainer
+from core.api.apps.politics.containers import PoliticsContainer
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.promo.containers import PromoContainer
 from core.api.apps.registration.containers import RegistrationContainer
@@ -61,6 +62,7 @@ class DIUtils:
             comm=CommContainer(),
             documents=DocumentsContainer(),
             instructions=InstructionsContainer(),
+            politics=PoliticsContainer(),
             banners=BannersContainer(),
             tutorials=TutorialsContainer(),
             invoice=InvoiceContainer(),
