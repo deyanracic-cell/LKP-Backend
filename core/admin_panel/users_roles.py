@@ -20,6 +20,7 @@ from core.srv.config import PREFIX_ADMIN, TEMPLATES_DIR
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_item_user, get_user_from_login
 from core.srv.security.security import get_password_hash
+from core.srv.services.security.containers import SecurityContainer
 from core.srv.services.tasks.containers import UpdateUserIn1CTasksContainer
 from core.srv.services.tasks.models import UploadUserTo1CTaskData
 from core.srv.services.users.containers import UsersAppContainer
@@ -303,9 +304,17 @@ async def user_post(request: Request, login: str):
         raise HTTPException(400, detail=f"Failed to add data: {e}")
 
 
-async def delete_user_supplier_forms(user_login: str) -> None:
-    """Удаляет анкеты поставщика и связанные файлы"""
+async def delete_user_supplier_forms(user_login: str, login_service=None) -> None:
+    """Удаляет анкеты поставщика, связанные файлы и Redis кэш"""
     try:
+        if login_service:
+            try:
+                deleted_redis = await login_service.clear_failed_logins_by_login(user_login)
+                if deleted_redis > 0:
+                    logger.info(f"Cleared {deleted_redis} failed login records from Redis for {user_login}")
+            except Exception as e:
+                logger.warning(f"Failed to clear Redis failed logins for {user_login}: {e}")
+
         forms = await engine.find(FormSupplier, FormSupplier.user_login == user_login)
 
         deleted_forms = 0
@@ -342,13 +351,18 @@ async def delete_user_supplier_forms(user_login: str) -> None:
 
 
 @router.get("/user-delete/{elm_id}")
-async def user_delete(request: Request, elm_id: str):
+@inject
+async def user_delete(
+    request: Request,
+    elm_id: str,
+    login_service=Depends(Provide[SecurityContainer.login_service]),
+):
     try:
         user = await engine.find_one(User, User.login == elm_id)
         if user is None:
             raise HTTPException(400, detail="User not found")
 
-        await delete_user_supplier_forms(user.login)
+        await delete_user_supplier_forms(user.login, login_service=login_service)
 
         await engine.delete(user)
         logger.info(f"User deleted: {user.login}")

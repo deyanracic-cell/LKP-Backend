@@ -20,7 +20,11 @@ class AbstractLogin(abc.ABC):
 
     @abc.abstractmethod
     async def verify_password(
-        self, client: str, login: str, plain_password: Union[str, bytes], hashed_password: Union[str, bytes]
+        self,
+        client: str,
+        login: str,
+        plain_password: Union[str, bytes],
+        hashed_password: Union[str, bytes],
     ):
         """Метод для сверки переданного пароля и хеша с ограничением количества неуспешных попыток входа"""
 
@@ -73,6 +77,26 @@ class LoginService(AbstractLogin):
             print(f"Ошибка при записи доступов в Redis: {e}")
             # TODO Тут необходимо записать ошибку в лог
             return
+
+    async def clear_failed_logins_by_login(self, login: str) -> int:
+        """Очистить все записи о неудачных попытках входа для логина (все клиенты)"""
+        deleted_count = 0
+        try:
+            pattern = f"{self._key}_*_{login}"
+            cursor = 0
+            while True:
+                cursor, keys = await self.redis.scan(cursor, match=pattern, count=100)
+                if keys:
+                    deleted_count += await self.redis.delete(*keys)
+                if cursor == 0:
+                    break
+            return deleted_count
+        except aioredis.exceptions.ConnectionError as e:
+            print(f"Ошибка при подключении к Redis при очистке failed logins: {e}")
+            return deleted_count
+        except Exception as e:
+            print(f"Ошибка при очистке failed logins из Redis: {e}")
+            return deleted_count
 
     @staticmethod
     def __verify_password(plain_password, hashed_password) -> bool:
