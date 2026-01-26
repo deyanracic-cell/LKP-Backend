@@ -37,18 +37,15 @@ async def users_get(
     name: Optional[str] = None,
     email: Optional[str] = None,
     phone: Optional[str] = None,
-    main_user: Optional[str] = None,
     role: Optional[str] = None,
     page: int = 1,
     page_size: int = 50,
     sort_column: Optional[str] = None,
     sort_direction: Optional[str] = "asc",
 ):
-    """
-    Список пользователей
-    """
+    """Список пользователей"""
     logger.info(
-        f"users_get: {login}, {name}, {email}, {phone}, {main_user}, {role}, "
+        f"users_get: {login}, {name}, {email}, {phone}, {role}, "
         f"{page}, {page_size}, {sort_column}, {sort_direction}"
     )
 
@@ -62,8 +59,6 @@ async def users_get(
         params["email"] = {"$regex": re.escape(email), "$options": "i"}
     if phone and phone != "":
         params["phone"] = phone.replace(r"[^\d]", "")
-    if main_user and main_user != "":
-        params["main_user"] = main_user.lower() == "true"
     if role and role != "":
         try:
             role_id = ObjectId(role)
@@ -238,18 +233,13 @@ async def user_post(request: Request, login: str):
         user.phone = form.get("phone")
         user.UUID = form.get("UUID")
 
-        # Обработка not_use_phone checkbox: checked_val возвращает 1/0, которые могут быть числом или строкой
+        # Обработка not_use_phone checkbox
         not_use_phone_value = form.get("not_use_phone")
         user.not_use_phone = not_use_phone_value in ("1", 1, True, "true", "on")
 
-        # Обработка main_user checkbox: checked_val возвращает 1/0, которые могут быть числом или строкой
-        main_user_value = form.get("main_user")
-        user.main_user = main_user_value in ("1", 1, True, "true", "on")
-
         logger.info(
             f"Сохранение пользователя {login}: not_use_phone получено={not_use_phone_value}, "
-            f"установлено={user.not_use_phone}, main_user получено={main_user_value}, "
-            f"установлено={user.main_user}"
+            f"установлено={user.not_use_phone}"
         )
 
         # Обработка сервисов
