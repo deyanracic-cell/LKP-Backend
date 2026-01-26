@@ -122,7 +122,8 @@ async def customer_post(request: Request, customer_id: str):
             if existing:
                 raise HTTPException(400, detail=f"Контрагент с кодом {code} уже существует")
 
-            customer = Customer(code=code)
+            name = form.get("name") or f"Контрагент {code}"
+            customer = Customer(code=code, name=name)
         else:
             customer = await engine.find_one(Customer, Customer.id == ObjectId(customer_id))
             if not customer:

@@ -102,9 +102,3 @@ class CheckUsersResponseScheme(SuccessResponseData):
     """Ответ check_users"""
 
     data: List[UserCheckDataScheme]
-
-
-class UpdateAccessPermissionResponseScheme(SuccessResponseData):
-    """Ответ update_access_permission"""
-
-    data: List[UserCheckDataScheme]

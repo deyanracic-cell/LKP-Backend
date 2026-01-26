@@ -106,7 +106,6 @@ async def test_user_post_saves_services():
             "phone": None,
             "UUID": "",
             "not_use_phone": None,
-            "main_user": None,
             "password": None,
         }.get(key)
 
