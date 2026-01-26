@@ -6,65 +6,6 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
     <script src="{{ url_for('static', path='admin/js/customer.js') }}"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Обработчик для кнопок переключения главного пользователя
-            document.querySelectorAll('.toggle-main-user').forEach(button => {
-                button.addEventListener('click', async function(e) {
-                    e.preventDefault();
-                    
-                    const userLogin = this.dataset.login;
-                    const customerId = this.dataset.customerId;
-                    const row = this.closest('tr');
-                    const checkbox = row.querySelector('input[type="checkbox"]');
-                    const currentState = checkbox.checked;
-                    const newStateText = currentState ? 'обычным' : 'главным';
-                    
-                    if (!confirm(`Установить пользователя "${userLogin}" как ${newStateText}?`)) {
-                        return;
-                    }
-                    
-                    try {
-                        const formData = new FormData();
-                        formData.append('user_login', userLogin);
-                        
-                        const response = await fetch(`/admin/customers/${customerId}/toggle_main_user`, {
-                            method: 'POST',
-                            body: formData
-                        });
-                        
-                        const result = await response.json();
-                        
-                        if (result.resultCode === 0) {
-                            // Обновляем checkbox без перезагрузки страницы
-                            checkbox.checked = result.data.main_user;
-                            
-                            // Показываем уведомление
-                            const message = result.messages ? result.messages[0] : 'Статус изменен';
-                            const alertDiv = document.createElement('div');
-                            alertDiv.className = 'alert alert-success alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
-                            alertDiv.style.zIndex = '9999';
-                            alertDiv.innerHTML = `
-                                ${message}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            `;
-                            document.body.appendChild(alertDiv);
-                            
-                            // Автоматически скрыть через 3 секунды
-                            setTimeout(() => {
-                                alertDiv.remove();
-                            }, 3000);
-                        } else {
-                            alert('Ошибка: ' + (result.messages ? result.messages.join(', ') : 'Неизвестная ошибка'));
-                        }
-                    } catch (error) {
-                        console.error('Error toggling main user:', error);
-                        alert('Ошибка при переключении главного пользователя');
-                    }
-                });
-            });
-        });
-    </script>
 
 <div class="block1 row mb-3">
 
@@ -128,16 +69,28 @@
             </div>
         </div>
 
-        <br>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text">Главный пользователь:</span>
+                    <input type="text" id="mainUserIdInput" name="main_user_id" class="form-control" 
+                           value="{% if data and data.main_user_id %}{{ data.main_user_id }}{% endif %}">
+                </div>
+            </div>
+        </div>
+
+        <input type="hidden" name="customer_id" value="{{ customer_id }}">
+
+    {% if not data %}
+    <div class="row mt-4">
         <div class="col-12">
-            <input type="hidden" name="customer_id" value="{{ customer_id }}">
             <div class="d-flex">
                 <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
                 <a href="/admin/customers" class="btn btn-small btn-secondary">Back</a>
             </div>
         </div>
-
-    </form>
+    </div>
+    {% endif %}
 
     {% if data %}
     <hr class="my-4">
@@ -151,18 +104,22 @@
             <table class="table table-sm table-bordered">
                 <thead class="table-light">
                     <tr>
+                        <th>Главный</th>
                         <th>Login</th>
                         <th>Имя</th>
                         <th>Email</th>
                         <th>Последний вход</th>
-                        <th>Главный</th>
-                        <th>Действия</th>
                     </tr>
                 </thead>
                 <tbody>
                 {% for user in related_users %}
                     <tr>
-                        <td>{{ user.login }}</td>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input main-user-checkbox" 
+                                   data-login="{{ user.login }}"
+                                   {% if data.main_user_id == user.login %}checked{% endif %}>
+                        </td>
+                        <td><a href="/admin/users/{{ user.login }}">{{ user.login }}</a></td>
                         <td>{{ user.name if user.name else '-' }}</td>
                         <td>{{ user.email if user.email else '-' }}</td>
                         <td>
@@ -171,22 +128,6 @@
                             {% else %}
                                 <span class="text-muted">—</span>
                             {% endif %}
-                        </td>
-                        <td class="text-center">
-                            <input type="checkbox" class="form-check-input" 
-                                   {% if user.main_user %}checked{% endif %} 
-                                   disabled>
-                        </td>
-                        <td>
-                            <a href="/admin/users/{{ user.login }}" class="btn btn-sm btn-outline-primary" title="Открыть пользователя">
-                                <i class="icofont-user"></i>
-                            </a>
-                            <button type="button" class="btn btn-sm btn-outline-secondary toggle-main-user" 
-                                    data-login="{{ user.login }}" 
-                                    data-customer-id="{{ customer_id }}"
-                                    title="Переключить главного пользователя">
-                                <i class="icofont-refresh"></i>
-                            </button>
                         </td>
                     </tr>
                 {% endfor %}
@@ -227,6 +168,39 @@
             {% endif %}
         </div>
     </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-flex">
+                <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                <a href="/admin/customers" class="btn btn-small btn-secondary">Back</a>
+            </div>
+        </div>
+    </div>
+
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const mainUserIdInput = document.getElementById('mainUserIdInput');
+            const checkboxes = document.querySelectorAll('.main-user-checkbox');
+
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    if (this.checked) {
+                        checkboxes.forEach(cb => {
+                            if (cb !== this) {
+                                cb.checked = false;
+                            }
+                        });
+                        mainUserIdInput.value = this.dataset.login;
+                    } else {
+                        mainUserIdInput.value = '';
+                    }
+                });
+            });
+        });
+    </script>
     {% endif %}
 
 </div>

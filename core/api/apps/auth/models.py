@@ -67,7 +67,6 @@ class User(Model):
     inn: Optional[str] = ""
     type: Optional[str] = ""
     group: Optional[str] = ""
-    main_user: bool = Field(default=False, description="Признак главного пользователя")
     created_at: Optional[datetime] = Field(default=None, description="Дата создания УЗ")
     updated_at: Optional[datetime] = Field(default=None, description="Дата обновления УЗ")
     authorized_at: Optional[datetime] = Field(default=None, description="Дата последней авторизации")
