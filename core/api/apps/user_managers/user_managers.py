@@ -388,6 +388,26 @@ class User1CApiManager:
             except HTTPException as e:
                 self.messages_log.error(message=f"{e.detail}", definition="client1c.put")
 
+    async def send_access_groups_to_1c_sync(self, user: User, operations: List[AccessGroupOperation]):
+        """
+        Отправить обновление групп доступа в 1C синхронно
+        """
+        if not user.UUID:
+            raise User1CApiManagerException(f"User {user.login} has no UUID for 1C sync")
+
+        operations_list = []
+        for op in operations:
+            operation = AccessGroupOperationScheme(type=op.type, access_group=op.access_group)
+            operations_list.append(operation)
+
+        user_access_groups_operations = UserAccessGroupsOperations1CScheme(operation=operations_list)
+
+        res = await self._client1c.put(
+            f"{self.base_url}user/{user.UUID}/accessGroups",
+            user_access_groups_operations.dict(by_alias=True),
+        )
+        self._error_handler(res)
+
     async def update_access_group_user_in_1c(self):
         """
         Обновить группы доступа пользователя

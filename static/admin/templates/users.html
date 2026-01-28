@@ -202,9 +202,9 @@
                                                         <a href="users/{{ user.login }}" class="btn btn-primary btn-sm">
                                                             <i class="icofont-edit-alt"></i>
                                                         </a>
-                                                        <a href="user-delete/{{ user.login }}" class="btn btn-danger btn-sm">
+                                                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteUserModal" data-user-login="{{ user.login }}" data-user-name="{{ user.name if user.name and user.name != 'None' else user.login }}">
                                                             <i class="icofont-ui-delete"></i>
-                                                        </a>
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             {% endfor %}
@@ -268,6 +268,25 @@
         <div class="row">
             <div class="col-sm-12 mt-3 mb-5">
                 <p class="text-muted">Displayed {{ users | length }} of {{ total_users }} users. Page {{ current_page }} of {{ total_pages }}.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal подтверждения удаления пользователя -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-labelledby="deleteUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteUserModalLabel">Подтверждение удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы действительно хотите удалить пользователя <strong id="userNameToDelete"></strong>?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                <a href="#" id="confirmDeleteBtn" class="btn btn-danger">Да</a>
             </div>
         </div>
     </div>

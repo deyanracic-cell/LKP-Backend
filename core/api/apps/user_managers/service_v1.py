@@ -11,7 +11,12 @@ from core.api.apps.user_managers.schemas.responses import (
     UserAccessGroupsOperationsScheme,
     UserCheckDataScheme,
 )
-from core.api.apps.user_managers.user_managers import RolesUserManager, UserDBManagerForApi
+from core.api.apps.user_managers.user_managers import (
+    RolesUserManager,
+    User1CApiManager,
+    User1CApiManagerException,
+    UserDBManagerForApi,
+)
 from core.srv.db.mongodb import engine
 from core.srv.services.protocols import Client1cProtocol
 
@@ -57,9 +62,18 @@ class UserManagersService(AbstractUserManagers):
         if not users_data:
             return
 
+        user_1c_api = User1CApiManager(self._client1c_service)
+
         for user_data in users_data:
-            adding_roles_user_handler = RolesUserManager(user_data=user_data)
-            await adding_roles_user_handler.update_user_access_groups()
+            user = await RolesUserManager.find_user_by_email(user_data.email)
+            RolesUserManager.check_missing_user(user)
+
+            try:
+                await user_1c_api.send_access_groups_to_1c_sync(user, user_data.operations)
+            except User1CApiManagerException as e:
+                raise Exception(f"Failed to update access groups in 1C: {e.txt}")
+            except Exception as e:
+                raise Exception(f"Failed to update access groups in 1C: {str(e)}")
 
     async def check_users_handler(
         self, supplier_code: str, current_user: Optional[User] = None
