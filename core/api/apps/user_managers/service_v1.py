@@ -142,6 +142,9 @@ class UserManagersService(AbstractUserManagers):
                 # В ODMantic для User primary_field - это login, поэтому сравниваем по login
                 is_current_user = user.login == current_user.login
 
+            # Проверка, является ли пользователь главным для данного контрагента
+            is_main_user = customer.main_user_id == user._id if customer.main_user_id else False
+
             user_data = UserCheckDataScheme(
                 user=user.name or "",
                 id=user.UUID or "",
@@ -152,7 +155,7 @@ class UserManagersService(AbstractUserManagers):
                 patronymic=patronymic,
                 phone=user.phone or "",
                 email=user.email or user.login,
-                main_user=False,
+                main_user=is_main_user,
                 authorized_at=authorized_at,
                 roles=role_names,
                 services=services,

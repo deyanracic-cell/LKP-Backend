@@ -199,7 +199,7 @@ class UserDBManagerForApi:
                     inn=user_data.inn,
                     type=user_data.type,
                     group=user_data.group,
-                    main_user=False,  # По умолчанию false, устанавливается вручную через админ-панель
+                    main_user=False,
                     created_at=current_time,
                     updated_at=current_time,
                     authorized_at=None,
