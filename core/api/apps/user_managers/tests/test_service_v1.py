@@ -374,20 +374,33 @@ class TestUpdateAccessGroupsHandler:
             )
         ]
 
-        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
-            mock_instance = AsyncMock()
-            mock_manager_class.return_value = mock_instance
+        mock_user = User(
+            id=ObjectId(),
+            login="test@test.com",
+            email="test@test.com",
+            roles=[],
+        )
+
+        with (
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.find_user_by_email",
+                new=AsyncMock(return_value=mock_user),
+            ),
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.check_missing_user",
+                return_value=None,
+            ),
+            patch("core.api.apps.user_managers.service_v1.User1CApiManager") as mock_api_manager_class,
+        ):
+            mock_api_instance = AsyncMock()
+            mock_api_manager_class.return_value = mock_api_instance
 
             await service.update_user_access_groups_handler(users_data)
 
-            # Проверяем что RolesUserManager был создан с правильными данными
-            mock_manager_class.assert_called_once()
-            call_args = mock_manager_class.call_args
-            assert call_args[1]["user_data"].email == "test@test.com"
-            assert len(call_args[1]["user_data"].operations) == 2
-
-            # Проверяем что метод update_user_access_groups был вызван
-            mock_instance.update_user_access_groups.assert_called_once()
+            # Проверяем что User1CApiManager был создан
+            mock_api_manager_class.assert_called_once()
+            # Проверяем что метод send_access_groups_to_1c_sync был вызван
+            mock_api_instance.send_access_groups_to_1c_sync.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_update_access_groups_multiple_users(self, service):
@@ -416,15 +429,36 @@ class TestUpdateAccessGroupsHandler:
             ),
         ]
 
-        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
-            mock_instance = AsyncMock()
-            mock_manager_class.return_value = mock_instance
+        mock_users = [
+            User(id=ObjectId(), login=f"user{i}@test.com", email=f"user{i}@test.com", roles=[]) for i in range(1, 4)
+        ]
+
+        async def mock_find_user(email):
+            for user in mock_users:
+                if user.email == email:
+                    return user
+            return None
+
+        with (
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.find_user_by_email",
+                new=AsyncMock(side_effect=mock_find_user),
+            ),
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.check_missing_user",
+                return_value=None,
+            ),
+            patch("core.api.apps.user_managers.service_v1.User1CApiManager") as mock_api_manager_class,
+        ):
+            mock_api_instance = AsyncMock()
+            mock_api_manager_class.return_value = mock_api_instance
 
             await service.update_user_access_groups_handler(users_data)
 
-            # Проверяем что RolesUserManager был вызван 3 раза (по одному на пользователя)
-            assert mock_manager_class.call_count == 3
-            assert mock_instance.update_user_access_groups.call_count == 3
+            # Проверяем что User1CApiManager был создан один раз (используется один инстанс)
+            mock_api_manager_class.assert_called_once()
+            # Проверяем что метод send был вызван 3 раза (по одному на пользователя)
+            assert mock_api_instance.send_access_groups_to_1c_sync.call_count == 3
 
     @pytest.mark.asyncio
     async def test_update_access_groups_empty_list(self, service):
@@ -456,25 +490,42 @@ class TestUpdateAccessGroupsHandler:
                 email="user@test.com",
                 operations=[
                     AccessGroupOperationScheme(
-                        id="op-uuid-1", type="add", access_group="outsourcing"  # алиас работает в обе стороны
+                        id="op-uuid-1",
+                        type="add",
+                        access_group="outsourcing",  # алиас работает в обе стороны
                     ),
                 ],
             )
         ]
 
-        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
-            mock_instance = AsyncMock()
-            mock_manager_class.return_value = mock_instance
+        mock_user = User(
+            id=ObjectId(),
+            login="user@test.com",
+            email="user@test.com",
+            roles=[],
+        )
+
+        with (
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.find_user_by_email",
+                new=AsyncMock(return_value=mock_user),
+            ),
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.check_missing_user",
+                return_value=None,
+            ),
+            patch("core.api.apps.user_managers.service_v1.User1CApiManager") as mock_api_manager_class,
+        ):
+            mock_api_instance = AsyncMock()
+            mock_api_manager_class.return_value = mock_api_instance
 
             await service.update_user_access_groups_handler(users_data)
 
             # Проверяем что данные корректно переданы
-            call_args = mock_manager_class.call_args
-            user_data = call_args[1]["user_data"]
-            assert user_data.id == "5f85f36d6dfecacc68428a46"
-            assert user_data.email == "user@test.com"
-            assert user_data.operations[0].access_group == "outsourcing"
-            assert user_data.operations[0].type == "add"
+            mock_api_instance.send_access_groups_to_1c_sync.assert_called_once()
+            call_args = mock_api_instance.send_access_groups_to_1c_sync.call_args
+            assert call_args[0][0].email == "user@test.com"
+            assert call_args[0][1][0].access_group == "outsourcing"
 
     @pytest.mark.asyncio
     async def test_update_access_groups_batch_operations(self, service):
@@ -492,18 +543,36 @@ class TestUpdateAccessGroupsHandler:
             ),
         ]
 
-        with patch("core.api.apps.user_managers.service_v1.RolesUserManager") as mock_manager_class:
-            mock_instance = AsyncMock()
-            mock_manager_class.return_value = mock_instance
+        mock_user = User(
+            id=ObjectId(),
+            login="admin@company.com",
+            email="admin@company.com",
+            roles=[],
+        )
+
+        with (
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.find_user_by_email",
+                new=AsyncMock(return_value=mock_user),
+            ),
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.check_missing_user",
+                return_value=None,
+            ),
+            patch("core.api.apps.user_managers.service_v1.User1CApiManager") as mock_api_manager_class,
+        ):
+            mock_api_instance = AsyncMock()
+            mock_api_manager_class.return_value = mock_api_instance
 
             await service.update_user_access_groups_handler(users_data)
 
             # Проверяем что все 4 операции переданы
-            call_args = mock_manager_class.call_args
-            user_data = call_args[1]["user_data"]
-            assert len(user_data.operations) == 4
+            mock_api_instance.send_access_groups_to_1c_sync.assert_called_once()
+            call_args = mock_api_instance.send_access_groups_to_1c_sync.call_args
+            assert len(call_args[0][1]) == 4
 
             # Проверяем типы операций
-            operation_types = [op.type for op in user_data.operations]
+            operations = call_args[0][1]
+            operation_types = [op.type for op in operations]
             assert operation_types.count("add") == 3
             assert operation_types.count("delete") == 1
