@@ -17,6 +17,14 @@ from core.srv.services.sms_service import SmsService
 class ExternalServicesContainer(containers.DeclarativeContainer):
     """Контейнер для внешних сервисов с dependency injection."""
 
+    wiring_config = containers.WiringConfiguration(
+        modules=(
+            "core.admin_panel.users_roles",
+            "core.api.apps.registration.routes",
+            "core.api.apps.form_supplier.routes",
+        )
+    )
+
     # HTTP-клиенты для адаптеров
     _corportal_async_client = providers.Factory(
         AsyncBaseApi, headers={"Authorization": f"Basic {LKP_CORPORTAL_AUTHORIZATION}"}

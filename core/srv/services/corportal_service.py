@@ -254,3 +254,57 @@ class CorPortalService(CorPortalProtocol):
         except Exception as e:
             logger.error(f"Ошибка при получении пароля из корпоративного портала: {str(e)}")
             return None
+
+    async def delete_user(self, inn: str, name: str, fio: str, phone: str, email: str) -> bool:
+        """Удалить пользователя из корпоративного портала.
+
+        Args:
+            inn: ИНН организации
+            name: Полное наименование организации
+            fio: ФИО пользователя
+            phone: Телефон пользователя
+            email: Email пользователя
+
+        Returns:
+            True если удаление успешно (200 OK), иначе False
+
+        Raises:
+            Exception: При критических ошибках запроса
+        """
+        try:
+            url = self._get_url("api/lkp/deleteUser.php")
+            payload = {
+                "inn": inn,
+                "name": name,
+                "user": {
+                    "fio": fio,
+                    "phone": phone,
+                    "email": email,
+                },
+            }
+
+            logger.info(f"Запрос на удаление пользователя из CorPortal: fio={fio}, inn={inn}")
+
+            response = await self._http_client.post(url, json=payload)
+
+            # Обработка успешного ответа
+            if isinstance(response, dict):
+                status_code = response.get("status_code")
+                if status_code == 200:
+                    logger.info(f"Пользователь {fio} успешно удален из CorPortal (inn={inn})")
+                    return True
+                else:
+                    logger.error(f"CorPortal delete_user вернул status {status_code}: {response}")
+                    return False
+
+            # Если status_code отсутствует, предполагаем успех при отсутствии ошибок
+            if not response.get("error", False):
+                logger.info(f"Пользователь {fio} успешно удален из CorPortal (inn={inn})")
+                return True
+
+            logger.error(f"CorPortal delete_user API error: {response}")
+            return False
+
+        except Exception as e:
+            logger.error(f"Ошибка при удалении пользователя из корпоративного портала: {str(e)}")
+            return False

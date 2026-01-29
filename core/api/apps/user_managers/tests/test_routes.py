@@ -815,3 +815,113 @@ class TestUserTimestamps(BaseTestCase):
 
         # Проверяем что save_user был вызван
         user_repository_mock.save_user.assert_called_once_with(user=test_user)
+
+
+class TestCreateUsersEndpoint(BaseTestCase):
+    """Тесты для POST /user_handlers/create_users
+
+    Запуск:
+    pytest core/api/apps/user_managers/tests/test_routes.py::TestCreateUsersEndpoint -v
+    """
+
+    @pytest.mark.asyncio
+    async def test_create_users_success(self, async_client):
+        """Тест успешного создания пользователей"""
+        request_data = [
+            {
+                "email": "newuser@test.com",
+                "password": "hashed_pwd",
+                "full_name": "Новый Пользователь",
+                "phone": "+79001234567",
+                "supplier_codes": "100500",
+                "inn": "123456789012",
+                "type": "ФЛ",
+                "group": "Поставщик",
+                "questionnaire_required": False,
+                "roles": ["supplier_form"],
+            }
+        ]
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_instance.create_users = AsyncMock(return_value=[User(login="newuser@test.com")])
+            mock_manager_class.return_value = mock_instance
+
+            response = await async_client.post("/api/v1.0/user_handlers/create_users", json=request_data)
+
+            assert response.status_code == status.HTTP_201_CREATED
+            data = response.json()
+            assert data["resultCode"] == 0
+            assert len(data["data"]) == 1
+            assert data["data"][0]["email"] == "newuser@test.com"
+
+    @pytest.mark.asyncio
+    async def test_create_users_validation_error(self, async_client):
+        """Тест создания пользователей с невалидными данными"""
+        request_data = [
+            {
+                "email": "invalid-email",  # Невалидный email
+                "password": "hashed_pwd",
+                # full_name отсутствует
+            }
+        ]
+
+        response = await async_client.post("/api/v1.0/user_handlers/create_users", json=request_data)
+
+        # Ожидаем ошибку валидации
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+
+class TestUpdateUserEndpoint(BaseTestCase):
+    """Тесты для POST /user_handlers/update_user
+
+    Запуск:
+    pytest core/api/apps/user_managers/tests/test_routes.py::TestUpdateUserEndpoint -v
+    """
+
+    @pytest.mark.asyncio
+    async def test_update_user_success(self, async_client):
+        """Тест успешного обновления пользователя"""
+        request_data = {
+            "email": "existing@test.com",
+            "password": "new_hashed_pwd",
+            "full_name": "Обновленное Имя",
+            "phone": "+79009876543",
+            "supplier_codes": "100500",
+            "inn": "123456789012",
+            "type": "ФЛ",
+            "group": "Поставщик",
+        }
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_instance.update_user = AsyncMock(return_value=User(login="existing@test.com"))
+            mock_manager_class.return_value = mock_instance
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_user", json=request_data)
+
+            assert response.status_code == status.HTTP_201_CREATED
+            data = response.json()
+            assert data["resultCode"] == 0
+            assert data["data"]["email"] == "existing@test.com"
+
+    @pytest.mark.asyncio
+    async def test_update_user_not_found(self, async_client):
+        """Тест обновления несуществующего пользователя"""
+        request_data = {
+            "email": "missing@test.com",
+            "password": "pwd",
+            "full_name": "Имя",
+            "supplier_codes": "100500",
+        }
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            # ValueError проваливается как 422 через Pydantic
+            mock_instance.update_user = AsyncMock(side_effect=ValueError("Пользователя с таким email не существует"))
+            mock_manager_class.return_value = mock_instance
+
+            response = await async_client.post("/api/v1.0/user_handlers/update_user", json=request_data)
+
+            # ValueError не перехватывается в роутере, FastAPI возвращает 422
+            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
