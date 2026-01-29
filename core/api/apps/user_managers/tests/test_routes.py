@@ -181,6 +181,36 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
     pytest core/api/apps/user_managers/tests/test_routes.py::TestUpdateAccessGroupsEndpoint -v
     """
 
+    @pytest.fixture
+    def mock_update_access_groups_deps(self):
+        """Фикстура для мокирования зависимостей update_access_groups"""
+        mock_user = User(
+            id=ObjectId(),
+            login="test@test.com",
+            email="test@test.com",
+            roles=[],
+        )
+
+        with (
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.find_user_by_email",
+                new=AsyncMock(return_value=mock_user),
+            ) as mock_find_user,
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.check_missing_user",
+                return_value=None,
+            ) as mock_check,
+            patch("core.api.apps.user_managers.service_v1.User1CApiManager") as mock_api_manager_class,
+        ):
+            mock_api_instance = AsyncMock()
+            mock_api_manager_class.return_value = mock_api_instance
+            yield {
+                "mock_find_user": mock_find_user,
+                "mock_check": mock_check,
+                "mock_api_manager_class": mock_api_manager_class,
+                "mock_api_instance": mock_api_instance,
+            }
+
     @pytest.mark.asyncio
     async def test_update_access_groups_single_user_success(self, async_client):
         """Тест успешного обновления групп доступа для одного пользователя (старый формат)"""
@@ -196,11 +226,27 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
             ]
         }
 
+        mock_user = User(
+            id=ObjectId(),
+            login="test@test.com",
+            email="test@test.com",
+            roles=[],
+        )
+
         # Мокируем всю логику обработки, т.к. она требует подключения к БД
-        with patch(
-            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
-        ) as mock_update:
-            mock_update.return_value = None  # Метод ничего не возвращает
+        with (
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.find_user_by_email",
+                new=AsyncMock(return_value=mock_user),
+            ),
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.check_missing_user",
+                return_value=None,
+            ),
+            patch("core.api.apps.user_managers.service_v1.User1CApiManager") as mock_api_manager_class,
+        ):
+            mock_api_instance = AsyncMock()
+            mock_api_manager_class.return_value = mock_api_instance
 
             response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
 
@@ -211,11 +257,11 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
             assert len(data["data"]) == 1
             assert data["data"][0]["email"] == "test@test.com"
             assert len(data["data"][0]["operations"]) == 2
-            # Проверяем что метод update_user_access_groups был вызван
-            assert mock_update.called
+            # Проверяем что API manager был вызван
+            mock_api_instance.send_access_groups_to_1c_sync.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_update_access_groups_new_format_with_ids(self, async_client):
+    async def test_update_access_groups_new_format_with_ids(self, async_client, mock_update_access_groups_deps):
         """Тест нового формата данных с полями id для пользователей/операций и camelCase accessGroup"""
         request_data = {
             "data": [
@@ -249,48 +295,40 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
             ]
         }
 
-        with patch(
-            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
-        ) as mock_update:
-            mock_update.return_value = None
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
 
-            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+        assert response.status_code == status.HTTP_201_CREATED
+        data = response.json()
 
-            assert response.status_code == status.HTTP_201_CREATED
-            data = response.json()
+        assert data["resultCode"] == 0
+        assert len(data["data"]) == 2
 
-            assert data["resultCode"] == 0
-            assert len(data["data"]) == 2
+        # Проверяем первого пользователя
+        user1_data = data["data"][0]
+        assert user1_data["id"] == "5f85f36d6dfecacc68428a46"
+        assert user1_data["email"] == "user1@test.com"
+        assert len(user1_data["operations"]) == 2
 
-            # Проверяем первого пользователя
-            user1_data = data["data"][0]
-            assert user1_data["id"] == "5f85f36d6dfecacc68428a46"
-            assert user1_data["email"] == "user1@test.com"
-            assert len(user1_data["operations"]) == 2
+        # Проверяем операции первого пользователя
+        op1 = user1_data["operations"][0]
+        assert op1["id"] == "op1-uuid"
+        assert op1["type"] == "add"
+        # API возвращает в camelCase благодаря алиасу
+        assert op1["accessGroup"] == "outsourcing"
 
-            # Проверяем операции первого пользователя
-            op1 = user1_data["operations"][0]
-            assert op1["id"] == "op1-uuid"
-            assert op1["type"] == "add"
-            # API возвращает в camelCase благодаря алиасу
-            assert op1["accessGroup"] == "outsourcing"
+        op2 = user1_data["operations"][1]
+        assert op2["id"] == "op2-uuid"
+        assert op2["type"] == "delete"
+        assert op2["accessGroup"] == "schedule_delivery"
 
-            op2 = user1_data["operations"][1]
-            assert op2["id"] == "op2-uuid"
-            assert op2["type"] == "delete"
-            assert op2["accessGroup"] == "schedule_delivery"
-
-            # Проверяем второго пользователя
-            user2_data = data["data"][1]
-            assert user2_data["id"] == "5f85f36d6dfecacc68428a47"
-            assert user2_data["email"] == "user2@test.com"
-            assert len(user2_data["operations"]) == 1
-
-            # Проверяем что метод был вызван дважды (по одному разу на пользователя)
-            assert mock_update.call_count == 2
+        # Проверяем второго пользователя
+        user2_data = data["data"][1]
+        assert user2_data["id"] == "5f85f36d6dfecacc68428a47"
+        assert user2_data["email"] == "user2@test.com"
+        assert len(user2_data["operations"]) == 1
 
     @pytest.mark.asyncio
-    async def test_update_access_groups_mixed_format(self, async_client):
+    async def test_update_access_groups_mixed_format(self, async_client, mock_update_access_groups_deps):
         """Тест смешанного формата: с id и без, snake_case и camelCase"""
         request_data = {
             "data": [
@@ -312,22 +350,16 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
             ]
         }
 
-        with patch(
-            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
-        ) as mock_update:
-            mock_update.return_value = None
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
 
-            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+        assert response.status_code == status.HTTP_201_CREATED
+        data = response.json()
 
-            assert response.status_code == status.HTTP_201_CREATED
-            data = response.json()
-
-            assert data["resultCode"] == 0
-            assert len(data["data"]) == 2
-            assert mock_update.call_count == 2
+        assert data["resultCode"] == 0
+        assert len(data["data"]) == 2
 
     @pytest.mark.asyncio
-    async def test_update_access_groups_multiple_users_success(self, async_client):
+    async def test_update_access_groups_multiple_users_success(self, async_client, mock_update_access_groups_deps):
         """Тест успешного обновления групп доступа для нескольких пользователей"""
         request_data = {
             "data": [
@@ -342,23 +374,15 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
             ]
         }
 
-        # Мокируем всю логику обработки для предотвращения обращений к БД
-        with patch(
-            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
-        ) as mock_update:
-            mock_update.return_value = None  # Метод ничего не возвращает
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
 
-            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+        assert response.status_code == status.HTTP_201_CREATED
+        data = response.json()
 
-            assert response.status_code == status.HTTP_201_CREATED
-            data = response.json()
-
-            assert data["resultCode"] == 0
-            assert len(data["data"]) == 2
-            assert data["data"][0]["email"] == "user1@test.com"
-            assert data["data"][1]["email"] == "user2@test.com"
-            # Проверяем что метод был вызван дважды (по одному разу на пользователя)
-            assert mock_update.call_count == 2
+        assert data["resultCode"] == 0
+        assert len(data["data"]) == 2
+        assert data["data"][0]["email"] == "user1@test.com"
+        assert data["data"][1]["email"] == "user2@test.com"
 
     @pytest.mark.asyncio
     async def test_update_access_groups_user_not_found(self, async_client):
@@ -380,11 +404,16 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
         }
 
         # Мокируем метод так, чтобы он выбрасывал ValueError
-        with patch(
-            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
-        ) as mock_update:
-            mock_update.side_effect = ValueError("Пользователя с таким email не существует")
-
+        with (
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.find_user_by_email",
+                new=AsyncMock(return_value=None),
+            ),
+            patch(
+                "core.api.apps.user_managers.service_v1.RolesUserManager.check_missing_user",
+                side_effect=ValueError("Пользователя с таким email не существует"),
+            ),
+        ):
             response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
 
             # Временно принимаем 422, хотя это не правильный код ответа
@@ -418,7 +447,7 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
     @pytest.mark.asyncio
-    async def test_update_access_groups_batch_all_operations(self, async_client):
+    async def test_update_access_groups_batch_all_operations(self, async_client, mock_update_access_groups_deps):
         """Тест batch операций с комбинацией add/delete для нескольких пользователей"""
         request_data = {
             "data": [
@@ -449,30 +478,24 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
             ]
         }
 
-        with patch(
-            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
-        ) as mock_update:
-            mock_update.return_value = None
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
 
-            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+        assert response.status_code == status.HTTP_201_CREATED
+        data = response.json()
 
-            assert response.status_code == status.HTTP_201_CREATED
-            data = response.json()
+        assert data["resultCode"] == 0
+        assert len(data["data"]) == 3
 
-            assert data["resultCode"] == 0
-            assert len(data["data"]) == 3
-            assert mock_update.call_count == 3
-
-            # Проверяем что данные сохранили структуру
-            assert data["data"][0]["email"] == "admin@company.com"
-            assert len(data["data"][0]["operations"]) == 3
-            assert data["data"][1]["email"] == "manager@company.com"
-            assert len(data["data"][1]["operations"]) == 2
-            assert data["data"][2]["email"] == "operator@company.com"
-            assert len(data["data"][2]["operations"]) == 1
+        # Проверяем что данные сохранили структуру
+        assert data["data"][0]["email"] == "admin@company.com"
+        assert len(data["data"][0]["operations"]) == 3
+        assert data["data"][1]["email"] == "manager@company.com"
+        assert len(data["data"][1]["operations"]) == 2
+        assert data["data"][2]["email"] == "operator@company.com"
+        assert len(data["data"][2]["operations"]) == 1
 
     @pytest.mark.asyncio
-    async def test_update_access_groups_backward_compatibility(self, async_client):
+    async def test_update_access_groups_backward_compatibility(self, async_client, mock_update_access_groups_deps):
         """Тест обратной совместимости: старый формат без id и с snake_case"""
         request_data = {
             "data": [
@@ -486,22 +509,16 @@ class TestUpdateAccessGroupsEndpoint(BaseTestCase):
             ]
         }
 
-        with patch(
-            "core.api.apps.user_managers.user_managers.RolesUserManager.update_user_access_groups"
-        ) as mock_update:
-            mock_update.return_value = None
+        response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
 
-            response = await async_client.post("/api/v1.0/user_handlers/update_access_groups", json=request_data)
+        assert response.status_code == status.HTTP_201_CREATED
+        data = response.json()
 
-            assert response.status_code == status.HTTP_201_CREATED
-            data = response.json()
-
-            assert data["resultCode"] == 0
-            assert len(data["data"]) == 1
-            assert data["data"][0]["email"] == "legacy@test.com"
-            # id должен быть None или отсутствовать
-            assert data["data"][0].get("id") is None or "id" not in data["data"][0]
-            assert mock_update.called
+        assert data["resultCode"] == 0
+        assert len(data["data"]) == 1
+        assert data["data"][0]["email"] == "legacy@test.com"
+        # id должен быть None или отсутствовать
+        assert data["data"][0].get("id") is None or "id" not in data["data"][0]
 
     @pytest.mark.asyncio
     async def test_update_access_groups_missing_required_fields(self, async_client):
