@@ -143,7 +143,7 @@ class UserManagersService(AbstractUserManagers):
                 is_current_user = user.login == current_user.login
 
             # Проверка, является ли пользователь главным для данного контрагента
-            is_main_user = customer.main_user_id == user._id if customer.main_user_id else False
+            is_main_user = customer.main_user_id == user.login if customer.main_user_id else False
 
             user_data = UserCheckDataScheme(
                 user=user.name or "",
