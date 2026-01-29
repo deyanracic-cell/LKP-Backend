@@ -48,7 +48,7 @@
                 <th>Наименование</th>
                 <th>ИНН</th>
                 <th>КПП</th>
-                <th>Адрес</th>
+                <th>Главный пользователь</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -59,7 +59,7 @@
                 <td>{{ customer.name }}</td>
                 <td>{{ customer.inn if customer.inn else '-' }}</td>
                 <td>{{ customer.kpp if customer.kpp else '-' }}</td>
-                <td>{{ customer.address if customer.address else '-' }}</td>
+                <td>{{ customer.main_user_id if customer.main_user_id else '-' }}</td>
                 <td>
                     <a href="/admin/customers/{{ customer.id }}" class="btn btn-primary btn-sm" title="Edit">
                         <i class="icofont-edit-alt"></i>

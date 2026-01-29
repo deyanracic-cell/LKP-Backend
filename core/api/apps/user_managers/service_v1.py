@@ -11,7 +11,12 @@ from core.api.apps.user_managers.schemas.responses import (
     UserAccessGroupsOperationsScheme,
     UserCheckDataScheme,
 )
-from core.api.apps.user_managers.user_managers import RolesUserManager, UserDBManagerForApi
+from core.api.apps.user_managers.user_managers import (
+    RolesUserManager,
+    User1CApiManager,
+    User1CApiManagerException,
+    UserDBManagerForApi,
+)
 from core.srv.db.mongodb import engine
 from core.srv.services.protocols import Client1cProtocol
 
@@ -37,12 +42,6 @@ class AbstractUserManagers(abc.ABC):
     ) -> List[UserCheckDataScheme]:
         """Метод для проверки пользователей по коду поставщика (Customer.code)"""
 
-    @abc.abstractmethod
-    async def update_access_permission_handler(
-        self, users_data: List[UserCheckDataScheme]
-    ) -> List[UserCheckDataScheme]:
-        """Метод для обновления прав доступа (main_user)"""
-
 
 class UserManagersService(AbstractUserManagers):
 
@@ -63,9 +62,18 @@ class UserManagersService(AbstractUserManagers):
         if not users_data:
             return
 
+        user_1c_api = User1CApiManager(self._client1c_service)
+
         for user_data in users_data:
-            adding_roles_user_handler = RolesUserManager(user_data=user_data)
-            await adding_roles_user_handler.update_user_access_groups()
+            user = await RolesUserManager.find_user_by_email(user_data.email)
+            RolesUserManager.check_missing_user(user)
+
+            try:
+                await user_1c_api.send_access_groups_to_1c_sync(user, user_data.operations)
+            except User1CApiManagerException as e:
+                raise Exception(f"Failed to update access groups in 1C: {e.txt}")
+            except Exception as e:
+                raise Exception(f"Failed to update access groups in 1C: {str(e)}")
 
     async def check_users_handler(
         self, supplier_code: str, current_user: Optional[User] = None
@@ -134,6 +142,9 @@ class UserManagersService(AbstractUserManagers):
                 # В ODMantic для User primary_field - это login, поэтому сравниваем по login
                 is_current_user = user.login == current_user.login
 
+            # Проверка, является ли пользователь главным для данного контрагента
+            is_main_user = customer.main_user_id == user.login if customer.main_user_id else False
+
             user_data = UserCheckDataScheme(
                 user=user.name or "",
                 id=user.UUID or "",
@@ -144,98 +155,12 @@ class UserManagersService(AbstractUserManagers):
                 patronymic=patronymic,
                 phone=user.phone or "",
                 email=user.email or user.login,
-                main_user=user.main_user or False,
+                main_user=is_main_user,
                 authorized_at=authorized_at,
                 roles=role_names,
                 services=services,
                 currentUser=is_current_user,
             )
             result.append(user_data)
-
-        return result
-
-    async def update_access_permission_handler(
-        self, users_data: List[UserCheckDataScheme]
-    ) -> List[UserCheckDataScheme]:
-        """Обновление признака главного пользователя (только один main_user=true)"""
-        # Валидация: только один пользователь должен иметь main_user=true
-        main_users_count = sum(1 for user in users_data if user.main_user is True)
-        if main_users_count != 1:
-            raise ValueError("Ровно один пользователь должен иметь main_user=true")
-
-        result = []
-
-        for user_data in users_data:
-            email = user_data.email
-            main_user_flag = user_data.main_user
-
-            if not email:
-                continue
-
-            # Поиск пользователя по email
-            user = await engine.find_one(User, User.email == email)
-            if not user:
-                continue
-
-            # Обновление флага main_user
-            user.main_user = main_user_flag
-            await engine.save(user)
-
-            # Подготовка данных для ответа
-            name_parts = (user.name or "").split() if user.name else []
-            surname = name_parts[0] if len(name_parts) > 0 else ""
-            firstname = name_parts[1] if len(name_parts) > 1 else ""
-            patronymic = name_parts[2] if len(name_parts) > 2 else ""
-
-            # Получение даты авторизации
-            authorized_at: Optional[str] = None
-            if user.authorized_at:
-                authorized_at = user.authorized_at.strftime("%d.%m.%Y")
-            else:
-                # Запасной вариант: получаем дату создания из ObjectId
-                try:
-                    if hasattr(user, "id") and user.id and hasattr(user.id, "generation_time"):
-                        auth_dt = user.id.generation_time.astimezone(get_localzone()).replace(tzinfo=None)
-                        authorized_at = auth_dt.strftime("%d.%m.%Y")
-                except (AttributeError, TypeError):
-                    pass
-
-            company_name = user_data.name
-
-            # Получение названий ролей
-            role_names = []
-            if user.roles:
-                for role_id in user.roles:
-                    role = await engine.find_one(Role, Role.id == role_id)
-                    if role:
-                        role_names.append(role.name)
-
-            # Получение сервисов пользователя
-            services = []
-            if user.services:
-                if isinstance(user.services, list):
-                    services = [
-                        s if isinstance(s, str) else (s.name if hasattr(s, "name") else str(s)) for s in user.services
-                    ]
-                elif isinstance(user.services, dict):
-                    services = list(user.services.keys())
-
-            updated_user_data = UserCheckDataScheme(
-                user=user.name or "",
-                id=user.UUID or "",
-                inn=user.inn or "",
-                name=company_name,
-                firstname=firstname,
-                surname=surname,
-                patronymic=patronymic,
-                phone=user.phone or "",
-                email=user.email or user.login,
-                main_user=user.main_user,
-                authorized_at=authorized_at,
-                roles=role_names,
-                services=services,
-                currentUser=False,
-            )
-            result.append(updated_user_data)
 
         return result

@@ -131,6 +131,17 @@ $(document).ready(function() {
     
     // Выполняем позиционирование после загрузки страницы и при изменении размера окна
     $(window).on('load resize', positionFilters);
+    
+    // Обработчик модального окна удаления пользователя
+    $('#deleteUserModal').on('show.bs.modal', function (event) {
+        var button = $(event.relatedTarget);
+        var userLogin = button.data('user-login');
+        var userName = button.data('user-name');
+        
+        var modal = $(this);
+        modal.find('#userNameToDelete').text(userName);
+        modal.find('#confirmDeleteBtn').attr('href', 'user-delete/' + userLogin);
+    });
 });
 
 /**

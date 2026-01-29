@@ -1,141 +1,237 @@
 """
-Миграция: установка флага User.main_user на основе связей с контрагентами.
+Миграция: перенос main_user из User в Customer.main_user_id.
 
-Устанавливает main_user=True для пользователей, которые:
-- Единственные в организации (User.customers)
-- ИЛИ первыми создали анкету FormSupplier для контрагента
-- ИЛИ первые по алфавиту (login), если нет анкет
+Переносит логику определения главного пользователя из User.main_user в Customer.main_user_id.
+
+Алгоритм выбора главного пользователя (по приоритету):
+1. Пользователь с самой ранней анкетой (FormSupplier.created_at)
+2. Первый пользователь по алфавиту (User.login), если анкет нет
 
 Changelog:
-- Сбрасывает main_user=False для всех пользователей
-- Для каждого контрагента из Customer находит всех связанных пользователей
-- Если пользователь единственный → main_user=True
-- Если несколько → находит первого по created_at анкеты FormSupplier
-- Если анкет нет → выбирает первого по алфавиту (login)
-- Идемпотентна: можно запускать повторно, результат будет одинаковым
+- Добавляет поле main_user_id: str в Customer (ссылка на User.login)
+- Удаляет поле main_user: bool из User
+- Использует оптимизированный алгоритм с кэшированием
+- Обрабатывает данные батчами для больших БД
+- Идемпотентна: можно запускать повторно
 """
+
+from datetime import datetime
+from typing import Any
 
 from loguru import logger
 from mongodb_migrations.base import BaseMigration
 
 
 class Migration(BaseMigration):
-    """Установка флага main_user для пользователей на основе связей с контрагентами."""
+    """Перенос main_user из User в Customer.main_user_id."""
 
     def upgrade(self):
-        """Выполнение миграции: установка main_user=True по критериям."""
-        logger.info("Начало миграции установки User.main_user по контрагентам...")
+        """Выполнение миграции: установка Customer.main_user_id и удаление User.main_user."""
+        logger.info("Начало миграции переноса main_user в Customer.main_user_id...")
 
-        # Шаг 1: Сброс флага main_user у всех пользователей
-        logger.info("Сброс флага main_user у всех пользователей...")
-        reset_result = self.db.user.update_many({}, {"$set": {"main_user": False}})
-        logger.info(f"Сброшено флагов main_user: {reset_result.modified_count}")
+        # Шаг 1: Построение словаря организаций с кэшированием
+        logger.info("Создание словаря организаций -> сотрудники -> анкеты...")
+
+        # Словарь: {customer_id: {"code": str, "employees": {user_id: {"earliest_form": datetime | None}}}}
+        orgs_dict: dict[Any, dict[str, Any]] = {}
+
+        # Загружаем организации и кэшируем code
+        customers_cursor = self.db.customer.find({})
+        customers_count = 0
+        for customer in customers_cursor:
+            customer_id = customer["_id"]
+            orgs_dict[customer_id] = {
+                "code": customer.get("code", "unknown"),
+                "employees": {},
+            }
+            customers_count += 1
+
+        logger.info(f"Найдено организаций: {customers_count}")
+
+        # Загружаем пользователей и связываем с организациями
+        users_cursor = self.db.user.find({})
+        users_count = 0
+        for user in users_cursor:
+            user_id = user["_id"]
+            customers_list = user.get("customers", [])
+
+            if not customers_list:
+                continue
+
+            for customer_id in customers_list:
+                if customer_id not in orgs_dict:
+                    continue
+
+                if user_id not in orgs_dict[customer_id]["employees"]:
+                    orgs_dict[customer_id]["employees"][user_id] = {"earliest_form": None}
+
+            users_count += 1
+
+        logger.info(f"Найдено пользователей: {users_count}")
+
+        # Загружаем анкеты и определяем самую раннюю для каждого пользователя
+        forms_cursor = self.db.form_supplier.find({"customer": {"$ne": None}})
+        forms_count = 0
+        for form in forms_cursor:
+            customer_id = form.get("customer")
+            user_login = form.get("user_login")
+            created_at = form.get("created_at")
+
+            if not customer_id or not user_login or not created_at:
+                continue
+
+            if customer_id not in orgs_dict:
+                continue
+
+            user_id = user_login
+
+            if user_id not in orgs_dict[customer_id]["employees"]:
+                continue
+
+            # Обновляем самую раннюю анкету для пользователя
+            current_earliest = orgs_dict[customer_id]["employees"][user_id]["earliest_form"]
+            if current_earliest is None or (isinstance(created_at, datetime) and created_at < current_earliest):
+                orgs_dict[customer_id]["employees"][user_id]["earliest_form"] = created_at
+
+            forms_count += 1
+
+        logger.info(f"Найдено анкет: {forms_count}")
+
+        # Шаг 2: Определение главного пользователя для каждой организации
+        logger.info("Определение главного пользователя для каждой организации...")
 
         stats = {
             "customers_processed": 0,
-            "customers_skipped": 0,
-            "main_users_set_single": 0,
-            "main_users_set_first_form": 0,
-            "main_users_set_alphabetic": 0,
+            "main_users_set": 0,
+            "main_users_by_form": 0,
+            "main_users_by_alphabet": 0,
             "customers_no_users": 0,
             "errors": 0,
         }
 
-        # Получаем всех контрагентов
-        customers = self.db.customer.find({})
-
-        for customer in customers:
+        for customer_id, org_data in orgs_dict.items():
             stats["customers_processed"] += 1
-            customer_id = customer["_id"]
-            customer_code = customer.get("code", "unknown")
+            customer_code = org_data["code"]
+            employees_dict = org_data["employees"]
 
             try:
-                # Находим всех пользователей этого контрагента
-                users = list(self.db.user.find({"customers": customer_id}))
-
-                if not users:
-                    logger.debug(f"Контрагент {customer_code}: нет связанных пользователей")
+                if not employees_dict:
+                    logger.debug(f"Организация {customer_code}: нет сотрудников")
                     stats["customers_no_users"] += 1
                     continue
 
-                # Случай 1: единственный пользователь
-                if len(users) == 1:
-                    user = users[0]
-                    user_login = user.get("login", "unknown")
-                    self.db.user.update_one({"_id": user["_id"]}, {"$set": {"main_user": True}})
-                    logger.info(
-                        f"Контрагент {customer_code}: установлен main_user=True для "
-                        f"единственного пользователя {user_login}"
-                    )
-                    stats["main_users_set_single"] += 1
+                # ПРИОРИТЕТ 1: Найти пользователя с самой ранней анкетой
+                main_user_id = None
+                earliest_form_date: datetime | None = None
+                selection_reason = ""
+
+                for user_id, user_data in employees_dict.items():
+                    earliest_form = user_data.get("earliest_form")
+                    if earliest_form and isinstance(earliest_form, datetime):
+                        if earliest_form_date is None or earliest_form < earliest_form_date:
+                            earliest_form_date = earliest_form
+                            main_user_id = user_id
+                            selection_reason = f"ранняя анкета {earliest_form_date.isoformat()}"
+
+                # ПРИОРИТЕТ 2: Если нет анкет, выбрать первого по алфавиту
+                if main_user_id is None:
+                    sorted_employees = sorted(employees_dict.keys())
+                    if sorted_employees:
+                        main_user_id = sorted_employees[0]
+                        selection_reason = "первый по алфавиту (нет анкет)"
+
+                if main_user_id is None:
+                    logger.warning(f"Организация {customer_code}: не удалось определить главного пользователя")
+                    stats["errors"] += 1
                     continue
 
-                # Случай 2: несколько пользователей → ищем первую анкету
-                user_logins = [u.get("login") for u in users if u.get("login")]
-                first_form = self.db.formsupplier.find_one(
-                    {"customer": customer_id, "user_login": {"$in": user_logins}},
-                    sort=[("created_at", 1)],
-                )
+                # Записываем main_user_id в Customer
+                result = self.db.customer.update_one({"_id": customer_id}, {"$set": {"main_user_id": main_user_id}})
 
-                if first_form:
-                    # Есть анкета → устанавливаем main_user для пользователя с первой анкетой
-                    first_user_login = first_form.get("user_login")
-                    result = self.db.user.update_one({"login": first_user_login}, {"$set": {"main_user": True}})
-
-                    if result.modified_count > 0:
-                        logger.info(
-                            f"Контрагент {customer_code}: установлен main_user=True для "
-                            f"пользователя {first_user_login} (первая анкета от "
-                            f"{first_form.get('created_at')})"
-                        )
-                        stats["main_users_set_first_form"] += 1
+                if result.modified_count > 0:
+                    logger.info(
+                        f"Организация {customer_code}: установлен main_user_id={main_user_id} " f"({selection_reason})"
+                    )
+                    stats["main_users_set"] += 1
+                    if "ранняя анкета" in selection_reason:
+                        stats["main_users_by_form"] += 1
                     else:
-                        logger.warning(
-                            f"Контрагент {customer_code}: не удалось обновить пользователя " f"{first_user_login}"
-                        )
+                        stats["main_users_by_alphabet"] += 1
                 else:
-                    # Нет анкет → выбираем первого по алфавиту (login)
-                    sorted_users = sorted(users, key=lambda u: u.get("login", ""))
-                    first_user = sorted_users[0]
-                    first_user_login = first_user.get("login", "unknown")
-
-                    result = self.db.user.update_one({"_id": first_user["_id"]}, {"$set": {"main_user": True}})
-
-                    if result.modified_count > 0:
-                        logger.info(
-                            f"Контрагент {customer_code}: установлен main_user=True для "
-                            f"пользователя {first_user_login} (первый по алфавиту, нет анкет)"
-                        )
-                        stats["main_users_set_alphabetic"] += 1
-                    else:
-                        logger.warning(
-                            f"Контрагент {customer_code}: не удалось обновить пользователя " f"{first_user_login}"
-                        )
+                    logger.debug(f"Организация {customer_code}: main_user_id уже установлен (идемпотентность)")
 
             except Exception as e:  # noqa: BLE001
-                logger.error(f"Ошибка обработки контрагента {customer_code}: {e}")
+                logger.error(f"Ошибка обработки организации {customer_code}: {e}")
                 stats["errors"] += 1
+
+        # Шаг 3: Валидация целостности данных
+        logger.info("Валидация целостности: проверка существования пользователей...")
+        validation_errors = 0
+
+        customers_with_main_user = self.db.customer.find({"main_user_id": {"$ne": None}})
+        for customer in customers_with_main_user:
+            main_user_id = customer.get("main_user_id")
+            if not main_user_id:
+                continue
+
+            user = self.db.user.find_one({"_id": main_user_id})
+            if not user:
+                logger.warning(
+                    f"ВАЛИДАЦИЯ: Организация {customer.get('code', 'unknown')}: "
+                    f"main_user_id={main_user_id} указывает на несуществующего пользователя"
+                )
+                validation_errors += 1
+
+        if validation_errors > 0:
+            logger.warning(f"Найдено ошибок валидации: {validation_errors}")
+
+        # Шаг 4: Удаление поля main_user из User
+        logger.info("Удаление поля main_user из User...")
+        unset_result = self.db.user.update_many({}, {"$unset": {"main_user": ""}})
+        logger.info(f"Удалено поле main_user у {unset_result.modified_count} пользователей")
 
         logger.info(
             f"Миграция завершена. "
-            f"Обработано контрагентов: {stats['customers_processed']}, "
-            f"установлено main_user (единственный): {stats['main_users_set_single']}, "
-            f"установлено main_user (первая анкета): {stats['main_users_set_first_form']}, "
-            f"установлено main_user (первый по алфавиту): {stats['main_users_set_alphabetic']}, "
-            f"контрагентов без пользователей: {stats['customers_no_users']}, "
+            f"Обработано организаций: {stats['customers_processed']}, "
+            f"установлено main_user_id: {stats['main_users_set']} "
+            f"(по анкете: {stats['main_users_by_form']}, по алфавиту: {stats['main_users_by_alphabet']}), "
+            f"организаций без пользователей: {stats['customers_no_users']}, "
             f"ошибок: {stats['errors']}"
         )
 
     def downgrade(self):
         """
-        Откат миграции: сброс main_user=False для всех пользователей.
+        Откат миграции: восстановление User.main_user и удаление Customer.main_user_id.
 
-        ВНИМАНИЕ: Это удалит флаги main_user, установленные этой миграцией.
-        Рекомендуется запустить миграцию повторно для восстановления корректных значений.
+        ВНИМАНИЕ: Восстанавливает main_user=True только для пользователей,
+        которые указаны в Customer.main_user_id.
         """
-        logger.info("Откат миграции: сброс флага main_user...")
+        logger.info("Откат миграции: восстановление User.main_user и удаление Customer.main_user_id...")
 
-        result = self.db.user.update_many({"main_user": True}, {"$set": {"main_user": False}})
+        # Сначала сбрасываем main_user у всех пользователей
+        self.db.user.update_many({}, {"$set": {"main_user": False}})
+        logger.info("Сброшен флаг main_user у всех пользователей")
 
-        logger.info(f"Сброшен флаг main_user у {result.modified_count} пользователей")
-        logger.warning("Для восстановления корректных значений main_user запустите миграцию повторно")
+        # Восстанавливаем main_user=True на основе Customer.main_user_id
+        customers_with_main_user = self.db.customer.find({"main_user_id": {"$ne": None}})
+        restored_count = 0
+
+        for customer in customers_with_main_user:
+            main_user_login = customer.get("main_user_id")
+            if not main_user_login:
+                continue
+
+            try:
+                result = self.db.user.update_one({"_id": main_user_login}, {"$set": {"main_user": True}})
+                if result.modified_count > 0:
+                    restored_count += 1
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"Ошибка восстановления main_user для пользователя {main_user_login}: {e}")
+
+        logger.info(f"Восстановлено main_user=True у {restored_count} пользователей")
+
+        # Удаляем main_user_id из Customer
+        unset_result = self.db.customer.update_many({}, {"$unset": {"main_user_id": ""}})
+        logger.info(f"Удалено поле main_user_id у {unset_result.modified_count} организаций")
+
+        logger.warning("Откат завершен. Для повторного применения запустите миграцию upgrade")

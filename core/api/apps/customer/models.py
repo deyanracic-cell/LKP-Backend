@@ -18,6 +18,7 @@ class Customer(Model):
     inn: Optional[str] = Field(default=None, description="ИНН")
     kpp: Optional[str] = Field(default=None, description="КПП")
     address: Optional[str] = Field(default=None, description="Юридический адрес")
+    main_user_id: Optional[str] = Field(default=None, description="Ответственный (главный пользователь)")
 
     model_config = {
         "collection": "customer",
