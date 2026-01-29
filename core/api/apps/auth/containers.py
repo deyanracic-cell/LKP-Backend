@@ -16,7 +16,6 @@ class AuthContainer(containers.DeclarativeContainer):
             "core.srv.security.dependencies",
             "core.srv.login_redirect",
             "core.srv.func.func",
-            "core.api.apps.registration.routes",
         ]
     )
 

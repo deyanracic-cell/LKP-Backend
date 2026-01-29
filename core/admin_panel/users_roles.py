@@ -20,6 +20,7 @@ from core.srv.config import PREFIX_ADMIN, TEMPLATES_DIR
 from core.srv.db.mongodb import engine
 from core.srv.func.func import get_item_user, get_user_from_login
 from core.srv.security.security import get_password_hash
+from core.srv.services.external_services_container import ExternalServicesContainer
 from core.srv.services.security.containers import SecurityContainer
 from core.srv.services.tasks.containers import UpdateUserIn1CTasksContainer
 from core.srv.services.tasks.models import UploadUserTo1CTaskData
@@ -346,16 +347,59 @@ async def user_delete(
     request: Request,
     elm_id: str,
     login_service=Depends(Provide[SecurityContainer.login_service]),
+    corportal_service=Depends(Provide[ExternalServicesContainer.corportal_service]),
 ):
     try:
         user = await engine.find_one(User, User.login == elm_id)
         if user is None:
             raise HTTPException(400, detail="User not found")
 
+        # Извлекаем данные пользователя и первого контрагента для отправки в CorPortal
+        customer_inn = ""
+        customer_name = ""
+
+        if user.customers and len(user.customers) > 0:
+            try:
+                # Берем первого контрагента из списка
+                first_customer_id = user.customers[0]
+                customer = await engine.find_one(Customer, Customer.id == first_customer_id)
+                if customer:
+                    customer_inn = customer.inn or ""
+                    customer_name = customer.name or ""
+                    logger.info(
+                        f"Найден контрагент для пользователя {elm_id}: inn={customer_inn}, name={customer_name}"
+                    )
+                else:
+                    logger.warning(f"Контрагент с id {first_customer_id} не найден для пользователя {elm_id}")
+            except Exception as e:
+                logger.error(f"Ошибка при получении контрагента для пользователя {elm_id}: {e}")
+
+        # Отправляем запрос на удаление в CorPortal
+        user_fio = user.name or ""
+        user_phone = user.phone or ""
+        user_email = user.email or ""
+
+        logger.info(f"Отправка запроса на удаление пользователя {elm_id} в CorPortal")
+        delete_success = await corportal_service.delete_user(
+            inn=customer_inn,
+            name=customer_name,
+            fio=user_fio,
+            phone=user_phone,
+            email=user_email,
+        )
+
+        if not delete_success:
+            logger.error(f"Не удалось удалить пользователя {elm_id} из CorPortal")
+            raise HTTPException(
+                500,
+                detail="Failed to delete user from CorPortal. User not deleted from local database.",
+            )
+
+        # Если CorPortal вернул успех, продолжаем локальное удаление
         await delete_user_supplier_forms(user.login, login_service=login_service)
 
         await engine.delete(user)
-        logger.info(f"User deleted: {user.login}")
+        logger.info(f"User deleted from local database: {user.login}")
 
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
