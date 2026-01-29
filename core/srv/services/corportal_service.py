@@ -290,17 +290,24 @@ class CorPortalService(CorPortalProtocol):
             # Обработка успешного ответа
             if isinstance(response, dict):
                 status_code = response.get("status_code")
-                if status_code == 200:
+
+                # Если status_code присутствует, проверяем его значение
+                if status_code is not None:
+                    if status_code == 200:
+                        logger.info(f"Пользователь {fio} успешно удален из CorPortal (inn={inn})")
+                        return True
+                    else:
+                        logger.error(f"CorPortal delete_user вернул status {status_code}: {response}")
+                        return False
+
+                # Fallback: если status_code отсутствует, проверяем наличие ошибки
+                error = response.get("error")
+                if not error or error is False:
                     logger.info(f"Пользователь {fio} успешно удален из CorPortal (inn={inn})")
                     return True
-                else:
-                    logger.error(f"CorPortal delete_user вернул status {status_code}: {response}")
-                    return False
 
-            # Если status_code отсутствует, предполагаем успех при отсутствии ошибок
-            if not response.get("error", False):
-                logger.info(f"Пользователь {fio} успешно удален из CorPortal (inn={inn})")
-                return True
+                logger.error(f"CorPortal delete_user вернул ошибку: {response}")
+                return False
 
             logger.error(f"CorPortal delete_user API error: {response}")
             return False

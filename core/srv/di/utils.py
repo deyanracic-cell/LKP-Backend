@@ -38,11 +38,16 @@ class DIUtils:
 
         Если не создать контейнеры, то не произойдет auto wiring
         """
-        return dict(
+        containers_dict = dict(
             presentation=cls.initialize_presentation_containers(),
             services=cls.initialize_service_containers(),
             integration=cls.initialize_integration_containers(),
         )
+
+        if "services" in containers_dict and "external_services" in containers_dict["services"]:
+            containers_dict["services"]["external_services"].wire()
+
+        return containers_dict
 
     @classmethod
     def initialize_presentation_containers(cls) -> Dict:

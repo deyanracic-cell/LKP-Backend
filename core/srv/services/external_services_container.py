@@ -22,7 +22,8 @@ class ExternalServicesContainer(containers.DeclarativeContainer):
             "core.admin_panel.users_roles",
             "core.api.apps.registration.routes",
             "core.api.apps.form_supplier.routes",
-        )
+        ),
+        auto_wire=False,
     )
 
     # HTTP-клиенты для адаптеров

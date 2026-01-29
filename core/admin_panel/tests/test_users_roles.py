@@ -133,13 +133,18 @@ class TestUserDelete:
         mock_request = Mock(spec=Request)
         test_user = User(login="test_user", email="test@example.com")
         mock_login_service = Mock()
+        mock_corportal_service = Mock()
+        mock_corportal_service.delete_user = AsyncMock(return_value=True)
 
         mock_engine.find_one = AsyncMock(return_value=test_user)
         mock_engine.delete = AsyncMock()
         mock_delete_forms.return_value = AsyncMock()
 
-        result = await user_delete(mock_request, "test_user", mock_login_service)
+        result = await user_delete(
+            mock_request, "test_user", login_service=mock_login_service, corportal_service=mock_corportal_service
+        )
 
+        mock_corportal_service.delete_user.assert_called_once()
         mock_delete_forms.assert_called_once_with("test_user", login_service=mock_login_service)
         mock_engine.delete.assert_called_once_with(test_user)
         assert isinstance(result, RedirectResponse)
@@ -149,10 +154,16 @@ class TestUserDelete:
         """Попытка удалить несуществующего пользователя"""
         mock_request = Mock(spec=Request)
         mock_login_service = Mock()
+        mock_corportal_service = Mock()
         mock_engine.find_one = AsyncMock(return_value=None)
 
         with pytest.raises(HTTPException) as exc_info:
-            await user_delete(mock_request, "nonexistent_user", mock_login_service)
+            await user_delete(
+                mock_request,
+                "nonexistent_user",
+                login_service=mock_login_service,
+                corportal_service=mock_corportal_service,
+            )
 
         assert exc_info.value.status_code == 400
         assert "User not found" in exc_info.value.detail
@@ -164,12 +175,19 @@ class TestUserDelete:
         mock_request = Mock(spec=Request)
         test_user = User(login="test_user_error", email="test@example.com")
         mock_login_service = Mock()
+        mock_corportal_service = Mock()
+        mock_corportal_service.delete_user = AsyncMock(return_value=True)
 
         mock_engine.find_one = AsyncMock(return_value=test_user)
         mock_delete_forms.side_effect = Exception("Cleanup error")
 
         with pytest.raises(HTTPException) as exc_info:
-            await user_delete(mock_request, "test_user_error", mock_login_service)
+            await user_delete(
+                mock_request,
+                "test_user_error",
+                login_service=mock_login_service,
+                corportal_service=mock_corportal_service,
+            )
 
         assert exc_info.value.status_code == 400
         assert "Failed to user delete" in exc_info.value.detail
