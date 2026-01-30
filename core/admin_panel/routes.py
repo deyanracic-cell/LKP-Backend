@@ -5,6 +5,7 @@ from core.admin_panel.customers import router as customers_router
 from core.admin_panel.document_code_mappings import router as document_mappings_router
 from core.admin_panel.documents import router as documents_router
 from core.admin_panel.instructions import router as instructions_router
+from core.admin_panel.kafka_viewer import router as kafka_viewer_router
 from core.admin_panel.legitimacy import router as legitimacy_router
 from core.admin_panel.politics import router as politics_router
 from core.admin_panel.registration import router as registration_router
@@ -52,3 +53,4 @@ admin_panel_router.include_router(
 admin_panel_router.include_router(
     tutorial_router, prefix=f"{PREFIX_ADMIN}/tutorials", tags=["admin/tutorials", AUTHORIZED_ZONE]
 )
+admin_panel_router.include_router(kafka_viewer_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/kafka", AUTHORIZED_ZONE])
