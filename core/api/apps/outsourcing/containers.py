@@ -12,7 +12,7 @@ from core.api.apps.outsourcing.services.v1.unreliable import OutsourcingUnreliab
 from core.srv.config import LKP_1C_URL, LKP_AUTHORIZATION, UNRELIABLE_AUTHORIZATION, UNRELIABLE_URL
 from core.srv.func.http_client import AsyncBaseApi
 from core.srv.messages_log import MessagesLog
-from core.srv.services.client1c_outsourcing_service import Client1cOutsourcingService
+from core.srv.services.client1c_lkp_api import Client1cOutsourcingService
 from core.srv.services.client_1c.containers import Client1cContainer
 from core.srv.services.client_1c.services.client_1c import Client1cService
 from core.srv.services.excel.containers import ExcelAppContainer
