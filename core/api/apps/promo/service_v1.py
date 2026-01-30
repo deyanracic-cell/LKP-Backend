@@ -12,13 +12,12 @@ from core.api.apps.promo.schemas.data import (
     PromoProposalCreateData,
     PromoProposalData,
 )
-from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.client1c_lkp_api.promo import Client1cPromoService
 
 
 class AbstractPromo(abc.ABC):
-    __client1C: AbstractClient1c
+    _promo_client: Client1cPromoService
 
     @abc.abstractmethod
     async def get_cells_available(
@@ -55,8 +54,8 @@ class AbstractPromo(abc.ABC):
 
 class PromoService(AbstractPromo):
 
-    def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+    def __init__(self, promo_client: Client1cPromoService):
+        self._promo_client = promo_client
 
     @staticmethod
     def _validate(content):
@@ -70,43 +69,36 @@ class PromoService(AbstractPromo):
             raise PromoException(*content.get("messages"))
 
     async def get_cells_available(self, supplier_id=None, date_to=None):
-        url = f"{LKP_1C_URL}cells/available/{supplier_id}/{date_to}/"
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._promo_client.get_cells_available(supplier_id, date_to)
         self._validate(content)
         return content.get("data")
 
     async def get_cities(self):
-        url = f"{LKP_1C_URL}cities/"
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._promo_client._cities.get_all()
         self._validate(content)
         return content.get("data")
 
     async def get_promo_proposal(self, proposal_id=None):
-        url = f"{LKP_1C_URL}promo/proposal/status/{proposal_id}/"
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._promo_client.get_proposal_status(proposal_id)
         self._validate(content)
         return content.get("data")
 
     async def get_promo_agreement(self, proposal_id=None):
-        url = f"{LKP_1C_URL}promo/agreement/{proposal_id}/"
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._promo_client.get_agreement(proposal_id)
         self._validate(content)
         return content.get("data")
 
     async def promo_proposal_approval(self, body: PromoProposalApproval, user_id=None):
-        url = f"{LKP_1C_URL}promo/proposal/sendForApproval/{user_id}"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        content = await self._promo_client.send_for_approval(user_id, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get("data")
 
     async def promo_proposal_create(self, body: PromoProposalCreate, user_id=None):
-        url = f"{LKP_1C_URL}promo/proposal/creating/{user_id}"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        content = await self._promo_client.create_proposal(user_id, keys_to_camelcase(body.dict()))
         self._validate(content)
         return content.get("data")
 
     async def promo_proposal_change(self, body: PromoProposalChange, user_id=None):
-        url = f"{LKP_1C_URL}promo/proposal/editing/{user_id}"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        content = await self._promo_client.edit_proposal(user_id, keys_to_camelcase(body.dict()))
         self._validate(content)
         return True

@@ -24,7 +24,7 @@ from core.api.apps.outsourcing.schemas.data import (
 from core.api.apps.outsourcing.services.v1.services import OutsourcingEmployeeService, OutsourcingService
 from core.api.apps.outsourcing.utils import add_parameter
 from core.srv.func.func import keys_to_camelcase
-from core.srv.services.client1c_outsourcing_service import Client1cOutsourcingService
+from core.srv.services.client1c_lkp_api import Client1cOutsourcingService
 from core.srv.services.client_1c.services.client_1c import AbstractClient1c
 
 
