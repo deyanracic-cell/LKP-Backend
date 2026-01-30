@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .topic-card {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 15px;
+        transition: box-shadow 0.3s;
+    }
+    .topic-card:hover {
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .topic-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .topic-name {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #212529;
+    }
+    .topic-meta {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    .view-btn {
+        margin-top: 10px;
+    }
+</style>
+
+{% include "includes/navbar.html" %}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2>Kafka Topics</h2>
+            <p class="text-muted">View metadata for all Kafka topics</p>
+            
+            {% if error %}
+            <div class="alert alert-danger" role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            {% if topics %}
+            <div class="row">
+                {% for topic in topics %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <span class="topic-name">{{ topic.name }}</span>
+                        </div>
+                        <div class="topic-meta">
+                            <div><strong>Partitions:</strong> {{ topic.partitions }}</div>
+                            <div><strong>Replication:</strong> {{ topic.replication_factor }}</div>
+                        </div>
+                        <a href="{{SRV_PREFIX}}/admin/kafka/topics/{{ topic.name }}" 
+                           class="btn btn-sm btn-primary view-btn">
+                            View Messages
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                No topics found or unable to connect to Kafka broker.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

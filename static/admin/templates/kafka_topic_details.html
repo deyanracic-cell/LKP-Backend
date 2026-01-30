@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .message-card {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 12px;
+        background: #f8f9fa;
+    }
+    .message-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .message-meta {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    .message-body {
+        background: white;
+        padding: 12px;
+        border-radius: 4px;
+        overflow-x: auto;
+    }
+    .message-body pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+    .topic-info {
+        background: #e9ecef;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
+</style>
+
+{% include "includes/navbar.html" %}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{SRV_PREFIX}}/admin/kafka/topics">Kafka Topics</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ topic_name }}</li>
+                </ol>
+            </nav>
+
+            <h2>Topic: {{ topic_name }}</h2>
+
+            <div class="topic-info">
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>Partitions:</strong> {{ topic_info.partition_count }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Messages shown:</strong> {{ messages|length }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Limit:</strong> {{ limit }}
+                    </div>
+                </div>
+            </div>
+
+            {% if messages %}
+            <h4>Recent Messages (newest first)</h4>
+            {% for msg in messages %}
+            <div class="message-card">
+                <div class="message-header">
+                    <div class="message-meta">
+                        <strong>Partition:</strong> {{ msg.partition }} | 
+                        <strong>Offset:</strong> {{ msg.offset }}
+                        {% if msg.key %}
+                        | <strong>Key:</strong> {{ msg.key }}
+                        {% endif %}
+                    </div>
+                    <div class="message-meta">
+                        {% if msg.timestamp %}
+                        {{ msg.timestamp | int }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="message-body">
+                    <pre><code>{{ msg.value | tojson(indent=2) }}</code></pre>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                No messages found in this topic.
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

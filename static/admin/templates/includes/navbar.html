@@ -30,6 +30,10 @@
                href="{{SRV_PREFIX}}/admin/permissions_report">User Permissions Report</a>
         </li>
 
+        <li><a class = "{% if active_nav == 'kafka_topics' %} active nav-link {% else %} nav-link {% endif %}"
+               href="{{SRV_PREFIX}}/admin/kafka/topics">Kafka Topics</a>
+        </li>
+
         <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle {% if active_nav in ('banners', 'legitimacy', 'politics', 'documents', 'document-mappings', 'registration_file_list') %} active nav-link {% else %} nav-link {% endif %}"
                data-toggle="dropdown"  role="button" aria-haspopup="true" aria-expanded="false" data-bs-toggle="dropdown" data-bs-auto-close="outside">
