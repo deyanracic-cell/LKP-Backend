@@ -51,8 +51,7 @@ class TestUserDBManagerForApi:
     def mock_user(self):
         """Фикстура с мок пользователем"""
         user_id = ObjectId()
-        return User(
-            id=user_id,
+        user = User(
             login="test@test.com",
             email="test@test.com",
             phone="+79001234567",
@@ -60,6 +59,8 @@ class TestUserDBManagerForApi:
             customers=[],
             suppliers=[],
         )
+        object.__setattr__(user, "id", user_id)
+        return user
 
     @pytest.fixture
     def mock_customer(self):
@@ -223,8 +224,8 @@ class TestUserDBManagerForApi:
                 assert result is not None
                 # Проверяем обновление services
                 assert mock_user.services == ["service1", "service2"]
-                # Проверяем установку main_user_id в Customer
-                assert mock_customer.main_user_id == str(mock_user.id)
+                # Проверяем установку main_user_id в Customer (должен быть login, а не id)
+                assert mock_customer.main_user_id == mock_user.login
                 # Проверяем что save вызван дважды: для customer и для user
                 assert mock_engine.save.call_count == 2
                 mock_tasks.add.assert_called_once()
@@ -247,8 +248,8 @@ class TestUserDBManagerForApi:
         )
         manager = UserDBManagerForApi(user_data=user_data)
 
-        # Устанавливаем main_user_id равным текущему пользователю
-        mock_customer.main_user_id = str(mock_user.id)
+        # Устанавливаем main_user_id равным логину текущего пользователя
+        mock_customer.main_user_id = mock_user.login
 
         with patch("core.api.apps.user_managers.user_managers.engine") as mock_engine:
             mock_engine.find_one = AsyncMock(
@@ -290,11 +291,14 @@ class TestRolesUserManager:
     @pytest.fixture
     def mock_user(self):
         """Фикстура с мок пользователем"""
-        return User(
+        user_id = ObjectId()
+        user = User(
             login="test@test.com",
             email="test@test.com",
             roles=[],
         )
+        object.__setattr__(user, "id", user_id)
+        return user
 
     @pytest.mark.asyncio
     async def test_find_user_by_email_success(self):
