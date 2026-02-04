@@ -31,15 +31,27 @@ class Client1cApiClientsContainer(containers.DeclarativeContainer):
 
     # API-клиенты для разных сущностей
     cities = providers.Singleton(
-        CitiesApiClient, authorization=_authorization, api_client=_http_client, logger_instance=_logger, base_url=_base_url
+        CitiesApiClient,
+        authorization=_authorization,
+        api_client=_http_client,
+        logger_instance=_logger,
+        base_url=_base_url,
     )
 
     user = providers.Singleton(
-        UserApiClient, authorization=_authorization, api_client=_http_client, logger_instance=_logger, base_url=_base_url
+        UserApiClient,
+        authorization=_authorization,
+        api_client=_http_client,
+        logger_instance=_logger,
+        base_url=_base_url,
     )
 
     supplier = providers.Singleton(
-        SupplierApiClient, authorization=_authorization, api_client=_http_client, logger_instance=_logger, base_url=_base_url
+        SupplierApiClient,
+        authorization=_authorization,
+        api_client=_http_client,
+        logger_instance=_logger,
+        base_url=_base_url,
     )
 
     segments = providers.Singleton(
@@ -51,7 +63,11 @@ class Client1cApiClientsContainer(containers.DeclarativeContainer):
     )
 
     stores = providers.Singleton(
-        StoresApiClient, authorization=_authorization, api_client=_http_client, logger_instance=_logger, base_url=_base_url
+        StoresApiClient,
+        authorization=_authorization,
+        api_client=_http_client,
+        logger_instance=_logger,
+        base_url=_base_url,
     )
 
     wares_groups = providers.Singleton(

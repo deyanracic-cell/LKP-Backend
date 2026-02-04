@@ -6,7 +6,7 @@ from loguru import logger
 from odmantic import query
 from starlette.exceptions import HTTPException
 
-from core.api.apps.auth.models import Role, User
+from core.api.apps.auth.models import User
 from core.api.apps.customer.models import Customer
 from core.api.apps.user_managers.models import AccessGroupOperation, Supplier
 from core.api.apps.user_managers.schemas.responses import (
@@ -133,6 +133,24 @@ class UserDBManagerForApi:
         user.name = self._user_data.full_name
         user = await self.add_customers(user)
 
+        # Обработка services
+        if self._user_data.services is not None:
+            user.services = self._user_data.services
+
+        # Обработка main_user: установить/снять _id пользователя в Customer.main_user_id
+        if self._user_data.main_user is not None:
+            supplier_code = str(self._user_data.supplier_codes)
+            customer = await engine.find_one(Customer, Customer.code == supplier_code)
+            if customer:
+                if self._user_data.main_user:
+                    customer.main_user_id = user.login
+                else:
+                    # Если снимаем статус главного пользователя, очищаем поле только если оно
+                    # принадлежит этому пользователю
+                    if customer.main_user_id == user.login:
+                        customer.main_user_id = None
+                await engine.save(customer)
+
         res = await engine.save(user)
         if res:
             await self._update_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
@@ -164,13 +182,6 @@ class UserDBManagerForApi:
                     await engine.save(customer)
                 customers.append(customer.id)
 
-            roles = []
-            if user_data.roles:
-                for role_name in user_data.roles:
-                    role = await engine.find_one(Role, Role.name == role_name)
-                    if role:
-                        roles.append(role.id)
-
             self._user_data = user_data
             user = await self.find_user_by_email()
             if user:
@@ -195,11 +206,10 @@ class UserDBManagerForApi:
                     email=user_data.email.lower(),
                     phone=user_data.phone,
                     questionnaire_required=user_data.questionnaire_required,
-                    roles=roles,
+                    services=user_data.services if user_data.services else [],
                     inn=user_data.inn,
                     type=user_data.type,
                     group=user_data.group,
-                    main_user=False,
                     created_at=current_time,
                     updated_at=current_time,
                     authorized_at=None,

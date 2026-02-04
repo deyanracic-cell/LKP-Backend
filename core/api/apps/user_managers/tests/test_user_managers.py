@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from odmantic import ObjectId
 
-from core.api.apps.auth.models import Role, User
+from core.api.apps.auth.models import User
 from core.api.apps.customer.models import Customer
 from core.api.apps.user_managers.schemas.responses import (
     AccessGroupOperationScheme,
@@ -43,7 +43,8 @@ class TestUserDBManagerForApi:
             type="ФЛ",
             group="Поставщик",
             questionnaire_required=False,
-            roles=["supplier_form"],
+            services=["service1", "service2"],
+            main_user=True,
         )
 
     @pytest.fixture
@@ -160,13 +161,12 @@ class TestUserDBManagerForApi:
     async def test_create_users_success(self, sample_user_data, mock_customer):
         """Тест успешного создания пользователей"""
         manager = UserDBManagerForApi(users_data=[sample_user_data])
-        mock_role = Role(id=ObjectId(), name="supplier_form", access=[], disabled=False)
 
         with patch("core.api.apps.user_managers.user_managers.engine") as mock_engine:
             # Мокируем поиск пользователя (не найден)
             mock_engine.find_one = AsyncMock(
                 side_effect=lambda model, condition: (
-                    None if model == User else mock_customer if model == Customer else mock_role
+                    None if model == User else mock_customer if model == Customer else None
                 )
             )
             mock_engine.save = AsyncMock(return_value=mock_customer)
@@ -221,7 +221,51 @@ class TestUserDBManagerForApi:
                 result = await manager.update_user()
 
                 assert result is not None
-                mock_engine.save.assert_called_once()
+                # Проверяем обновление services
+                assert mock_user.services == ["service1", "service2"]
+                # Проверяем установку main_user_id в Customer
+                assert mock_customer.main_user_id == str(mock_user.id)
+                # Проверяем что save вызван дважды: для customer и для user
+                assert mock_engine.save.call_count == 2
+                mock_tasks.add.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_update_user_unset_main_user(self, mock_user, mock_customer):
+        """Тест снятия статуса главного пользователя"""
+        user_data = NewUserEmailScheme(
+            email="test@test.com",
+            password="hashed_password_123",
+            full_name="Тестовый Пользователь",
+            phone="+79001234567",
+            supplier_codes="100500",
+            inn="123456789012",
+            type="ФЛ",
+            group="Поставщик",
+            questionnaire_required=False,
+            services=["service1"],
+            main_user=False,  # Снимаем статус главного пользователя
+        )
+        manager = UserDBManagerForApi(user_data=user_data)
+
+        # Устанавливаем main_user_id равным текущему пользователю
+        mock_customer.main_user_id = str(mock_user.id)
+
+        with patch("core.api.apps.user_managers.user_managers.engine") as mock_engine:
+            mock_engine.find_one = AsyncMock(
+                side_effect=lambda model, condition: mock_user if model == User else mock_customer
+            )
+            mock_engine.save = AsyncMock(return_value=mock_user)
+
+            # Мокируем TasksService
+            with patch.object(manager, "_update_user_tasks_service") as mock_tasks:
+                mock_tasks.add = AsyncMock()
+
+                result = await manager.update_user()
+
+                assert result is not None
+                # Проверяем что main_user_id снят
+                assert mock_customer.main_user_id is None
+                assert mock_engine.save.call_count == 2
                 mock_tasks.add.assert_called_once()
 
 
