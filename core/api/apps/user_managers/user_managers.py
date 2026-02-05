@@ -124,9 +124,7 @@ class UserDBManagerForApi:
             raise ValueError("Пользователя с таким email не существует")
 
     async def update_user(self):
-        """
-        Метод для изменения пользователя
-        """
+        """Метод для изменения пользователя"""
         user = await self.find_user_by_email()
         await self.check_missing_user(user)
         user.hashed_password = self._user_data.password
@@ -156,6 +154,50 @@ class UserDBManagerForApi:
             await self._update_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
 
         return res
+
+    async def update_users(self):
+        """Метод для изменения нескольких пользователей"""
+        users_list = []
+        customers_to_save = []
+
+        for user_data in self._users_data:
+            self._user_data = user_data
+            user = await self.find_user_by_email()
+            await self.check_missing_user(user)
+
+            user.hashed_password = user_data.password
+            user.name = user_data.full_name
+            user = await self.add_customers(user)
+
+            # Обработка services
+            if user_data.services is not None:
+                user.services = user_data.services
+
+            # Обработка main_user
+            if user_data.main_user is not None:
+                supplier_code = str(user_data.supplier_codes)
+                customer = await engine.find_one(Customer, Customer.code == supplier_code)
+                if customer:
+                    if user_data.main_user:
+                        customer.main_user_id = user.login
+                    else:
+                        if customer.main_user_id == user.login:
+                            customer.main_user_id = None
+                    customers_to_save.append(customer)
+
+            users_list.append(user)
+
+        # Bulk save customers
+        if customers_to_save:
+            await engine.save_all(customers_to_save)
+
+        # Bulk save users
+        result = await engine.save_all(users_list)
+        if result:
+            for user in users_list:
+                await self._update_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
+
+        return result
 
     async def create_users(self):
         """

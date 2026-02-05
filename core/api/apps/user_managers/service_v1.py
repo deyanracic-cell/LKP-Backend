@@ -33,6 +33,10 @@ class AbstractUserManagers(abc.ABC):
         """Метод для Обновить пользователя"""
 
     @abc.abstractmethod
+    async def update_users_handler(self, users_data: List[NewUserScheme]):
+        """Метод для Обновить нескольких пользователей"""
+
+    @abc.abstractmethod
     async def update_user_access_groups_handler(self, users_data: List[UserAccessGroupsOperationsScheme]):
         """Метод для Обновить права пользователей (массовая операция)"""
 
@@ -56,6 +60,11 @@ class UserManagersService(AbstractUserManagers):
     async def update_user_handler(self, user_data=None):
         user_suppliers_db_handler = UserDBManagerForApi(user_data=NewUserEmailScheme(**dict(user_data)))
         await user_suppliers_db_handler.update_user()
+
+    async def update_users_handler(self, users_data=None):
+        user_suppliers_db_handler = UserDBManagerForApi()
+        user_suppliers_db_handler.users_data = [NewUserEmailScheme(**dict(user_data)) for user_data in users_data]
+        return await user_suppliers_db_handler.update_users()
 
     async def update_user_access_groups_handler(self, users_data: List[UserAccessGroupsOperationsScheme] = None):
         """Обработка обновления групп доступа для нескольких пользователей"""

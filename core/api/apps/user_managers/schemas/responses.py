@@ -47,6 +47,10 @@ class UserUpdateResponseSchema(SuccessResponseData):
     data: NewUserScheme
 
 
+class UsersUpdateResponseSchema(SuccessResponseData):
+    data: List[NewUserScheme]
+
+
 class UserResponseScheme(SuccessResponseData):
     data: List[User]
 
