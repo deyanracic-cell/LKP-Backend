@@ -810,7 +810,7 @@ class TestCheckUsersHandlerEdgeCases:
             id=user_id,
             login="noname@test.com",
             email="noname@test.com",
-            name=None,  # No name
+            name=None,  # Нет имени
             customers=[customer_id],
             roles=[],
             services=[],
@@ -844,7 +844,7 @@ class TestCheckUsersHandlerEdgeCases:
             name="Test User",
             customers=[customer_id],
             roles=[],
-            services={"service1": "value1", "service2": "value2"},  # Dict instead of list
+            services={"service1": "value1", "service2": "value2"},  # Словарь вместо списка
         )
         object.__setattr__(user, "id", user_id)
 

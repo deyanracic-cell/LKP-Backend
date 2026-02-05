@@ -187,11 +187,11 @@ class UserDBManagerForApi:
 
             users_list.append(user)
 
-        # Bulk save customers
+        # Массовое сохранение контрагентов
         if customers_to_save:
             await engine.save_all(customers_to_save)
 
-        # Bulk save users
+        # Массовое сохранение пользователей
         result = await engine.save_all(users_list)
         if result:
             for user in users_list:
