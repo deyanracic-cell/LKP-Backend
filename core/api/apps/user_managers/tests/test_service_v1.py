@@ -576,3 +576,285 @@ class TestUpdateAccessGroupsHandler:
             operation_types = [op.type for op in operations]
             assert operation_types.count("add") == 3
             assert operation_types.count("delete") == 1
+
+
+class TestCreateUsersHandler:
+    """Тесты для метода create_users_handler
+
+    Запуск:
+    pytest core/api/apps/user_managers/tests/test_service_v1.py::TestCreateUsersHandler -v
+    """
+
+    @pytest.fixture
+    def service(self):
+        """Фикстура для создания сервиса"""
+        client1c_mock = AsyncMock()
+        return UserManagersService(client1c_service=client1c_mock)
+
+    @pytest.mark.asyncio
+    async def test_create_users_handler_success(self, service):
+        """Тест успешного создания пользователя"""
+        from core.api.apps.user_managers.schemas.responses import NewUserScheme
+
+        users_data = [
+            NewUserScheme(
+                email="newuser@test.com",
+                password="hashed_password",
+                full_name="New User",
+                phone="+79001234567",
+                supplier_codes=["100500"],
+                inn="123456789012",
+                type="ФЛ",
+                group="Поставщик",
+            )
+        ]
+
+        created_user = User(
+            login="newuser@test.com",
+            email="newuser@test.com",
+            name="New User",
+        )
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_instance.create_users = AsyncMock(return_value=[created_user])
+            mock_manager_class.return_value = mock_instance
+
+            result = await service.create_users_handler(users_data)
+
+            assert result is not None
+            assert len(result) == 1
+            assert result[0].email == "newuser@test.com"
+            mock_instance.create_users.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_create_users_handler_multiple_users(self, service):
+        """Тест создания нескольких пользователей одновременно"""
+        from core.api.apps.user_managers.schemas.responses import NewUserScheme
+
+        users_data = [
+            NewUserScheme(
+                email=f"user{i}@test.com",
+                password="hashed_password",
+                full_name=f"User {i}",
+                supplier_codes=["100500"],
+            )
+            for i in range(3)
+        ]
+
+        created_users = [User(login=f"user{i}@test.com", email=f"user{i}@test.com", name=f"User {i}") for i in range(3)]
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_instance.create_users = AsyncMock(return_value=created_users)
+            mock_manager_class.return_value = mock_instance
+
+            result = await service.create_users_handler(users_data)
+
+            assert len(result) == 3
+            for i, user in enumerate(result):
+                assert user.email == f"user{i}@test.com"
+
+
+class TestUpdateUserHandler:
+    """Тесты для метода update_user_handler
+
+    Запуск:
+    pytest core/api/apps/user_managers/tests/test_service_v1.py::TestUpdateUserHandler -v
+    """
+
+    @pytest.fixture
+    def service(self):
+        """Фикстура для создания сервиса"""
+        client1c_mock = AsyncMock()
+        return UserManagersService(client1c_service=client1c_mock)
+
+    @pytest.mark.asyncio
+    async def test_update_user_handler_success(self, service):
+        """Тест успешного обновления пользователя"""
+        from core.api.apps.user_managers.schemas.responses import NewUserScheme
+
+        user_data = NewUserScheme(
+            email="existing@test.com",
+            password="new_hashed_password",
+            full_name="Updated Name",
+            supplier_codes=["100500"],
+        )
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_instance.update_user = AsyncMock()
+            mock_manager_class.return_value = mock_instance
+
+            await service.update_user_handler(user_data)
+
+            mock_instance.update_user.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_update_user_handler_with_services(self, service):
+        """Тест обновления пользователя с сервисами"""
+        from core.api.apps.user_managers.schemas.responses import NewUserScheme
+
+        user_data = NewUserScheme(
+            email="existing@test.com",
+            password="new_hashed_password",
+            full_name="Updated Name",
+            supplier_codes=["100500"],
+            services=["service1", "service2"],
+        )
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_instance.update_user = AsyncMock()
+            mock_manager_class.return_value = mock_instance
+
+            await service.update_user_handler(user_data)
+
+            mock_instance.update_user.assert_called_once()
+            call_args = mock_manager_class.call_args
+            assert call_args is not None
+
+
+class TestUpdateUsersHandler:
+    """Тесты для метода update_users_handler
+
+    Запуск:
+    pytest core/api/apps/user_managers/tests/test_service_v1.py::TestUpdateUsersHandler -v
+    """
+
+    @pytest.fixture
+    def service(self):
+        """Фикстура для создания сервиса"""
+        client1c_mock = AsyncMock()
+        return UserManagersService(client1c_service=client1c_mock)
+
+    @pytest.mark.asyncio
+    async def test_update_users_handler_success(self, service):
+        """Тест успешного пакетного обновления пользователей"""
+        from core.api.apps.user_managers.schemas.responses import NewUserScheme
+
+        users_data = [
+            NewUserScheme(
+                email=f"user{i}@test.com",
+                password="new_password",
+                full_name=f"Updated User {i}",
+                supplier_codes=["100500"],
+            )
+            for i in range(2)
+        ]
+
+        updated_users = [
+            User(login=f"user{i}@test.com", email=f"user{i}@test.com", name=f"Updated User {i}") for i in range(2)
+        ]
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_instance.update_users = AsyncMock(return_value=updated_users)
+            mock_manager_class.return_value = mock_instance
+
+            result = await service.update_users_handler(users_data)
+
+            assert result is not None
+            assert len(result) == 2
+            mock_instance.update_users.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_update_users_handler_single_user(self, service):
+        """Тест пакетного обновления с одним пользователем"""
+        from core.api.apps.user_managers.schemas.responses import NewUserScheme
+
+        users_data = [
+            NewUserScheme(
+                email="single@test.com",
+                password="new_password",
+                full_name="Single User",
+                supplier_codes=["100500"],
+            )
+        ]
+
+        updated_user = User(login="single@test.com", email="single@test.com", name="Single User")
+
+        with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
+            mock_instance = AsyncMock()
+            mock_instance.update_users = AsyncMock(return_value=[updated_user])
+            mock_manager_class.return_value = mock_instance
+
+            result = await service.update_users_handler(users_data)
+
+            assert len(result) == 1
+            assert result[0].email == "single@test.com"
+
+
+class TestCheckUsersHandlerEdgeCases:
+    """Дополнительные тесты граничных случаев для check_users_handler
+
+    Запуск:
+    pytest core/api/apps/user_managers/tests/test_service_v1.py::TestCheckUsersHandlerEdgeCases -v
+    """
+
+    @pytest.fixture
+    def service(self):
+        """Фикстура для создания сервиса"""
+        client1c_mock = AsyncMock()
+        return UserManagersService(client1c_service=client1c_mock)
+
+    @pytest.mark.asyncio
+    async def test_check_users_handler_user_without_name(self, service):
+        """Тест обработки пользователя без поля name"""
+        customer_id = ObjectId()
+        customer = Customer(id=customer_id, code="100", name="Test Company")
+        object.__setattr__(customer, "id", customer_id)
+
+        user_id = ObjectId()
+        user = User(
+            id=user_id,
+            login="noname@test.com",
+            email="noname@test.com",
+            name=None,  # No name
+            customers=[customer_id],
+            roles=[],
+            services=[],
+        )
+        object.__setattr__(user, "id", user_id)
+
+        with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
+            mock_engine.find_one = AsyncMock(return_value=customer)
+            mock_engine.find = AsyncMock(return_value=[user])
+
+            result = await service.check_users_handler("100")
+
+            assert len(result) == 1
+            assert result[0].user == ""
+            assert result[0].surname == ""
+            assert result[0].firstname == ""
+            assert result[0].patronymic == ""
+
+    @pytest.mark.asyncio
+    async def test_check_users_handler_user_with_dict_services(self, service):
+        """Тест обработки пользователя с сервисами в виде словаря (граничный случай)"""
+        customer_id = ObjectId()
+        customer = Customer(id=customer_id, code="100", name="Test Company")
+        object.__setattr__(customer, "id", customer_id)
+
+        user_id = ObjectId()
+        user = User(
+            id=user_id,
+            login="user@test.com",
+            email="user@test.com",
+            name="Test User",
+            customers=[customer_id],
+            roles=[],
+            services={"service1": "value1", "service2": "value2"},  # Dict instead of list
+        )
+        object.__setattr__(user, "id", user_id)
+
+        with patch("core.api.apps.user_managers.service_v1.engine") as mock_engine:
+            mock_engine.find_one = AsyncMock(return_value=customer)
+            mock_engine.find = AsyncMock(return_value=[user])
+
+            result = await service.check_users_handler("100")
+
+            assert len(result) == 1
+            # Должны извлечь ключи из словаря
+            assert "service1" in result[0].services
+            assert "service2" in result[0].services
