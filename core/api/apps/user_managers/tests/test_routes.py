@@ -740,7 +740,7 @@ class TestUpdateUserEndpoint(BaseTestCase):
 
         with patch("core.api.apps.user_managers.service_v1.UserDBManagerForApi") as mock_manager_class:
             mock_instance = AsyncMock()
-            # ValueError проваливается как 422 через Pydantic
+            # ValueError возвращается как 422 через Pydantic
             mock_instance.update_user = AsyncMock(side_effect=ValueError("Пользователя с таким email не существует"))
             mock_manager_class.return_value = mock_instance
 

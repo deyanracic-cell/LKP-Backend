@@ -16,7 +16,8 @@ class NewUserScheme(BaseModelSchemaODM):
     phone: Optional[str] = Field(None, description="Номер телефона")
     full_name: Optional[str] = Field(None, description="Полное имя")
     questionnaire_required: Optional[bool] = Field(False, description="Необходимо заполнить анкету")
-    roles: Optional[List[str]] = []
+    services: Optional[List[str]] = Field(default_factory=list, description="Доступные сервисы")
+    main_user: Optional[bool] = Field(None, description="Главный пользователь контрагента")
     inn: Optional[str] = Field(None, description="Номер ИНН")
     type: Optional[str] = Field(None, description="Тип компании", alias="companyType")
     group: Optional[str] = Field(None, description="Группа")
@@ -32,6 +33,22 @@ class NewUserEmailScheme(NewUserScheme):
     transaction_type: Optional[str] = Field(None, description="Тип операции")
 
 
+class UpdateUserScheme(BaseModelSchemaODM):
+    """Схема для обновления пользователя - все поля опциональны кроме email"""
+
+    email: str = Field(description="Электронная почта")
+    supplier_codes: Optional[str | List[str]] = Field(None, description="Код/коды поставщика")
+    password: Optional[str] = Field(None, description="Пароль")
+    phone: Optional[str] = Field(None, description="Номер телефона")
+    full_name: Optional[str] = Field(None, description="Полное имя")
+    questionnaire_required: Optional[bool] = Field(None, description="Необходимо заполнить анкету")
+    services: Optional[List[str]] = Field(None, description="Доступные сервисы")
+    main_user: Optional[bool] = Field(None, description="Главный пользователь контрагента")
+    inn: Optional[str] = Field(None, description="Номер ИНН")
+    type: Optional[str] = Field(None, description="Тип компании", alias="companyType")
+    group: Optional[str] = Field(None, description="Группа")
+
+
 class AccessGroupScheme(BaseModelSchemaODM):
     access_group: str = Field(description="Код группы доступа")
     transaction_type: str = Field(description="Операция Добавление/Изменение")
@@ -43,7 +60,11 @@ class NewUserSupplierResponseScheme(SuccessResponseData):
 
 
 class UserUpdateResponseSchema(SuccessResponseData):
-    data: NewUserScheme
+    data: UpdateUserScheme
+
+
+class UsersUpdateResponseSchema(SuccessResponseData):
+    data: List[UpdateUserScheme]
 
 
 class UserResponseScheme(SuccessResponseData):

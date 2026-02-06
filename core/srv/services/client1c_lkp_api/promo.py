@@ -2,8 +2,8 @@
 
 from typing import Any, Dict, Optional
 
-from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 from core.srv.services.client1c_lkp_api.core import CitiesApiClient
+from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 
 
 class Client1cPromoService(Client1cService):
@@ -33,19 +33,13 @@ class Client1cPromoService(Client1cService):
             return endpoint
         return f"{self._cells_prefix}{endpoint}"
 
-    async def get_cells_available(
-        self, supplier_id: str, date_to: str, params: Optional[Dict[str, Any]] = None
-    ) -> Any:
+    async def get_cells_available(self, supplier_id: str, date_to: str, params: Optional[Dict[str, Any]] = None) -> Any:
         """Получить настройки промо и доступные ячейки за период."""
-        return await self.get(
-            self._build_cells_url(f"available/{supplier_id}/{date_to}/"), MethodResult.Data, params
-        )
+        return await self.get(self._build_cells_url(f"available/{supplier_id}/{date_to}/"), MethodResult.Data, params)
 
     async def get_proposal_status(self, proposal_id: str, params: Optional[Dict[str, Any]] = None) -> Any:
         """Получить статус заявки на промо."""
-        return await self.get(
-            self._build_promo_url(f"proposal/status/{proposal_id}/"), MethodResult.Data, params
-        )
+        return await self.get(self._build_promo_url(f"proposal/status/{proposal_id}/"), MethodResult.Data, params)
 
     async def get_agreement(self, proposal_id: str, params: Optional[Dict[str, Any]] = None) -> Any:
         """Получить документ промосоглашения."""

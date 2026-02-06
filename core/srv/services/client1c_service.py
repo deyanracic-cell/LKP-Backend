@@ -2,7 +2,6 @@
 
 from typing import Any, Dict, Union
 
-from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 from core.srv.services.client1c_lkp_api.core import (
     CitiesApiClient,
     SegmentsApiClient,
@@ -11,6 +10,7 @@ from core.srv.services.client1c_lkp_api.core import (
     UserApiClient,
     WaresGroupsApiClient,
 )
+from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 
 
 class Client1cBusinessService(Client1cService):

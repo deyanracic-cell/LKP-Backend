@@ -6,7 +6,7 @@ from loguru import logger
 from odmantic import query
 from starlette.exceptions import HTTPException
 
-from core.api.apps.auth.models import Role, User
+from core.api.apps.auth.models import User
 from core.api.apps.customer.models import Customer
 from core.api.apps.user_managers.models import AccessGroupOperation, Supplier
 from core.api.apps.user_managers.schemas.responses import (
@@ -14,6 +14,7 @@ from core.api.apps.user_managers.schemas.responses import (
     NewUserEmailScheme,
     NewUserFor1CScheme,
     NewUserScheme,
+    UpdateUserScheme,
     UserAccessGroupsOperations1CScheme,
     UserAccessGroupsOperationsScheme,
 )
@@ -46,7 +47,7 @@ class UserDBManagerForApi:
         return self._user_data
 
     @user_data.setter
-    def user_data(self, user_data: NewUserEmailScheme):
+    def user_data(self, user_data: NewUserEmailScheme | UpdateUserScheme):
         self._user_data = user_data
 
     @property
@@ -54,10 +55,14 @@ class UserDBManagerForApi:
         return self._users_data
 
     @users_data.setter
-    def users_data(self, users_data: List[NewUserEmailScheme]):
+    def users_data(self, users_data: List[NewUserEmailScheme | UpdateUserScheme]):
         self._users_data = users_data
 
-    def __init__(self, user_data: NewUserEmailScheme = None, users_data: List[NewUserEmailScheme] = None):
+    def __init__(
+        self,
+        user_data: NewUserEmailScheme | UpdateUserScheme = None,
+        users_data: List[NewUserEmailScheme | UpdateUserScheme] = None,
+    ):
         self._user_data = user_data
         self._users_data = users_data
 
@@ -74,22 +79,24 @@ class UserDBManagerForApi:
         """
         Добавление контрагентов (Customer) пользователю через supplier_codes.
 
-        Этот метод находит или создает Customer по коду и добавляет ссылку в User.customers.
+        Добавляет контрагента только если supplier_codes задан и контрагент еще не в списке.
         Также для обратной совместимости обновляет User.suppliers (устаревшее поле).
         """
+        if not self._user_data.supplier_codes:
+            return user
+
         supplier_code = str(self._user_data.supplier_codes)
 
         # Найти или создать Customer
         customer = await engine.find_one(Customer, Customer.code == supplier_code)
         if not customer:
-            # Создаем нового Customer с минимальной информацией
             customer = Customer(
                 code=supplier_code,
-                name=f"Контрагент {supplier_code}",  # Будет обновлено при синхронизации с 1С
+                name=f"Контрагент {supplier_code}",
             )
             await engine.save(customer)
 
-        # Добавляем в customers, если еще нет
+        # Добавляем в customers только если еще нет
         if not user.customers:
             user.customers = []
         if customer.id not in user.customers:
@@ -124,20 +131,109 @@ class UserDBManagerForApi:
             raise ValueError("Пользователя с таким email не существует")
 
     async def update_user(self):
-        """
-        Метод для изменения пользователя
-        """
+        """Метод для изменения пользователя"""
         user = await self.find_user_by_email()
         await self.check_missing_user(user)
-        user.hashed_password = self._user_data.password
-        user.name = self._user_data.full_name
+
+        # Обновляем только переданные поля
+        if self._user_data.password is not None:
+            user.hashed_password = self._user_data.password
+        if self._user_data.full_name is not None:
+            user.name = self._user_data.full_name
+        if self._user_data.phone is not None:
+            user.phone = self._user_data.phone
+        if self._user_data.questionnaire_required is not None:
+            user.questionnaire_required = self._user_data.questionnaire_required
+        if self._user_data.inn is not None:
+            user.inn = self._user_data.inn
+        if self._user_data.type is not None:
+            user.type = self._user_data.type
+        if self._user_data.group is not None:
+            user.group = self._user_data.group
+
+        # Добавляем контрагента если supplier_codes передан и его нет в списке
         user = await self.add_customers(user)
+
+        # Обработка services
+        if self._user_data.services is not None:
+            user.services = self._user_data.services
+
+        # Обработка main_user
+        if self._user_data.main_user is not None and self._user_data.supplier_codes:
+            supplier_code = str(self._user_data.supplier_codes)
+            customer = await engine.find_one(Customer, Customer.code == supplier_code)
+            if customer:
+                if self._user_data.main_user:
+                    customer.main_user_id = user.login
+                else:
+                    if customer.main_user_id == user.login:
+                        customer.main_user_id = None
+                await engine.save(customer)
 
         res = await engine.save(user)
         if res:
             await self._update_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
 
         return res
+
+    async def update_users(self):
+        """Метод для изменения нескольких пользователей"""
+        users_list = []
+        customers_to_save = []
+
+        for user_data in self._users_data:
+            self._user_data = user_data
+            user = await self.find_user_by_email()
+            await self.check_missing_user(user)
+
+            # Обновляем только переданные поля
+            if user_data.password is not None:
+                user.hashed_password = user_data.password
+            if user_data.full_name is not None:
+                user.name = user_data.full_name
+            if user_data.phone is not None:
+                user.phone = user_data.phone
+            if user_data.questionnaire_required is not None:
+                user.questionnaire_required = user_data.questionnaire_required
+            if user_data.inn is not None:
+                user.inn = user_data.inn
+            if user_data.type is not None:
+                user.type = user_data.type
+            if user_data.group is not None:
+                user.group = user_data.group
+
+            # Добавляем контрагента если supplier_codes передан и его нет в списке
+            user = await self.add_customers(user)
+
+            # Обработка services
+            if user_data.services is not None:
+                user.services = user_data.services
+
+            # Обработка main_user
+            if user_data.main_user is not None and user_data.supplier_codes:
+                supplier_code = str(user_data.supplier_codes)
+                customer = await engine.find_one(Customer, Customer.code == supplier_code)
+                if customer:
+                    if user_data.main_user:
+                        customer.main_user_id = user.login
+                    else:
+                        if customer.main_user_id == user.login:
+                            customer.main_user_id = None
+                    customers_to_save.append(customer)
+
+            users_list.append(user)
+
+        # Массовое сохранение контрагентов
+        if customers_to_save:
+            await engine.save_all(customers_to_save)
+
+        # Массовое сохранение пользователей
+        result = await engine.save_all(users_list)
+        if result:
+            for user in users_list:
+                await self._update_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
+
+        return result
 
     async def create_users(self):
         """
@@ -164,13 +260,6 @@ class UserDBManagerForApi:
                     await engine.save(customer)
                 customers.append(customer.id)
 
-            roles = []
-            if user_data.roles:
-                for role_name in user_data.roles:
-                    role = await engine.find_one(Role, Role.name == role_name)
-                    if role:
-                        roles.append(role.id)
-
             self._user_data = user_data
             user = await self.find_user_by_email()
             if user:
@@ -195,11 +284,10 @@ class UserDBManagerForApi:
                     email=user_data.email.lower(),
                     phone=user_data.phone,
                     questionnaire_required=user_data.questionnaire_required,
-                    roles=roles,
+                    services=user_data.services if user_data.services else [],
                     inn=user_data.inn,
                     type=user_data.type,
                     group=user_data.group,
-                    main_user=False,
                     created_at=current_time,
                     updated_at=current_time,
                     authorized_at=None,

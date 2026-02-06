@@ -106,9 +106,7 @@ class InvoiceService(AbstractInvoice):
     async def get_invoices_excel(
         self, supplier_id=None, date_from=None, date_to=None, with_errors=True, params: Optional[dict] = None
     ):
-        content = await self._client1c_invoices.get_invoices_excel(
-            supplier_id, date_from, date_to, with_errors, params
-        )
+        content = await self._client1c_invoices.get_invoices_excel(supplier_id, date_from, date_to, with_errors, params)
         self._validate(content)
         return content.get("data")
 

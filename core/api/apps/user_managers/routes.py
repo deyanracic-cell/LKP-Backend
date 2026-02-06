@@ -12,7 +12,9 @@ from core.api.apps.user_managers.schemas.responses import (
     NewUserScheme,
     NewUserSupplierResponseScheme,
     UpdateAccessGroupsRequestScheme,
+    UpdateUserScheme,
     UserAccessGroupsOperationsResponseScheme,
+    UsersUpdateResponseSchema,
     UserUpdateResponseSchema,
 )
 from core.api.apps.user_managers.service_v1 import UserManagersService
@@ -81,7 +83,7 @@ async def update_user_access_groups(
     response_model=UserUpdateResponseSchema,
     status_code=status.HTTP_201_CREATED,
     responses={
-        200: {"model": NewUserSupplierResponseScheme, "description": "OK"},
+        200: {"model": UserUpdateResponseSchema, "description": "OK"},
         400: {"model": ErrorResponseData, "description": "Api  error"},
         422: {"model": ErrorResponseData},
     },
@@ -89,12 +91,10 @@ async def update_user_access_groups(
 @inject
 async def update_user(
     response: Response,
-    user_data: NewUserScheme,
+    user_data: UpdateUserScheme,
     service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
 ):
-    """
-    Запрос на изменение пользователей(добавления поставщиков)
-    """
+    """Запрос на изменение пользователя"""
     try:
         await service.update_user_handler(user_data)
     except UserManagersException as e:
@@ -102,6 +102,32 @@ async def update_user(
         return ErrorResponseData(messages=e.args)
 
     return UserUpdateResponseSchema(data=user_data)
+
+
+@v1_0.post(
+    "/update_users",
+    response_model=UsersUpdateResponseSchema,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        200: {"model": UsersUpdateResponseSchema, "description": "OK"},
+        400: {"model": ErrorResponseData, "description": "Api  error"},
+        422: {"model": ErrorResponseData},
+    },
+)
+@inject
+async def update_users(
+    response: Response,
+    users_data: List[UpdateUserScheme],
+    service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
+):
+    """Запрос на изменение нескольких пользователей"""
+    try:
+        await service.update_users_handler(users_data)
+    except UserManagersException as e:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return ErrorResponseData(messages=e.args)
+
+    return UsersUpdateResponseSchema(data=users_data)
 
 
 @v1_0.get(
