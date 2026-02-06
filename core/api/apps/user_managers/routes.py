@@ -12,6 +12,7 @@ from core.api.apps.user_managers.schemas.responses import (
     NewUserScheme,
     NewUserSupplierResponseScheme,
     UpdateAccessGroupsRequestScheme,
+    UpdateUserScheme,
     UserAccessGroupsOperationsResponseScheme,
     UsersUpdateResponseSchema,
     UserUpdateResponseSchema,
@@ -82,7 +83,7 @@ async def update_user_access_groups(
     response_model=UserUpdateResponseSchema,
     status_code=status.HTTP_201_CREATED,
     responses={
-        200: {"model": NewUserSupplierResponseScheme, "description": "OK"},
+        200: {"model": UserUpdateResponseSchema, "description": "OK"},
         400: {"model": ErrorResponseData, "description": "Api  error"},
         422: {"model": ErrorResponseData},
     },
@@ -90,7 +91,7 @@ async def update_user_access_groups(
 @inject
 async def update_user(
     response: Response,
-    user_data: NewUserScheme,
+    user_data: UpdateUserScheme,
     service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
 ):
     """Запрос на изменение пользователя"""
@@ -108,7 +109,7 @@ async def update_user(
     response_model=UsersUpdateResponseSchema,
     status_code=status.HTTP_201_CREATED,
     responses={
-        200: {"model": NewUserSupplierResponseScheme, "description": "OK"},
+        200: {"model": UsersUpdateResponseSchema, "description": "OK"},
         400: {"model": ErrorResponseData, "description": "Api  error"},
         422: {"model": ErrorResponseData},
     },
@@ -116,7 +117,7 @@ async def update_user(
 @inject
 async def update_users(
     response: Response,
-    users_data: List[NewUserScheme],
+    users_data: List[UpdateUserScheme],
     service: UserManagersService = Depends(Provide[UserManagersContainer.user_managers_service]),
 ):
     """Запрос на изменение нескольких пользователей"""

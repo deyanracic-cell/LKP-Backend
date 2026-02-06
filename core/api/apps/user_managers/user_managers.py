@@ -14,6 +14,7 @@ from core.api.apps.user_managers.schemas.responses import (
     NewUserEmailScheme,
     NewUserFor1CScheme,
     NewUserScheme,
+    UpdateUserScheme,
     UserAccessGroupsOperations1CScheme,
     UserAccessGroupsOperationsScheme,
 )
@@ -46,7 +47,7 @@ class UserDBManagerForApi:
         return self._user_data
 
     @user_data.setter
-    def user_data(self, user_data: NewUserEmailScheme):
+    def user_data(self, user_data: NewUserEmailScheme | UpdateUserScheme):
         self._user_data = user_data
 
     @property
@@ -54,10 +55,14 @@ class UserDBManagerForApi:
         return self._users_data
 
     @users_data.setter
-    def users_data(self, users_data: List[NewUserEmailScheme]):
+    def users_data(self, users_data: List[NewUserEmailScheme | UpdateUserScheme]):
         self._users_data = users_data
 
-    def __init__(self, user_data: NewUserEmailScheme = None, users_data: List[NewUserEmailScheme] = None):
+    def __init__(
+        self,
+        user_data: NewUserEmailScheme | UpdateUserScheme = None,
+        users_data: List[NewUserEmailScheme | UpdateUserScheme] = None,
+    ):
         self._user_data = user_data
         self._users_data = users_data
 
@@ -74,22 +79,24 @@ class UserDBManagerForApi:
         """
         Добавление контрагентов (Customer) пользователю через supplier_codes.
 
-        Этот метод находит или создает Customer по коду и добавляет ссылку в User.customers.
+        Добавляет контрагента только если supplier_codes задан и контрагент еще не в списке.
         Также для обратной совместимости обновляет User.suppliers (устаревшее поле).
         """
+        if not self._user_data.supplier_codes:
+            return user
+
         supplier_code = str(self._user_data.supplier_codes)
 
         # Найти или создать Customer
         customer = await engine.find_one(Customer, Customer.code == supplier_code)
         if not customer:
-            # Создаем нового Customer с минимальной информацией
             customer = Customer(
                 code=supplier_code,
-                name=f"Контрагент {supplier_code}",  # Будет обновлено при синхронизации с 1С
+                name=f"Контрагент {supplier_code}",
             )
             await engine.save(customer)
 
-        # Добавляем в customers, если еще нет
+        # Добавляем в customers только если еще нет
         if not user.customers:
             user.customers = []
         if customer.id not in user.customers:
@@ -127,24 +134,38 @@ class UserDBManagerForApi:
         """Метод для изменения пользователя"""
         user = await self.find_user_by_email()
         await self.check_missing_user(user)
-        user.hashed_password = self._user_data.password
-        user.name = self._user_data.full_name
+
+        # Обновляем только переданные поля
+        if self._user_data.password is not None:
+            user.hashed_password = self._user_data.password
+        if self._user_data.full_name is not None:
+            user.name = self._user_data.full_name
+        if self._user_data.phone is not None:
+            user.phone = self._user_data.phone
+        if self._user_data.questionnaire_required is not None:
+            user.questionnaire_required = self._user_data.questionnaire_required
+        if self._user_data.inn is not None:
+            user.inn = self._user_data.inn
+        if self._user_data.type is not None:
+            user.type = self._user_data.type
+        if self._user_data.group is not None:
+            user.group = self._user_data.group
+
+        # Добавляем контрагента если supplier_codes передан и его нет в списке
         user = await self.add_customers(user)
 
         # Обработка services
         if self._user_data.services is not None:
             user.services = self._user_data.services
 
-        # Обработка main_user: установить/снять _id пользователя в Customer.main_user_id
-        if self._user_data.main_user is not None:
+        # Обработка main_user
+        if self._user_data.main_user is not None and self._user_data.supplier_codes:
             supplier_code = str(self._user_data.supplier_codes)
             customer = await engine.find_one(Customer, Customer.code == supplier_code)
             if customer:
                 if self._user_data.main_user:
                     customer.main_user_id = user.login
                 else:
-                    # Если снимаем статус главного пользователя, очищаем поле только если оно
-                    # принадлежит этому пользователю
                     if customer.main_user_id == user.login:
                         customer.main_user_id = None
                 await engine.save(customer)
@@ -165,8 +186,23 @@ class UserDBManagerForApi:
             user = await self.find_user_by_email()
             await self.check_missing_user(user)
 
-            user.hashed_password = user_data.password
-            user.name = user_data.full_name
+            # Обновляем только переданные поля
+            if user_data.password is not None:
+                user.hashed_password = user_data.password
+            if user_data.full_name is not None:
+                user.name = user_data.full_name
+            if user_data.phone is not None:
+                user.phone = user_data.phone
+            if user_data.questionnaire_required is not None:
+                user.questionnaire_required = user_data.questionnaire_required
+            if user_data.inn is not None:
+                user.inn = user_data.inn
+            if user_data.type is not None:
+                user.type = user_data.type
+            if user_data.group is not None:
+                user.group = user_data.group
+
+            # Добавляем контрагента если supplier_codes передан и его нет в списке
             user = await self.add_customers(user)
 
             # Обработка services
@@ -174,7 +210,7 @@ class UserDBManagerForApi:
                 user.services = user_data.services
 
             # Обработка main_user
-            if user_data.main_user is not None:
+            if user_data.main_user is not None and user_data.supplier_codes:
                 supplier_code = str(user_data.supplier_codes)
                 customer = await engine.find_one(Customer, Customer.code == supplier_code)
                 if customer:
