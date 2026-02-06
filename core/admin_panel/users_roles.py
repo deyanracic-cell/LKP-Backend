@@ -349,6 +349,7 @@ async def user_delete(
     login_service=Depends(Provide[SecurityContainer.login_service]),
     corportal_service=Depends(Provide[ExternalServicesContainer.corportal_service]),
 ):
+    """Удаление пользователя с отправкой запроса в CorPortal"""
     try:
         user = await engine.find_one(User, User.login == elm_id)
         if user is None:
@@ -360,7 +361,6 @@ async def user_delete(
 
         if user.customers and len(user.customers) > 0:
             try:
-                # Берем первого контрагента из списка
                 first_customer_id = user.customers[0]
                 customer = await engine.find_one(Customer, Customer.id == first_customer_id)
                 if customer:
@@ -395,9 +395,7 @@ async def user_delete(
                 detail="Failed to delete user from CorPortal. User not deleted from local database.",
             )
 
-        # Если CorPortal вернул успех, продолжаем локальное удаление
         await delete_user_supplier_forms(user.login, login_service=login_service)
-
         await engine.delete(user)
         logger.info(f"User deleted from local database: {user.login}")
 
@@ -405,6 +403,38 @@ async def user_delete(
         raise HTTPException(400, detail=e.detail)
     except Exception as e:
         raise HTTPException(400, detail=f"Failed to user delete: {e}")
+
+    return RedirectResponse(f"{PREFIX_ADMIN}/users")
+
+
+@router.get("/user-delete-local/{elm_id}")
+@inject
+async def user_delete_local(
+    request: Request,
+    elm_id: str,
+    login_service=Depends(Provide[SecurityContainer.login_service]),
+):
+    """Удаление пользователя только из MongoDB БЕЗ отправки в CorPortal"""
+    try:
+        user = await engine.find_one(User, User.login == elm_id)
+        if user is None:
+            raise HTTPException(400, detail="User not found")
+
+        logger.info(f"Локальное удаление пользователя {elm_id} без отправки в CorPortal")
+
+        try:
+            await delete_user_supplier_forms(user.login, login_service=login_service)
+        except Exception as e:
+            logger.error(f"Ошибка при удалении форм поставщика для {elm_id}: {e}")
+            raise HTTPException(500, detail=f"Failed to delete user supplier forms: {e}")
+
+        await engine.delete(user)
+        logger.info(f"User deleted from local MongoDB: {user.login}")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete user locally: {e}")
 
     return RedirectResponse(f"{PREFIX_ADMIN}/users")
 
