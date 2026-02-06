@@ -2,8 +2,8 @@
 
 from typing import Any, Dict
 
-from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 from core.srv.services.client1c_lkp_api.core import CitiesApiClient, SupplierApiClient, UserApiClient
+from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 
 
 class Client1cOutsourcingService(Client1cService):

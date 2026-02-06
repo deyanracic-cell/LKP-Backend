@@ -7,7 +7,6 @@ import pytest
 from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.messages_log import AbstractLogger
 from core.srv.services.client1c_lkp_api.outsourcing import Client1cOutsourcingService
-from core.srv.services.client_1c.services.client_1c import MethodResult
 
 
 @pytest.fixture
@@ -32,9 +31,7 @@ def mock_logger() -> AbstractLogger:
 
 
 @pytest.fixture
-def outsourcing_service(
-    mock_api_client: AbstractAsyncHTTP, mock_logger: AbstractLogger
-) -> Client1cOutsourcingService:
+def outsourcing_service(mock_api_client: AbstractAsyncHTTP, mock_logger: AbstractLogger) -> Client1cOutsourcingService:
     """Create Client1cOutsourcingService instance."""
     return Client1cOutsourcingService(
         authorization="Basic test_auth",

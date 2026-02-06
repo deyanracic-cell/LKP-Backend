@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from core.admin_panel.users_roles import delete_user_supplier_forms, user_delete
+from core.admin_panel.users_roles import delete_user_supplier_forms, user_delete, user_delete_local
 from core.api.apps.auth.models import User
 
 
@@ -191,3 +191,92 @@ class TestUserDelete:
 
         assert exc_info.value.status_code == 400
         assert "Failed to user delete" in exc_info.value.detail
+
+
+class TestUserDeleteLocal:
+    """Тесты эндпоинта локального удаления пользователя (только MongoDB)"""
+
+    @patch("core.admin_panel.users_roles.delete_user_supplier_forms")
+    @patch("core.admin_panel.users_roles.engine")
+    async def test_user_delete_local_success(self, mock_engine, mock_delete_forms):
+        """Успешное локальное удаление пользователя без отправки в CorePortal"""
+        mock_request = Mock(spec=Request)
+        test_user = User(login="test_user_local", email="test@example.com", name="Test User")
+        mock_login_service = Mock()
+
+        mock_engine.find_one = AsyncMock(return_value=test_user)
+        mock_engine.delete = AsyncMock()
+        mock_delete_forms.return_value = AsyncMock()
+
+        result = await user_delete_local(mock_request, "test_user_local", login_service=mock_login_service)
+
+        mock_delete_forms.assert_called_once_with("test_user_local", login_service=mock_login_service)
+        mock_engine.delete.assert_called_once_with(test_user)
+        assert isinstance(result, RedirectResponse)
+        assert result.headers["location"] == "/admin/users"
+
+    @patch("core.admin_panel.users_roles.engine")
+    async def test_user_delete_local_not_found(self, mock_engine):
+        """Попытка локально удалить несуществующего пользователя"""
+        mock_request = Mock(spec=Request)
+        mock_login_service = Mock()
+        mock_engine.find_one = AsyncMock(return_value=None)
+
+        with pytest.raises(HTTPException) as exc_info:
+            await user_delete_local(mock_request, "nonexistent_user", login_service=mock_login_service)
+
+        assert exc_info.value.status_code == 400
+        assert "User not found" in exc_info.value.detail
+
+    @patch("core.admin_panel.users_roles.delete_user_supplier_forms")
+    @patch("core.admin_panel.users_roles.engine")
+    async def test_user_delete_local_forms_cleanup_error(self, mock_engine, mock_delete_forms):
+        """Обработка ошибки при удалении анкет в локальном удалении"""
+        mock_request = Mock(spec=Request)
+        test_user = User(login="test_user_local_error", email="test@example.com")
+        mock_login_service = Mock()
+
+        mock_engine.find_one = AsyncMock(return_value=test_user)
+        mock_delete_forms.side_effect = Exception("Forms cleanup failed")
+
+        with pytest.raises(HTTPException) as exc_info:
+            await user_delete_local(mock_request, "test_user_local_error", login_service=mock_login_service)
+
+        assert exc_info.value.status_code == 500
+        assert "Failed to delete user supplier forms" in exc_info.value.detail
+
+    @patch("core.admin_panel.users_roles.delete_user_supplier_forms")
+    @patch("core.admin_panel.users_roles.engine")
+    async def test_user_delete_local_engine_delete_error(self, mock_engine, mock_delete_forms):
+        """Обработка ошибки при удалении пользователя из БД"""
+        mock_request = Mock(spec=Request)
+        test_user = User(login="test_user_db_error", email="test@example.com")
+        mock_login_service = Mock()
+
+        mock_engine.find_one = AsyncMock(return_value=test_user)
+        mock_delete_forms.return_value = AsyncMock()
+        mock_engine.delete = AsyncMock(side_effect=Exception("Database error"))
+
+        with pytest.raises(HTTPException) as exc_info:
+            await user_delete_local(mock_request, "test_user_db_error", login_service=mock_login_service)
+
+        assert exc_info.value.status_code == 400
+        assert "Failed to delete user locally" in exc_info.value.detail
+
+    @patch("core.admin_panel.users_roles.delete_user_supplier_forms")
+    @patch("core.admin_panel.users_roles.engine")
+    async def test_user_delete_local_no_cleanup_needed(self, mock_engine, mock_delete_forms):
+        """Локальное удаление пользователя без анкет для очистки"""
+        mock_request = Mock(spec=Request)
+        test_user = User(login="simple_user", email="simple@example.com")
+        mock_login_service = Mock()
+
+        mock_engine.find_one = AsyncMock(return_value=test_user)
+        mock_engine.delete = AsyncMock()
+        mock_delete_forms.return_value = AsyncMock()
+
+        result = await user_delete_local(mock_request, "simple_user", login_service=mock_login_service)
+
+        mock_delete_forms.assert_called_once_with("simple_user", login_service=mock_login_service)
+        mock_engine.delete.assert_called_once()
+        assert isinstance(result, RedirectResponse)

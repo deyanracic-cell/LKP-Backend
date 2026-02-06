@@ -2,8 +2,8 @@
 
 from typing import Any, Dict, Optional
 
-from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 from core.srv.services.client1c_lkp_api.core import CitiesApiClient, SupplierApiClient
+from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 
 
 class Client1cInvoicesService(Client1cService):
@@ -79,9 +79,7 @@ class Client1cInvoicesService(Client1cService):
         """Получить счет-фактуру Excel по накладной."""
         return await self.get(self._build_url(f"documents/invoicesExcel/{invoice_id}"), MethodResult.Data)
 
-    async def get_registers(
-        self, supplier_id: Optional[str], date_from: Optional[str], date_to: Optional[str]
-    ) -> Any:
+    async def get_registers(self, supplier_id: Optional[str], date_from: Optional[str], date_to: Optional[str]) -> Any:
         """Получить список реестров накладных."""
         return await self.get(
             self._build_url(f"documents/registers/{supplier_id}/{date_from}/{date_to}"), MethodResult.Data

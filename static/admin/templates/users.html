@@ -11,7 +11,7 @@
 <script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
 <script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
 
-<script src="{{ url_for('static', path='admin/js/users.js') }}"></script>
+<script src="{{ url_for('static', path='admin/js/users.js') }}?v=20260206_fix"></script>
 
 <style>
     .container-wrapper {
@@ -199,11 +199,14 @@
                                                         {% endif %}
                                                     </td>
                                                     <td>
-                                                        <a href="users/{{ user.login }}" class="btn btn-primary btn-sm">
+                                                        <a href="users/{{ user.login }}" class="btn btn-primary btn-sm" title="Edit user">
                                                             <i class="icofont-edit-alt"></i>
                                                         </a>
-                                                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteUserModal" data-user-login="{{ user.login }}" data-user-name="{{ user.name if user.name and user.name != 'None' else user.login }}">
+                                                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteUserModal" data-user-login="{{ user.login }}" data-user-name="{{ user.name if user.name and user.name != 'None' else user.login }}" title="Delete user (with CorePortal)">
                                                             <i class="icofont-ui-delete"></i>
+                                                        </button>
+                                                        <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#deleteUserLocalModal" data-user-login="{{ user.login }}" data-user-name="{{ user.name if user.name and user.name != 'None' else user.login }}" title="Delete user (MongoDB only)">
+                                                            <i class="icofont-trash"></i>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -283,10 +286,31 @@
             </div>
             <div class="modal-body">
                 <p>Вы действительно хотите удалить пользователя <strong id="userNameToDelete"></strong>?</p>
+                <p class="text-danger">⚠️ Пользователь будет удалён из MongoDB и CorePortal</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
                 <a href="#" id="confirmDeleteBtn" class="btn btn-danger">Да</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal подтверждения локального удаления пользователя (только MongoDB) -->
+<div class="modal fade" id="deleteUserLocalModal" tabindex="-1" aria-labelledby="deleteUserLocalModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title" id="deleteUserLocalModalLabel">Подтверждение локального удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы действительно хотите удалить пользователя <strong id="userNameToDeleteLocal"></strong>?</p>
+                <p class="text-warning">⚠️ Пользователь будет удалён ТОЛЬКО из MongoDB, БЕЗ отправки запроса в CorePortal</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                <a href="#" id="confirmDeleteLocalBtn" class="btn btn-warning">Да, удалить локально</a>
             </div>
         </div>
     </div>

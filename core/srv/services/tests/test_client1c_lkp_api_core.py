@@ -14,7 +14,6 @@ from core.srv.services.client1c_lkp_api.core import (
     UserApiClient,
     WaresGroupsApiClient,
 )
-from core.srv.services.client_1c.services.client_1c import MethodResult
 
 
 @pytest.fixture
@@ -107,9 +106,7 @@ class TestUserApiClient:
         assert result == {"data": [{"id": "svc1", "name": "Service 1"}]}
 
     @pytest.mark.asyncio
-    async def test_get_suppliers_success(
-        self, user_client: UserApiClient, mock_api_client: AbstractAsyncHTTP
-    ) -> None:
+    async def test_get_suppliers_success(self, user_client: UserApiClient, mock_api_client: AbstractAsyncHTTP) -> None:
         """Test get_suppliers returns user suppliers."""
         mock_api_client.get.return_value = {
             "status_code": 200,
@@ -126,9 +123,7 @@ class TestSupplierApiClient:
     """Test SupplierApiClient."""
 
     @pytest.fixture
-    def supplier_client(
-        self, mock_api_client: AbstractAsyncHTTP, mock_logger: AbstractLogger
-    ) -> SupplierApiClient:
+    def supplier_client(self, mock_api_client: AbstractAsyncHTTP, mock_logger: AbstractLogger) -> SupplierApiClient:
         """Create SupplierApiClient instance."""
         return SupplierApiClient(
             authorization="Basic test_auth",
@@ -202,9 +197,7 @@ class TestSegmentsApiClient:
     """Test SegmentsApiClient."""
 
     @pytest.fixture
-    def segments_client(
-        self, mock_api_client: AbstractAsyncHTTP, mock_logger: AbstractLogger
-    ) -> SegmentsApiClient:
+    def segments_client(self, mock_api_client: AbstractAsyncHTTP, mock_logger: AbstractLogger) -> SegmentsApiClient:
         """Create SegmentsApiClient instance."""
         return SegmentsApiClient(
             authorization="Basic test_auth",

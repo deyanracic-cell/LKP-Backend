@@ -132,15 +132,43 @@ $(document).ready(function() {
     // Выполняем позиционирование после загрузки страницы и при изменении размера окна
     $(window).on('load resize', positionFilters);
     
-    // Обработчик модального окна удаления пользователя
+    // Обработчик модального окна удаления пользователя (с CorePortal)
     $('#deleteUserModal').on('show.bs.modal', function (event) {
         var button = $(event.relatedTarget);
-        var userLogin = button.data('user-login');
-        var userName = button.data('user-name');
+        var userLogin = button.attr('data-user-login');
+        var userName = button.attr('data-user-name');
         
         var modal = $(this);
-        modal.find('#userNameToDelete').text(userName);
-        modal.find('#confirmDeleteBtn').attr('href', 'user-delete/' + userLogin);
+        modal.find('#userNameToDelete').text(userName || userLogin);
+        modal.find('#confirmDeleteBtn').attr('href', '/admin/user-delete/' + userLogin);
+    });
+    
+    // Обработчик модального окна локального удаления пользователя (только MongoDB)
+    $('#deleteUserLocalModal').on('show.bs.modal', function (event) {
+        var button = $(event.relatedTarget);
+        var userLogin = button.attr('data-user-login');
+        var userName = button.attr('data-user-name');
+        
+        var modal = $(this);
+        
+        if (!userLogin || userLogin === 'undefined' || userLogin === '') {
+            modal.find('#userNameToDeleteLocal').text('ОШИБКА: не удалось получить логин');
+            return;
+        }
+        
+        modal.find('#userNameToDeleteLocal').text(userName || userLogin);
+        modal.find('#confirmDeleteLocalBtn').attr('href', '/admin/user-delete-local/' + userLogin);
+    });
+    
+    // Обработчик клика на кнопку подтверждения локального удаления
+    $(document).on('click', '#confirmDeleteLocalBtn', function(e) {
+        var href = $(this).attr('href');
+        
+        if (href === '#' || !href || href === '') {
+            e.preventDefault();
+            alert('Ошибка: не установлен URL для удаления.');
+            return false;
+        }
     });
 });
 
