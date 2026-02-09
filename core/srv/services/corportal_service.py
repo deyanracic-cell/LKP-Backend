@@ -8,6 +8,7 @@ from starlette.responses import JSONResponse
 
 from core.api.apps.registration.exceptions import RegistrationException
 from core.srv.config import LKP_CORPORTAL_URL
+from core.srv.services.corportal.log_service import CorePortalLogService
 from core.srv.services.protocols import CorPortalProtocol, HttpClientProtocol
 
 
@@ -38,9 +39,26 @@ class CorPortalService(CorPortalProtocol):
         """Построить полную URL для endpoint."""
         return f"{self._base_url.rstrip('/')}/{endpoint.lstrip('/')}"
 
-    async def register_partner(self, registration_data: Dict[str, Any]) -> Any:
-        """Регистрация партнера в корпоративном портале."""
+    async def register_partner(self, registration_data: Dict[str, Any], user_id: Optional[str] = None) -> Any:
+        """Регистрация партнера в корпоративном портале с логированием."""
         url = self._get_url("api/lkp/registrationSupplier.php")
+
+        if not user_id:
+            user_id = registration_data.get("email")
+
+        # Создание записи лога
+        log_entry = None
+        if user_id:
+            try:
+                log_entry = await CorePortalLogService.create_log_entry(
+                    user_id=user_id,
+                    request_type="account",
+                    http_method="POST",
+                    endpoint="api/lkp/registrationSupplier.php",
+                    payload=registration_data,
+                )
+            except Exception as e:
+                logger.warning(f"Не удалось создать запись лога: {e}")
 
         try:
             logger.info(f"Запрос регистрации партнера по URL: {url}")
@@ -55,6 +73,16 @@ class CorPortalService(CorPortalProtocol):
                 )
                 decoded_text = self._decode_utf8_escapes(str(error_text))
                 logger.error(f"Ошибка при отправке данных по URL: {url}\nСтатус: {status_code}\nОтвет: {decoded_text}")
+
+                # Update log with failure
+                if log_entry:
+                    await CorePortalLogService.update_log_failure(
+                        log_entry,
+                        response_code=status_code if isinstance(status_code, int) else 500,
+                        error_message=decoded_text,
+                        response_body={"error": decoded_text},
+                    )
+
                 raise RegistrationException(f"Ошибка внешнего API регистрации (статус {status_code}): {decoded_text}")
 
             # Обработка строковых ответов
@@ -65,10 +93,30 @@ class CorPortalService(CorPortalProtocol):
                         messages = parsed_content.get("messages", ["Неизвестная ошибка API регистрации"])
                         decoded_messages = [self._decode_utf8_escapes(str(msg)) for msg in messages]
                         logger.error(f"API регистрации вернул ответ с ошибкой: {decoded_messages}")
+
+                        # Update log with failure
+                        if log_entry:
+                            await CorePortalLogService.update_log_failure(
+                                log_entry,
+                                response_code=400,
+                                error_message="; ".join(decoded_messages),
+                                response_body=parsed_content,
+                            )
+
                         raise RegistrationException(*decoded_messages)
                 except json.JSONDecodeError:
                     decoded_content = self._decode_utf8_escapes(response)
                     logger.error(f"Получен строковый ответ не в формате JSON: {decoded_content}")
+
+                    # Update log with failure
+                    if log_entry:
+                        await CorePortalLogService.update_log_failure(
+                            log_entry,
+                            response_code=500,
+                            error_message="Неверный формат ответа от API",
+                            response_body={"raw_response": decoded_content},
+                        )
+
                     raise RegistrationException("Неверный формат ответа от API регистрации")
 
             # Обработка ответов dict с ошибками
@@ -77,14 +125,44 @@ class CorPortalService(CorPortalProtocol):
                     messages = response.get("messages", ["Неизвестная ошибка API регистрации"])
                     decoded_messages = [self._decode_utf8_escapes(str(msg)) for msg in messages]
                     logger.error(f"API регистрации вернул ответ с ошибкой: {decoded_messages}")
+
+                    # Update log with failure
+                    if log_entry:
+                        await CorePortalLogService.update_log_failure(
+                            log_entry,
+                            response_code=400,
+                            error_message="; ".join(decoded_messages),
+                            response_body=response,
+                        )
+
                     raise RegistrationException(*decoded_messages)
 
                 # Успешный случай
                 if not response.get("error", True):
                     logger.info(f"Партнер успешно зарегистрирован через API по URL: {url}")
+
+                    # Update log with success
+                    if log_entry:
+                        await CorePortalLogService.update_log_success(
+                            log_entry,
+                            response_code=200,
+                            response_message="Success",
+                            response_body=response,
+                        )
+
                     return response
 
             logger.info(f"Партнер успешно зарегистрирован через API по URL: {url}")
+
+            # Update log with success
+            if log_entry:
+                await CorePortalLogService.update_log_success(
+                    log_entry,
+                    response_code=200,
+                    response_message="Success",
+                    response_body=response if isinstance(response, dict) else {},
+                )
+
             return response
 
         except RegistrationException:
@@ -92,6 +170,16 @@ class CorPortalService(CorPortalProtocol):
         except Exception as e:
             decoded_error = self._decode_utf8_escapes(str(e))
             logger.error(f"Неожиданная ошибка при регистрации партнера: {decoded_error}")
+
+            # Update log with failure
+            if log_entry:
+                await CorePortalLogService.update_log_failure(
+                    log_entry,
+                    response_code=500,
+                    error_message=decoded_error,
+                    response_body={"exception": str(e)},
+                )
+
             raise RegistrationException(f"Неожиданная ошибка API регистрации: {decoded_error}")
 
     async def check_supplier_exists(self, inn: str = None, email: str = None, phone: str = None) -> Dict[str, bool]:
@@ -147,11 +235,25 @@ class CorPortalService(CorPortalProtocol):
             logger.error(f"Ошибка получения групп товаров из корпоративного портала: {str(e)}")
             return []
 
-    async def save_form(self, form_data: Dict[str, Any]) -> Dict[str, Any]:
-        """Сохранение формы поставщика в корпоративном портале."""
-        try:
-            url = self._get_url("api/lkp/formSupplier.php")
+    async def save_form(self, form_data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[str, Any]:
+        """Сохранение формы поставщика в корпоративном портале с логированием."""
+        url = self._get_url("api/lkp/formSupplier.php")
 
+        # Create log entry
+        log_entry = None
+        if user_id:
+            try:
+                log_entry = await CorePortalLogService.create_log_entry(
+                    user_id=user_id,
+                    request_type="form",
+                    http_method="POST",
+                    endpoint="api/lkp/formSupplier.php",
+                    payload=form_data,
+                )
+            except Exception as e:
+                logger.warning(f"Не удалось создать запись лога: {e}")
+
+        try:
             logger.debug("Сохранение формы поставщика в корпоративном портале")
             response = await self._http_client.post(url=url, json=form_data)
 
@@ -162,19 +264,61 @@ class CorPortalService(CorPortalProtocol):
                         result = json.loads(body)
                     except json.JSONDecodeError:
                         logger.error("Ошибка парсинга ответа корпоративного портала")
+
+                        # Update log with failure
+                        if log_entry:
+                            await CorePortalLogService.update_log_failure(
+                                log_entry,
+                                response_code=500,
+                                error_message="Неверный формат ответа",
+                                response_body={"raw_body": body},
+                            )
+
                         return {"error": True, "messages": ["Неверный формат ответа"]}
                 else:
                     result = body
 
                 logger.debug("Форма успешно сохранена в корпоративном портале")
+
+                # Update log with success
+                if log_entry:
+                    await CorePortalLogService.update_log_success(
+                        log_entry,
+                        response_code=200,
+                        response_message="Success",
+                        response_body=result,
+                    )
+
                 return result
             else:
+                error_msg = f"Ошибка сохранения формы: {response.get('status_code')}"
                 logger.error(f"Ошибка сохранения формы в корпоративном портале: {response.get('status_code')}")
+
+                # Update log with failure
+                if log_entry:
+                    await CorePortalLogService.update_log_failure(
+                        log_entry,
+                        response_code=response.get("status_code", 500),
+                        error_message=error_msg,
+                        response_body=response,
+                    )
+
                 return {"error": True, "messages": ["Ошибка сохранения формы"]}
 
         except Exception as e:
-            logger.error(f"Ошибка сохранения формы в корпоративном портале: {str(e)}")
-            return {"error": True, "messages": [str(e)]}
+            error_msg = str(e)
+            logger.error(f"Ошибка сохранения формы в корпоративном портале: {error_msg}")
+
+            # Update log with failure
+            if log_entry:
+                await CorePortalLogService.update_log_failure(
+                    log_entry,
+                    response_code=500,
+                    error_message=error_msg,
+                    response_body={"exception": error_msg},
+                )
+
+            return {"error": True, "messages": [error_msg]}
 
     async def get(self, url: str, result_type: Any = None, params: Dict[str, Any] = None) -> Any:
         """Выполнить GET запрос к корпоративному порталу."""
@@ -255,8 +399,16 @@ class CorPortalService(CorPortalProtocol):
             logger.error(f"Ошибка при получении пароля из корпоративного портала: {str(e)}")
             return None
 
-    async def delete_user(self, inn: str, name: str, fio: str, phone: str, email: str) -> bool:
-        """Удалить пользователя из корпоративного портала.
+    async def delete_user(
+        self,
+        inn: str,
+        name: str,
+        fio: str,
+        phone: str,
+        email: str,
+        user_id: Optional[str] = None,
+    ) -> bool:
+        """Удалить пользователя из корпоративного портала с логированием.
 
         Args:
             inn: ИНН организации
@@ -264,6 +416,7 @@ class CorPortalService(CorPortalProtocol):
             fio: ФИО пользователя
             phone: Телефон пользователя
             email: Email пользователя
+            user_id: ID пользователя для логирования
 
         Returns:
             True если удаление успешно (200 OK), иначе False
@@ -271,18 +424,32 @@ class CorPortalService(CorPortalProtocol):
         Raises:
             Exception: При критических ошибках запроса
         """
-        try:
-            url = self._get_url("api/lkp/deleteUser.php")
-            payload = {
-                "inn": inn,
-                "name": name,
-                "user": {
-                    "fio": fio,
-                    "phone": phone,
-                    "email": email,
-                },
-            }
+        url = self._get_url("api/lkp/deleteUser.php")
+        payload = {
+            "inn": inn,
+            "name": name,
+            "user": {
+                "fio": fio,
+                "phone": phone,
+                "email": email,
+            },
+        }
 
+        # Create log entry
+        log_entry = None
+        if user_id:
+            try:
+                log_entry = await CorePortalLogService.create_log_entry(
+                    user_id=user_id,
+                    request_type="account",
+                    http_method="DELETE",
+                    endpoint="api/lkp/deleteUser.php",
+                    payload=payload,
+                )
+            except Exception as e:
+                logger.warning(f"Не удалось создать запись лога: {e}")
+
+        try:
             logger.info(f"Запрос на удаление пользователя из CorPortal: fio={fio}, inn={inn}")
 
             response = await self._http_client.post(url, json=payload)
@@ -295,23 +462,84 @@ class CorPortalService(CorPortalProtocol):
                 if status_code is not None:
                     if status_code == 200:
                         logger.info(f"Пользователь {fio} успешно удален из CorPortal (inn={inn})")
+
+                        # Update log with success
+                        if log_entry:
+                            await CorePortalLogService.update_log_success(
+                                log_entry,
+                                response_code=200,
+                                response_message="User deleted successfully",
+                                response_body=response,
+                            )
+
                         return True
                     else:
                         logger.error(f"CorPortal delete_user вернул status {status_code}: {response}")
+
+                        # Update log with failure
+                        if log_entry:
+                            await CorePortalLogService.update_log_failure(
+                                log_entry,
+                                response_code=status_code,
+                                error_message=f"Delete failed with status {status_code}",
+                                response_body=response,
+                            )
+
                         return False
 
                 # Fallback: если status_code отсутствует, проверяем наличие ошибки
                 error = response.get("error")
                 if not error or error is False:
                     logger.info(f"Пользователь {fio} успешно удален из CorPortal (inn={inn})")
+
+                    # Update log with success
+                    if log_entry:
+                        await CorePortalLogService.update_log_success(
+                            log_entry,
+                            response_code=200,
+                            response_message="User deleted successfully",
+                            response_body=response,
+                        )
+
                     return True
 
                 logger.error(f"CorPortal delete_user вернул ошибку: {response}")
+
+                # Update log with failure
+                if log_entry:
+                    await CorePortalLogService.update_log_failure(
+                        log_entry,
+                        response_code=400,
+                        error_message=str(response.get("error", "Unknown error")),
+                        response_body=response,
+                    )
+
                 return False
 
             logger.error(f"CorPortal delete_user API error: {response}")
+
+            # Update log with failure
+            if log_entry:
+                await CorePortalLogService.update_log_failure(
+                    log_entry,
+                    response_code=500,
+                    error_message="Unexpected response format",
+                    response_body={"raw_response": str(response)},
+                )
+
             return False
 
         except Exception as e:
-            logger.error(f"Ошибка при удалении пользователя из корпоративного портала: {str(e)}")
+            error_msg = str(e)
+            logger.error(f"Ошибка при удалении пользователя из корпоративного портала: {error_msg}")
+
+            # Update log with failure
+            if log_entry:
+                await CorePortalLogService.update_log_failure(
+                    log_entry,
+                    response_code=500,
+                    error_message=error_msg,
+                    response_body={"exception": error_msg},
+                )
+
             return False

@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'corportal_exchange' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+
+<div class="container-fluid mt-3">
+    <h3 class="page-header mb-4">История обмена с CorePortal</h3>
+
+    <!-- Фильтры -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="GET" action="{{SRV_PREFIX}}/admin/corportal-exchange" class="row g-3">
+                <div class="col-md-3">
+                    <label for="statusFilter" class="form-label">Статус</label>
+                    <select class="form-select" id="statusFilter" name="status">
+                        <option value="">Все</option>
+                        <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Ожидает</option>
+                        <option value="processing" {% if filters.status == 'processing' %}selected{% endif %}>Обработка</option>
+                        <option value="success" {% if filters.status == 'success' %}selected{% endif %}>Успех</option>
+                        <option value="failed" {% if filters.status == 'failed' %}selected{% endif %}>Ошибка</option>
+                        <option value="retrying" {% if filters.status == 'retrying' %}selected{% endif %}>Повтор</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="typeFilter" class="form-label">Тип</label>
+                    <select class="form-select" id="typeFilter" name="request_type">
+                        <option value="">Все</option>
+                        <option value="account" {% if filters.request_type == 'account' %}selected{% endif %}>Учетная запись</option>
+                        <option value="form" {% if filters.request_type == 'form' %}selected{% endif %}>Анкета</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="emailFilter" class="form-label">Email пользователя</label>
+                    <input type="text" class="form-control" id="emailFilter" name="user_email" value="{{filters.user_email}}" placeholder="Поиск по email...">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">Применить</button>
+                    <a href="{{SRV_PREFIX}}/admin/corportal-exchange" class="btn btn-secondary">Сброс</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Результаты -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Пользователь (ФИО)</th>
+                            <th>Email</th>
+                            <th>Телефон</th>
+                            <th>Наименование КА</th>
+                            <th>ИНН КА</th>
+                            <th>Тип</th>
+                            <th>Статус</th>
+                            <th>Код ответа</th>
+                            <th>Сообщение ответа</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% if logs %}
+                        {% for log in logs %}
+                        <tr>
+                            <td>{{ log.created_at.strftime('%d.%m.%Y %H:%M') if log.created_at else '-' }}</td>
+                            <td>{{ log.user_name or '-' }}</td>
+                            <td>{{ log.user_email or '-' }}</td>
+                            <td>{{ log.user_phone or '-' }}</td>
+                            <td>{{ log.customer_name or '-' }}</td>
+                            <td>{{ log.customer_inn or '-' }}</td>
+                            <td>
+                                {% if log.request_type == 'account' %}
+                                    <span class="badge bg-primary">Учетная запись</span>
+                                {% elif log.request_type == 'form' %}
+                                    <span class="badge bg-info">Анкета</span>
+                                {% else %}
+                                    {{ log.request_type }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if log.status == 'success' %}
+                                    <span class="badge bg-success">Успех</span>
+                                {% elif log.status == 'failed' %}
+                                    <span class="badge bg-danger">Ошибка</span>
+                                {% elif log.status == 'retrying' %}
+                                    <span class="badge bg-warning">Повтор ({{ log.retry_count }}/{{ log.max_retries }})</span>
+                                {% elif log.status == 'processing' %}
+                                    <span class="badge bg-info">Обработка</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ log.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ log.response_code or '-' }}</td>
+                            <td>{{ log.response_message[:50] + '...' if log.response_message and log.response_message|length > 50 else (log.response_message or '-') }}</td>
+                            <td>
+                                <a href="{{SRV_PREFIX}}/admin/corportal-exchange/{{log.id}}" class="btn btn-sm btn-outline-primary">Детали</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="11" class="text-center text-muted">Логи не найдены</td>
+                        </tr>
+                    {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Пагинация -->
+            {% if total_pages > 1 %}
+            <nav aria-label="Навигация по страницам">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if current_page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="?page={{ current_page - 1 }}&status={{filters.status}}&request_type={{filters.request_type}}&user_email={{filters.user_email}}">Назад</a>
+                    </li>
+                    {% for p in range(1, total_pages + 1) %}
+                        {% if p == current_page %}
+                        <li class="page-item active"><a class="page-link" href="#">{{ p }}</a></li>
+                        {% elif p == 1 or p == total_pages or (p >= current_page - 2 and p <= current_page + 2) %}
+                        <li class="page-item"><a class="page-link" href="?page={{ p }}&status={{filters.status}}&request_type={{filters.request_type}}&user_email={{filters.user_email}}">{{ p }}</a></li>
+                        {% elif p == current_page - 3 or p == current_page + 3 %}
+                        <li class="page-item disabled"><a class="page-link" href="#">...</a></li>
+                        {% endif %}
+                    {% endfor %}
+                    <li class="page-item {% if current_page == total_pages %}disabled{% endif %}">
+                        <a class="page-link" href="?page={{ current_page + 1 }}&status={{filters.status}}&request_type={{filters.request_type}}&user_email={{filters.user_email}}">Вперед</a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+
+            <div class="text-center text-muted mt-3">
+                Всего: {{ total_logs }} записей | Страница {{ current_page }} из {{ total_pages }}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

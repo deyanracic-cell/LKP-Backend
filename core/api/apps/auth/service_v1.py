@@ -194,7 +194,8 @@ class AuthService(AbstractAuth):
             if suppliers_data.get("error") == 1:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=suppliers_data.get("messages"))
 
-            # Обновление устаревших полей (для обратной совместимости)
+            # TODO: Удалить в Release 2.2.37
+            # Устаревшее поле: обновляем suppliers для обратной совместимости, будет удалено в Release 2.2.37
             user.suppliers = suppliers_data.get("data").get("suppliers")
             if not (user.current_supplier and user.current_supplier in user.suppliers):
                 user.current_supplier = suppliers_data.get("data").get("currentSupplier")

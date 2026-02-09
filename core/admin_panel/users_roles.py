@@ -295,6 +295,69 @@ async def user_post(request: Request, login: str):
         raise HTTPException(400, detail=f"Failed to add data: {e}")
 
 
+@router.post("/users/{login}/repeat-registration")
+@inject
+async def user_repeat_registration(
+    request: Request,
+    login: str,
+    user_service: UserService = Depends(Provide[UsersAppContainer.user_service]),
+):
+    """Повторная регистрация пользователя на CorePortal."""
+    try:
+        user = await user_service.get_user_by_id(login)
+        if not user:
+            raise HTTPException(404, detail="Пользователь не найден")
+
+        customer = None
+        if user.current_customer:
+            customer = await engine.find_one(Customer, Customer.id == user.current_customer)
+
+        if not customer:
+            raise HTTPException(400, detail="Контрагент не найден для пользователя")
+
+        registration_data = {
+            "inn": customer.inn or "",
+            "name": customer.name or "",
+            "user": {
+                "fio": user.name or "",
+                "phone": user.phone or "",
+                "email": user.login or "",
+            },
+        }
+
+        external_services = ExternalServicesContainer()
+        corportal_service = external_services.corportal_service()
+
+        try:
+            await corportal_service.delete_user(
+                inn=customer.inn or "",
+                name=customer.name or "",
+                fio=user.name or "",
+                phone=user.phone or "",
+                email=user.login or "",
+                user_id=user.login,
+            )
+            logger.info(f"Удалена существующая регистрация для пользователя {login}")
+        except Exception as e:
+            logger.warning(f"Не удалось удалить существующую регистрацию: {e}")
+
+        result = await corportal_service.register_partner(registration_data=registration_data, user_id=user.login)
+
+        logger.info(f"Повторная регистрация успешна для пользователя {login}")
+
+        return SuccessResponseData(
+            status=True,
+            messages=["Регистрация успешно отправлена повторно"],
+            data=result,
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Ошибка при повторной регистрации пользователя {login}: {e}")
+        raise HTTPException(500, detail=f"Не удалось повторить регистрацию: {str(e)}")
+
+
 async def delete_user_supplier_forms(user_login: str, login_service=None) -> None:
     """Удаляет анкеты поставщика, связанные файлы и Redis кэш"""
     try:

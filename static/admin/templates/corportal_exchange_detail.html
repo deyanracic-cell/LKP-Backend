@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'corportal_exchange' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+
+<div class="container-fluid mt-3">
+    <h3 class="page-header mb-4">Детали лога обмена с CorePortal</h3>
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5>ID лога: {{ log.id }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Общая информация</h6>
+                    <table class="table table-sm">
+                        <tr>
+                            <th width="40%">Дата создания:</th>
+                            <td>{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') if log.created_at else '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Дата обновления:</th>
+                            <td>{{ log.updated_at.strftime('%d.%m.%Y %H:%M:%S') if log.updated_at else '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Дата обработки:</th>
+                            <td>{{ log.processed_at.strftime('%d.%m.%Y %H:%M:%S') if log.processed_at else 'Не обработан' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Статус:</th>
+                            <td>
+                                {% if log.status == 'success' %}
+                                    <span class="badge bg-success">Успех</span>
+                                {% elif log.status == 'failed' %}
+                                    <span class="badge bg-danger">Ошибка</span>
+                                {% elif log.status == 'retrying' %}
+                                    <span class="badge bg-warning">Повтор</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ log.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Тип запроса:</th>
+                            <td>
+                                {% if log.request_type == 'account' %}
+                                    <span class="badge bg-primary">Учетная запись</span>
+                                {% elif log.request_type == 'form' %}
+                                    <span class="badge bg-info">Анкета</span>
+                                {% else %}
+                                    {{ log.request_type }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>HTTP метод:</th>
+                            <td><code>{{ log.http_method }}</code></td>
+                        </tr>
+                        <tr>
+                            <th>Endpoint:</th>
+                            <td><code>{{ log.endpoint }}</code></td>
+                        </tr>
+                        <tr>
+                            <th>Correlation ID:</th>
+                            <td><small><code>{{ log.correlation_id }}</code></small></td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <h6>Данные пользователя и контрагента</h6>
+                    <table class="table table-sm">
+                        <tr>
+                            <th width="40%">ID пользователя:</th>
+                            <td>{{ log.user_id or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>ФИО:</th>
+                            <td>{{ log.user_name or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Email:</th>
+                            <td>{{ log.user_email or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Телефон:</th>
+                            <td>{{ log.user_phone or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>ID контрагента:</th>
+                            <td>{{ log.customer_id or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Наименование КА:</th>
+                            <td>{{ log.customer_name or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>ИНН КА:</th>
+                            <td>{{ log.customer_inn or '-' }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Информация о повторах</h6>
+                    <table class="table table-sm">
+                        <tr>
+                            <th width="40%">Количество попыток:</th>
+                            <td>{{ log.retry_count }} / {{ log.max_retries }}</td>
+                        </tr>
+                        <tr>
+                            <th>Следующий повтор:</th>
+                            <td>{{ log.next_retry_at.strftime('%d.%m.%Y %H:%M:%S') if log.next_retry_at else 'Не запланирован' }}</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <h6>Информация об ответе</h6>
+                    <table class="table table-sm">
+                        <tr>
+                            <th width="40%">Код ответа:</th>
+                            <td>{{ log.response_code or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Сообщение ответа:</th>
+                            <td>{{ log.response_message or '-' }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <hr>
+
+            <h6>Тело запроса (Payload)</h6>
+            <pre class="bg-light p-3"><code>{{ log.payload | tojson(indent=2) if log.payload else 'Нет данных' }}</code></pre>
+
+            <h6>Тело ответа (Response Body)</h6>
+            <pre class="bg-light p-3"><code>{{ log.response_body | tojson(indent=2) if log.response_body else 'Нет данных' }}</code></pre>
+
+            {% if log.error_message %}
+            <h6 class="text-danger">Сообщение об ошибке</h6>
+            <div class="alert alert-danger">
+                {{ log.error_message }}
+            </div>
+            {% endif %}
+
+            <div class="mt-3">
+                <a href="{{SRV_PREFIX}}/admin/corportal-exchange" class="btn btn-secondary">Назад к списку</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -41,9 +41,7 @@ class TestSmsService:
         assert result is True
 
     @pytest.mark.asyncio
-    async def test_send_sms_failure_status(
-        self, sms_service: SmsService, mock_http_client: HttpClientProtocol
-    ) -> None:
+    async def test_send_sms_failure_status(self, sms_service: SmsService, mock_http_client: HttpClientProtocol) -> None:
         """Test send_sms returns False on non-200 status."""
         mock_http_client.post.return_value = {"status_code": 400, "body": {"error": "Bad request"}}
 

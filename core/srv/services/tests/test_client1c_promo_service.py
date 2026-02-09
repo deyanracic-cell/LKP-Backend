@@ -7,7 +7,6 @@ import pytest
 from core.srv.func.http_client import AbstractAsyncHTTP
 from core.srv.messages_log import AbstractLogger
 from core.srv.services.client1c_lkp_api.promo import Client1cPromoService
-from core.srv.services.client_1c.services.client_1c import MethodResult
 
 
 @pytest.fixture
