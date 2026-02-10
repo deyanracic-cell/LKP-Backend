@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from core.admin_panel.banners import router as banner_router
+from core.admin_panel.corportal_exchange import router as corportal_exchange_router
 from core.admin_panel.customers import router as customers_router
 from core.admin_panel.document_code_mappings import router as document_mappings_router
 from core.admin_panel.documents import router as documents_router
@@ -54,3 +55,6 @@ admin_panel_router.include_router(
     tutorial_router, prefix=f"{PREFIX_ADMIN}/tutorials", tags=["admin/tutorials", AUTHORIZED_ZONE]
 )
 admin_panel_router.include_router(kafka_viewer_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/kafka", AUTHORIZED_ZONE])
+admin_panel_router.include_router(
+    corportal_exchange_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/corportal", AUTHORIZED_ZONE]
+)

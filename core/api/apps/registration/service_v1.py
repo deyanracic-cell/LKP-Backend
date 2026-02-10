@@ -232,7 +232,7 @@ class RegistrationService(AbstractRegistration):
 
         try:
             self.logger.info("Запрос регистрации партнера")
-            content = await self._corportal.register_partner(data)
+            content = await self._corportal.register_partner(data, user_id=body.email)
             self.logger.info("Регистрация партнера успешно завершена")
             return content
 

@@ -33,7 +33,8 @@ async def get_user_customer_codes(user: User) -> List[str]:
         except Exception as e:
             logger.warning(f"Не удалось загрузить customers для пользователя {user.login}: {e}. Переход на suppliers.")
 
-    # Запасной вариант: используем устаревшее поле suppliers, если customers недоступны
+    # TODO: Удалить в Release 2.2.37
+    # Устаревшее поле: suppliers для обратной совместимости, будет удалено в Release 2.2.37
     if not codes and user.suppliers:
         for sup in user.suppliers:
             code = dict(sup).get("supplier_code") or dict(sup).get("id")
