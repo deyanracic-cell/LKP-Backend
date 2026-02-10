@@ -2,7 +2,7 @@ from dependency_injector import containers, providers
 
 from core.api.apps.comm.service_v1 import CommService
 from core.srv.db.repositories.users import UserMongoRepository
-from core.srv.services.external_services_container import ExternalServicesContainer
+from core.srv.services.client_1c.containers import Client1cContainer
 
 
 class CommContainer(containers.DeclarativeContainer):
@@ -12,7 +12,7 @@ class CommContainer(containers.DeclarativeContainer):
         modules=[".routes", "core.admin_panel.registration", "core.api.apps.comm.routes"]
     )
 
-    _external_services = providers.Container(ExternalServicesContainer)
+    _client1c_container = providers.Container(Client1cContainer)
 
     comm_service = providers.Factory(
         CommService,
