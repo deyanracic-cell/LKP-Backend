@@ -16,13 +16,12 @@ from core.api.apps.invoices.schemas.data import (
     InvoicesRegisterStatusData,
     InvoicesStatisticData,
 )
-from core.srv.config import LKP_1C_URL
 from core.srv.func.func import keys_to_camelcase
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.client1c_lkp_api import Client1cInvoicesService
 
 
 class AbstractInvoice(abc.ABC):
-    __client1C: AbstractClient1c
+    _client1c_invoices: Client1cInvoicesService
 
     @abc.abstractmethod
     async def get_filters(
@@ -69,7 +68,7 @@ class AbstractInvoice(abc.ABC):
 class InvoiceService(AbstractInvoice):
 
     def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+        self._client1c_invoices = client1c_container.service()
 
     @staticmethod
     def _validate(content):
@@ -93,50 +92,37 @@ class InvoiceService(AbstractInvoice):
     async def get_filters(
         self, supplier_id=None, date_from=None, date_to=None, with_errors=True, params: Optional[dict] = None
     ):
-        url = f"{LKP_1C_URL}invoices/filters/{supplier_id}/{date_from}/{date_to}/{with_errors}"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-
+        content = await self._client1c_invoices.get_filters(supplier_id, date_from, date_to, with_errors, params)
         self._validate(content)
-
         return content.get("data")
 
     async def get_invoices(
         self, supplier_id=None, date_from=None, date_to=None, with_errors=True, params: Optional[dict] = None
     ):
-        url = f"{LKP_1C_URL}invoices/documents/invoices/{supplier_id}/{date_from}/{date_to}/{with_errors}"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-
+        content = await self._client1c_invoices.get_invoices(supplier_id, date_from, date_to, with_errors, params)
         self._validate(content)
-
         return content.get("data")
 
     async def get_invoices_excel(
         self, supplier_id=None, date_from=None, date_to=None, with_errors=True, params: Optional[dict] = None
     ):
-        url = f"{LKP_1C_URL}invoices/documents/invoicesExcel/{supplier_id}/{date_from}/{date_to}/{with_errors}"
-        content = await self.__client1C.get(url, MethodResult.Data, params=params)
-
+        content = await self._client1c_invoices.get_invoices_excel(supplier_id, date_from, date_to, with_errors, params)
         self._validate(content)
-
         return content.get("data")
 
     async def get_invoice_excel(self, invoice_id):
-        url = f"{LKP_1C_URL}invoices/documents/invoicesExcel/{invoice_id}"
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._client1c_invoices.get_invoice_excel(invoice_id)
         self._validate(content)
         return content
 
     async def get_invoice(self, id=None):
-        url = f"{LKP_1C_URL}invoices/documents/invoices/{id}"
-        content = await self.__client1C.get(url, MethodResult.Data)
-
+        content = await self._client1c_invoices.get_invoice(id)
         self._validate(content)
-
         return content.get("data")
 
 
 class AbstractRegister(abc.ABC):
-    __client1C: AbstractClient1c
+    _client1c_invoices: Client1cInvoicesService
 
     @abc.abstractmethod
     async def get_invoices_registers(
@@ -213,69 +199,47 @@ class RegisterService(AbstractRegister):
             raise RegisterWithoutStatusException
 
     def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+        self._client1c_invoices = client1c_container.service()
 
     async def get_invoices_registers(self, supplier_id=None, date_from=None, date_to=None):
-        url = f"{LKP_1C_URL}invoices/documents/registers/{supplier_id}/{date_from}/{date_to}"
-        content = await self.__client1C.get(url, MethodResult.Data)
-
+        content = await self._client1c_invoices.get_registers(supplier_id, date_from, date_to)
         self._validate(content)
-
         return content.get("data")
 
     async def get_invoices_register(self, id=None):
-        url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
-        content = await self.__client1C.get(url, MethodResult.Data)
-
+        content = await self._client1c_invoices.get_register(id)
         self._validate(content)
-
         return content.get("data")
 
     async def get_invoices_statistic(self, supplier_id=None):
-        url = f"{LKP_1C_URL}invoices/statistic/{supplier_id}"
-        content = await self.__client1C.get(url, MethodResult.Data)
-
+        content = await self._client1c_invoices.get_statistic(supplier_id)
         self._validate(content)
-
         return content.get("data")
 
     async def add_register(self, body):
-        url = f"{LKP_1C_URL}invoices/documents/registers"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
-
+        content = await self._client1c_invoices.add_register(keys_to_camelcase(body.dict()))
         self._register_validate(content)
-
         data = content.get("data")
         return InvoicesRegisterStatusData(id=data.get("id"), status=data.get("status"))
 
     async def save_register(self, body, id=None):
-        url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
-        content = await self.__client1C.put(url, keys_to_camelcase(body.dict()))
-
+        content = await self._client1c_invoices.save_register(id, keys_to_camelcase(body.dict()))
         self._register_validate(content)
-
         data = content.get("data")
         return InvoicesRegisterStatusData(id=data.get("id"), status=data.get("status"))
 
     async def delete_register(self, id):
-        url = f"{LKP_1C_URL}invoices/documents/registers/{id}"
-        content = await self.__client1C.delete(url)
-
+        content = await self._client1c_invoices.delete_register(id)
         self._register_validate(content)
-
         return True
 
     async def send_register(self, id):
-        url = f"{LKP_1C_URL}invoices/documents/registers/{id}/send"
-        content = await self.__client1C.put(url)
-
+        content = await self._client1c_invoices.send_register(id)
         self._register_validate(content)
-
         data = content.get("data")
         return InvoicesRegisterStatusData(id=data.get("id"), status=data.get("status"))
 
     async def documents_check(self, register_id, body):
-        url = f"{LKP_1C_URL}invoices/documents/registers/{register_id}/check_invoices"
-        content = await self.__client1C.post(url, keys_to_camelcase(body.dict()))
+        content = await self._client1c_invoices.check_documents(register_id, keys_to_camelcase(body.dict()))
         self._validate(content)
         return True

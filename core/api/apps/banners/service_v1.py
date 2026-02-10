@@ -9,9 +9,8 @@ from core.api.apps.auth.models import User
 from core.api.apps.banners.exceptions import BannersException, ReportException
 from core.api.apps.banners.models import Banner
 from core.api.apps.banners.schemas.data import BannerData
-from core.srv.config import LKP_1C_URL
 from core.srv.db.mongodb import engine
-from core.srv.services.client_1c.services.client_1c import AbstractClient1c, MethodResult
+from core.srv.services.protocols import Client1cProtocol
 
 
 class AbstractBanners(abc.ABC):
@@ -55,17 +54,16 @@ class BannersService(AbstractBanners):
 
 @dataclasses.dataclass
 class AbstractReport(abc.ABC):
-    __client1C: AbstractClient1c
+    _client1c: Client1cProtocol
 
     @abc.abstractmethod
     async def get_trade_turnover_report(self, supplier_id: str, date_start: str, date_end: str) -> Dict[str, Any]:
         """Метод для получения данных отчета по товарообороту"""
 
 
+@dataclasses.dataclass
 class ReportService(AbstractReport):
-
-    def __init__(self, client1c_container):
-        self.__client1C = client1c_container.service()
+    _client1c: Client1cProtocol
 
     @staticmethod
     def _validate(content):
@@ -83,9 +81,12 @@ class ReportService(AbstractReport):
         if not all([supplier_id, date_start, date_end]):
             raise ReportException("Отсутствуют обязательные параметры")
 
-        url = f"{LKP_1C_URL}undersupply/reports/trade/turnover/{supplier_id}/{date_start}/{date_end}"
-        logger.info(f"Запрос отчета о товарообороте: {url}")
+        # FIXME-BANNERS-001: Этот endpoint из секции undersupply/
+        # Следует перенести в модуль undersupply или использовать отдельный UndersupplyProtocol
+        # когда модуль undersupply будет отрефакторен
+        endpoint = f"undersupply/reports/trade/turnover/{supplier_id}/{date_start}/{date_end}"
+        logger.info(f"Запрос отчета о товарообороте: {endpoint}")
 
-        content = await self.__client1C.get(url, MethodResult.Data)
+        content = await self._client1c.get_endpoint(endpoint)
         self._validate(content)
         return content.get("data")

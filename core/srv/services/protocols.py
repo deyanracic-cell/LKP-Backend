@@ -147,6 +147,10 @@ class CorPortalProtocol(Protocol):
         """Получить пароль пользователя из корпоративного портала."""
         ...
 
+    async def delete_user(self, inn: str, name: str, fio: str, phone: str, email: str) -> bool:
+        """Удалить пользователя из корпоративного портала."""
+        ...
+
 
 class DaDataProtocol(Protocol):
     """Протокол для DaData сервиса."""

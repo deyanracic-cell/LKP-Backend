@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set active_nav = 'customers' %}
+{% set username = user_auth.name %}
+{% include "includes/navbar.html" %}
+    <script src="{{ url_for('static', path='admin/js/customer.js') }}"></script>
+
+<div class="block1 row mb-3">
+
+    <h3 class="page-header col-md-6">
+    {% if data != None %}
+    Edit Customer "{{ data.code }}"
+    {% else %}
+    Add Customer
+    {% endif %}
+    </h3>
+
+    <form name="customer" class="needs-validation was-validated" novalidate>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text">Код:</span>
+                    <input id="codeInput" type="text" name="code" class="form-control" 
+                           value="{% if data %}{{ data.code }}{% endif %}" 
+                           {% if data %}disabled{% else %}required{% endif %}>
+                    <div class="invalid-feedback">
+                        Введите код контрагента
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text">Наименование:</span>
+                    <input id="nameInput" type="text" name="name" class="form-control" 
+                           value="{% if data %}{{ data.name }}{% endif %}" required>
+                    <div class="invalid-feedback">
+                        Введите наименование
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text">ИНН:</span>
+                    <input id="innInput" type="text" name="inn" class="form-control" 
+                           value="{% if data and data.inn %}{{ data.inn }}{% endif %}">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text">КПП:</span>
+                    <input id="kppInput" type="text" name="kpp" class="form-control" 
+                           value="{% if data and data.kpp %}{{ data.kpp }}{% endif %}">
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <div class="input-group">
+                    <span class="input-group-text">Адрес:</span>
+                    <textarea id="addressInput" name="address" class="form-control" rows="2">{% if data and data.address %}{{ data.address }}{% endif %}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text">Главный пользователь:</span>
+                    <input type="text" id="mainUserIdInput" name="main_user_id" class="form-control" 
+                           value="{% if data and data.main_user_id %}{{ data.main_user_id }}{% endif %}">
+                </div>
+            </div>
+        </div>
+
+        <input type="hidden" name="customer_id" value="{{ customer_id }}">
+
+    {% if not data %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-flex">
+                <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                <a href="/admin/customers" class="btn btn-small btn-secondary">Back</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if data %}
+    <hr class="my-4">
+    
+    <h5 class="page-header">Связанные данные</h5>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h6 class="mb-3">Пользователи ({{ related_users|length }})</h6>
+            {% if related_users %}
+            <table class="table table-sm table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Главный</th>
+                        <th>Login</th>
+                        <th>Имя</th>
+                        <th>Email</th>
+                        <th>Последний вход</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for user in related_users %}
+                    <tr>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input main-user-checkbox" 
+                                   data-login="{{ user.login }}"
+                                   {% if data.main_user_id == user.login %}checked{% endif %}>
+                        </td>
+                        <td><a href="/admin/users/{{ user.login }}">{{ user.login }}</a></td>
+                        <td>{{ user.name if user.name else '-' }}</td>
+                        <td>{{ user.email if user.email else '-' }}</td>
+                        <td>
+                            {% if user.authorized_at %}
+                                {{ user.authorized_at.strftime('%d.%m.%Y %H:%M:%S') }}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="text-muted">Нет связанных пользователей</p>
+            {% endif %}
+        </div>
+
+        <div class="col-md-6">
+            <h6 class="mb-3">Анкеты FormSupplier ({{ related_forms|length }})</h6>
+            {% if related_forms %}
+            <table class="table table-sm table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Пользователь</th>
+                        <th>Статус</th>
+                        <th>Создана</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for form in related_forms %}
+                    <tr>
+                        <td>{{ form.id }}</td>
+                        <td>{{ form.user_login }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ form.status }}</span>
+                        </td>
+                        <td>{{ form.created_at.strftime('%Y-%m-%d') if form.created_at else '-' }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="text-muted">Нет связанных анкет</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-flex">
+                <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
+                <a href="/admin/customers" class="btn btn-small btn-secondary">Back</a>
+            </div>
+        </div>
+    </div>
+
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const mainUserIdInput = document.getElementById('mainUserIdInput');
+            const checkboxes = document.querySelectorAll('.main-user-checkbox');
+
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    if (this.checked) {
+                        checkboxes.forEach(cb => {
+                            if (cb !== this) {
+                                cb.checked = false;
+                            }
+                        });
+                        mainUserIdInput.value = this.dataset.login;
+                    } else {
+                        mainUserIdInput.value = '';
+                    }
+                });
+            });
+        });
+    </script>
+    {% endif %}
+
+</div>
+
+{% endblock %}
+

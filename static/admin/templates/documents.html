@@ -6,6 +6,16 @@
 {% set username = user_auth.name %}
 {% include "includes/navbar.html" %}
 
+<style>
+    .html-content-cell {
+        max-height: 150px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        word-wrap: break-word;
+        white-space: normal;
+    }
+</style>
+
 <div class="block1">
 
     <h3 class="page-header col-md-2">Documents</h3>
@@ -16,7 +26,7 @@
         </a>
     </div>
 
-    <table id="dtBanners" class="table table-striped table-hover" style="margin-top: 5">
+    <table class="table table-striped table-hover w-100" style="margin-top: 5">
         <tr class="table-success">
             <th width="50">№</th>
             <th>Code</th>
@@ -31,13 +41,24 @@
             <td>{{ document.code }}</td>
             <td>{{ document.title }}</td>
             <td>
-                {% if document.file_path %}
-                <a href="{{ document.file_path }}" target="_blank" title="Скачать файл">
-                    <i class="icofont-file-alt"></i> 
-                    {{ document.file_path.split('/')[-1] }}
-                </a>
+                {% if document.attachments and document.attachments|length > 0 %}
+                <span class="badge bg-success" title="Количество вложений">
+                    <i class="icofont-file-alt"></i> {{ document.attachments|length }}
+                    {% if document.attachments|length == 1 %}файл{% elif document.attachments|length < 5 %}файла{% else %}файлов{% endif %}
+                </span>
+                <div class="mt-1" style="font-size: 0.85em;">
+                    {% for attachment in document.attachments[:3] %}
+                    <a href="{{ attachment.file_url }}" target="_blank" class="text-decoration-none" title="{{ attachment.file_name }}">
+                        <i class="icofont-file-pdf"></i> {{ attachment.file_name[:20] }}{% if attachment.file_name|length > 20 %}...{% endif %}
+                    </a>
+                    {% if not loop.last %}<br>{% endif %}
+                    {% endfor %}
+                    {% if document.attachments|length > 3 %}
+                    <div class="text-muted">...и еще {{ document.attachments|length - 3 }}</div>
+                    {% endif %}
+                </div>
                 {% else %}
-                <span class="text-muted">Файл не загружен</span>
+                <span class="text-muted">Нет вложений</span>
                 {% endif %}
             </td>
             <td width="50">{% if document.enabled == True %} Yes {% else %} No {% endif %}</td>

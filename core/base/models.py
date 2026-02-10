@@ -38,6 +38,25 @@ class Legitimacy(Model):
     attachments: Optional[List[Dict[str, Any]]] = []
 
 
+class Politics(Model):
+    """
+    Модель политик компании.
+
+    Attachments хранятся как список словарей с ключами:
+    - file_url: str - URL файла
+    - file_name: str - оригинальное имя файла
+    - uploaded_at: str - дата загрузки (ISO format)
+    - file_size: int - размер файла в байтах
+    - content_type: str - MIME-тип файла
+    """
+
+    title: str
+    innerHTML: str = ""
+    date: datetime
+    enabled: Optional[bool] = True
+    attachments: Optional[List[Dict[str, Any]]] = []
+
+
 class AbstractTaskData(EmbeddedModel):
     pass
 

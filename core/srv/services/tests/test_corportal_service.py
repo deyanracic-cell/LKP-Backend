@@ -255,3 +255,81 @@ class TestCorPortalServiceGetPassword:
 
         # Должен вернуть None
         assert result is None
+
+
+class TestCorPortalServiceDeleteUser:
+    """Тесты для метода delete_user CorPortalService."""
+
+    @pytest.mark.asyncio
+    async def test_delete_user_success(self, corportal_service, mock_http_client):
+        """Тест успешного удаления пользователя."""
+        mock_response = {"status_code": 200, "body": {}}
+        mock_http_client.post.return_value = mock_response
+
+        result = await corportal_service.delete_user(
+            inn="1234567890",
+            name="Test Company LLC",
+            fio="Ivanov Ivan Ivanovich",
+            phone="+79991234567",
+            email="test@example.com",
+        )
+
+        assert result is True
+        mock_http_client.post.assert_called_once_with(
+            "https://cp-sand.samberi.com/api/lkp/deleteUser.php",
+            json={
+                "inn": "1234567890",
+                "name": "Test Company LLC",
+                "user": {"fio": "Ivanov Ivan Ivanovich", "phone": "+79991234567", "email": "test@example.com"},
+            },
+        )
+
+    @pytest.mark.asyncio
+    async def test_delete_user_api_error_status(self, corportal_service, mock_http_client):
+        """Тест удаления пользователя когда API возвращает не 200 статус."""
+        mock_response = {"status_code": 500, "body": {"error": "Internal server error"}}
+        mock_http_client.post.return_value = mock_response
+
+        result = await corportal_service.delete_user(
+            inn="1234567890", name="Test Company", fio="Ivanov I.I.", phone="+79001234567", email="user@test.com"
+        )
+
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_delete_user_exception(self, corportal_service, mock_http_client):
+        """Тест удаления пользователя при возникновении исключения."""
+        mock_http_client.post.side_effect = Exception("Network error")
+
+        result = await corportal_service.delete_user(
+            inn="1234567890", name="Test Company", fio="Ivanov I.I.", phone="+79001234567", email="user@test.com"
+        )
+
+        # При exception должен вернуть False
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_delete_user_no_status_code_no_error(self, corportal_service, mock_http_client):
+        """Тест удаления пользователя когда в ответе нет status_code, но нет и error."""
+        mock_response = {"error": False, "body": {}}
+        mock_http_client.post.return_value = mock_response
+
+        result = await corportal_service.delete_user(
+            inn="1234567890", name="Test Company", fio="Ivanov I.I.", phone="+79001234567", email="user@test.com"
+        )
+
+        # Должен вернуть True при отсутствии ошибки
+        assert result is True
+
+    @pytest.mark.asyncio
+    async def test_delete_user_with_error_flag(self, corportal_service, mock_http_client):
+        """Тест удаления пользователя когда API возвращает error: True."""
+        mock_response = {"error": True, "body": {}}
+        mock_http_client.post.return_value = mock_response
+
+        result = await corportal_service.delete_user(
+            inn="1234567890", name="Test Company", fio="Ivanov I.I.", phone="+79001234567", email="user@test.com"
+        )
+
+        # Должен вернуть False при error=True
+        assert result is False

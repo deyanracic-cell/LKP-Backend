@@ -292,23 +292,23 @@ class TestMerchandiserScheduleService:
         mock_client_1c.patch.assert_called_once()
         assert result["name"] == "Обновлённый шаблон"
 
-    def test_user_suppliers_validation_success(self, test_user: User) -> None:
+    async def test_user_suppliers_validation_success(self, test_user: User) -> None:
         """Тест успешной валидации контрагента у пользователя."""
         from core.api.apps.merchandising.services.v1.employee import MerchandiserServiceImpl
 
-        MerchandiserServiceImpl.user_suppliers_validation(test_user, "11508")  # не должно вызывать исключение
+        await MerchandiserServiceImpl.user_suppliers_validation(test_user, "11508")  # не должно вызывать исключение
 
-    def test_user_suppliers_validation_invalid_supplier(self, test_user: User) -> None:
+    async def test_user_suppliers_validation_invalid_supplier(self, test_user: User) -> None:
         """Тест ошибки при недоступном контрагенте."""
         from core.api.apps.merchandising.services.v1.employee import MerchandiserServiceImpl
 
         with pytest.raises(Exception, match="Указан недоступный контрагент"):
-            MerchandiserServiceImpl.user_suppliers_validation(test_user, "99999")
+            await MerchandiserServiceImpl.user_suppliers_validation(test_user, "99999")
 
-    def test_user_suppliers_validation_no_suppliers(self, test_user: User) -> None:
+    async def test_user_suppliers_validation_no_suppliers(self, test_user: User) -> None:
         """Тест ошибки при отсутствии контрагентов у пользователя."""
         from core.api.apps.merchandising.services.v1.employee import MerchandiserServiceImpl
 
-        user = test_user.model_copy(update={"suppliers": []})
+        user = test_user.model_copy(update={"suppliers": [], "customers": []})
         with pytest.raises(Exception, match="У пользователя не выставлены контрагенты"):
-            MerchandiserServiceImpl.user_suppliers_validation(user, "11508")
+            await MerchandiserServiceImpl.user_suppliers_validation(user, "11508")

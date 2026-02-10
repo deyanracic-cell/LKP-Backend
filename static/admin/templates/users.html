@@ -11,7 +11,7 @@
 <script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
 <script type="text/javascript" src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
 
-<script src="{{ url_for('static', path='admin/js/users.js') }}"></script>
+<script src="{{ url_for('static', path='admin/js/users.js') }}?v=20260206_fix"></script>
 
 <style>
     .container-wrapper {
@@ -129,6 +129,17 @@
                                             <input type="email" class="form-control" id="email" name="email" value="{{ filters.email }}" placeholder="E-mail">
                                         </div>
                                         <div class="filter-column">
+                                            <!-- Placeholder для колонки Последний вход (без фильтра) -->
+                                            <span class="text-muted" style="font-size: 0.85rem;">Последний вход</span>
+                                        </div>
+                                        <div class="filter-column">
+                                            <select class="form-select" id="main_user" name="main_user">
+                                                <option value="">Все</option>
+                                                <option value="true" {% if filters.main_user == 'true' %}selected{% endif %}>Главный</option>
+                                                <option value="false" {% if filters.main_user == 'false' %}selected{% endif %}>Доп.</option>
+                                            </select>
+                                        </div>
+                                        <div class="filter-column">
                                             <select class="form-select" id="role" name="role">
                                                 <option value="">Все роли</option>
                                                 {% for role in roles %}
@@ -149,6 +160,8 @@
                                                 <th class="{% if sort.column == 'login' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">Login</th>
                                                 <th class="{% if sort.column == 'phone' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">Phone</th>
                                                 <th class="{% if sort.column == 'email' %}sorting_{% if sort.direction == 'asc' %}asc{% else %}desc{% endif %}{% endif %}">E-mail</th>
+                                                <th>Last Login</th>
+                                                <th>Main User</th>
                                                 <th>Roles</th>
                                                 <th>Actions</th>
                                             </tr>
@@ -161,6 +174,20 @@
                                                     <td>{{ user.phone if user.phone and user.phone != "None" else '' }}</td>
                                                     <td>{{ user.email if user.email and user.email != "None" else '' }}</td>
                                                     <td>
+                                                        {% if user.authorized_at %}
+                                                            {{ user.authorized_at.strftime('%d.%m.%Y %H:%M:%S') }}
+                                                        {% else %}
+                                                            <span class="text-muted">—</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {% if user.main_user %}
+                                                            <i class="icofont-check text-success" style="font-size: 20px;" title="Главный пользователь"></i>
+                                                        {% else %}
+                                                            <i class="icofont-close text-secondary" style="font-size: 18px;" title="Дополнительный пользователь"></i>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
                                                         {% if user.roles %}
                                                             {% for role_id in user.roles %}
                                                                 {% for role in roles %}
@@ -172,12 +199,15 @@
                                                         {% endif %}
                                                     </td>
                                                     <td>
-                                                        <a href="users/{{ user.login }}" class="btn btn-primary btn-sm">
+                                                        <a href="users/{{ user.login }}" class="btn btn-primary btn-sm" title="Edit user">
                                                             <i class="icofont-edit-alt"></i>
                                                         </a>
-                                                        <a href="user-delete/{{ user.login }}" class="btn btn-danger btn-sm">
+                                                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteUserModal" data-user-login="{{ user.login }}" data-user-name="{{ user.name if user.name and user.name != 'None' else user.login }}" title="Delete user (with CorePortal)">
                                                             <i class="icofont-ui-delete"></i>
-                                                        </a>
+                                                        </button>
+                                                        <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#deleteUserLocalModal" data-user-login="{{ user.login }}" data-user-name="{{ user.name if user.name and user.name != 'None' else user.login }}" title="Delete user (MongoDB only)">
+                                                            <i class="icofont-trash"></i>
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             {% endfor %}
@@ -199,12 +229,12 @@
                     <ul class="pagination">
                         {% if current_page > 1 %}
                         <li class="page-item">
-                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page=1&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="First">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&main_user={{ filters.main_user }}&role={{ filters.role }}&page=1&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="First">
                                 <span aria-hidden="true">&laquo;&laquo;</span>
                             </a>
                         </li>
                         <li class="page-item">
-                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page={{ current_page - 1 }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Previous">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&main_user={{ filters.main_user }}&role={{ filters.role }}&page={{ current_page - 1 }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Previous">
                                 <span aria-hidden="true">&laquo;</span>
                             </a>
                         </li>
@@ -216,18 +246,18 @@
                         
                         {% for p in range(start_page, end_page + 1) %}
                         <li class="page-item {% if p == current_page %}active{% endif %}">
-                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page={{ p }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}">{{ p }}</a>
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&main_user={{ filters.main_user }}&role={{ filters.role }}&page={{ p }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}">{{ p }}</a>
                         </li>
                         {% endfor %}
                         
                         {% if current_page < total_pages %}
                         <li class="page-item">
-                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page={{ current_page + 1 }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Next">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&main_user={{ filters.main_user }}&role={{ filters.role }}&page={{ current_page + 1 }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Next">
                                 <span aria-hidden="true">&raquo;</span>
                             </a>
                         </li>
                         <li class="page-item">
-                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&role={{ filters.role }}&page={{ total_pages }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Last">
+                            <a class="page-link" href="/admin/users?login={{ filters.login }}&name={{ filters.name }}&email={{ filters.email }}&phone={{ filters.phone }}&main_user={{ filters.main_user }}&role={{ filters.role }}&page={{ total_pages }}&page_size={{ page_size }}{% if sort.column %}&sort_column={{ sort.column }}&sort_direction={{ sort.direction }}{% endif %}" aria-label="Last">
                                 <span aria-hidden="true">&raquo;&raquo;</span>
                             </a>
                         </li>
@@ -241,6 +271,46 @@
         <div class="row">
             <div class="col-sm-12 mt-3 mb-5">
                 <p class="text-muted">Displayed {{ users | length }} of {{ total_users }} users. Page {{ current_page }} of {{ total_pages }}.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal подтверждения удаления пользователя -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-labelledby="deleteUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteUserModalLabel">Подтверждение удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы действительно хотите удалить пользователя <strong id="userNameToDelete"></strong>?</p>
+                <p class="text-danger">⚠️ Пользователь будет удалён из MongoDB и CorePortal</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                <a href="#" id="confirmDeleteBtn" class="btn btn-danger">Да</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal подтверждения локального удаления пользователя (только MongoDB) -->
+<div class="modal fade" id="deleteUserLocalModal" tabindex="-1" aria-labelledby="deleteUserLocalModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title" id="deleteUserLocalModalLabel">Подтверждение локального удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы действительно хотите удалить пользователя <strong id="userNameToDeleteLocal"></strong>?</p>
+                <p class="text-warning">⚠️ Пользователь будет удалён ТОЛЬКО из MongoDB, БЕЗ отправки запроса в CorePortal</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                <a href="#" id="confirmDeleteLocalBtn" class="btn btn-warning">Да, удалить локально</a>
             </div>
         </div>
     </div>

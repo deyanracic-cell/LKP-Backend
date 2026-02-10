@@ -1,3 +1,4 @@
+from datetime import datetime
 from random import randint
 from typing import Any, List, Optional, Union
 
@@ -29,6 +30,7 @@ class Service(Model):
     roles: Optional[List[ObjectId]] = []
     title: Optional[str] = ""
     code: Optional[str] = ""
+    code_1c: Optional[str] = ""
     description: Optional[str] = ""
     partner_view: Optional[bool] = False
 
@@ -48,8 +50,10 @@ class User(Model):
     UUID: Optional[str] = ""
     email: Optional[str] = None
     services: Optional[Union[list, dict, List[Service]]] = []  # Список сервисов из 1с
-    suppliers: Optional[list] = []  # Список поставщиков из 1с
-    current_supplier: Optional[dict] = None  # Текущий поставщик из 1с
+    suppliers: Optional[list] = []  # Список поставщиков из 1с (legacy, будет удалено)
+    current_supplier: Optional[dict] = None  # Текущий поставщик из 1с (legacy, будет удалено)
+    customers: Optional[List[ObjectId]] = []  # Нормализованный список ссылок на контрагентов (Customer)
+    current_customer: Optional[ObjectId] = None  # Ссылка на текущего выбранного контрагента (Customer)
     name: Optional[str] = None
     company: Optional[str] = None
     not_use_phone: Optional[bool] = False
@@ -63,6 +67,9 @@ class User(Model):
     inn: Optional[str] = ""
     type: Optional[str] = ""
     group: Optional[str] = ""
+    created_at: Optional[datetime] = Field(default=None, description="Дата создания УЗ")
+    updated_at: Optional[datetime] = Field(default=None, description="Дата обновления УЗ")
+    authorized_at: Optional[datetime] = Field(default=None, description="Дата последней авторизации")
 
     async def check_authorization_code(self, code: str):
         if self.code != code:

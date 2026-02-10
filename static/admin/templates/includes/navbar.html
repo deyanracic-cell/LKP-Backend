@@ -14,6 +14,9 @@
         <li><a class = "{% if active_nav == 'users' %} active nav-link {% else %} nav-link {% endif %}"
                href="{{SRV_PREFIX}}/admin/users">Users</a>
         </li>
+        <li><a class = "{% if active_nav == 'customers' %} active nav-link {% else %} nav-link {% endif %}"
+               href="{{SRV_PREFIX}}/admin/customers">Customers</a>
+        </li>
        <li><a class = "{% if active_nav == 'services' %} active nav-link {% else %} nav-link {% endif %}"
                href="{{SRV_PREFIX}}/admin/services">Services</a>
         </li>
@@ -27,8 +30,12 @@
                href="{{SRV_PREFIX}}/admin/permissions_report">User Permissions Report</a>
         </li>
 
+        <li><a class = "{% if active_nav == 'kafka_topics' %} active nav-link {% else %} nav-link {% endif %}"
+               href="{{SRV_PREFIX}}/admin/kafka/topics">Kafka Topics</a>
+        </li>
+
         <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if active_nav in ('banners', 'legitimacy', 'documents', 'document-mappings', 'registration_file_list') %} active nav-link {% else %} nav-link {% endif %}"
+            <a class="nav-link dropdown-toggle {% if active_nav in ('banners', 'legitimacy', 'politics', 'documents', 'document-mappings', 'registration_file_list') %} active nav-link {% else %} nav-link {% endif %}"
                data-toggle="dropdown"  role="button" aria-haspopup="true" aria-expanded="false" data-bs-toggle="dropdown" data-bs-auto-close="outside">
               Content
             </a>
@@ -37,6 +44,8 @@
                  href="{{SRV_PREFIX}}/admin/banners">Banners</a>
               <a class="dropdown-item {% if active_nav == 'legitimacy' %} active nav-link {% else %} nav-link {% endif %}"
                  href="{{SRV_PREFIX}}/admin/legitimacy">Legitimacy</a>
+              <a class="dropdown-item {% if active_nav == 'politics' %} active nav-link {% else %} nav-link {% endif %}"
+                 href="{{SRV_PREFIX}}/admin/politics">Politics</a>
               <a class="dropdown-item {% if active_nav == 'documents' %} active nav-link {% else %} nav-link {% endif %}"
                  href="{{SRV_PREFIX}}/admin/documents">Documents</a>
               <a class="dropdown-item {% if active_nav == 'document-mappings' %} active nav-link {% else %} nav-link {% endif %}"

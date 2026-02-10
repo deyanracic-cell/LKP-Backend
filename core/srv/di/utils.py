@@ -12,6 +12,7 @@ from core.api.apps.invoices.containers import InvoiceContainer
 from core.api.apps.merchandising.containers import MerchandisingContainer
 from core.api.apps.notifications.containers import NotificationsContainer
 from core.api.apps.outsourcing.containers import OutsourcingContainer
+from core.api.apps.politics.containers import PoliticsContainer
 from core.api.apps.price_change.containers import PriceChangeContainer
 from core.api.apps.promo.containers import PromoContainer
 from core.api.apps.registration.containers import RegistrationContainer
@@ -21,6 +22,7 @@ from core.api.apps.undersupply.containers import UndersupplyContainer
 from core.api.apps.user_managers.containers import UserManagersContainer
 from core.api.apps.wares.containers import WaresContainer
 from core.srv.services.excel.containers import ExcelAppContainer
+from core.srv.services.external_services_container import ExternalServicesContainer
 from core.srv.services.security.containers import SecurityAppContainer
 from core.srv.services.tasks.containers import UploadUserTo1CTasksContainer
 from core.srv.services.undersupply.services.transfer.containers import OrderHistoryTransferAppContainer
@@ -36,11 +38,16 @@ class DIUtils:
 
         Если не создать контейнеры, то не произойдет auto wiring
         """
-        return dict(
+        containers_dict = dict(
             presentation=cls.initialize_presentation_containers(),
             services=cls.initialize_service_containers(),
             integration=cls.initialize_integration_containers(),
         )
+
+        if "services" in containers_dict and "external_services" in containers_dict["services"]:
+            containers_dict["services"]["external_services"].wire()
+
+        return containers_dict
 
     @classmethod
     def initialize_presentation_containers(cls) -> Dict:
@@ -61,6 +68,7 @@ class DIUtils:
             comm=CommContainer(),
             documents=DocumentsContainer(),
             instructions=InstructionsContainer(),
+            politics=PoliticsContainer(),
             banners=BannersContainer(),
             tutorials=TutorialsContainer(),
             invoice=InvoiceContainer(),
@@ -87,6 +95,7 @@ class DIUtils:
             auth=AuthContainer(),
             registration=RegistrationContainer(),
             excel_app=ExcelAppContainer(),
+            external_services=ExternalServicesContainer(),
         )
 
     @classmethod

@@ -1,3 +1,4 @@
+import os
 import re
 from typing import Optional
 
@@ -10,13 +11,19 @@ from loguru import logger
 from odmantic import ObjectId, query
 
 from core.api.apps.auth.models import Permission, Role, Service, User
+from core.api.apps.customer.models import Customer
+from core.api.apps.form_supplier.models import FormSupplier, FormSupplierHistory
 from core.api.apps.user_managers.user_services_managers import UserServiceRoleDBManger
 from core.base.schemas.responses import SuccessResponseData
 from core.models import get_item_from_id
 from core.srv.config import PREFIX_ADMIN, TEMPLATES_DIR
 from core.srv.db.mongodb import engine
-from core.srv.func.func import get_item_user, get_user_from_login, to_object_id
+from core.srv.func.func import get_item_user, get_user_from_login
 from core.srv.security.security import get_password_hash
+from core.srv.services.external_services_container import ExternalServicesContainer
+from core.srv.services.security.containers import SecurityContainer
+from core.srv.services.tasks.containers import UpdateUserIn1CTasksContainer
+from core.srv.services.tasks.models import UploadUserTo1CTaskData
 from core.srv.services.users.containers import UsersAppContainer
 from core.srv.services.users.services.user import UserService
 
@@ -37,11 +44,10 @@ async def users_get(
     sort_column: Optional[str] = None,
     sort_direction: Optional[str] = "asc",
 ):
-    """
-    Список пользователей
-    """
+    """Список пользователей"""
     logger.info(
-        f"users_get: {login}, {name}, {email}, {phone}, {role}, {page}, {page_size}, {sort_column}, {sort_direction}"
+        f"users_get: {login}, {name}, {email}, {phone}, {role}, "
+        f"{page}, {page_size}, {sort_column}, {sort_direction}"
     )
 
     params = {}
@@ -143,23 +149,68 @@ async def permissions_with_selected(selected_permissions):
                 selected = True
                 break
         permissions.append(
-            {"id": permission.id, "method": permission.method, "endpoint": permission.endpoint, "selected": selected}
+            {
+                "id": permission.id,
+                "method": permission.method,
+                "endpoint": permission.endpoint,
+                "selected": selected,
+            }
         )
 
     return permissions
 
 
+async def services_with_selected(selected_services):
+    """Подготовка списка сервисов с отметкой выбранных"""
+    services = []
+    _services = await engine.find(Service)
+    user_service_names = set()
+
+    if selected_services:
+        for svc in selected_services:
+            if isinstance(svc, str):
+                user_service_names.add(svc)
+
+    for service in _services:
+        selected = service.name in user_service_names
+        services.append({"name": service.name, "title": service.title or service.name, "selected": selected})
+
+    return services
+
+
 @router.get("/users/{login}")
 @inject
 async def user_get(
-    request: Request, login: str, user_service: UserService = Depends(Provide[UsersAppContainer.user_service])
+    request: Request,
+    login: str,
+    user_service: UserService = Depends(Provide[UsersAppContainer.user_service]),
 ):
     user = await user_service.get_user_by_id(login)
     roles = await roles_with_selected(user.roles if user else [])
+    services = await services_with_selected(user.services if user else [])
     user_auth = await get_item_user(request)
 
+    # Загружаем данные контрагентов для отображения в админке
+    customers_data = []
+    if user and user.customers:
+        try:
+            # pylint: disable=no-member
+            customers_data = await engine.find(Customer, Customer.id.in_(user.customers))
+            logger.debug(f"Загружено {len(customers_data)} контрагентов для пользователя {login}")
+        except Exception as e:
+            logger.error(f"Ошибка загрузки контрагентов для пользователя {login}: {e}")
+
     return templates.TemplateResponse(
-        "user.html", {"request": request, "data": user, "roles": roles, "login_old": login, "user_auth": user_auth}
+        "user.html",
+        {
+            "request": request,
+            "data": user,
+            "roles": roles,
+            "services": services,
+            "login_old": login,
+            "user_auth": user_auth,
+            "customers_data": customers_data,
+        },
     )
 
 
@@ -182,16 +233,41 @@ async def user_post(request: Request, login: str):
         user.email = form.get("email")
         user.phone = form.get("phone")
         user.UUID = form.get("UUID")
-        user.not_use_phone = form.get("not_use_phone")
 
-        roles_list = []
-        form_roles = form.getlist("roles[]")
-        for i in form_roles:
-            obj_id = to_object_id(i)
-            if obj_id:
-                role = await engine.find_one(Role, Role.id == obj_id)
-                roles_list.append(role.id)
-        user.roles = roles_list
+        # Обработка not_use_phone checkbox
+        not_use_phone_value = form.get("not_use_phone")
+        user.not_use_phone = not_use_phone_value in ("1", 1, True, "true", "on")
+
+        logger.info(
+            f"Сохранение пользователя {login}: not_use_phone получено={not_use_phone_value}, "
+            f"установлено={user.not_use_phone}"
+        )
+
+        # Обработка сервисов
+        services_list = []
+        form_services = form.getlist("services[]")
+        logger.info(f"Получены сервисы из формы для пользователя {login}: {form_services}")
+
+        # Собираем уникальные роли из всех выбранных сервисов
+        all_roles_from_services = set()
+
+        for service_name in form_services:
+            if service_name:
+                service = await engine.find_one(Service, Service.name == service_name)
+                if service:
+                    services_list.append(service_name)
+                    # Добавляем роли этого сервиса в общий набор
+                    if service.roles:
+                        all_roles_from_services.update(service.roles)
+                else:
+                    logger.warning(f"Сервис {service_name} не найден в БД")
+
+        user.services = services_list
+        logger.info(f"Установлены сервисы для пользователя {login}: {services_list}")
+
+        # Устанавливаем роли из всех выбранных сервисов
+        user.roles = list(all_roles_from_services)
+        logger.info(f"Установлены роли из сервисов для пользователя {login}: {len(user.roles)} ролей")
 
         psw = form.get("password")
         if psw is not None and psw != "":
@@ -204,25 +280,161 @@ async def user_post(request: Request, login: str):
                 raise HTTPException(400, detail=f"Invalid email: {e}")
 
         await engine.save(user)
+        logger.info(f"Пользователь {login} успешно сохранён в БД с сервисами: {user.services}")
 
-        return {"resultCode": 0, "messages": [], "data": []}
+        # Создаём задачу для отправки изменений в 1С
+        update_user_tasks_service = UpdateUserIn1CTasksContainer().service()
+        await update_user_tasks_service.add(UploadUserTo1CTaskData(user_login=user.login))
+        logger.info(f"Создана задача отправки пользователя {login} в 1С")
+
+        # Редирект на список пользователей
+        return RedirectResponse(url=f"{PREFIX_ADMIN}/users", status_code=303)
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
     except Exception as e:
         raise HTTPException(400, detail=f"Failed to add data: {e}")
 
 
+async def delete_user_supplier_forms(user_login: str, login_service=None) -> None:
+    """Удаляет анкеты поставщика, связанные файлы и Redis кэш"""
+    try:
+        if login_service:
+            try:
+                deleted_redis = await login_service.clear_failed_logins_by_login(user_login)
+                if deleted_redis > 0:
+                    logger.info(f"Cleared {deleted_redis} failed login records from Redis for {user_login}")
+            except Exception as e:
+                logger.warning(f"Failed to clear Redis failed logins for {user_login}: {e}")
+
+        forms = await engine.find(FormSupplier, FormSupplier.user_login == user_login)
+
+        deleted_forms = 0
+        deleted_files = 0
+        deleted_history = 0
+
+        for form in forms:
+            if form.fourth_step and form.fourth_step.file_list:
+                for file_record in form.fourth_step.file_list:
+                    if file_record.path_real and os.path.isfile(file_record.path_real):
+                        try:
+                            os.remove(file_record.path_real)
+                            deleted_files += 1
+                            logger.info(f"Deleted file: {file_record.path_real}")
+                        except OSError as e:
+                            logger.warning(f"Failed to delete file {file_record.path_real}: {e}")
+
+            history_records = await engine.find(FormSupplierHistory, FormSupplierHistory.form_id == str(form.id))
+            for history in history_records:
+                await engine.delete(history)
+                deleted_history += 1
+
+            await engine.delete(form)
+            deleted_forms += 1
+
+        logger.info(
+            f"User {user_login} cleanup: {deleted_forms} forms, {deleted_files} files,"
+            f" {deleted_history} history records"
+        )
+
+    except Exception as e:
+        logger.error(f"Error deleting supplier forms for user {user_login}: {e}")
+        raise
+
+
 @router.get("/user-delete/{elm_id}")
-async def user_delete(request: Request, elm_id: str):
+@inject
+async def user_delete(
+    request: Request,
+    elm_id: str,
+    login_service=Depends(Provide[SecurityContainer.login_service]),
+    corportal_service=Depends(Provide[ExternalServicesContainer.corportal_service]),
+):
+    """Удаление пользователя с отправкой запроса в CorPortal"""
     try:
         user = await engine.find_one(User, User.login == elm_id)
         if user is None:
             raise HTTPException(400, detail="User not found")
+
+        # Извлекаем данные пользователя и первого контрагента для отправки в CorPortal
+        customer_inn = ""
+        customer_name = ""
+
+        if user.customers and len(user.customers) > 0:
+            try:
+                first_customer_id = user.customers[0]
+                customer = await engine.find_one(Customer, Customer.id == first_customer_id)
+                if customer:
+                    customer_inn = customer.inn or ""
+                    customer_name = customer.name or ""
+                    logger.info(
+                        f"Найден контрагент для пользователя {elm_id}: inn={customer_inn}, name={customer_name}"
+                    )
+                else:
+                    logger.warning(f"Контрагент с id {first_customer_id} не найден для пользователя {elm_id}")
+            except Exception as e:
+                logger.error(f"Ошибка при получении контрагента для пользователя {elm_id}: {e}")
+
+        # Отправляем запрос на удаление в CorPortal
+        user_fio = user.name or ""
+        user_phone = user.phone or ""
+        user_email = user.email or ""
+
+        logger.info(f"Отправка запроса на удаление пользователя {elm_id} в CorPortal")
+        delete_success = await corportal_service.delete_user(
+            inn=customer_inn,
+            name=customer_name,
+            fio=user_fio,
+            phone=user_phone,
+            email=user_email,
+        )
+
+        if not delete_success:
+            logger.error(f"Не удалось удалить пользователя {elm_id} из CorPortal")
+            raise HTTPException(
+                500,
+                detail="Failed to delete user from CorPortal. User not deleted from local database.",
+            )
+
+        await delete_user_supplier_forms(user.login, login_service=login_service)
         await engine.delete(user)
+        logger.info(f"User deleted from local database: {user.login}")
+
     except HTTPException as e:
         raise HTTPException(400, detail=e.detail)
     except Exception as e:
         raise HTTPException(400, detail=f"Failed to user delete: {e}")
+
+    return RedirectResponse(f"{PREFIX_ADMIN}/users")
+
+
+@router.get("/user-delete-local/{elm_id}")
+@inject
+async def user_delete_local(
+    request: Request,
+    elm_id: str,
+    login_service=Depends(Provide[SecurityContainer.login_service]),
+):
+    """Удаление пользователя только из MongoDB БЕЗ отправки в CorPortal"""
+    try:
+        user = await engine.find_one(User, User.login == elm_id)
+        if user is None:
+            raise HTTPException(400, detail="User not found")
+
+        logger.info(f"Локальное удаление пользователя {elm_id} без отправки в CorPortal")
+
+        try:
+            await delete_user_supplier_forms(user.login, login_service=login_service)
+        except Exception as e:
+            logger.error(f"Ошибка при удалении форм поставщика для {elm_id}: {e}")
+            raise HTTPException(500, detail=f"Failed to delete user supplier forms: {e}")
+
+        await engine.delete(user)
+        logger.info(f"User deleted from local MongoDB: {user.login}")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, detail=f"Failed to delete user locally: {e}")
 
     return RedirectResponse(f"{PREFIX_ADMIN}/users")
 
@@ -233,7 +445,8 @@ async def roles_get(request: Request):
     permissions = await engine.find(Permission)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse(
-        "roles.html", {"request": request, "items": items, "permissions": permissions, "user_auth": user_auth}
+        "roles.html",
+        {"request": request, "items": items, "permissions": permissions, "user_auth": user_auth},
     )
 
 
@@ -258,7 +471,13 @@ async def role_get(request: Request, id):
 
     return templates.TemplateResponse(
         "role.html",
-        {"request": request, "data": item, "role_old": id, "permissions": permissions, "user_auth": user_auth},
+        {
+            "request": request,
+            "data": item,
+            "role_old": id,
+            "permissions": permissions,
+            "user_auth": user_auth,
+        },
     )
 
 
@@ -388,7 +607,8 @@ async def services_get(request: Request):
     roles = await engine.find(Role)
     user_auth = await get_item_user(request)
     return templates.TemplateResponse(
-        "services.html", {"request": request, "services": services, "roles": roles, "user_auth": user_auth}
+        "services.html",
+        {"request": request, "services": services, "roles": roles, "user_auth": user_auth},
     )
 
 

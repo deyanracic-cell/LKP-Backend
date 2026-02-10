@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from odmantic import Field, Model
 
@@ -16,6 +16,7 @@ class Documents(Model):
     enabled: Optional[bool] = True
     innerHTML: str = ""
     file_path: Optional[str] = ""
+    attachments: Optional[List[Dict[str, Any]]] = []
 
 
 class DocumentCodeMapping(Model):

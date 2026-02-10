@@ -227,8 +227,8 @@ class TestRegistrationRoutes:
         """Тест успешного получения сервисов через API"""
 
         expected_data = [
-            {"code": "service1", "title": "Сервис 1", "description": "Описание 1"},
-            {"code": "service2", "title": "Сервис 2", "description": "Описание 2"},
+            {"code": "service1", "title": "Сервис 1", "description": "Описание 1", "code_1c": "12345"},
+            {"code": "service2", "title": "Сервис 2", "description": "Описание 2", "code_1c": "67890"},
         ]
         mock_registration_service.get_services.return_value = expected_data
 
@@ -241,6 +241,7 @@ class TestRegistrationRoutes:
         assert len(response_data["data"]) == 2
         assert response_data["data"][0]["code"] == "service1"
         assert response_data["data"][0]["title"] == "Сервис 1"
+        assert response_data["data"][0]["code_1c"] == "12345"
 
         mock_registration_service.get_services.assert_called_once()
 

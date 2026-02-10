@@ -2,6 +2,7 @@
 
 from typing import Any, Dict
 
+from core.srv.services.client1c_lkp_api.core import CitiesApiClient, SupplierApiClient, UserApiClient
 from core.srv.services.client_1c.services.client_1c import Client1cService, MethodResult
 
 
@@ -9,11 +10,18 @@ class Client1cOutsourcingService(Client1cService):
     """Специализированный сервис для работы с outsourcing эндпоинтами 1C API.
 
     Инкапсулирует префикс "outsourcing/" и предоставляет методы для аутсорсинга.
+    При необходимости может использовать API-клиенты для общих сущностей
+    (cities, supplier, user) из client1c_lkp_api.
     """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._section_prefix = "outsourcing/"
+
+        # Композиция API-клиентов для общих сущностей (если понадобятся)
+        self._cities = CitiesApiClient(*args, **kwargs)
+        self._supplier = SupplierApiClient(*args, **kwargs)
+        self._user = UserApiClient(*args, **kwargs)
 
     def _build_url(self, endpoint: str) -> str:
         """Построить URL с префиксом outsourcing/."""
