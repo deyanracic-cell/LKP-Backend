@@ -17,29 +17,26 @@
         <li><a class = "{% if active_nav == 'customers' %} active nav-link {% else %} nav-link {% endif %}"
                href="{{SRV_PREFIX}}/admin/customers">Customers</a>
         </li>
-       <li><a class = "{% if active_nav == 'services' %} active nav-link {% else %} nav-link {% endif %}"
-               href="{{SRV_PREFIX}}/admin/services">Services</a>
-        </li>
-        <li><a class = "{% if active_nav == 'roles' %} active nav-link {% else %} nav-link {% endif %}"
-               href="{{SRV_PREFIX}}/admin/roles">Roles</a></li>
-        <li><a class = "{% if active_nav == 'permissions' %} active nav-link {% else %} nav-link {% endif %}"
-               href="{{SRV_PREFIX}}/admin/permissions">Permissions</a>
-        </li>
-        
-        <li><a class = "{% if active_nav == 'permissions_report' %} active nav-link {% else %} nav-link {% endif %}"
-               href="{{SRV_PREFIX}}/admin/permissions_report">User Permissions Report</a>
-        </li>
 
-        <li><a class = "{% if active_nav == 'kafka_topics' %} active nav-link {% else %} nav-link {% endif %}"
-               href="{{SRV_PREFIX}}/admin/kafka/topics">Kafka Topics</a>
-        </li>
-
-        <li><a class = "{% if active_nav == 'corportal_exchange' %} active nav-link {% else %} nav-link {% endif %}"
-               href="{{SRV_PREFIX}}/admin/corportal-exchange">CorePortal Exchange</a>
+        <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {% if active_nav in ('services', 'roles', 'permissions', 'permissions_report') %} active nav-link {% else %} nav-link {% endif %}"
+               data-toggle="dropdown"  role="button" aria-haspopup="true" aria-expanded="false" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+              Access Control
+            </a>
+            <div class="dropdown-menu dropdown-menu-dark">
+              <a class="dropdown-item {% if active_nav == 'services' %} active nav-link {% else %} nav-link {% endif %}"
+                 href="{{SRV_PREFIX}}/admin/services">Services</a>
+              <a class="dropdown-item {% if active_nav == 'roles' %} active nav-link {% else %} nav-link {% endif %}"
+                 href="{{SRV_PREFIX}}/admin/roles">Roles</a>
+              <a class="dropdown-item {% if active_nav == 'permissions' %} active nav-link {% else %} nav-link {% endif %}"
+                 href="{{SRV_PREFIX}}/admin/permissions">Permissions</a>
+              <a class="dropdown-item {% if active_nav == 'permissions_report' %} active nav-link {% else %} nav-link {% endif %}"
+                 href="{{SRV_PREFIX}}/admin/permissions_report">User Permissions Report</a>
+            </div>
         </li>
 
         <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if active_nav in ('banners', 'legitimacy', 'politics', 'documents', 'document-mappings', 'registration_file_list') %} active nav-link {% else %} nav-link {% endif %}"
+            <a class="nav-link dropdown-toggle {% if active_nav in ('banners', 'legitimacy', 'politics', 'documents', 'document-mappings', 'instructions', 'registration_file_list', 'tutorials') %} active nav-link {% else %} nav-link {% endif %}"
                data-toggle="dropdown"  role="button" aria-haspopup="true" aria-expanded="false" data-bs-toggle="dropdown" data-bs-auto-close="outside">
               Content
             </a>
@@ -60,6 +57,19 @@
                  href="{{SRV_PREFIX}}/admin/registration/file_list">Registration</a>
               <a class="dropdown-item {% if active_nav  == 'tutorials' %} active nav-link {% else %} nav-link {% endif %}"
                  href="{{SRV_PREFIX}}/admin/tutorials">Tutorials</a>
+            </div>
+        </li>
+
+        <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {% if active_nav in ('kafka_topics', 'corportal_exchange') %} active nav-link {% else %} nav-link {% endif %}"
+               data-toggle="dropdown"  role="button" aria-haspopup="true" aria-expanded="false" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+              System
+            </a>
+            <div class="dropdown-menu dropdown-menu-dark">
+              <a class="dropdown-item {% if active_nav == 'kafka_topics' %} active nav-link {% else %} nav-link {% endif %}"
+                 href="{{SRV_PREFIX}}/admin/kafka/topics">Kafka Topics</a>
+              <a class="dropdown-item {% if active_nav == 'corportal_exchange' %} active nav-link {% else %} nav-link {% endif %}"
+                 href="{{SRV_PREFIX}}/admin/corportal-exchange">CorePortal Exchange</a>
             </div>
         </li>
       </ul>
