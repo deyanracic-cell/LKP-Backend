@@ -16,6 +16,6 @@ class CommContainer(containers.DeclarativeContainer):
 
     comm_service = providers.Factory(
         CommService,
-        _client1c=_external_services.client1c_service,
+        _client1C=_external_services.client1c_service,
         _user_repository=providers.Singleton(UserMongoRepository),
     )
