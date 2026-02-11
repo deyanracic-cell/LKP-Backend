@@ -1,5 +1,7 @@
 """Тесты для CommService."""
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
 
 from core.api.apps.auth.models import User
@@ -19,7 +21,7 @@ class TestCommServiceGetUserSegments:
         result = await comm_service.get_user_segments("test-user-id")
 
         assert result == ["segment1", "segment2"]
-        comm_service._client1c.get_user_segments.assert_called_once_with("test-user-id")
+        comm_service._client1C.get_user_segments.assert_called_once_with("test-user-id")
 
     async def test_get_user_segments_with_error(self, comm_service: CommService, mock_client1c_protocol) -> None:
         """Тест обработки ошибки при возврате ошибки от 1C.
@@ -49,7 +51,7 @@ class TestCommServiceGetUserSuppliers:
         result = await comm_service.get_user_suppliers("test-user-id")
 
         assert result == {"suppliers": ["supplier1"], "currentSupplier": "supplier1"}
-        comm_service._client1c.get_user_suppliers.assert_called_once_with("test-user-id")
+        comm_service._client1C.get_user_suppliers.assert_called_once_with("test-user-id")
 
 
 class TestCommServiceGetStores:
@@ -64,7 +66,7 @@ class TestCommServiceGetStores:
         result = await comm_service.get_stores()
 
         assert result == [{"id": "store1", "name": "Store 1"}]
-        comm_service._client1c.get_stores.assert_called_once()
+        comm_service._client1C.get_stores.assert_called_once()
 
 
 class TestCommServiceGetSegments:
@@ -79,7 +81,7 @@ class TestCommServiceGetSegments:
         result = await comm_service.get_segments()
 
         assert result == [{"id": "seg1", "name": "Segment 1"}]
-        comm_service._client1c.get_segments.assert_called_once()
+        comm_service._client1C.get_segments.assert_called_once()
 
 
 class TestCommServiceGetWaresGroups:
@@ -94,7 +96,7 @@ class TestCommServiceGetWaresGroups:
         result = await comm_service.get_wares_groups()
 
         assert result == [{"id": "wg1", "name": "Wares Group 1"}]
-        comm_service._client1c.get_wares_groups.assert_called_once()
+        comm_service._client1C.get_wares_groups.assert_called_once()
 
 
 class TestCommServiceGetAvailableStores:
@@ -109,7 +111,7 @@ class TestCommServiceGetAvailableStores:
         result = await comm_service.get_available_stores("supplier1")
 
         assert result == [{"id": "as1", "name": "Available Store 1"}]
-        comm_service._client1c.get_available_stores.assert_called_once_with("supplier1")
+        comm_service._client1C.get_available_stores.assert_called_once_with("supplier1")
 
 
 class TestCommServiceGetAvailableWaresgroups:
@@ -124,7 +126,7 @@ class TestCommServiceGetAvailableWaresgroups:
         result = await comm_service.get_available_waresgroups("supplier1")
 
         assert result == [{"id": "aseg1", "name": "Available Segment 1"}]
-        comm_service._client1c.get_available_segments.assert_called_once_with("supplier1")
+        comm_service._client1C.get_available_segments.assert_called_once_with("supplier1")
 
 
 class TestCommServiceGetAvailableProducers:
@@ -139,7 +141,7 @@ class TestCommServiceGetAvailableProducers:
         result = await comm_service.get_available_producers("supplier1")
 
         assert result == [{"id": "prod1", "name": "Producer 1"}]
-        comm_service._client1c.get_available_producers.assert_called_once_with("supplier1")
+        comm_service._client1C.get_available_producers.assert_called_once_with("supplier1")
 
 
 class TestCommServiceGetAvailableTempModes:
@@ -154,7 +156,7 @@ class TestCommServiceGetAvailableTempModes:
         result = await comm_service.get_available_temp_modes("supplier1")
 
         assert result == [{"id": "temp1", "name": "Temp Mode 1"}]
-        comm_service._client1c.get_endpoint.assert_called_once_with(
+        comm_service._client1C.get_endpoint.assert_called_once_with(
             "scheduleDelivery/supplier/availableTempModes/supplier1"
         )
 
@@ -175,7 +177,11 @@ class TestCommServiceSetCurrentSupplier:
         mock_user_repository.get_user_by_id.return_value = mock_user
         new_supplier = {"id": "supplier2", "name": "Test Supplier 2"}
 
-        await comm_service.set_current_supplier("test_user@example.com", new_supplier)
+        with patch(
+            "core.api.apps.comm.service_v1.sync_current_supplier_to_current_customer",
+            new_callable=AsyncMock,
+        ):
+            await comm_service.set_current_supplier("test_user@example.com", new_supplier)
 
         mock_user_repository.get_user_by_id.assert_called_once_with("test_user@example.com")
         mock_user_repository.save_user.assert_called_once_with(mock_user)
@@ -195,7 +201,7 @@ class TestCommServiceGetWaresGroupsFromSuppliers:
         result = await comm_service.get_wares_groups_from_suppliers("supplier1", mock_user)
 
         assert result == [{"id": "swg1", "name": "Supplier Wares Group 1"}]
-        comm_service._client1c.get_supplier_wares_groups.assert_called_once_with("supplier1")
+        comm_service._client1C.get_supplier_wares_groups.assert_called_once_with("supplier1")
 
     async def test_get_wares_groups_from_suppliers_unauthorized(
         self, comm_service: CommService, mock_user: User

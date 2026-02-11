@@ -111,4 +111,4 @@ def comm_service(mock_client1c_protocol: AsyncMock, mock_user_repository: AsyncM
     Returns:
         CommService: Экземпляр сервиса с мок-зависимостями
     """
-    return CommService(_client1c=mock_client1c_protocol, _user_repository=mock_user_repository)
+    return CommService(_client1C=mock_client1c_protocol, _user_repository=mock_user_repository)

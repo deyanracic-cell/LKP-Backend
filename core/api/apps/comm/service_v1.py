@@ -57,7 +57,7 @@ class AbstractComm(abc.ABC):
 
 @dataclasses.dataclass
 class CommService(AbstractComm):
-    _client1c: Client1cProtocol
+    _client1C: Client1cProtocol
     _user_repository: UserMongoRepository
 
     @staticmethod
@@ -72,49 +72,49 @@ class CommService(AbstractComm):
             raise CommException(*content.get("messages"))
 
     async def get_user_segments(self, user_id=None):
-        content = await self._client1c.get_user_segments(user_id)
+        content = await self._client1C.get_user_segments(user_id)
         self._validate(content)
         return content.get("data")
 
     async def get_user_suppliers(self, user_id=None):
-        content = await self._client1c.get_user_suppliers(user_id)
+        content = await self._client1C.get_user_suppliers(user_id)
         self._validate(content)
         return content.get("data")
 
     async def get_stores(self):
-        content = await self._client1c.get_stores()
+        content = await self._client1C.get_stores()
         self._validate(content)
         return content.get("data")
 
     async def get_segments(self):
-        content = await self._client1c.get_segments()
+        content = await self._client1C.get_segments()
         self._validate(content)
         return content.get("data")
 
     async def get_wares_groups(self):
-        content = await self._client1c.get_wares_groups()
+        content = await self._client1C.get_wares_groups()
         self._validate(content)
         return content.get("data")
 
     async def get_available_stores(self, supplier_id=None) -> List[StoresData]:
-        content = await self._client1c.get_available_stores(supplier_id)
+        content = await self._client1C.get_available_stores(supplier_id)
         self._validate(content)
         return content.get("data")
 
     async def get_available_waresgroups(self, supplier_id=None):
-        content = await self._client1c.get_available_segments(supplier_id)
+        content = await self._client1C.get_available_segments(supplier_id)
         self._validate(content)
         return content.get("data")
 
     async def get_available_producers(self, supplier_id=None):
-        content = await self._client1c.get_available_producers(supplier_id)
+        content = await self._client1C.get_available_producers(supplier_id)
         self._validate(content)
         return content.get("data")
 
     async def get_available_temp_modes(self, supplier_id=None):
         # FIXME-COMM-001: Этот endpoint НЕ в секции core/, а в scheduleDelivery/
         # Следует отрефакторить для использования отдельного ScheduleDeliveryProtocol или перенести в правильный сервис
-        content = await self._client1c.get_endpoint(f"scheduleDelivery/supplier/availableTempModes/{supplier_id}")
+        content = await self._client1C.get_endpoint(f"scheduleDelivery/supplier/availableTempModes/{supplier_id}")
         self._validate(content)
         return content.get("data")
 
@@ -138,7 +138,7 @@ class CommService(AbstractComm):
             raise Exception("Указан недоступный контрагент")
 
         try:
-            content = await self._client1c.get_supplier_wares_groups(supplier_id)
+            content = await self._client1C.get_supplier_wares_groups(supplier_id)
             if content["error"] != 0:
                 raise Exception(f"Ошибка на стороне 1с: {content['messages']}")
         except Exception as e:
