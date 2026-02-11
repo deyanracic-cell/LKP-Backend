@@ -5,6 +5,7 @@ from core.admin_panel.corportal_exchange import router as corportal_exchange_rou
 from core.admin_panel.customers import router as customers_router
 from core.admin_panel.document_code_mappings import router as document_mappings_router
 from core.admin_panel.documents import router as documents_router
+from core.admin_panel.external_credentials import router as external_credentials_router
 from core.admin_panel.instructions import router as instructions_router
 from core.admin_panel.kafka_viewer import router as kafka_viewer_router
 from core.admin_panel.legitimacy import router as legitimacy_router
@@ -57,4 +58,7 @@ admin_panel_router.include_router(
 admin_panel_router.include_router(kafka_viewer_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/kafka", AUTHORIZED_ZONE])
 admin_panel_router.include_router(
     corportal_exchange_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/corportal", AUTHORIZED_ZONE]
+)
+admin_panel_router.include_router(
+    external_credentials_router, prefix=f"{PREFIX_ADMIN}", tags=["admin/external_credentials", AUTHORIZED_ZONE]
 )

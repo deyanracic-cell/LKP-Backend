@@ -5,8 +5,11 @@ from typing import Any, Dict, List, Optional
 
 from dadata import Dadata
 from loguru import logger
+from odmantic import query
 
+from core.base.models import ExternalCredentials
 from core.srv.config import TOKEN_DADATA
+from core.srv.db.mongodb import engine
 from core.srv.services.protocols import DaDataProtocol
 
 
@@ -15,7 +18,22 @@ class DaDataService(DaDataProtocol):
 
     def __init__(self):
         """Инициализация сервиса DaData с токеном из конфигурации."""
-        self._dadata = Dadata(TOKEN_DADATA)
+        self._dadata = None
+
+    async def _get_token(self) -> str:
+        """Получение токена из БД (последняя запись) или fallback на settings."""
+        creds = await engine.find_one(ExternalCredentials, sort=query.desc(ExternalCredentials.updated_at))
+        if creds and creds.token_dadata:
+            logger.debug("Using DaData token from database")
+            return creds.token_dadata
+        logger.debug("Using DaData token from settings (fallback)")
+        return TOKEN_DADATA
+
+    def _get_dadata(self, token: str) -> Dadata:
+        """Ленивая инициализация Dadata клиента."""
+        if self._dadata is None:
+            self._dadata = Dadata(token)
+        return self._dadata
 
     async def suggest_party(self, inn: str, count: int = 10) -> Optional[List[Dict[str, Any]]]:
         """Получение предложений компании по INN из DaData.
@@ -30,9 +48,11 @@ class DaDataService(DaDataProtocol):
         try:
             logger.debug(f"Запрос к DaData для поиска: {inn}")
 
-            # Выполняем синхронный вызов в пуле потоков для асинхронности
+            token = await self._get_token()
+            dadata = self._get_dadata(token)
+
             loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(None, lambda: self._dadata.suggest("party", inn, count))
+            result = await loop.run_in_executor(None, lambda: dadata.suggest("party", inn, count))
 
             logger.debug(f"Получено {len(result) if result else 0} предложений от DaData")
             return result
@@ -59,9 +79,11 @@ class DaDataService(DaDataProtocol):
             query = bic if bic else inn
             logger.debug(f"Запрос к DaData для банка: BIC={bic}, INN={inn}")
 
-            # Выполняем синхронный вызов в пуле потоков для асинхронности
+            token = await self._get_token()
+            dadata = self._get_dadata(token)
+
             loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(None, lambda: self._dadata.find_by_id("bank", query))
+            result = await loop.run_in_executor(None, lambda: dadata.find_by_id("bank", query))
 
             logger.debug(f"Получено {len(result) if result else 0} банков от DaData")
             return result

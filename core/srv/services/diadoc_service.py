@@ -14,13 +14,13 @@ class DiadocService(DiadocProtocol):
 
     def __init__(self, **kwargs):
         """Инициализация сервиса Diadoc."""
-        # Ленивая инициализация для избежания проблем с credentials при старте
         self._diadoc = None
 
-    def _get_diadoc(self):
-        """Ленивая инициализация Diadoc для избежания проблем при старте."""
+    async def _get_diadoc(self):
+        """Ленивая инициализация Diadoc с загрузкой credentials из БД."""
         if self._diadoc is None:
             self._diadoc = Diadoc()
+            await self._diadoc.authorize_async()
         return self._diadoc
 
     async def authenticate(self) -> str:
@@ -28,8 +28,7 @@ class DiadocService(DiadocProtocol):
         try:
             logger.debug("Аутентификация в Diadoc")
 
-            diadoc = self._get_diadoc()
-            # Токен уже получен в __init__ через authorize()
+            diadoc = await self._get_diadoc()
             logger.debug("Аутентификация Diadoc успешна")
             return diadoc.token
 
@@ -42,8 +41,7 @@ class DiadocService(DiadocProtocol):
         try:
             logger.debug(f"Запрос контрагентов Diadoc для box_id: {box_id}, query: {query}")
 
-            # Выполняем синхронный вызов в пуле потоков для асинхронности
-            diadoc = self._get_diadoc()
+            diadoc = await self._get_diadoc()
             loop = asyncio.get_event_loop()
             result = await loop.run_in_executor(None, lambda: diadoc.get_counteragents(box_id, query))
 
@@ -59,8 +57,7 @@ class DiadocService(DiadocProtocol):
         try:
             logger.debug(f"Запрос моих контрагентов Diadoc для query: {query}")
 
-            # Выполняем синхронный вызов в пуле потоков для асинхронности
-            diadoc = self._get_diadoc()
+            diadoc = await self._get_diadoc()
             loop = asyncio.get_event_loop()
             result = await loop.run_in_executor(None, lambda: diadoc.get_my_counteragents(query))
 
