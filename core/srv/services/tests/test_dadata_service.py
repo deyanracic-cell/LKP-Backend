@@ -1,6 +1,6 @@
 """Тесты для DaDataService с использованием библиотеки dadata."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -15,7 +15,12 @@ def dadata_service():
         mock_dadata_class.return_value = mock_dadata_instance
         service = DaDataService()
         service._dadata = mock_dadata_instance
-        return service
+
+        mock_engine = MagicMock()
+        mock_engine.find_one = AsyncMock(return_value=None)
+
+        with patch("core.srv.services.dadata_service.engine", mock_engine):
+            yield service
 
 
 class TestDaDataService:
