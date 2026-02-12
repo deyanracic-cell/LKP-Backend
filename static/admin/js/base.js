@@ -2,7 +2,7 @@
  * Created by kashko.iu on 26.08.2021.
  */
 $(document).ready(function () {
-    $("body").on('click', 'a[href][href!="#"]', function (e) {
+    $("body").on('click', 'a[href][href!="#"]:not([target="_blank"])', function (e) {
         var xhr = new XMLHttpRequest();
         var exportUrl = e.currentTarget.href;
         // Ждём завершения: неважно, успешного или нет
