@@ -685,6 +685,51 @@ class TestRegistrationService:
 
         assert "Ошибка при получении списка легитимности: Database connection error" in str(exc_info.value)
 
+    @pytest.mark.asyncio
+    async def test_register_partner_full_success(
+        self, registration_service, mock_mongodb_engine, sample_registration_body
+    ):
+        """Test register_partner_full orchestrates partner registration, user creation, and role assignment."""
+        from unittest.mock import patch
+
+        from odmantic import ObjectId
+
+        from core.api.apps.auth.models import Role, User
+        from core.api.apps.auth.schemas.data import TokenData
+
+        role_id = ObjectId()
+        mock_user = User(login="test@example.com", email="test@example.com", roles=[])
+        mock_role = Role(id=role_id, name="supplier_form", access=[])
+
+        registration_service._corportal.register_partner = AsyncMock(return_value={"body": {"questionnaire": True}})
+
+        mock_user_managers = AsyncMock()
+        mock_user_managers.create_users_handler = AsyncMock(return_value=[mock_user])
+
+        mock_auth = AsyncMock()
+        mock_auth.login_virtual = AsyncMock(
+            return_value=TokenData(accessToken="tok", refreshToken="ref", expiresIn=3600)
+        )
+
+        def _find_one(model, *args, **kwargs):
+            return mock_role if model is Role else mock_user
+
+        mock_mongodb_engine.find_one = AsyncMock(side_effect=_find_one)
+
+        with patch("core.api.apps.registration.service_v1.get_user_from_login", new_callable=AsyncMock) as m:
+            m.return_value = mock_user
+
+            response, tokens = await registration_service.register_partner_full(
+                sample_registration_body, mock_user_managers, mock_auth
+            )
+
+        assert response == {"body": {"questionnaire": True}}
+        assert tokens.access_token == "tok"
+        mock_user_managers.create_users_handler.assert_called_once()
+        mock_auth.login_virtual.assert_called_once_with("test@example.com")
+        assert mock_user.roles == [role_id]
+        mock_mongodb_engine.save.assert_called_once()
+
     def test_decode_utf8_escapes_with_escaped_text(self, registration_service):
         """Тест декодирования UTF-8 escape-последовательностей"""
 

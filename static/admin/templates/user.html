@@ -100,13 +100,13 @@
             <div class="col-6">
                 <div class="input-group">
                     <span class="input-group-text" style="white-space: normal; text-align: left; line-height: 1.2;">Дата<br>создания:</span>
-                    <input type="text" class="form-control" value="{% if data.created_at != None %}{{data.created_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
+                    <input type="text" class="form-control" value="{% if data != None and data.created_at != None %}{{data.created_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
                 </div>
             </div>
             <div class="col-6">
                 <div class="input-group">
                     <span class="input-group-text" style="white-space: normal; text-align: left; line-height: 1.2;">Последний<br>вход:</span>
-                    <input type="text" class="form-control" value="{% if data.authorized_at != None %}{{data.authorized_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
+                    <input type="text" class="form-control" value="{% if data != None and data.authorized_at != None %}{{data.authorized_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
                 </div>
             </div>
         </div>

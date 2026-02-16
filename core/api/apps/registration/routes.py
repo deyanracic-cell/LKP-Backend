@@ -18,10 +18,8 @@ from core.api.apps.registration.schemas.responses import (
 )
 from core.api.apps.registration.service_v1 import RegistrationService
 from core.api.apps.user_managers.containers import UserManagersContainer
-from core.api.apps.user_managers.schemas.responses import NewUserScheme
 from core.api.apps.user_managers.service_v1 import UserManagersService
 from core.base.schemas.responses import ErrorResponseData, SuccessResponseData
-from core.srv.security.security import get_password_hash, get_password_salt_hash
 
 v1_0 = APIRouter()
 
@@ -132,26 +130,8 @@ async def api_documents_check(
     """
     Регистрация партнера
     """
-
     try:
-        if body.password is not None and body.password != "":
-            body.hashed_password = get_password_salt_hash(body.password)
-        response = await service.registration_partner(body)
-        questionnaire_required = response.get("body", {}).get("questionnaire", False)
-        users_data = NewUserScheme(
-            supplier_codes=[],
-            email=body.email,
-            password=get_password_hash(body.password),
-            phone=body.phone,
-            full_name=body.name,
-            questionnaire_required=questionnaire_required,
-            inn=body.inn,
-            roles=["supplier_form"],
-            type=body.type,
-        )
-        users = await service_user.create_users_handler([users_data])
-        tokens = await service_auth.login_virtual(users[0].login)
-
+        response, tokens = await service.register_partner_full(body, service_user, service_auth)
     except RegistrationException as e:
         return ErrorResponseData(messages=e.args)
 
