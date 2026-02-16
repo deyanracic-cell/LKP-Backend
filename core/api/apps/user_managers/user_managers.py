@@ -102,7 +102,8 @@ class UserDBManagerForApi:
         if customer.id not in user.customers:
             user.customers.append(customer.id)
 
-        # Устаревшее поле: обновляем suppliers для обратной совместимости
+        # TODO: Удалить в Release 2.2.37
+        # Устаревшее поле: обновляем suppliers для обратной совместимости, будет удалено в Release 2.2.37
         sup_ids = [sup.get("supplier_code") for sup in user.suppliers] if user.suppliers else []
         if supplier_code not in sup_ids:
             if not user.suppliers:
@@ -279,7 +280,9 @@ class UserDBManagerForApi:
                     login=login,
                     name=user_data.full_name,
                     customers=customers,  # Новый подход
-                    suppliers=suppliers,  # Устаревшее поле
+                    # TODO: Удалить в Release 2.2.37
+                    # Устаревшее поле: suppliers для обратной совместимости, будет удалено в Release 2.2.37
+                    suppliers=suppliers,
                     hashed_password=user_data.password,
                     email=user_data.email.lower(),
                     phone=user_data.phone,
@@ -387,7 +390,8 @@ class User1CApiManager:
         except Exception as e:
             logger.warning(f"Не удалось получить коды через Customer для {user.login}: {e}, fallback на suppliers")
 
-        # Fallback: используем устаревшее поле suppliers
+        # TODO: Удалить в Release 2.2.37
+        # Устаревшее поле: suppliers для обратной совместимости, будет удалено в Release 2.2.37
         supplier_codes: List[str] = []
         if user.suppliers:
             for sup in user.suppliers:

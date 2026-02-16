@@ -100,13 +100,13 @@
             <div class="col-6">
                 <div class="input-group">
                     <span class="input-group-text" style="white-space: normal; text-align: left; line-height: 1.2;">Дата<br>создания:</span>
-                    <input type="text" class="form-control" value="{% if data.created_at != None %}{{data.created_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
+                    <input type="text" class="form-control" value="{% if data != None and data.created_at != None %}{{data.created_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
                 </div>
             </div>
             <div class="col-6">
                 <div class="input-group">
                     <span class="input-group-text" style="white-space: normal; text-align: left; line-height: 1.2;">Последний<br>вход:</span>
-                    <input type="text" class="form-control" value="{% if data.authorized_at != None %}{{data.authorized_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
+                    <input type="text" class="form-control" value="{% if data != None and data.authorized_at != None %}{{data.authorized_at.strftime('%d.%m.%Y %H:%M')}}{% else %}{% endif %}" readonly>
                 </div>
             </div>
         </div>
@@ -188,10 +188,49 @@
              <input type="hidden" name="loginold" value="{{login_old}}">
             <div class="d-flex">
                 <button class="btn btn-small btn-primary me-2" type="submit">Save</button>
-                <a href="/admin/users" class="btn btn-small btn-secondary">Back</a>
+                <a href="/admin/users" class="btn btn-small btn-secondary me-2">Back</a>
+                {% if data.login %}
+                <button class="btn btn-small btn-warning" type="button" id="repeatRegistrationBtn">
+                    Repeat registration Portal
+                </button>
+                {% endif %}
             </div>
         </div>
     </form>
 </div>
+
+<script>
+document.getElementById('repeatRegistrationBtn')?.addEventListener('click', async function() {
+    if (!confirm('Вы уверены что хотите повторить регистрацию на CorePortal? Это удалит существующую регистрацию и создаст новую.')) {
+        return;
+    }
+    
+    const btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Обработка...';
+    
+    try {
+        const response = await fetch('{{SRV_PREFIX}}/admin/users/{{data.login}}/repeat-registration', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok && result.status) {
+            alert('Регистрация отправлена успешно: ' + (result.messages ? result.messages.join(', ') : 'Успешно'));
+        } else {
+            alert('Ошибка: ' + (result.detail || result.messages?.join(', ') || 'Неизвестная ошибка'));
+        }
+    } catch (error) {
+        alert('Ошибка сети: ' + error.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Repeat registration Portal';
+    }
+});
+</script>
 
 {% endblock %}

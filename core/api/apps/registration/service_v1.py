@@ -3,17 +3,24 @@ import asyncio
 import json
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from core.api.apps.auth.models import Service
+if TYPE_CHECKING:
+    from core.api.apps.auth.service_v1 import AuthService
+    from core.api.apps.user_managers.service_v1 import UserManagersService
+
+from core.api.apps.auth.models import Role, Service
+from core.api.apps.auth.schemas.data import TokenData
 from core.api.apps.registration.exceptions import RegistrationException
 from core.api.apps.registration.models import PartnerType
 from core.api.apps.registration.schemas.body import RegistrationPartnerBody
 from core.api.apps.registration.schemas.data import PartnerByInnData, PartnerTypeData, ServiceData
+from core.api.apps.user_managers.schemas.responses import NewUserScheme
 from core.base.models import Legitimacy
 from core.srv.db.mongodb import engine
 from core.srv.db.repositories.wares_group import WaresGroupMongoRepository
-from core.srv.func.func import keys_to_camelcase
+from core.srv.func.func import get_user_from_login, keys_to_camelcase
+from core.srv.security.security import get_password_hash, get_password_salt_hash
 from core.srv.services.protocols import Client1cProtocol, CorPortalProtocol, DaDataProtocol, IdocProtocol
 
 
@@ -232,7 +239,7 @@ class RegistrationService(AbstractRegistration):
 
         try:
             self.logger.info("Запрос регистрации партнера")
-            content = await self._corportal.register_partner(data)
+            content = await self._corportal.register_partner(data, user_id=body.email)
             self.logger.info("Регистрация партнера успешно завершена")
             return content
 
@@ -241,6 +248,40 @@ class RegistrationService(AbstractRegistration):
         except Exception as e:
             self.logger.error(f"Неожиданная ошибка в registration_partner: {str(e)}", exc_info=True)
             raise RegistrationException(f"Не удалось зарегистрировать партнера: {str(e)}")
+
+    async def register_partner_full(
+        self,
+        body: RegistrationPartnerBody,
+        user_managers_service: "UserManagersService",
+        auth_service: "AuthService",
+    ) -> tuple[dict, TokenData]:
+        """Регистрация партнера в КорПортале, создание пользователя, назначение роли, возвращение токенов."""
+        if body.password:
+            body.hashed_password = get_password_salt_hash(body.password)
+
+        response = await self.registration_partner(body)
+        questionnaire_required = response.get("body", {}).get("questionnaire", False)
+
+        users_data = NewUserScheme(
+            supplier_codes=[],
+            email=body.email,
+            password=get_password_hash(body.password) if body.password else None,
+            phone=body.phone,
+            full_name=body.name,
+            questionnaire_required=questionnaire_required,
+            inn=body.inn,
+            type=body.type,
+        )
+        users = await user_managers_service.create_users_handler([users_data])
+        tokens = await auth_service.login_virtual(users[0].login)
+
+        user = await get_user_from_login(users[0].login)
+        role = await engine.find_one(Role, Role.name == "supplier_form")
+        if role:
+            user.roles = [role.id]
+            await engine.save(user)
+
+        return response, tokens
 
     async def get_wares_groups(self) -> List[Dict]:
         """Получение групп товаров из корпоративного портала."""

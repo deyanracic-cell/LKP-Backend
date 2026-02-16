@@ -119,7 +119,7 @@ class Client1cProtocol(Protocol):
 class CorPortalProtocol(Protocol):
     """Протокол для Корпоративного Портала."""
 
-    async def register_partner(self, registration_data: Dict[str, Any]) -> Any:
+    async def register_partner(self, registration_data: Dict[str, Any], user_id: Optional[str] = None) -> Any:
         """Зарегистрировать партнера в корпоративном портале."""
         ...
 
@@ -131,7 +131,7 @@ class CorPortalProtocol(Protocol):
         """Получить группы товаров из корпоративного портала."""
         ...
 
-    async def save_form(self, form_data: Dict[str, Any]) -> Dict[str, Any]:
+    async def save_form(self, form_data: Dict[str, Any], user_id: Optional[str] = None) -> Dict[str, Any]:
         """Сохранить данные формы поставщика в корпоративном портале."""
         ...
 
@@ -147,7 +147,15 @@ class CorPortalProtocol(Protocol):
         """Получить пароль пользователя из корпоративного портала."""
         ...
 
-    async def delete_user(self, inn: str, name: str, fio: str, phone: str, email: str) -> bool:
+    async def delete_user(
+        self,
+        inn: str,
+        name: str,
+        fio: str,
+        phone: str,
+        email: str,
+        user_id: Optional[str] = None,
+    ) -> bool:
         """Удалить пользователя из корпоративного портала."""
         ...
 

@@ -595,7 +595,7 @@ class FormSupplierService(AbstractFormSupplier):
                 )
 
             # Используем протокол вместо прямого HTTP-вызова
-            content = await self._corportal.save_form(data)
+            content = await self._corportal.save_form(data, user_id=body.user_login)
             self._validate(content)
             if not content.get("error") and body.id:
                 # измним статус на  sent
